@@ -498,7 +498,19 @@
     fmtTime: fmtTime,
     fmtNumber: fmtNumber,
     register: function (def) {
-      if (def && def.id) registry.set(def.id, def);
+      if (!def || !def.id) return;
+      registry.set(def.id, def);
+      // 스크립트 실행 순서가 엇갈려 홈이 먼저(비어 있게) 그려진 경우를 바로잡는다
+      if (document.readyState === 'loading') return;
+      var homeEl = $('home-view');
+      if (homeEl && homeEl.hidden) return;
+      var want = (location.hash || '').indexOf('#/') === 0 ? location.hash.slice(2).replace(/\/+$/, '') : '';
+      if (want && want === def.id) {
+        currentId = null;
+        route();
+        return;
+      }
+      renderHome();
     },
     games: registry
   };
