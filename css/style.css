@@ -2102,17 +2102,21 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .td-shop-btn .ts-name{flex:1;text-align:left;font-size:14px}
   body.in-game .td-sel-actions{margin-left:0}
 
-  /* 게임판 + 조작 패널 크기에 맞춰 캐비닛 폭을 맞춘다 (양옆 빈 공간 최소화) */
-  body.in-game .game-shell:has(.ac-root){max-width:min(100%,calc((100dvh - 250px) * 1.6 + clamp(212px,20vw,320px) + 18px))}
-  body.in-game .game-shell:has(.bl-root){max-width:min(100%,calc((100dvh - 250px) * 1.5625 + clamp(212px,20vw,320px) + 18px))}
-  body.in-game .game-shell:has(.cw-root){max-width:min(100%,calc((100dvh - 250px) * 1.4545 + clamp(212px,20vw,320px) + 18px))}
-  body.in-game .game-shell:has(.mz-root){max-width:min(100%,calc((100dvh - 250px) * 1.116 + clamp(212px,20vw,320px) + 18px + 26px))}
-  body.in-game .game-shell:has(.sh-root){max-width:min(100%,calc((100dvh - 250px) * 0.75 + clamp(212px,20vw,320px) + 18px))}
-  body.in-game .game-shell:has(.sl-root){max-width:min(100%,calc((100dvh - 250px) * 0.75 + clamp(212px,20vw,320px) + 18px))}
-  body.in-game .game-shell:has(.rc-root){max-width:min(100%,calc((100dvh - 250px) * 0.8 + clamp(212px,20vw,320px) + 18px))}
-  body.in-game .game-shell:has(.td-root){max-width:min(100%,calc((100dvh - 250px) * 0.7143 + clamp(212px,20vw,320px) + 18px))}
-  body.in-game .game-shell:has(.rs-root){max-width:min(100%,calc((100dvh - 250px) * 0.623 + clamp(212px,20vw,320px) + 18px))}
-  body.in-game .game-shell:has(.ms-root){max-width:min(100%,calc(100dvh - 250px + clamp(212px,20vw,320px) + 18px))}
-  body.in-game .game-shell:has(.sp3-root){max-width:min(100%,calc((100dvh - 250px) * 2.27 + clamp(212px,20vw,320px) + 18px))}
-  body.in-game .game-shell:has(.wd-root){max-width:min(100%,780px)}
+  /* 게임판 + 조작 패널 크기에 맞춰 캐비닛·상단바 폭을 맞춘다 (양옆 빈 공간 최소화) */
+  body.in-game #game-view{--game-w:9999px}
+  body.in-game #game-view:has(.ac-root){--game-w:calc((100dvh - 250px) * 1.6 + clamp(212px,20vw,320px) + 18px)}
+  body.in-game #game-view:has(.bl-root){--game-w:calc((100dvh - 250px) * 1.5625 + clamp(212px,20vw,320px) + 18px)}
+  body.in-game #game-view:has(.cw-root){--game-w:calc((100dvh - 250px) * 1.4545 + clamp(212px,20vw,320px) + 18px)}
+  body.in-game #game-view:has(.mz-root){--game-w:calc((100dvh - 250px) * 1.116 + clamp(212px,20vw,320px) + 44px)}
+  body.in-game #game-view:has(.sh-root){--game-w:calc((100dvh - 250px) * 0.75 + clamp(212px,20vw,320px) + 18px)}
+  body.in-game #game-view:has(.sl-root){--game-w:calc((100dvh - 250px) * 0.75 + clamp(212px,20vw,320px) + 18px)}
+  body.in-game #game-view:has(.rc-root){--game-w:calc((100dvh - 250px) * 0.8 + clamp(212px,20vw,320px) + 18px)}
+  body.in-game #game-view:has(.td-root){--game-w:calc((100dvh - 250px) * 0.7143 + clamp(212px,20vw,320px) + 18px)}
+  body.in-game #game-view:has(.rs-root){--game-w:calc((100dvh - 250px) * 0.623 + clamp(212px,20vw,320px) + 18px)}
+  body.in-game #game-view:has(.ms-root){--game-w:calc((100dvh - 250px) + clamp(212px,20vw,320px) + 18px)}
+  body.in-game #game-view:has(.sp3-root){--game-w:calc((100dvh - 250px) * 2.27 + clamp(212px,20vw,320px) + 18px)}
+  body.in-game #game-view:has(.wd-root){--game-w:640px}
+  body.in-game .game-shell{max-width:min(100%,var(--game-w))}
+  body.in-game .mame-cab{max-width:min(100%,calc(var(--game-w) + 64px));margin-left:auto;margin-right:auto}
+  body.in-game .game-topbar{max-width:min(100%,calc(var(--game-w) + 64px));margin:0 auto}
 }
