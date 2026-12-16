@@ -4,7 +4,7 @@
 GitHub Pages, Netlify, Cloudflare Pages 등 정적 호스팅에 `web-games/` 폴더를 그대로 올리면 바로 운영할 수 있습니다.
 공개 주소: https://tnsrksrjtk.github.io/
 
-## 게임 11종 — 장르별 3개 분류
+## 게임 12종 — 장르별 3개 분류
 
 홈 화면은 아래 3개 장르 섹션으로 나뉘어 있고, 상단 필터 탭(**전체 / ⚔️ 액션·러너 / 🏎️ 슈팅·레이싱·아케이드 / 🧩 전략·퍼즐**)으로 한 장르만 골라 볼 수 있습니다.
 
@@ -25,7 +25,7 @@ GitHub Pages, Netlify, Cloudflare Pages 등 정적 호스팅에 `web-games/` 폴
 | 6 | 🔫 총과 폭탄 미로탈출 | `#/maze` | `js/games/maze.js` | D패드/방향키·WASD 이동, 발사(Space/J), 폭탄(B/K) — 열쇠 획득 → 출구 탈출 | 최고 점수 |
 | 7 | 🛷 강아지 썰매 | `#/sled` | `js/games/sled.js` | ◀▶/AD 이동, ↑/W/Space 점프, D패드 버튼 — 스테이지별 속도·눈보라 상승 | 최고 점수 |
 
-### 🧩 전략 · 퍼즐 (4종)
+### 🧩 전략 · 퍼즐 (5종)
 
 | # | 게임 | 경로 | 파일 | 조작 | 기록(localStorage) |
 | --- | --- | --- | --- | --- | --- |
@@ -33,6 +33,7 @@ GitHub Pages, Netlify, Cloudflare Pages 등 정적 호스팅에 `web-games/` 폴
 | 9 | 🧩 가로세로 낱말퍼즐 | `#/word` | `js/games/word.js` | 칸 선택 후 글자 타일 클릭(초성 맞히기 탭), 뜻 보기·글자 열기·섞기·난이도, 매번 새 판 | 최고 레벨 |
 | 10 | 🔍 틀린그림찾기 | `#/spot` | `js/games/spot.js` | 좌우(모바일 상하) 디오라마 두 장면에서 미묘하게 다른 곳 6곳 클릭/터치, 드래그 시점 회전, 힌트 | 최고 점수 |
 | 11 | 💣 지뢰찾기 | `#/mines` | `js/games/minesweeper.js` | 칸 터치/클릭, 깃발 모드·우클릭, 키보드 화살표+Enter+F | 최고 클리어 시간 |
+| 12 | 👸 공주를 구하세요! | `#/rescue` | `js/games/rescue.js` | 아래 매치-3 보석을 끌거나 탭해서 3개 이상 맞추기, 금테 마개를 터뜨려 돌무더기·용암·뱀·드래곤 등 위기 빼내기 — 6단계 물리 구출 퍼즐 | 최고 단계 |
 
 - 장르 분류는 `js/app.js`의 `GENRES` 배열에서 관리 (게임 id 순서대로 홈 섹션·필터 탭이 자동 생성)
 - 소리·진동 없음
@@ -45,7 +46,7 @@ GitHub Pages, Netlify, Cloudflare Pages 등 정적 호스팅에 `web-games/` 폴
 
 ```
 web-games/
-├── index.html            # 홈(장르별 분류 + 필터 탭) + MAME 게임 화면 (해시 라우팅: #/blade, #/action, #/crowd, #/shooter, #/racing, #/maze, #/sled, #/tower, #/word, #/spot, #/mines)
+├── index.html            # 홈(장르별 분류 + 필터 탭) + MAME 게임 화면 (해시 라우팅: #/blade, #/action, #/crowd, #/shooter, #/racing, #/maze, #/sled, #/tower, #/word, #/spot, #/mines, #/rescue)
 ├── privacy.html          # 개인정보처리방침 (광고 심사용 기본 틀)
 ├── contact.html          # 문의하기 (광고 심사용 기본 틀)
 ├── css/style.css         # 공용 스타일 — 밝은 아케이드 테마 + MAME 프레임 + 게임별 스타일
@@ -62,7 +63,8 @@ web-games/
         ├── sled.js       # 🛷 강아지 썰매
         ├── crowd.js      # 👑 왕좌 러너 (탑 로드 스타일 군단 러너)
         ├── action.js     # ⚔️ 동구 닌자 액션
-        └── blade.js      # 🌀 동구 블레이드 서바이벌 (회전 칼날 서바이벌 + 보스전)
+        ├── blade.js      # 🌀 동구 블레이드 서바이벌 (회전 칼날 서바이벌 + 보스전)
+        └── rescue.js     # 👸 공주를 구하세요! (매치-3 × 물리 구출 퍼즐 6단계)
 ```
 
 ## 로컬에서 실행
