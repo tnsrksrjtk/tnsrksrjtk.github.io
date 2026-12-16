@@ -284,12 +284,12 @@
       var camX = 6;
       var camShake = 0;
 
-      var hemi = new THREE.HemisphereLight(0xdff1ff, 0x6b7a55, 0.95);
+      var hemi = new THREE.HemisphereLight(0xd6ecff, 0x4a5a3e, 0.62);
       scene.add(hemi);
-      var sun = new THREE.DirectionalLight(0xfff2d0, 1.15);
+      var sun = new THREE.DirectionalLight(0xfff2d0, 0.92);
       sun.position.set(-14, 26, 18);
       scene.add(sun);
-      var rim = new THREE.DirectionalLight(0x8fd0ff, 0.45);
+      var rim = new THREE.DirectionalLight(0x8fd0ff, 0.28);
       rim.position.set(18, 10, -18);
       scene.add(rim);
 
