@@ -267,6 +267,8 @@
         '<li>마개를 모두 열면 <strong>스테이지 클리어!</strong> 이동 횟수(위쪽 <strong>이동</strong> 표시)를 다 쓰면 실패예요. 남은 이동을 보며 플레이하세요.</li>' +
         '<li><strong>4개 매치 → 🚀 로켓</strong>(한 줄 제거), <strong>5개 매치 → 💣 다이너마이트</strong>(주변 3×3 제거), <strong>가로·세로가 교차하면 ⚡ 번개구슬</strong>(같은 색 모두 제거)이 생겨요. 특수 블록을 다시 터뜨리면 크게 정리됩니다.</li>' +
         '<li>전체 6단계: 돌무더기 → 용암 → 거대 뱀 → 떨어지는 바위 → 가시 벽+용암 → 드래곤. 클리어한 <strong>최고 단계</strong>는 내 브라우저에 저장돼요.</li>' +
+        '<li>PC에서는 <strong>방향키</strong>로 보드 칸에 커서를 옮기고 <strong>Space</strong>/<strong>Enter</strong>로 선택한 뒤 옆 칸에서 한 번 더 눌러 자리를 바꿀 수 있어요(마우스 드래그·클릭도 그대로).</li>' +
+        '<li>남은 이동이 줄어들수록 공주가 갇힌 방의 벽이 점점 좁아지며 공주가 식은땀을 흘리고 <strong>"빨리빨리!!"</strong>를 외칩니다. 서두르세요!</li>' +
       '</ul>' +
       '<p>PC에서는 보석을 마우스로 끌어 바꿀 수 있고, 모바일에서는 손가락으로 밀면 됩니다.</p>',
 
@@ -289,7 +291,7 @@
               '</div>' +
             '</div>' +
           '</div>' +
-          '<p class="rs-hint" id="rs-hint">보석을 <b>끌거나 눌러서</b> 3개를 맞추세요 · <b>금테 마개</b>의 보석을 터뜨리면 위기가 빠져나가요</p>' +
+          '<p class="rs-hint" id="rs-hint">보석을 <b>끌거나 눌러서</b> 3개를 맞추세요 · PC: <b>방향키</b>로 칸 이동 + <b>Space</b>로 교체 · <b>금테 마개</b>의 보석을 터뜨리면 위기가 빠져나가요</p>' +
         '</div>';
 
       var $ = function (id) { return root.querySelector('#' + id); };
@@ -434,11 +436,12 @@
           }),
           opened: 0, progress: 0, progressShown: 0,
           status: 'playing', best: storedBest,
+          cursor: { r: Math.floor(ROWS / 2), c: Math.floor(COLS / 2) },
           lastCleared: 0, turnHit: {}
         };
         grid = genGrid(def.colors);
         scene = {
-          drain: 0, drainTarget: 0, shake: 0, burst: 0,
+          drain: 0, drainTarget: 0, shake: 0, burst: 0, wall: 0,
           parts: [], bubbles: [], embers: [], drops: [], useT: 0
         };
         selected = null; dragStart = null; dragged = false;
@@ -450,7 +453,7 @@
         hideBanner();
         sceneBg = buildSceneBg(def);
         boardBg = buildBoardBg();
-        hintEl.innerHTML = '보석을 <b>끌거나 눌러서</b> 3개를 맞추세요 · <b>금테 마개</b>의 보석을 터뜨리면 위기가 빠져나가요';
+        hintEl.innerHTML = '보석을 <b>끌거나 눌러서</b> 3개를 맞추세요 · PC: <b>방향키</b> 이동 + <b>Space</b> 교체 · <b>금테 마개</b>를 터뜨리면 위기가 빠져나가요';
         showBanner(n + '단계 · ' + def.name, 2.1, '');
       }
 
@@ -1732,6 +1735,111 @@
         ctx.restore();
       }
 
+      /* ── 다가오는 위기: 방 벽이 점점 좁아진다 ────────── */
+      function drawClosingWalls(t) {
+        var d = clamp(scene.wall || 0, 0, 1);
+        if (d < 0.02 || !state) return;
+        var w = 2 + 52 * d;
+        var top = CH.top;
+        var bot = CH.floorY + 12;
+        var jit = d > 0.5 ? Math.sin(t * 30) * (d - 0.5) * 2.2 : 0;
+        drawWallSide(CH.cham0, w + jit, top, bot, true, d, t);
+        drawWallSide(CH.cham1 - w - jit, w + jit, top, bot, false, d, t);
+      }
+
+      function drawWallSide(x0, w, top, bot, leftSide, d, t) {
+        if (w <= 1) return;
+        var x1 = x0 + w;
+        ctx.save();
+        var g = ctx.createLinearGradient(x0, 0, x1, 0);
+        g.addColorStop(0, '#8f7a5c');
+        g.addColorStop(0.55, '#63503a');
+        g.addColorStop(1, '#33261a');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(x0, top);
+        ctx.lineTo(x1, top);
+        var n = 9, step = (bot - top) / n;
+        for (var i = 1; i <= n; i++) {
+          var yy = top + i * step;
+          var jag = (i % 2 ? 3.4 : -2.6) * (leftSide ? 1 : -1);
+          ctx.lineTo(x1 + jag, yy - step * 0.5);
+          ctx.lineTo(x1, yy);
+        }
+        ctx.lineTo(x0, bot);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(20,12,6,.75)';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.clip();
+        ctx.strokeStyle = 'rgba(0,0,0,.3)';
+        ctx.lineWidth = 1;
+        for (var yy2 = top + 7; yy2 < bot; yy2 += 13) {
+          ctx.beginPath(); ctx.moveTo(x0, yy2); ctx.lineTo(x1 + 6, yy2); ctx.stroke();
+          var off = (Math.round(yy2 / 13) % 2) ? 9 : 0;
+          for (var xx = x0 + off; xx < x1 + 6; xx += 18) {
+            ctx.beginPath(); ctx.moveTo(xx, yy2); ctx.lineTo(xx, yy2 + 13); ctx.stroke();
+          }
+        }
+        var sh = ctx.createLinearGradient(x1, 0, x1 + (leftSide ? 24 : -24), 0);
+        sh.addColorStop(0, 'rgba(0,0,0,.42)');
+        sh.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sh;
+        ctx.fillRect(leftSide ? x1 : x1 - 24, top, 24, bot - top);
+        ctx.restore();
+        if (d > 0.62) {
+          var p = (Math.sin(t * 5) + 1) * 0.5;
+          var ed = clamp((d - 0.62) / 0.38, 0, 1);
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255,120,60,' + (0.18 + p * 0.4) * ed + ')';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x1 - (leftSide ? 4 : -4), top + 18);
+          ctx.lineTo(x1 - (leftSide ? 8 : -8), top + 52);
+          ctx.lineTo(x1 - (leftSide ? 3 : -3), top + 74);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      /* ── 공주 다급한 외침 말풍선 ─────────────────────── */
+      function drawShout(t, danger) {
+        if (!state || state.status !== 'playing' || danger < 0.3) return;
+        var a = clamp((danger - 0.3) / 0.22, 0, 1);
+        var urgent = clamp((danger - 0.55) / 0.45, 0, 1);
+        var cx = CH.kingX + Math.sin(t * 16) * (0.6 + urgent * 1.6);
+        var cy = CH.floorY - 122 - Math.sin(t * 3.2) * 1.5;
+        var sc = 0.94 + urgent * 0.1 + Math.sin(t * (7 + urgent * 11)) * (0.012 + urgent * 0.03);
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.translate(cx, cy);
+        ctx.scale(sc, sc);
+        var bw = 100, bh = 30;
+        ctx.fillStyle = 'rgba(255,249,236,.98)';
+        ctx.strokeStyle = '#8f2a1c';
+        ctx.lineWidth = 2;
+        rr(ctx, -bw / 2, -bh / 2, bw, bh, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(-11, bh / 2 - 2);
+        ctx.lineTo(-2, bh / 2 + 13);
+        ctx.lineTo(7, bh / 2 - 2);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(255,249,236,.98)';
+        ctx.fill();
+        ctx.strokeStyle = '#8f2a1c';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        font(ctx, 14, 900);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#a8281a';
+        ctx.fillText('빨리빨리!!', 0, 1);
+        ctx.restore();
+      }
+
       function drawTiara(x, y, t, mood) {
         ctx.save();
         ctx.translate(x, y);
@@ -1787,7 +1895,8 @@
         ctx.restore();
       }
 
-      function drawPrincess(t, mood) {
+      function drawPrincess(t, mood, danger) {
+        danger = danger || 0;
         var x = CH.kingX, y = CH.floorY;
         var bob = mood === 'cheer' ? Math.abs(Math.sin(t * 7)) * 7 : Math.sin(t * 2.4) * 1.2;
         ctx.save();
@@ -2044,6 +2153,26 @@
           ctx.fill();
         }
 
+        // 식은땀 — 위기가 다가올수록
+        if (mood === 'worry' && danger > 0.26) {
+          var sa = clamp((danger - 0.26) / 0.3, 0, 1);
+          for (var si = 0; si < 3; si++) {
+            var ph = (T * 1.35 + si * 0.33) % 1;
+            var side = si === 1 ? 1 : -1;
+            var dx0 = side * (14 + si * 1.5) + ph * side * 5;
+            var dy0 = -70 + ph * 26;
+            var al = (1 - ph) * sa;
+            ctx.fillStyle = 'rgba(150,225,255,' + (0.9 * al) + ')';
+            ctx.beginPath();
+            ctx.ellipse(dx0, dy0, 1.9, 2.9, side * 0.5, 0, TAU);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255,255,255,' + (0.8 * al) + ')';
+            ctx.beginPath();
+            ctx.ellipse(dx0 - 0.5 * side, dy0 - 0.9, 0.7, 1.0, 0, 0, TAU);
+            ctx.fill();
+          }
+        }
+
         // 티아라 + 반짝이
         drawTiara(0, hy - 12.6, t, mood);
         ctx.restore();
@@ -2059,6 +2188,7 @@
         var t = T;
         var drain = scene.drain;
         var danger = dangerLevel();
+        var wall = clamp(scene.wall || 0, 0, 1);
         ctx.save();
         if (scene.shake > 0.001) {
           ctx.translate((Math.random() - 0.5) * 7 * scene.shake, (Math.random() - 0.5) * 7 * scene.shake);
@@ -2069,6 +2199,9 @@
         // 횃식 횃불
         drawTorch(24, t);
         drawTorch(210, t);
+
+        // 다가오는 위기에 따라 방 벽이 좁아진다
+        drawClosingWalls(t);
 
         var kind = state.def.hazard;
         ctx.save();
@@ -2082,7 +2215,8 @@
         ctx.restore();
 
         drawDrainStream(t, drain);
-        drawPrincess(t, princessMood());
+        drawPrincess(t, princessMood(), wall);
+        drawShout(t, wall);
 
         // 구조 반짝임
         if (state.status === 'clear') {
@@ -2278,6 +2412,30 @@
           ctx.restore();
         }
 
+        // 키보드 커서 (PC 방향키 조작)
+        if (state.kb && state.cursor) {
+          var kx = BX + state.cursor.c * CELL, ky = BY + state.cursor.r * CELL;
+          var pu = 0.5 + Math.sin(T * 6) * 0.3;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(125,243,255,' + (0.45 + 0.45 * pu) + ')';
+          ctx.lineWidth = 2.6;
+          rr(ctx, kx + 2, ky + 2, CELL - 4, CELL - 4, 9);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,' + (0.6 + 0.4 * pu) + ')';
+          ctx.lineWidth = 2.2;
+          var L = 9;
+          var corners = [[kx + 3, ky + 3, 1, 1], [kx + CELL - 3, ky + 3, -1, 1], [kx + 3, ky + CELL - 3, 1, -1], [kx + CELL - 3, ky + CELL - 3, -1, -1]];
+          for (var ci = 0; ci < corners.length; ci++) {
+            var cr = corners[ci];
+            ctx.beginPath();
+            ctx.moveTo(cr[0] + cr[2] * L, cr[1]);
+            ctx.lineTo(cr[0], cr[1]);
+            ctx.lineTo(cr[0], cr[1] + cr[3] * L);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
         // 보석
         for (var r = 0; r < ROWS; r++) {
           for (var c = 0; c < COLS; c++) {
@@ -2459,6 +2617,7 @@
           state.progressShown = lerp(state.progressShown, state.progress, Math.min(1, dt * 4.5));
           scene.drain = lerp(scene.drain, scene.drainTarget, Math.min(1, dt * 2.6));
           if (state.status === 'clear') scene.drain = lerp(scene.drain, 1, Math.min(1, dt * 2));
+          scene.wall = Math.max(scene.wall || 0, dangerLevel());
           scene.shake = Math.max(0, scene.shake - dt * 2.6);
           if (bannerDur > 0) {
             bannerT += dt;
@@ -2494,6 +2653,8 @@
         var cell = cellFromPoint(p);
         if (!cell) return;
         if (ev.cancelable) ev.preventDefault();
+        state.kb = false;
+        state.cursor.r = cell.r; state.cursor.c = cell.c;
         dragStart = { r: cell.r, c: cell.c, x: p.x, y: p.y };
         dragged = false;
         try { canvas.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -2523,6 +2684,7 @@
         var p = pointFromEvent(ev);
         var cell = cellFromPoint(p) || { r: from.r, c: from.c };
         if (!state || state.status !== 'playing' || busy) return;
+        state.cursor.r = cell.r; state.cursor.c = cell.c;
         if (selected && Math.abs(selected.r - cell.r) + Math.abs(selected.c - cell.c) === 1) {
           var s = selected;
           selected = null;
@@ -2537,6 +2699,43 @@
       listen(window, 'pointercancel', function () {
         dragStart = null; dragged = false;
       }, { passive: true });
+
+      /* ── PC 키보드: 방향키 커서 이동 · Space/Enter 스왑 ─────── */
+      function cursorMove(dr, dc) {
+        if (!state || state.status !== 'playing') return false;
+        state.kb = true;
+        var nr = clamp(state.cursor.r + dr, 0, ROWS - 1);
+        var nc = clamp(state.cursor.c + dc, 0, COLS - 1);
+        if (nr === state.cursor.r && nc === state.cursor.c) return false;
+        state.cursor.r = nr; state.cursor.c = nc;
+        return true;
+      }
+      function cursorAction() {
+        if (!state || busy || state.status !== 'playing') return false;
+        state.kb = true;
+        var cur = state.cursor;
+        if (selected) {
+          if (selected.r === cur.r && selected.c === cur.c) { selected = null; return true; }
+          if (Math.abs(selected.r - cur.r) + Math.abs(selected.c - cur.c) === 1) {
+            var s = selected;
+            selected = null;
+            return trySwap(s.r, s.c, cur.r, cur.c);
+          }
+        }
+        selected = { r: cur.r, c: cur.c };
+        return true;
+      }
+      listen(window, 'keydown', function (ev) {
+        if (!state || state.status !== 'playing') return;
+        if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
+        var k = ev.key;
+        if (k === 'ArrowLeft' || k === 'a' || k === 'A') { ev.preventDefault(); cursorMove(0, -1); }
+        else if (k === 'ArrowRight' || k === 'd' || k === 'D') { ev.preventDefault(); cursorMove(0, 1); }
+        else if (k === 'ArrowUp' || k === 'w' || k === 'W') { ev.preventDefault(); cursorMove(-1, 0); }
+        else if (k === 'ArrowDown' || k === 's' || k === 'S') { ev.preventDefault(); cursorMove(1, 0); }
+        else if (k === ' ' || k === 'Spacebar' || k === 'Enter') { ev.preventDefault(); cursorAction(); }
+        else if (k === 'Escape') { selected = null; }
+      }, { passive: false });
 
       /* ── 캔버스 크기 ─────────────────────────── */
       var dpr = 1;
@@ -2586,11 +2785,14 @@
           specials: sp,
           lastCleared: state.lastCleared,
           selected: selected ? { r: selected.r, c: selected.c } : null,
+          cursor: state.cursor ? { r: state.cursor.r, c: state.cursor.c } : null,
+          kb: !!state.kb,
           best: state.best,
           scene: {
             drain: +scene.drain.toFixed(3),
             drainTarget: +scene.drainTarget.toFixed(3),
             danger: +dangerLevel().toFixed(3),
+            wall: +(scene.wall || 0).toFixed(3),
             particles: scene.parts.length + scene.drops.length
           },
           overlay: overlay.classList.contains('show'),

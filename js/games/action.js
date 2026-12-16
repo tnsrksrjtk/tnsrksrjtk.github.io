@@ -68,12 +68,18 @@
       return { sh: sh, el: el };
     }
     var armL = arm(-1), armR = arm(1);
-    // sword in right hand
+    // 검 — 손에서 칼날이 앞쪽으로 뻗도록 기울여 쥐어 팔·검 실루엣이 또렷하게 보이게 한다
     var sword = new THREE.Group(); sword.position.y = -0.38; armR.el.add(sword);
-    var grip = new THREE.Mesh(boxGeo(0.08, 0.22, 0.08), mat(0x2a1b12)); grip.position.y = -0.06; sword.add(grip);
-    var guard = new THREE.Mesh(boxGeo(0.26, 0.05, 0.1), mat(0xffc83d, { metal: 0.6, rough: 0.3 })); sword.add(guard);
-    var blade = new THREE.Mesh(boxGeo(0.07, 1.05, 0.16), mat(0xdff6ff, { metal: 0.85, rough: 0.12, emissive: 0x2a6a8a, emi: 0.5 }));
-    blade.position.y = 0.55; sword.add(blade);
+    sword.rotation.z = -1.15;
+    var grip = new THREE.Mesh(boxGeo(0.09, 0.24, 0.09), mat(0x2a1b12)); grip.position.y = -0.07; sword.add(grip);
+    var pommel = new THREE.Mesh(boxGeo(0.13, 0.08, 0.13), mat(0xffc83d, { metal: 0.6, rough: 0.3 })); pommel.position.y = -0.2; sword.add(pommel);
+    var guard = new THREE.Mesh(boxGeo(0.3, 0.06, 0.12), mat(0xffc83d, { metal: 0.6, rough: 0.3 })); guard.position.y = 0.02; sword.add(guard);
+    var blade = new THREE.Mesh(boxGeo(0.1, 1.2, 0.2), mat(0xdff6ff, { metal: 0.85, rough: 0.12, emissive: 0x2a6a8a, emi: 0.5 }));
+    blade.position.y = 0.66; sword.add(blade);
+    var edge = new THREE.Mesh(boxGeo(0.045, 1.16, 0.06), mat(0xffffff, { basic: true }));
+    edge.position.y = 0.66; sword.add(edge);
+    var tip = new THREE.Mesh(boxGeo(0.14, 0.14, 0.24), mat(0xbff4ff, { basic: true }));
+    tip.position.y = 1.24; sword.add(tip);
 
     // legs
     function leg(side) {
@@ -283,6 +289,8 @@
       var camera = new THREE.PerspectiveCamera(40, ASPECT, 0.5, 400);
       var camX = 6;
       var camShake = 0;
+
+      var ATTACK_T = 0.34;
 
       var hemi = new THREE.HemisphereLight(0xd6ecff, 0x4a5a3e, 0.62);
       scene.add(hemi);
@@ -833,7 +841,7 @@
       function attack() {
         var h = state.hero;
         if (state.status !== 'playing' || h.attackCd > 0) return;
-        h.attackT = 0.3; h.attackCd = 0.34; h.slideT = 0;
+        h.attackT = ATTACK_T; h.attackCd = 0.42; h.slideT = 0; h.hitDone = false;
       }
       function slide() {
         var h = state.hero;
@@ -893,39 +901,53 @@
       retryBtn.addEventListener('click', function () { restart(); retryBtn.blur(); }, { signal: ac.signal });
 
       /* ── 슬래시 이펙트 ────────────────────────── */
-      var slashGeo = new THREE.RingGeometry(1.5, 2.9, 24, 1, -0.95, 1.9);
+      // 칼이 지나간 자리만 한 번, 짧고 선명하게 그린다(잔상이 겹쳐 남지 않도록 sweep 1회 + 즉시 풀 반환)
+      var slashGeo = new THREE.RingGeometry(1.55, 2.86, 30, 1, -0.34, 2.08);
+      var slashRimGeo = new THREE.RingGeometry(1.38, 3.04, 30, 1, -0.44, 2.26);
       var slashPool = [];
       var slashes = [];
-      var SLASH_LIFE = 0.18;
-      function retireSlash(m) {
-        if (!m) return;
-        m.visible = false;
-        if (m.material) m.material.opacity = 0;
-        if (slashPool.indexOf(m) === -1) slashPool.push(m);
+      var SLASH_LIFE = 0.15;
+      function makeSlashUnit() {
+        var root = new THREE.Group();
+        var rim = new THREE.Mesh(slashRimGeo, new THREE.MeshBasicMaterial({
+          color: 0x1b5f96, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false, depthTest: false
+        }));
+        var core = new THREE.Mesh(slashGeo, new THREE.MeshBasicMaterial({
+          color: 0xe8fdff, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, depthTest: false
+        }));
+        root.add(rim); root.add(core);
+        root.visible = false;
+        root.renderOrder = 6;
+        root.userData = { rim: rim, core: core, facing: 1 };
+        scene.add(root);
+        return root;
+      }
+      function retireSlash(u) {
+        if (!u) return;
+        u.visible = false;
+        if (u.userData) {
+          if (u.userData.core) u.userData.core.material.opacity = 0;
+          if (u.userData.rim) u.userData.rim.material.opacity = 0;
+        }
+        if (slashPool.indexOf(u) === -1) slashPool.push(u);
       }
       function clearSlashes() {
-        for (var i = 0; i < slashes.length; i++) retireSlash(slashes[i] && slashes[i].mesh);
+        for (var i = 0; i < slashes.length; i++) retireSlash(slashes[i] && slashes[i].unit);
         slashes.length = 0;
       }
       function spawnSlash(x, y, facing) {
-        // 연속 베기 시 이전 잔상이 남아 겹치지 않도록 먼저 정리
+        // 연속 베기에서 이전 궤적이 겹쳐 남지 않도록 먼저 정리
         clearSlashes();
-        var m = slashPool.pop();
-        if (!m) {
-          m = new THREE.Mesh(slashGeo, new THREE.MeshBasicMaterial({
-            color: 0xbff4ff, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false
-          }));
-          scene.add(m);
-        }
-        m.visible = true;
-        m.material.opacity = 0.95;
-        m.position.set(x + facing * 1.6, y + 1.15, 0.8);
-        m.rotation.y = 0;
-        m.rotation.z = facing > 0 ? -0.5 : Math.PI + 0.5;
-        m.scale.setScalar(facing > 0 ? 1 : -1);
-        m.userData.t = 0;
-        m.userData.facing = facing;
-        return m;
+        var u = slashPool.pop() || makeSlashUnit();
+        u.visible = true;
+        u.position.set(x + facing * 0.5, y + 1.5, 1.0);
+        u.rotation.z = 0.6;
+        u.userData.facing = facing >= 0 ? 1 : -1;
+        u.scale.set(u.userData.facing * 0.84, 0.84, 0.84);
+        u.userData.core.material.opacity = 0.95;
+        u.userData.rim.material.opacity = 0.5;
+        slashes.push({ unit: u, t: 0 });
+        return u;
       }
 
       /* ── 월드 업데이트 ────────────────────────── */
@@ -994,23 +1016,18 @@
 
         if (h.attackT > 0) {
           h.attackT -= dt;
-          var phase = 1 - h.attackT / 0.3;
-          if (phase > 0.25 && phase < 0.8 && h.attackCd > 0.06) {
-            // 판정 1회
-            if (!h.hitDone) {
-              h.hitDone = true;
-              var ax = h.x + h.facing * 2.3;
-              for (var ei = 0; ei < enemies.length; ei++) {
-                var e = enemies[ei];
-                if (e.dead) continue;
-                if (Math.abs(e.x - ax) < 2.1 && Math.abs(e.y - h.y) < 2.6) hitEnemy(e, 2, h.x);
-              }
-              if (boss && !boss.dead && Math.abs(boss.x - ax) < 3.5 && Math.abs(boss.y - h.y) < 4.6) hitBoss(2);
-              if (Math.random() < 0.9) {
-                var slashMesh = spawnSlash(h.x, h.y, h.facing);
-                if (slashMesh) slashes.push({ mesh: slashMesh });
-              }
+          var phase = 1 - h.attackT / ATTACK_T;
+          if (phase > 0.26 && phase < 0.7 && !h.hitDone) {
+            // 판정 1회 — 칼이 화면 앞을 가로지르는 순간
+            h.hitDone = true;
+            var ax = h.x + h.facing * 2.3;
+            for (var ei = 0; ei < enemies.length; ei++) {
+              var e = enemies[ei];
+              if (e.dead) continue;
+              if (Math.abs(e.x - ax) < 2.1 && Math.abs(e.y - h.y) < 2.6) hitEnemy(e, 2, h.x);
             }
+            if (boss && !boss.dead && Math.abs(boss.x - ax) < 3.5 && Math.abs(boss.y - h.y) < 4.6) hitBoss(2);
+            spawnSlash(h.x, h.y, h.facing);
           }
         } else { h.hitDone = false; }
         if (h.attackCd > 0) h.attackCd -= dt;
@@ -1162,21 +1179,24 @@
           p.mesh.material.opacity = Math.max(0, p.life / p.max);
           p.mesh.scale.setScalar(p.size * (0.6 + p.life / p.max * 0.5));
         }
-        // 슬래시 — 약 0.18초 안에 투명·숨김 처리하고 풀로 반환
+        // 슬래시 — 0.15초 동안 한 번만 부채꼴로 쓸고 즉시 숨긴다
         for (var s = slashes.length - 1; s >= 0; s--) {
           var sl = slashes[s];
-          if (!sl || !sl.mesh) { slashes.splice(s, 1); continue; }
-          var m = sl.mesh;
-          m.userData.t += dt;
-          var k = m.userData.t / SLASH_LIFE;
+          if (!sl || !sl.unit) { slashes.splice(s, 1); continue; }
+          sl.t += dt;
+          var k = sl.t / SLASH_LIFE;
           if (k >= 1) {
-            retireSlash(m);
+            retireSlash(sl.unit);
             slashes.splice(s, 1);
             continue;
           }
-          m.scale.setScalar((m.userData.facing > 0 ? 1 : -1) * (0.7 + k * 0.9));
-          m.material.opacity = Math.max(0, 0.95 * (1 - k));
-          m.rotation.z = (m.userData.facing > 0 ? -0.5 : Math.PI + 0.5) + k * m.userData.facing * 1.3;
+          var u = sl.unit;
+          var e = k * k * (3 - 2 * k);
+          var sc = 0.84 + e * 0.3;
+          u.scale.set(u.userData.facing * sc, sc, sc);
+          u.rotation.z = 0.6 - e * 1.85;
+          u.userData.core.material.opacity = Math.max(0, 0.95 * (1 - e * e));
+          u.userData.rim.material.opacity = Math.max(0, 0.5 * (1 - e));
         }
       }
 
@@ -1220,14 +1240,34 @@
             P.head.rotation.z = lerp(P.head.rotation.z, 0, 0.2);
           }
         }
-        // 베기 자세
+        // 베기 자세 — 팔이 화면(z축) 안에서 크게 돌아 칼이 지나가는 모습이 또렷하게 보인다
         if (h.attackT > 0) {
-          var k = 1 - h.attackT / 0.3;
-          P.armR.sh.rotation.x = -2.2 + k * 2.4;
-          P.armR.sh.rotation.z = -0.4 + k * 0.8;
-          P.hips.rotation.y = -0.35 + k * 0.6;
+          var k = clamp(1 - h.attackT / ATTACK_T, 0, 1);
+          var swing, elbow;
+          if (k < 0.24) {
+            var w1 = k / 0.24;
+            swing = lerp(0.12, 2.5, w1 * w1);
+            elbow = lerp(0, -0.62, w1 * w1);
+          } else if (k < 0.64) {
+            var w2 = (k - 0.24) / 0.4;
+            var e2 = w2 * w2 * (3 - 2 * w2);
+            swing = lerp(2.5, -0.72, e2);
+            elbow = lerp(-0.62, 0.14, e2);
+          } else {
+            var w3 = (k - 0.64) / 0.36;
+            swing = lerp(-0.72, 0.12, w3 * w3);
+            elbow = lerp(0.14, 0, w3);
+          }
+          P.armR.sh.rotation.z = swing;
+          P.armR.sh.rotation.x = -0.22 - Math.sin(k * Math.PI) * 0.18;
+          P.armR.el.rotation.z = elbow;
+          P.armL.sh.rotation.z = 0.42;
+          P.armL.sh.rotation.x = 0.18;
+          P.hips.rotation.y = -0.3 + Math.sin(k * Math.PI) * 0.55;
         } else {
           P.armR.sh.rotation.z = lerp(P.armR.sh.rotation.z, 0, 0.25);
+          P.armR.el.rotation.z = lerp(P.armR.el.rotation.z, 0, 0.25);
+          P.armL.sh.rotation.z = lerp(P.armL.sh.rotation.z, 0, 0.2);
           P.hips.rotation.y = lerp(P.hips.rotation.y, 0, 0.2);
         }
         // 목도리 펄럭임

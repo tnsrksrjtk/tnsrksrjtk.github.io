@@ -412,21 +412,60 @@
       }
 
       /* ── 탄 · 이펙트 ─────────────────────────── */
+      // 총알은 밝은 심 + 발광 궤적(스프라이트)으로 그려 선명하게 보이도록 한다
+      function boltTexture() {
+        var cw = 64, ch = 160;
+        var cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        var g = cv.getContext('2d');
+        var lg = g.createLinearGradient(0, ch, 0, 0);
+        lg.addColorStop(0, 'rgba(90,220,255,0)');
+        lg.addColorStop(0.4, 'rgba(120,240,255,0.45)');
+        lg.addColorStop(0.78, 'rgba(215,255,255,0.92)');
+        lg.addColorStop(1, 'rgba(255,255,255,1)');
+        g.beginPath();
+        g.moveTo(cw * 0.5, 3);
+        g.quadraticCurveTo(cw * 0.95, 30, cw * 0.64, ch * 0.6);
+        g.lineTo(cw * 0.5, ch);
+        g.lineTo(cw * 0.36, ch * 0.6);
+        g.quadraticCurveTo(cw * 0.05, 30, cw * 0.5, 3);
+        g.closePath();
+        g.fillStyle = lg; g.fill();
+        var rg = g.createRadialGradient(cw * 0.5, 16, 1, cw * 0.5, 16, 25);
+        rg.addColorStop(0, 'rgba(255,255,255,1)');
+        rg.addColorStop(0.45, 'rgba(200,250,255,0.7)');
+        rg.addColorStop(1, 'rgba(110,225,255,0)');
+        g.fillStyle = rg;
+        g.beginPath(); g.arc(cw * 0.5, 16, 25, 0, Math.PI * 2); g.fill();
+        var tex = new THREE.CanvasTexture(cv);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+      var boltTex = boltTexture();
       var pBulletGeos = {
-        halo: K.boxGeo(0.74, 0.74, 2.9),
-        body: K.boxGeo(0.42, 0.42, 2.5),
-        core: K.boxGeo(0.2, 0.2, 2.0)
+        core: K.boxGeo(0.17, 0.17, 1.4),
+        halo: K.boxGeo(0.4, 0.4, 1.9),
+        tip: K.coneGeo(0.12, 0.44, 6)
       };
       var pBulletMats = {
-        halo: new THREE.MeshBasicMaterial({ color: 0xffd83a, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }),
-        body: new THREE.MeshBasicMaterial({ color: 0x7df3ff }),
-        core: new THREE.MeshBasicMaterial({ color: 0xffffff })
+        core: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+        halo: new THREE.MeshBasicMaterial({ color: 0x5fe6ff, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }),
+        tip: new THREE.MeshBasicMaterial({ color: 0xeaffff })
       };
+      var boltSpriteMat = new THREE.SpriteMaterial({
+        map: boltTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 1
+      });
       function makePlayerBulletMesh() {
         var g = new THREE.Group();
+        var streak = new THREE.Sprite(boltSpriteMat);
+        streak.scale.set(1.05, 3.0, 1);
+        g.add(streak);
         g.add(new THREE.Mesh(pBulletGeos.halo, pBulletMats.halo));
-        g.add(new THREE.Mesh(pBulletGeos.body, pBulletMats.body));
         g.add(new THREE.Mesh(pBulletGeos.core, pBulletMats.core));
+        var tip = new THREE.Mesh(pBulletGeos.tip, pBulletMats.tip);
+        tip.rotation.x = -Math.PI / 2;
+        tip.position.z = -0.95;
+        g.add(tip);
         scene.add(g);
         return g;
       }
