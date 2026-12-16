@@ -2006,7 +2006,7 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .ac-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 1.6))}
   body.in-game .bl-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 1.5625))}
   body.in-game .cw-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 1.4545))}
-  body.in-game .mz-stage-wrap{grid-column:1;grid-row:2 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 1.116))}
+  body.in-game .mz-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 1.116))}
   body.in-game .sh-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 0.75))}
   body.in-game .sl-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 0.75))}
   body.in-game .rc-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 0.8))}
@@ -2031,7 +2031,7 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .ac-controls{grid-row:1}
   body.in-game .bl-bar{grid-row:1}
   body.in-game .cw-controls{grid-row:1}
-  body.in-game .mz-controls{grid-row:1}
+  body.in-game .mz-controls{grid-row:2}
   body.in-game .sh-bar{grid-row:1}
   body.in-game .rc-meter-row{grid-row:1}
   body.in-game .rc-controls{grid-row:2}
@@ -2040,7 +2040,14 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .td-toprow{grid-row:1}
   body.in-game .td-shop{grid-row:2;grid-template-columns:1fr}
   body.in-game .td-sel{grid-row:3}
-  body.in-game .mz-objective{grid-column:1;grid-row:1;text-align:left;margin:0 0 2px}
+  body.in-game .mz-objective{grid-column:2;grid-row:1;text-align:left;margin:0;padding:9px 12px;
+    background:rgba(9,15,45,.52);border:2px solid rgba(140,170,255,.28);border-radius:14px;
+    box-shadow:inset 0 1px 0 rgba(160,200,255,.14)}
+  body.in-game .rc-meter-row{flex-direction:column;align-items:stretch;gap:6px}
+  body.in-game .rc-meter{flex:0 0 auto}
+  body.in-game .sp3-bar{flex-direction:column;align-items:stretch;gap:8px}
+  body.in-game .sp3-timer{flex:0 0 auto;width:100%}
+  body.in-game .sp3-time{text-align:center}
 
   /* 세로로 쌓이는 조작부가 좁은 패널에서 자연스럽게 접히도록 */
   body.in-game :is(.ac-controls,.cw-controls,.sl-controls,.rc-controls,.mz-controls,.sh-bar,.ms-toolbar){
@@ -2082,7 +2089,7 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .ac-hint{grid-row:2}
   body.in-game .bl-hint{grid-row:2}
   body.in-game .cw-hint{grid-row:2}
-  body.in-game .mz-hint{grid-row:2}
+  body.in-game .mz-hint{grid-row:3}
   body.in-game .sh-hint{grid-row:2}
   body.in-game .rc-hint{grid-row:3}
   body.in-game .sl-hint{grid-row:2}
