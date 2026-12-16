@@ -355,7 +355,50 @@
           '<rect x="190" y="94" width="24" height="6" fill="#ff4d6d"/>' +
         '</g>' +
         '<path d="M34 100 l8 -8 8 8 -8 8z" fill="#bff0ff" class="a-spin"/>' +
-      '</svg>'
+      '</svg>',
+    blade:
+        '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
+        '<line x1="10" y1="28" x2="44" y2="28" class="a-dash"/>' +
+        '<line x1="196" y1="22" x2="232" y2="22" class="a-dash d2"/>' +
+        '<line x1="14" y1="114" x2="48" y2="114" class="a-dash d3"/>' +
+        '</g>' +
+        '<ellipse cx="120" cy="108" rx="86" ry="16" fill="rgba(10,20,60,.22)"/>' +
+        '<ellipse cx="120" cy="86" rx="62" ry="26" fill="none" stroke="rgba(125,243,255,.55)" stroke-width="2.5" stroke-dasharray="8 7" class="a-spin"/>' +
+        '<g class="a-bob">' +
+        '<rect x="106" y="72" width="28" height="34" rx="11" fill="#2f3f86" stroke="#fff" stroke-width="2.5"/>' +
+        '<rect x="101" y="66" width="38" height="12" rx="6" fill="#ffc83d" stroke="#fff" stroke-width="1.6"/>' +
+        '<circle cx="120" cy="54" r="15" fill="#f3c99b" stroke="#fff" stroke-width="2.5"/>' +
+        '<path d="M105 50 a15 15 0 0 1 30 0 z" fill="#dff6ff" stroke="#fff" stroke-width="2"/>' +
+        '<path d="M120 36 q3 -14 10 -16" stroke="#e8365d" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="114" cy="55" r="2.4" fill="#12203a"/><circle cx="126" cy="55" r="2.4" fill="#12203a"/>' +
+        '<rect x="108" y="100" width="9" height="14" rx="4" fill="#1f2a5c"/>' +
+        '<rect x="123" y="100" width="9" height="14" rx="4" fill="#1f2a5c"/>' +
+        '</g>' +
+        '<g class="a-spin">' +
+        '<path d="M182 84 l5 9 -5 9 -4 -9z" fill="#bff4ff" stroke="#fff" stroke-width="1.6"/>' +
+        '<path d="M58 84 l-5 9 5 9 4 -9z" fill="#bff4ff" stroke="#fff" stroke-width="1.6"/>' +
+        '</g>' +
+        '<g class="a-spin d2">' +
+        '<path d="M120 44 l23 12 -23 12 -3 -12z" fill="#dff9ff" stroke="#fff" stroke-width="2"/>' +
+        '<rect x="134" y="54" width="10" height="4" rx="2" fill="#ffc83d"/>' +
+        '</g>' +
+        '<g class="a-spin d3">' +
+        '<path d="M120 120 l-23 -11 23 -12 3 12z" fill="#dff9ff" stroke="#fff" stroke-width="2"/>' +
+        '<rect x="96" y="106" width="10" height="4" rx="2" fill="#ffc83d"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+        '<ellipse cx="46" cy="98" rx="13" ry="11" fill="#46dd7d" stroke="#fff" stroke-width="2.4"/>' +
+        '<circle cx="41" cy="96" r="2.2" fill="#123"/><circle cx="51" cy="96" r="2.2" fill="#123"/>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+        '<ellipse cx="196" cy="100" rx="12" ry="10" fill="#d8526b" stroke="#fff" stroke-width="2.2"/>' +
+        '<path d="M188 92 l-3 -7 6 3z M204 92 l3 -7 -6 3z M196 88 l0 -8" stroke="#ffd0d8" stroke-width="2.4" fill="#ffd0d8" stroke-linejoin="round"/>' +
+        '<circle cx="192" cy="99" r="2" fill="#fff"/><circle cx="200" cy="99" r="2" fill="#fff"/>' +
+        '</g>' +
+        '<path d="M212 52 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+        '<path d="M30 56 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#7df3ff" class="a-pulse"/>' +
+        '</svg>',
   };
 
   var registry = new Map();
@@ -375,45 +418,124 @@
 
   function $(id) { return document.getElementById(id); }
 
-  function renderHome() {
-    var grid = $('game-grid');
-    if (!grid) return;
-    grid.innerHTML = '';
-    registry.forEach(function (g) {
-      var best = storage.get(g.bestKey, null);
-      var has = best !== null && best !== undefined;
-      var badgeText = has ? ('🏆 ' + g.formatBest(best)) : '첫 도전';
+  /* ── 홈 장르별 분류 (3개 장르 + 상단 필터 탭) ───── */
+  var GENRES = [
+    { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade'] },
+    { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'maze', 'sled'] },
+    { id: 'puzzle', label: '🧩 전략 · 퍼즐', tab: '🧩 전략·퍼즐', ids: ['tower', 'word', 'spot', 'mines'] }
+  ];
+  var activeGenre = 'all';
 
-      var card = document.createElement('a');
-      card.className = 'game-card';
-      card.href = '#/' + g.id;
-      card.setAttribute('aria-label', g.title + ' 플레이하기');
+  function buildCard(g) {
+    var best = storage.get(g.bestKey, null);
+    var has = best !== null && best !== undefined;
+    var badgeText = has ? ('🏆 ' + g.formatBest(best)) : '첫 도전';
 
-      var tags = (g.tags || []).map(function (t) {
-        return '<span class="tag">' + t + '</span>';
-      }).join('');
+    var card = document.createElement('a');
+    card.className = 'game-card';
+    card.href = '#/' + g.id;
+    card.setAttribute('aria-label', g.title + ' 플레이하기');
 
-      var artSvg = ART[g.id] || ART[g.theme];
-      var artHtml = artSvg
-        ? '<div class="th-art">' + artSvg + '</div>'
-        : '<span class="th-emoji" aria-hidden="true">' + g.emoji + '</span>';
+    var tags = (g.tags || []).map(function (t) {
+      return '<span class="tag">' + t + '</span>';
+    }).join('');
 
-      card.innerHTML =
-        '<div class="game-thumb theme-' + g.theme + '">' +
-          artHtml +
-          '<span class="best-badge' + (has ? '' : ' empty') + '">' + badgeText + '</span>' +
+    var artSvg = ART[g.id] || ART[g.theme];
+    var artHtml = artSvg
+      ? '<div class="th-art">' + artSvg + '</div>'
+      : '<span class="th-emoji" aria-hidden="true">' + g.emoji + '</span>';
+
+    card.innerHTML =
+      '<div class="game-thumb theme-' + g.theme + '">' +
+        artHtml +
+        '<span class="best-badge' + (has ? '' : ' empty') + '">' + badgeText + '</span>' +
+      '</div>' +
+      '<div class="game-body">' +
+        '<div class="game-title-row">' +
+          '<h3 class="game-title">' + g.title + '</h3>' +
+          '<div class="game-tags">' + tags + '</div>' +
         '</div>' +
-        '<div class="game-body">' +
-          '<div class="game-title-row">' +
-            '<h3 class="game-title">' + g.title + '</h3>' +
-            '<div class="game-tags">' + tags + '</div>' +
-          '</div>' +
-          '<p class="game-desc">' + g.desc + '</p>' +
-          '<span class="game-cta">지금 플레이 <span aria-hidden="true">→</span></span>' +
-        '</div>';
+        '<p class="game-desc">' + g.desc + '</p>' +
+        '<span class="game-cta">지금 플레이 <span aria-hidden="true">→</span></span>' +
+      '</div>';
+    return card;
+  }
 
-      grid.appendChild(card);
+  function renderHome() {
+    var wrap = $('game-grid');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+
+    // 장르별 묶음 — 목록에 빠진 게임이 생기면 '기타'로 모아 누락을 막는다.
+    var used = Object.create(null);
+    var groups = GENRES.map(function (genre) {
+      var list = [];
+      genre.ids.forEach(function (id) {
+        var g = registry.get(id);
+        if (g && !used[id]) { used[id] = true; list.push(g); }
+      });
+      return { id: genre.id, label: genre.label, tab: genre.tab, list: list };
+    }).filter(function (genre) { return genre.list.length > 0; });
+    var rest = [];
+    registry.forEach(function (g) {
+      if (!used[g.id]) { used[g.id] = true; rest.push(g); }
     });
+    if (rest.length) groups.push({ id: 'etc', label: '🎮 기타 · 아케이드', tab: '🎮 기타', list: rest });
+
+    // 상단 필터 탭 (전체 + 장르별)
+    var tabsEl = $('genre-tabs');
+    if (tabsEl) {
+      var tabs = [{ id: 'all', tab: '전체', count: registry.size }].concat(groups.map(function (genre) {
+        return { id: genre.id, tab: genre.tab, count: genre.list.length };
+      }));
+      tabsEl.innerHTML = tabs.map(function (t) {
+        return '<button type="button" class="genre-tab" data-genre="' + t.id + '" aria-pressed="false">' +
+          t.tab + ' <span class="genre-count">' + t.count + '</span></button>';
+      }).join('');
+    }
+
+    // 장르 섹션 (섹션 헤더 + 카드 그리드)
+    groups.forEach(function (genre) {
+      var sec = document.createElement('section');
+      sec.className = 'genre-section';
+      sec.setAttribute('data-genre', genre.id);
+      sec.setAttribute('aria-label', genre.label);
+
+      var head = document.createElement('div');
+      head.className = 'genre-head';
+      head.innerHTML = '<h3>' + genre.label + '</h3><span class="genre-sub">' + genre.list.length + '종</span>';
+      sec.appendChild(head);
+
+      var grid = document.createElement('div');
+      grid.className = 'game-grid';
+      genre.list.forEach(function (g) { grid.appendChild(buildCard(g)); });
+      sec.appendChild(grid);
+
+      wrap.appendChild(sec);
+    });
+
+    applyGenreFilter();
+  }
+
+  function applyGenreFilter() {
+    var wrap = $('game-grid');
+    var tabsEl = $('genre-tabs');
+    if (tabsEl) {
+      Array.prototype.forEach.call(tabsEl.querySelectorAll('.genre-tab'), function (btn) {
+        var on = btn.getAttribute('data-genre') === activeGenre;
+        btn.classList.toggle('is-active', on);
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    if (!wrap) return;
+    Array.prototype.forEach.call(wrap.querySelectorAll('.genre-section'), function (sec) {
+      sec.hidden = !(activeGenre === 'all' || sec.getAttribute('data-genre') === activeGenre);
+    });
+  }
+
+  function selectGenre(id) {
+    activeGenre = id || 'all';
+    applyGenreFilter();
   }
 
   function teardown() {
@@ -470,9 +592,10 @@
   function showHome(scrollTo) {
     var home = $('home-view');
     var game = $('game-view');
+    document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임';
+    document.title = '동구 아케이드 — 무료 미니게임 11종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
@@ -489,6 +612,7 @@
   function showGame(id) {
     var def = registry.get(id);
     if (!def) { showHome(); return; }
+    document.body.classList.add('in-game');
     var home = $('home-view');
     var gameView = $('game-view');
     var mountEl = $('game-mount');
@@ -554,6 +678,16 @@
         }
       });
     });
+
+    // 장르 필터 탭 클릭
+    var tabsEl = $('genre-tabs');
+    if (tabsEl) {
+      tabsEl.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('.genre-tab') : null;
+        if (!btn || !tabsEl.contains(btn)) return;
+        selectGenre(btn.getAttribute('data-genre'));
+      });
+    }
 
     var fsBtn = $('btn-fullscreen');
     if (fsBtn) fsBtn.addEventListener('click', function () { toggleFullscreen(); fsBtn.blur(); });
