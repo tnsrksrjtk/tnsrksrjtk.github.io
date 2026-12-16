@@ -280,7 +280,7 @@
       scene.background = new THREE.Color(0x8fc7ff);
       scene.fog = new THREE.Fog(0xa8d4ff, 60, 150);
 
-      var camera = new THREE.PerspectiveCamera(42, ASPECT, 0.5, 400);
+      var camera = new THREE.PerspectiveCamera(40, ASPECT, 0.5, 400);
       var camX = 6;
       var camShake = 0;
 
@@ -398,18 +398,18 @@
           var seg = groundSegs[s];
           var w = seg.x1 - seg.x0;
           var mid = (seg.x0 + seg.x1) / 2;
-          var grass = box(w, 4, 34, 0x4fa35a, { rough: 0.95, flat: true });
+          var grass = box(w, 4, 34, 0x3d8c4c, { rough: 0.95, flat: true });
           put(grass, mid, -2, 0); world.add(grass);
           var soil = box(w, 3, 34.2, 0x6b4a2f, { rough: 1 });
           put(soil, mid, -5.2, 0); world.add(soil);
-          var top = box(w, 0.28, 34, 0x74c96b, { rough: 0.9 });
+          var top = box(w, 0.28, 34, 0x58b45f, { rough: 0.9 });
           put(top, mid, 0.04, 0); world.add(top);
           // 길
           var path = box(w, 0.14, 7.4, 0xc9b792, { rough: 0.95 });
           put(path, mid, 0.16, 2.2); world.add(path);
           // 앞쪽 낭떠러지 바위
           var rock = box(w, 2.2, 3.2, 0x8b7a63, { flat: true, rough: 1 });
-          put(rock, mid, -0.9, 17.4); world.add(rock);
+          put(rock, mid, -0.9, 9.6); world.add(rock);
         }
 
         // 구덩이(어두운 골짜기)
@@ -442,10 +442,10 @@
         platf = platforms;
 
         // 성벽 + 기와 지붕 + 망루
-        var wallZ = -17;
+        var wallZ = -13;
         for (var wx = -20; wx < len + 50; wx += 12) {
-          var wh = 9 + (Math.sin(wx * 0.08) + 1) * 1.6;
-          var wall = box(11.6, wh, 3.2, 0xd8cfb4, { rough: 0.95 });
+          var wh = 7.6 + (Math.sin(wx * 0.08) + 1) * 1.3;
+          var wall = box(11.6, wh, 3.2, 0xc7b99c, { rough: 0.95 });
           put(wall, wx + 6, wh / 2 - 1.4, wallZ); world.add(wall);
           var baseStone = box(12, 2.2, 3.6, 0xb3a891, { rough: 1, flat: true });
           put(baseStone, wx + 6, -0.4, wallZ); world.add(baseStone);
@@ -485,24 +485,24 @@
         // 횃불 · 등롱
         for (var lx = 14; lx < len + 30; lx += 22) {
           var pole = box(0.22, 3.0, 0.22, 0x5a4632);
-          put(pole, lx, 1.5, -6.5); world.add(pole);
+          put(pole, lx, 1.5, -6.0); world.add(pole);
           var lantern = new THREE.Mesh(geo('lant', function () { return new THREE.SphereGeometry(0.42, 10, 8); }),
             mat(0xff8a4d, { emissive: 0xff5a1c, emi: 0.9, basic: true }));
-          put(lantern, lx, 3.2, -6.5); world.add(lantern);
+          put(lantern, lx, 3.2, -6.0); world.add(lantern);
           var glow = new THREE.Mesh(geo('lglow', function () { return new THREE.SphereGeometry(0.85, 10, 8); }),
             new THREE.MeshBasicMaterial({ color: 0xffb36b, transparent: true, opacity: 0.22, depthWrite: false }));
-          put(glow, lx, 3.2, -6.5); world.add(glow);
+          put(glow, lx, 3.2, -6.0); world.add(glow);
         }
 
         // 벚꽃나무
         for (var bx = 22; bx < len; bx += 31) {
           var trunk = new THREE.Mesh(geo('trunk', function () { return new THREE.CylinderGeometry(0.24, 0.38, 3.4, 7); }), mat(0x6b4a2f));
-          put(trunk, bx, 1.7, 8.6); world.add(trunk);
+          put(trunk, bx, 1.7, -9.4); world.add(trunk);
           for (var c2 = 0; c2 < 3; c2++) {
             var crown = new THREE.Mesh(geo('crown', function () { return new THREE.IcosahedronGeometry(1.5, 0); }),
-              mat(c2 % 2 ? 0xffc0d8 : 0xffd6e6, { flat: true, rough: 1 }));
+              mat(c2 % 2 ? 0xf2a0c0 : 0xf9bdd4, { flat: true, rough: 1 }));
             crown.scale.set(1 + c2 * 0.2, 0.8, 1);
-            put(crown, bx + (c2 - 1) * 1.0, 4.2 + c2 * 0.5, 8.6 + (c2 - 1) * 0.7);
+            put(crown, bx + (c2 - 1) * 1.0, 4.2 + c2 * 0.5, -9.4 + (c2 - 1) * 0.7);
             world.add(crown);
           }
         }
@@ -1271,8 +1271,8 @@
         camShake = Math.max(0, camShake - dt * 2.2);
         var sx = camShake * (Math.random() - 0.5) * 1.4;
         var sy = camShake * (Math.random() - 0.5) * 1.0;
-        camera.position.set(camX + sx, 8.4 + sy, 22);
-        camera.lookAt(camX + 0.6, 4.4, -1.4);
+        camera.position.set(camX + sx, 6.7 + sy, 16);
+        camera.lookAt(camX + 0.5, 3.8, -2);
 
         skyPlane.position.x = camX * 0.98;
         mountains.position.x = camX * 0.72;
