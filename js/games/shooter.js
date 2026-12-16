@@ -6,6 +6,7 @@
   if (!Arcade) return;
 
   var W = 480, H = 640, BEST_KEY = 'best_shooter', TAU = Math.PI * 2;
+  var WAVES_PER_STAGE = 2;
   var MONO = 'ui-monospace, Menlo, Consolas, monospace';
 
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -96,7 +97,8 @@
         '<li>전투기는 <strong>자동으로 연사</strong>합니다. 적을 맞히면 점수를 얻고, 가끔 아이템이 떨어집니다.</li>' +
         '<li><strong>P</strong>(파워)는 연사·탄 수를 강화하고, <strong>S</strong>(실드)는 공격을 한 번 막아 주며, <strong>B</strong>(폭탄)은 필살기를 하나 늘려 줍니다.</li>' +
         '<li><strong>필살기</strong>는 화면의 적탄을 모두 지우고 모든 적에게 큰 피해를 줍니다. 기체가 맞으면 목숨이 하나 줄어요.</li>' +
-        '<li>매 3웨이브마다 보스가 등장합니다. 보스의 체력 바를 0으로 만들면 격추!</li>' +
+        '<li>매 스테이지는 <strong>2개 웨이브</strong>의 적기 편대를 뚫으면 <strong>보스전</strong>으로 이어집니다. 보스의 체력 바를 0으로 만들면 <strong>STAGE CLEAR</strong>! 다음 스테이지가 시작됩니다.</li>' +
+        '<li>스테이지가 올라갈수록 적기·탄막이 빨라지고 보스의 체력도 높아집니다. HUD의 <strong>스테이지</strong> 표시(예: 1-1, 1-BOSS)로 진행을 확인하세요.</li>' +
         '<li>PC: <span class="kbd">←↑↓→</span> 또는 <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> 이동 · <span class="kbd">Space</span> 필살기. 모바일: 화면을 드래그해 이동하고 필살기 버튼을 누르세요.</li>' +
       '</ul>' +
       '<p>게임이 끝나면 점수가 최고 기록에 저장됩니다(내 브라우저에만).</p>',
@@ -112,7 +114,7 @@
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="sh-score">0</span></div>' +
               '<div class="pill"><span class="lbl">최고</span><span class="val" id="sh-best">0</span></div>' +
-              '<div class="pill"><span class="lbl">웨이브</span><span class="val" id="sh-wave">1</span></div>' +
+              '<div class="pill"><span class="lbl">스테이지</span><span class="val" id="sh-stage">1-1</span></div>' +
               '<div class="pill"><span class="lbl">기체</span><span class="val" id="sh-lives">3</span></div>' +
             '</div>' +
           '</div>' +
@@ -147,7 +149,7 @@
       var retryBtn = $('sh-retry');
       var scoreEl = $('sh-score');
       var bestEl = $('sh-best');
-      var waveEl = $('sh-wave');
+      var stageEl = $('sh-stage');
       var livesEl = $('sh-lives');
       var powerEl = $('sh-power');
       var shieldEl = $('sh-shield');
@@ -178,7 +180,8 @@
           status: 'playing',
           time: 0, bgT: 0,
           score: 0, best: Number(storedBest) || 0,
-          wave: 1, lives: 3, bombs: 2, power: 1, shield: 0,
+          wave: 0, waveInStage: 0, waveBase: 0, stage: 1, phase: 'wave', stageClearT: 0,
+          lives: 3, bombs: 2, power: 1, shield: 0,
           invuln: 1.2,
           player: { x: W / 2, y: H - 96, vx: 0, vy: 0, tilt: 0 },
           bullets: [], ebullets: [], enemies: [], powerups: [], particles: [], popups: [],
@@ -273,7 +276,7 @@
       }
 
       function spawnBoss(idx) {
-        var hp = 80 + idx * 60;
+        var hp = 90 + (idx - 1) * 70;
         var b = {
           kind: 'boss', isBoss: true, x: W / 2, y: -120, r: 52,
           hp: hp, maxHp: hp, t: 0, dir: idx % 2 ? -1 : 1,
@@ -282,19 +285,13 @@
         };
         state.boss = b;
         pushEnemy(b);
-        state.banner = { text: 'WARNING!! BOSS', kind: 'boss' };
+        state.banner = { text: 'WARNING!! BOSS', kind: 'boss', dur: 2.2 };
         state.bannerT = 0;
       }
 
       function buildWave(n) {
         var q = [];
         var push = function (t, fn) { q.push({ t: t, fn: fn }); };
-        if (n % 3 === 0) {
-          push(0.6, function () { spawnBoss(Math.floor(n / 3)); });
-          push(4.0, function () { spawnScout(W / 2 - 70, -30, 82, 0.5); spawnScout(W / 2 + 70, -30, 82, 1.5); });
-          push(7.5, function () { spawnScout(W / 2 - 130, -30, 80, 2.5); spawnScout(W / 2 + 130, -30, 80, 3.5); });
-          return q;
-        }
         var t = 0.5;
         var forms = n >= 4 ? 3 : 2;
         for (var f = 0; f < forms; f++) {
@@ -321,16 +318,53 @@
         return q;
       }
 
-      function startWave(n) {
-        state.wave = n;
-        state.waveT = 0;
+      function startStage(st) {
+        state.stage = st;
+        state.waveBase = (st - 1) * WAVES_PER_STAGE;
+        state.waveInStage = 0;
+        state.phase = 'wave';
+        state.stageClearT = 0;
+        state.cleared = false;
+        state.waveClearT = 0;
+        state.banner = { text: 'STAGE ' + st, kind: 'stage', dur: 1.9 };
+        state.bannerT = 0;
+        startNextWave(true);
+      }
+
+      function startNextWave(first) {
+        state.waveInStage++;
+        state.wave = state.waveBase + state.waveInStage;
+        state.waveT = first ? -1.3 : -0.5;
         state.waveClearT = 0;
         state.cleared = false;
-        state.waveQueue = buildWave(n);
-        if (n % 3 !== 0) {
-          state.banner = { text: 'WAVE ' + n, kind: 'wave' };
+        state.waveQueue = buildWave(state.wave);
+        if (!first) {
+          state.banner = { text: 'WAVE ' + state.waveInStage + '/' + WAVES_PER_STAGE, kind: 'wave', dur: 1.25 };
           state.bannerT = 0;
         }
+      }
+
+      function beginBoss() {
+        state.phase = 'boss';
+        spawnBoss(state.stage);
+      }
+
+      function stageClear() {
+        state.phase = 'clear';
+        state.stageClearT = 0;
+        state.waveQueue = [];
+        state.banner = { text: 'STAGE CLEAR!', kind: 'clear', dur: 2.8 };
+        state.bannerT = 0;
+        // 남은 잡몹 정리
+        for (var i = 0; i < state.enemies.length; i++) {
+          var e = state.enemies[i];
+          if (e.dead) continue;
+          e.dead = true;
+          explode(e.x, e.y, 0.9);
+        }
+        var bonus = 500 * state.stage;
+        state.score += bonus;
+        addPop(state.player.x, state.player.y - 34, 'STAGE ' + state.stage + ' CLEAR +' + bonus, '#34f5a5');
       }
 
       /* ── 아이템 · 적 탄 ───────────────────────── */
@@ -385,6 +419,7 @@
             dropPowerup(bx + 34, by, 'B');
             if (state.boss === e) state.boss = null;
             state.bossCount++;
+            stageClear();
           } else {
             explode(e.x, e.y, e.kind === 'gunner' ? 1.25 : 0.85,
               e.kind === 'gunner' ? ['#fff3c4', '#c46bff', '#ff3fd8', '#ffc83d'] : ['#fff6c2', '#ffc83d', '#ff7a3d', '#ff3fd8']);
@@ -466,7 +501,7 @@
           Arcade.storage.set(BEST_KEY, state.best);
         }
         ovTitle.textContent = 'GAME OVER';
-        ovSub.textContent = '웨이브 ' + state.wave + ' 도달 · 격추 점수';
+        ovSub.textContent = '스테이지 ' + state.stage + ' 도달 · 격추 점수';
         ovScore.textContent = Arcade.fmtNumber(state.score) + '점';
         ovNewRec.hidden = !isNew;
         overlay.classList.add('show');
@@ -476,7 +511,7 @@
       function restart() {
         state = newState();
         overlay.classList.remove('show');
-        startWave(1);
+        startStage(1);
         state.player.x = W / 2;
         state.player.y = H - 96;
         updateHud(true);
@@ -508,7 +543,7 @@
         if (state.flash > 0) state.flash = Math.max(0, state.flash - dt * 2.8);
         if (state.banner) {
           state.bannerT += dt;
-          if (state.bannerT > 1.9) state.banner = null;
+          if (state.bannerT > (state.banner.dur || 1.9)) state.banner = null;
         }
         // 지연 효과
         for (var f = state.fxQueue.length - 1; f >= 0; f--) {
@@ -544,11 +579,17 @@
         state.fireT -= dt;
         if (state.fireT <= 0) firePlayer();
 
-        // ── 웨이브 스폰 ──
-        state.waveT += dt;
-        while (state.waveQueue.length && state.waveQueue[0].t <= state.waveT) {
-          var item = state.waveQueue.shift();
-          item.fn();
+        // ── 스테이지 · 웨이브 스폰 ──
+        if (state.phase === 'wave') {
+          state.waveT += dt;
+          while (state.waveQueue.length && state.waveQueue[0].t <= state.waveT) {
+            var item = state.waveQueue.shift();
+            item.fn();
+          }
+        } else if (state.phase === 'clear') {
+          state.stageClearT += dt;
+          state.invuln = Math.max(state.invuln, 1.0);
+          if (state.stageClearT > 2.8) startStage(state.stage + 1);
         }
 
         // ── 아군 탄 ──
@@ -632,19 +673,20 @@
               e.y = 132 + Math.sin(e.t * 1.6) * 10;
               e.fireT -= dt;
               var rage = e.hp < e.maxHp * 0.5;
+              var bspd = (state.stage - 1) * 8;
               if (rage) e.phase = Math.min(4, e.phase + dt * 0.5);
               if (e.fireT <= 0) {
                 e.volley++;
                 var v = e.volley % 3;
                 if (v === 1) {
-                  for (var a = -2; a <= 2; a++) eBullet(e.x, e.y + 46, Math.PI / 2 + a * 0.22, 155 + e.phase * 8, 'amber', 5.4);
+                  for (var a = -2; a <= 2; a++) eBullet(e.x, e.y + 46, Math.PI / 2 + a * 0.22, 155 + e.phase * 8 + bspd, 'amber', 5.4);
                 } else if (v === 2) {
                   var ba = aimAt(e.x, e.y + 30);
-                  for (var a2 = -1; a2 <= 1; a2++) eBullet(e.x, e.y + 46, ba + a2 * 0.12, 235, 'mag', 5);
+                  for (var a2 = -1; a2 <= 1; a2++) eBullet(e.x, e.y + 46, ba + a2 * 0.12, 235 + bspd, 'mag', 5);
                 } else {
-                  var cnt = rage ? 14 : 10;
+                  var cnt = (rage ? 14 : 10) + Math.min(4, state.stage - 1);
                   var off = rand(0, TAU);
-                  for (var a3 = 0; a3 < cnt; a3++) eBullet(e.x, e.y, off + a3 / cnt * TAU, 130 + e.phase * 8, 'mag', 5.4);
+                  for (var a3 = 0; a3 < cnt; a3++) eBullet(e.x, e.y, off + a3 / cnt * TAU, 130 + e.phase * 8 + bspd, 'mag', 5.4);
                 }
                 e.fireT = (rage ? 0.95 : 1.25) + Math.random() * 0.25;
               }
@@ -693,19 +735,20 @@
 
         updateParticles(dt);
 
-        // ── 웨이브 종료 판정 ──
-        if (state.waveQueue.length === 0 && state.enemies.length === 0 && state.status === 'playing') {
+        // ── 웨이브 · 스테이지 진행 판정 ──
+        if (state.phase === 'wave' && state.waveQueue.length === 0 && state.enemies.length === 0 && state.status === 'playing') {
           state.waveClearT += dt;
-          if (!state.cleared && state.waveClearT > 0.4) {
+          if (!state.cleared && state.waveClearT > 0.3) {
             state.cleared = true;
-            var bonus = state.wave * 50;
+            var bonus = 50 * state.wave;
             state.score += bonus;
             addPop(state.player.x, state.player.y - 30, '웨이브 클리어 +' + bonus, '#34f5a5');
           }
-          if (state.waveClearT > 1.5) {
-            startWave(state.wave + 1);
+          if (state.waveClearT > 1.1) {
+            if (state.waveInStage < WAVES_PER_STAGE) startNextWave(false);
+            else beginBoss();
           }
-        } else {
+        } else if (state.phase === 'wave') {
           state.waveClearT = 0;
         }
       }
@@ -1302,8 +1345,28 @@
           ctx.shadowColor = blink ? '#ff3fd8' : '#ffc83d';
           ctx.shadowBlur = 18;
           ctx.fillText(state.banner.text, W / 2, H * 0.33 + 1);
+        } else if (state.banner.kind === 'clear') {
+          ctx.font = '900 36px ' + MONO;
+          ctx.fillStyle = '#7dffcf';
+          ctx.shadowColor = '#34f5a5';
+          ctx.shadowBlur = 22;
+          ctx.fillText(state.banner.text, W / 2, H * 0.3);
+          ctx.shadowBlur = 0;
+          ctx.font = '900 15px ' + MONO;
+          ctx.fillStyle = '#ffe9a8';
+          ctx.fillText('STAGE ' + state.stage + ' COMPLETE · NEXT STAGE', W / 2, H * 0.3 + 34);
+        } else if (state.banner.kind === 'stage') {
+          ctx.font = '900 40px ' + MONO;
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = '#22e3ff';
+          ctx.shadowBlur = 20;
+          ctx.fillText(state.banner.text, W / 2, H * 0.3);
+          ctx.shadowBlur = 0;
+          ctx.font = '900 15px ' + MONO;
+          ctx.fillStyle = '#7df3ff';
+          ctx.fillText('GET READY!', W / 2, H * 0.3 + 34);
         } else {
-          ctx.font = '900 34px ' + MONO;
+          ctx.font = '900 30px ' + MONO;
           ctx.fillStyle = '#ffffff';
           ctx.shadowColor = '#22e3ff';
           ctx.shadowBlur = 18;
@@ -1356,8 +1419,8 @@
         var bestTxt = Arcade.fmtNumber(state.best);
         if (force || scoreEl.textContent !== scoreTxt) scoreEl.textContent = scoreTxt;
         if (force || bestEl.textContent !== bestTxt) bestEl.textContent = bestTxt;
-        var waveTxt = String(state.wave);
-        if (force || waveEl.textContent !== waveTxt) waveEl.textContent = waveTxt;
+        var waveTxt = state.phase === 'boss' ? state.stage + '-BOSS' : state.phase === 'clear' ? 'CLEAR' : state.stage + '-' + state.waveInStage;
+        if (force || stageEl.textContent !== waveTxt) stageEl.textContent = waveTxt;
         var livesTxt = String(state.lives);
         if (force || livesEl.textContent !== livesTxt) livesEl.textContent = livesTxt;
         var pips = '';
