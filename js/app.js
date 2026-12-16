@@ -229,6 +229,49 @@
         '</g>' +
         '<text x="106" y="28" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" font-family="sans-serif" class="a-pulse">?</text>' +
       '</svg>',
+    action:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<g stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round">' +
+          '<line x1="8" y1="30" x2="38" y2="30" class="a-dash"/>' +
+          '<line x1="200" y1="22" x2="232" y2="22" class="a-dash d2"/>' +
+          '<line x1="14" y1="112" x2="46" y2="112" class="a-dash d3"/>' +
+        '</g>' +
+        '<g opacity=".55">' +
+          '<path d="M0 96 L34 66 L60 96 Z" fill="#2b3f7a"/>' +
+          '<path d="M40 96 L74 58 L108 96 Z" fill="#1f2f60"/>' +
+          '<rect x="96" y="52" width="62" height="44" rx="4" fill="#3a4a7a"/>' +
+          '<path d="M92 52 L127 38 L162 52 Z" fill="#7d8fc4"/>' +
+          '<rect x="104" y="66" width="12" height="14" rx="2" fill="#121a33"/>' +
+          '<rect x="124" y="66" width="12" height="14" rx="2" fill="#121a33"/>' +
+          '<rect x="144" y="66" width="12" height="14" rx="2" fill="#121a33"/>' +
+          '<rect x="176" y="40" width="18" height="56" rx="3" fill="#3a4a7a"/>' +
+          '<path d="M172 40 L185 28 L198 40 Z" fill="#7d8fc4"/>' +
+        '</g>' +
+        '<rect x="0" y="118" width="240" height="22" fill="#20305c" opacity=".8"/>' +
+        '<g class="a-bob">' +
+          '<ellipse cx="112" cy="122" rx="30" ry="6" fill="rgba(0,0,0,.35)"/>' +
+          '<rect x="100" y="84" width="24" height="30" rx="10" fill="#1f2a5c" stroke="#fff" stroke-width="2.5"/>' +
+          '<rect x="96" y="72" width="32" height="18" rx="9" fill="#2f3f86" stroke="#fff" stroke-width="2"/>' +
+          '<circle cx="112" cy="62" r="14" fill="#f3c99b" stroke="#fff" stroke-width="2.5"/>' +
+          '<rect x="98" y="56" width="28" height="8" rx="4" fill="#1f2a5c"/>' +
+          '<circle cx="118" cy="64" r="2.6" fill="#12203a"/>' +
+          '<path d="M96 52 q-18 -6 -26 2" stroke="#e8365d" stroke-width="7" fill="none" stroke-linecap="round" class="a-flame"/>' +
+          '<rect x="88" y="96" width="10" height="26" rx="4" fill="#2f3f86"/>' +
+          '<rect x="126" y="96" width="10" height="26" rx="4" fill="#2f3f86"/>' +
+          '<path d="M124 86 l30 -16" stroke="#bff4ff" stroke-width="6" stroke-linecap="round"/>' +
+          '<path d="M124 86 l16 -30" stroke="#dff6ff" stroke-width="4" stroke-linecap="round"/>' +
+        '</g>' +
+        '<g class="a-pulse">' +
+          '<path d="M138 60 a30 30 0 0 1 -4 34" fill="none" stroke="#7df3ff" stroke-width="5" stroke-linecap="round"/>' +
+          '<path d="M150 52 a42 42 0 0 1 -6 48" fill="none" stroke="#ff5ad8" stroke-width="3.5" stroke-linecap="round"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<rect x="196" y="92" width="22" height="26" rx="6" fill="#a33131" stroke="#fff" stroke-width="2"/>' +
+          '<circle cx="207" cy="88" r="8" fill="#e8c39a" stroke="#fff" stroke-width="2"/>' +
+          '<path d="M207 100 v14" stroke="#ffe27a" stroke-width="3"/>' +
+        '</g>' +
+        '<path d="M36 44 l5 11 12 1 -9 8 2 12 -10 -6 -10 6 2 -12 -9 -8 12 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
     sled:
       '<svg viewBox="0 0 240 140" aria-hidden="true">' +
         '<g fill="#fff">' +
