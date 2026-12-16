@@ -74,12 +74,12 @@
     var grip = new THREE.Mesh(boxGeo(0.09, 0.24, 0.09), mat(0x2a1b12)); grip.position.y = -0.07; sword.add(grip);
     var pommel = new THREE.Mesh(boxGeo(0.13, 0.08, 0.13), mat(0xffc83d, { metal: 0.6, rough: 0.3 })); pommel.position.y = -0.2; sword.add(pommel);
     var guard = new THREE.Mesh(boxGeo(0.3, 0.06, 0.12), mat(0xffc83d, { metal: 0.6, rough: 0.3 })); guard.position.y = 0.02; sword.add(guard);
-    var blade = new THREE.Mesh(boxGeo(0.1, 1.2, 0.2), mat(0xdff6ff, { metal: 0.85, rough: 0.12, emissive: 0x2a6a8a, emi: 0.5 }));
+    var blade = new THREE.Mesh(boxGeo(0.09, 1.2, 0.3), mat(0xdff6ff, { metal: 0.85, rough: 0.12, emissive: 0x2a6a8a, emi: 0.5 }));
     blade.position.y = 0.66; sword.add(blade);
-    var edge = new THREE.Mesh(boxGeo(0.045, 1.16, 0.06), mat(0xffffff, { basic: true }));
-    edge.position.y = 0.66; sword.add(edge);
-    var tip = new THREE.Mesh(boxGeo(0.14, 0.14, 0.24), mat(0xbff4ff, { basic: true }));
-    tip.position.y = 1.24; sword.add(tip);
+    var edge = new THREE.Mesh(boxGeo(0.05, 1.16, 0.1), mat(0xffffff, { basic: true }));
+    edge.position.set(0, 0.66, 0.13); sword.add(edge);
+    var tip = new THREE.Mesh(boxGeo(0.13, 0.2, 0.3), mat(0xbff4ff, { basic: true }));
+    tip.position.y = 1.26; sword.add(tip);
 
     // legs
     function leg(side) {
