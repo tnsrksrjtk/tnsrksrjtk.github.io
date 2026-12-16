@@ -1943,7 +1943,7 @@ body.in-game .ms-wrap{max-width:min(100%, calc(100dvh - 470px))}
 body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
 #game-view:fullscreen .mame-cab,body.game-zoomed .mame-cab{padding:8px}
 #game-view:fullscreen .game-head,body.game-zoomed .game-head{margin:0 0 6px}
-#game-view:fullscreen .ac-stage-wrap,body.game-zoomed .ac-stage-wrap{max-width:min(100%, calc((100dvh - 255px) * 1.6))}
+#game-view:fullscreen .ac-stage-wrap,body.game-zoomed .ac-stage-wrap{max-width:min(100%, calc((100dvh - 420px) * 1.6))}
 #game-view:fullscreen .cw-stage-wrap,body.game-zoomed .cw-stage-wrap{max-width:min(100%, calc((100dvh - 285px) * 1.4545))}
 #game-view:fullscreen .bl-stage-wrap,body.game-zoomed .bl-stage-wrap{max-width:min(100%, calc((100dvh - 230px) / 0.64))}
 #game-view:fullscreen .sh-stage-wrap,body.game-zoomed .sh-stage-wrap{max-width:min(100%, calc((100dvh - 260px) * 0.75))}
