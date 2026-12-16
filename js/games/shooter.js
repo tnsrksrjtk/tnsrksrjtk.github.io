@@ -443,13 +443,13 @@
       }
       var boltTex = boltTexture();
       var pBulletGeos = {
-        core: K.boxGeo(0.17, 0.17, 1.4),
-        halo: K.boxGeo(0.4, 0.4, 1.9),
-        tip: K.coneGeo(0.12, 0.44, 6)
+        core: K.boxGeo(0.2, 0.2, 1.5),
+        halo: K.boxGeo(0.5, 0.5, 2.1),
+        tip: K.coneGeo(0.14, 0.5, 6)
       };
       var pBulletMats = {
         core: new THREE.MeshBasicMaterial({ color: 0xffffff }),
-        halo: new THREE.MeshBasicMaterial({ color: 0x5fe6ff, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false }),
+        halo: new THREE.MeshBasicMaterial({ color: 0x5fe6ff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }),
         tip: new THREE.MeshBasicMaterial({ color: 0xeaffff })
       };
       var boltSpriteMat = new THREE.SpriteMaterial({
@@ -458,7 +458,7 @@
       function makePlayerBulletMesh() {
         var g = new THREE.Group();
         var streak = new THREE.Sprite(boltSpriteMat);
-        streak.scale.set(1.05, 3.0, 1);
+        streak.scale.set(1.15, 3.4, 1);
         g.add(streak);
         g.add(new THREE.Mesh(pBulletGeos.halo, pBulletMats.halo));
         g.add(new THREE.Mesh(pBulletGeos.core, pBulletMats.core));
@@ -471,7 +471,8 @@
       }
       function pBulletMesh() {
         var m = bulletPool.p.pop();
-        if (!m) m = makePlayerBulletMesh();
+        if (m) { if (m.parent !== scene) scene.add(m); }
+        else m = makePlayerBulletMesh();
         m.visible = true;
         m.scale.set(1, 1, 1);
         return m;
@@ -504,6 +505,8 @@
         var m = bulletPool.e.pop();
         if (!m) {
           m = new THREE.Mesh(K.sphereGeo(0.2, 8), K.mat(0xffd24a, { basic: true }));
+          scene.add(m);
+        } else if (m.parent !== scene) {
           scene.add(m);
         }
         m.material = kind === 'laser' ? K.mat(0xff6ad5, { basic: true }) : K.mat(0xffd24a, { basic: true });
