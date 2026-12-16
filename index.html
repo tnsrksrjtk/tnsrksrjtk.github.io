@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>동구 아케이드 — 무료 미니게임</title>
-  <meta name="description" content="설치 없이 브라우저에서 바로 즐기는 무료 미니게임 모음. 타워 디펜스, 2048, 지뢰찾기를 PC와 모바일에서 가볍게 즐겨보세요." />
-  <meta name="theme-color" content="#f5f2ea" />
+  <meta name="description" content="설치 없이 브라우저에서 바로 즐기는 무료 미니게임 모음. 타워 디펜스, 스트라이커 1945 비행기 슈팅, 한국어 낱말 맞추기, 지뢰찾기를 PC와 모바일에서 가볍게 즐겨보세요." />
+  <meta name="theme-color" content="#0b0e1a" />
   <meta property="og:title" content="동구 아케이드 — 무료 미니게임" />
-  <meta property="og:description" content="타워 디펜스, 2048, 지뢰찾기. 설치·로그인 없이 무료로 즐기는 미니게임 아케이드." />
+  <meta property="og:description" content="타워 디펜스, 스트라이커 1945, 낱말 맞추기, 지뢰찾기. 설치·로그인 없이 무료로 즐기는 미니게임 아케이드." />
   <meta property="og:type" content="website" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%95%B9%EF%B8%8F%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="css/style.css" />
@@ -38,27 +38,48 @@
     <!-- ── 홈 화면 ── -->
     <section id="home-view">
       <div class="hero">
+        <div class="hero-marquee" aria-hidden="true">
+          <span class="mq-dot"></span>
+          <span class="mq-text">INSERT COIN</span>
+          <span class="mq-sep">·</span>
+          <span class="mq-text">PRESS START</span>
+          <span class="mq-dot d2"></span>
+        </div>
         <div class="hero-copy">
           <span class="hero-badge">🎮 무료 미니게임 · 설치 없음</span>
           <h1>잠깐 쉬어가는<br /><em>미니게임 아케이드</em></h1>
-          <p class="lead">회원가입도, 앱 설치도 필요 없어요. 타워 디펜스로 적을 막아내고, 2048과 지뢰찾기로 두뇌를 깨워 보세요.</p>
+          <p class="lead">회원가입도, 앱 설치도 필요 없어요. 타워 디펜스로 적을 막고, 1945 비행기 슈팅으로 하늘을 가르고, 낱말 맞추기와 지뢰찾기로 머리를 굴려 보세요.</p>
           <div class="hero-chips">
             <span class="chip">📱 모바일 · PC 지원</span>
             <span class="chip">💾 최고 기록 자동 저장</span>
             <span class="chip">🔇 소리 · 진동 없음</span>
           </div>
+          <div class="hero-actions">
+            <a class="arcade-btn" href="#/" data-scroll="games">▶ PRESS START</a>
+            <span class="coin-hint">COIN 1 · FREE PLAY</span>
+          </div>
         </div>
         <div class="hero-art" aria-hidden="true">
-          <span class="float-tile f1">🏰</span>
-          <span class="float-tile f2">🔢</span>
-          <span class="float-tile f3">💣</span>
+          <div class="cabinet">
+            <div class="cab-marquee">DONG-GU ARCADE</div>
+            <div class="cab-screen">
+              <span class="float-tile f1">🏰</span>
+              <span class="float-tile f2">✈️</span>
+              <span class="float-tile f3">💣</span>
+            </div>
+            <div class="cab-panel">
+              <span class="joystick"></span>
+              <span class="cab-btns"><span class="cab-btn amber"></span><span class="cab-btn"></span><span class="cab-btn magenta"></span></span>
+            </div>
+            <div class="cab-base">1 COIN · 1 PLAY</div>
+          </div>
         </div>
       </div>
 
       <section id="games" aria-labelledby="games-title">
         <div class="section-head">
           <h2 id="games-title">🎮 게임 목록</h2>
-          <span class="sub">총 3종 · 모두 무료</span>
+          <span class="sub">총 4종 · 모두 무료</span>
         </div>
         <div class="game-grid" id="game-grid">
           <!-- 게임 카드는 app.js가 채웁니다. -->
@@ -83,7 +104,7 @@
       <section id="guide" class="guide" aria-labelledby="guide-title">
         <div class="guide-card">
           <h2 id="guide-title">이용 안내</h2>
-          <p>동구 아케이드는 설치나 회원가입 없이 브라우저에서 바로 즐기는 무료 미니게임 모음입니다. 휴대폰, 태블릿, PC 어디에서든 접속해 바로 플레이할 수 있어요.</p>
+          <p>동구 아케이드는 설치나 회원가입 없이 브라우저에서 바로 즐기는 무료 미니게임 모음입니다. 타워 디펜스, 스트라이커 1945(비행기 슈팅), 낱말 맞추기, 지뢰찾기 네 가지 게임을 휴대폰, 태블릿, PC 어디에서든 바로 플레이할 수 있어요.</p>
           <ul>
             <li>모든 게임은 무료이며, 별도의 결제나 계정이 필요하지 않습니다.</li>
             <li>최고 점수와 기록은 서버가 아닌 <strong>내 브라우저(localStorage)</strong>에만 저장됩니다.</li>
@@ -97,7 +118,7 @@
             </details>
             <details>
               <summary>모바일에서도 플레이할 수 있나요?</summary>
-              <p>네. 휴대폰 브라우저에서 접속하면 화면 크기에 맞춰 자동으로 조정됩니다. 타워 디펜스는 화면을 터치해 타워를 설치하고 업그레이드할 수 있어요.</p>
+              <p>네. 휴대폰 브라우저에서 접속하면 화면 크기에 맞춰 자동으로 조정됩니다. 타워 디펜스는 화면을 터치해 타워를 설치하고 업그레이드할 수 있고, 스트라이커 1945는 게임 화면을 드래그해 비행기를 조종합니다.</p>
             </details>
             <details>
               <summary>광고나 제휴 문의는 어디로 하면 되나요?</summary>
@@ -152,7 +173,8 @@
 
   <script src="js/app.js"></script>
   <script src="js/games/tower.js"></script>
-  <script src="js/games/game2048.js"></script>
+  <script src="js/games/shooter.js"></script>
+  <script src="js/games/word.js"></script>
   <script src="js/games/minesweeper.js"></script>
 </body>
 </html>
