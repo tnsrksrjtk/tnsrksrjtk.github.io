@@ -1513,7 +1513,7 @@ body.game-zoomed .sl-stage-wrap{max-width:min(100%, max(320px, calc((100dvh - 27
   .hero-marquee .mq-dot{width:6px;height:6px}
 }
 
-/* ── 게임 9: 동구 닌자 액션 (Three.js 3D 횡스크롤) ── */
+/* ── 게임 9: 동구 닌자 액션 (Three.js 횡스크롤) ── */
 .ac-root{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
 .ac-stage-wrap{
   position:relative;width:100%;max-width:820px;aspect-ratio:640/400;
@@ -1567,7 +1567,7 @@ body.game-zoomed .sl-stage-wrap{max-width:min(100%, max(320px, calc((100dvh - 27
 .ac-act.jmp{background:linear-gradient(180deg,#dffaff 0%,#7df3ff 60%,#37c8e0 100%)}
 .ac-hint{margin:0;font-size:12.5px;color:#d5defa;text-align:center;line-height:1.7;max-width:820px}
 
-/* ── 3D 슈터 · 레이싱 공통 배너/보스바 ───────── */
+/* ── 슈터 · 레이싱 공통 배너/보스바 ───────── */
 .sh-banner,.rc-banner{
   position:absolute;left:0;right:0;top:30%;text-align:center;pointer-events:none;z-index:7;
   font-family:var(--mono);font-weight:900;font-size:clamp(19px,3.4vw,32px);letter-spacing:.06em;
@@ -1594,7 +1594,7 @@ body.game-zoomed .sl-stage-wrap{max-width:min(100%, max(320px, calc((100dvh - 27
 }
 .sh-bossbar .track i,.rc-bossbar .track i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff4d6d,#ffa53d 70%,#ffc83d);transition:width .16s linear}
 
-/* ── 3D 레이싱 HUD 미니 패널 ────────────────── */
+/* ── 레이싱 HUD 미니 패널 ────────────────── */
 .rc-hudmini{position:absolute;top:10px;right:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-end;z-index:6;pointer-events:none}
 .rc-mini{
   font-family:var(--mono);font-weight:900;font-size:12px;color:#0b1233;
@@ -1605,7 +1605,7 @@ body.game-zoomed .sl-stage-wrap{max-width:min(100%, max(320px, calc((100dvh - 27
 .rc-banner.pick,.rc-banner.gate{color:#d8fff0;font-size:clamp(15px,2.6vw,22px)}
 .rc-banner.stage{color:#fff}
 
-/* ── 3D 미로 보스 바 ─────────────────────────── */
+/* ── 미로 보스 바 ─────────────────────────── */
 .mz-bossbar{
   position:absolute;left:50%;top:10px;transform:translateX(-50%);
   width:min(76%,520px);display:flex;align-items:center;gap:8px;z-index:6;
@@ -1621,7 +1621,7 @@ body.game-zoomed .sl-stage-wrap{max-width:min(100%, max(320px, calc((100dvh - 27
 }
 .mz-bossbar .track i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#ff4d6d,#ffa53d 70%,#ffc83d);transition:width .16s linear}
 
-/* ── 게임 10: 왕좌 러너 3D (군단 러너) ───────── */
+/* ── 게임 10: 왕좌 러너 (군단 러너) ───────── */
 .cw-root{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
 .cw-stage-wrap{
   position:relative;width:100%;max-width:820px;aspect-ratio:640/440;
@@ -1680,4 +1680,292 @@ body.game-zoomed .sl-stage-wrap{max-width:min(100%, max(320px, calc((100dvh - 27
   .cw-bossbar .lbl{font-size:9px}
   .cw-bossbar .track{height:12px}
   .cw-banner{top:30%;font-size:clamp(16px,4.6vw,24px)}
+}
+
+/* ── 홈 장르별 분류 · 필터 탭 ─────────────────── */
+.genre-tabs{
+  display:flex;flex-wrap:wrap;gap:10px;margin:0 0 4px;
+  max-width:100%;
+}
+.genre-tab{
+  display:inline-flex;align-items:center;gap:6px;max-width:100%;
+  padding:9px 14px;border-radius:999px;cursor:pointer;
+  border:2.5px solid #1c2258;background:#fff;color:#1c2258;
+  font-weight:900;font-size:13.5px;line-height:1.2;letter-spacing:-.01em;
+  box-shadow:0 3px 0 #1c2258;
+  transition:transform .1s ease,box-shadow .1s ease,background .15s ease;
+  white-space:nowrap;
+}
+.genre-tab:hover{background:#eef1ff}
+.genre-tab:active{transform:translateY(2px);box-shadow:0 1px 0 #1c2258}
+.genre-tab.is-active{
+  background:linear-gradient(180deg,#fff3b0 0%,#ffc83d 55%,#ff9f1c 100%);
+  box-shadow:0 3px 0 #1c2258,0 0 0 3px rgba(255,226,122,.65);
+}
+.genre-tab .genre-count{
+  font-family:var(--mono);font-size:11px;font-weight:800;line-height:1.5;
+  background:#1c2258;color:#ffe27a;border-radius:999px;padding:0 7px;
+}
+.genre-wrap{display:block}
+.genre-section{margin-top:24px}
+.genre-section[hidden]{display:none !important}
+.genre-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin:0 0 14px;padding:10px 14px;
+  background:rgba(255,255,255,.94);border:3px solid #1c2258;border-radius:16px;
+  box-shadow:0 4px 0 #1c2258;
+}
+.genre-head h3{
+  margin:0;min-width:0;font-size:19px;font-weight:900;letter-spacing:-.02em;
+  color:#1c2258;display:flex;align-items:center;gap:8px;line-height:1.25;
+}
+.genre-head .genre-sub{
+  flex:0 0 auto;font-family:var(--mono);font-size:12px;font-weight:800;color:#c2570c;
+  background:#fff3d1;border:1.5px solid #ffb84d;border-radius:999px;padding:2px 10px;
+}
+@media (max-width:680px){
+  .genre-tabs{gap:8px}
+  .genre-tab{font-size:12.5px;padding:8px 12px;gap:5px}
+  .genre-tab .genre-count{font-size:10px;padding:0 6px}
+  .genre-section{margin-top:20px}
+  .genre-head{padding:9px 12px;border-radius:14px;margin-bottom:12px}
+  .genre-head h3{font-size:16.5px;gap:6px}
+  .genre-head .genre-sub{font-size:11px;padding:2px 8px}
+}
+
+/* ── 게임 3: 가로세로 낱말퍼즐 ─────────────────── */
+.wd-root{position:relative;width:100%;max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.wd-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#e9e3f7;border:2px solid #1c2258;border-radius:16px;padding:4px;box-shadow:0 3px 0 #1c2258}
+.wd-tab{border:0;background:transparent;border-radius:12px;padding:10px 8px;font-weight:900;font-size:14px;color:#5f6ba0;cursor:pointer;line-height:1.2}
+.wd-tab.is-active{background:#fff;color:#1c2258;box-shadow:0 2px 0 rgba(28,34,88,.18);}
+.wd-toprow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wd-levelbox{font-weight:900;font-size:17px;color:#fff;text-shadow:0 1px 0 #10174d}
+.wd-levelbox b{font-family:var(--mono);color:#ffe27a;font-size:18px}
+.wd-topbtns{display:flex;gap:6px;flex-wrap:wrap}
+.wd-btn{border:2px solid #1c2258;background:#fff;color:#1c2258;border-radius:12px;padding:7px 11px;font-weight:900;font-size:12.5px;cursor:pointer;box-shadow:0 2px 0 #1c2258;white-space:nowrap}
+.wd-btn:active{transform:translateY(2px);box-shadow:none}
+.wd-btn:disabled{opacity:.45;pointer-events:none}
+.wd-board{
+  --cols:4;--rows:4;
+  position:relative;display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:5px;
+  width:min(100%, calc(var(--cols) * 62px));margin:0 auto;padding:12px;
+  background:linear-gradient(180deg,#fff3f7 0%,#ffe9f1 100%);
+  border:2.5px solid #ffc2d8;border-radius:18px;box-shadow:inset 0 2px 0 #fff;
+  box-sizing:border-box;
+}
+.wd-cell{
+  aspect-ratio:1/1;min-width:0;width:100%;padding:0;border-radius:10px;cursor:pointer;
+  display:grid;place-items:center;font-family:var(--sans);font-weight:900;
+  font-size:clamp(17px,4.6vw,25px);line-height:1;color:#1c2258;
+  background:#e9e6fa;border:2px solid #d6d0f5;transition:transform .08s ease,background .12s ease,border-color .12s ease;
+  -webkit-appearance:none;appearance:none;
+}
+.wd-cell.empty.insel{background:#ffe1ec;border-color:#f472b6}
+.wd-cell.empty.cursor{outline:3px solid #e8365d;outline-offset:1px}
+.wd-cell.filled{background:#fff;border:2.5px solid #e8365d;box-shadow:0 2px 0 rgba(28,34,88,.16)}
+.wd-cell.filled.good{border-color:#22c55e;background:#f2fff7}
+.wd-cell.filled.locked{border-color:#f59e0b;background:#fffbea}
+.wd-cell.filled.bad{border-color:#e11d48;background:#ffe4e6;color:#be123c}
+.wd-cell.cursor{outline:3px solid #1c2258;outline-offset:1px}
+.wd-chohint{font-size:.62em;font-weight:800;color:#7a70b8;opacity:.9}
+.wd-hintbar{display:flex;flex-direction:column;gap:6px;padding:9px 12px;background:#fff;border:2px solid #ffd0df;border-left:6px solid #f472b6;border-radius:12px;box-shadow:0 2px 0 rgba(28,34,88,.1)}
+.wd-hintrow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wd-wordinfo{font-weight:900;font-size:13.5px;color:#1c2258}
+.wd-meaning-btn{border:1.5px solid #f472b6;background:#fff0f6;color:#b0296b;border-radius:999px;padding:5px 10px;font-weight:900;font-size:12px;cursor:pointer;white-space:nowrap}
+.wd-meaning-btn:disabled{opacity:.45;pointer-events:none}
+.wd-meaningtext{margin:0;font-size:13px;font-weight:700;color:#5a3a6a;line-height:1.4}
+.wd-opts{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;font-weight:800;color:#eef2ff}
+.wd-opt{display:inline-flex;align-items:center;gap:6px}
+.wd-opt select{border:2px solid #1c2258;border-radius:10px;background:#fff;color:#1c2258;font-weight:900;font-size:12.5px;padding:5px 8px}
+.wd-check input{width:16px;height:16px;accent-color:#ff9f1c}
+.wd-linkbtn{margin-left:auto;border:0;background:transparent;color:#ffe27a;font-weight:900;font-size:12.5px;text-decoration:underline;text-underline-offset:2px;cursor:pointer;padding:4px}
+.wd-tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+.wd-tile{
+  width:48px;height:48px;border-radius:12px;border:2px solid #1c2258;cursor:pointer;
+  background:linear-gradient(180deg,#fff3b0 0%,#ffd54a 55%,#ffb020 100%);
+  color:#1c2258;font-weight:900;font-size:21px;line-height:1;
+  box-shadow:0 3px 0 #1c2258,inset 0 1px 0 rgba(255,255,255,.7);
+  transition:transform .08s ease,box-shadow .08s ease,opacity .15s ease;
+  -webkit-appearance:none;appearance:none;
+}
+.wd-tile:active{transform:translateY(2px);box-shadow:0 1px 0 #1c2258}
+.wd-tile.used{opacity:.22;filter:grayscale(1);pointer-events:none;box-shadow:none;transform:translateY(2px)}
+.wd-feedback{margin:0;min-height:20px;text-align:center;font-size:12.5px;font-weight:800;color:#eef2ff}
+.wd-feedback.ok{color:#7dffcf}
+.wd-feedback.bad{color:#ff8fa3}
+.wd-feedback.info{color:#ffe27a}
+.wd-overlay{position:absolute;inset:0;border-radius:18px;z-index:9}
+.wd-overlay h3{font-size:clamp(22px,6vw,32px)}
+@media (max-width:680px){
+  .wd-root{gap:8px}
+  .wd-tab{font-size:13px;padding:9px 6px}
+  .wd-levelbox{font-size:15px}
+  .wd-btn{font-size:11.5px;padding:6px 9px}
+  .wd-board{gap:4px;padding:9px;width:min(100%, calc(var(--cols) * 54px))}
+  .wd-cell{font-size:clamp(16px,5vw,22px);border-radius:8px}
+  .wd-hintbar{padding:8px 10px}
+  .wd-wordinfo{font-size:12.5px}
+  .wd-meaning-btn{font-size:11px;padding:4px 8px}
+  .wd-tiles{gap:6px}
+  .wd-tile{width:44px;height:44px;font-size:19px;border-radius:11px}
+  .wd-opt select{font-size:11.5px;padding:4px 6px}
+  .wd-opts{gap:8px;font-size:11.5px}
+  .wd-linkbtn{font-size:11.5px}
+}
+@media (max-width:360px){
+  .wd-tile{width:40px;height:40px;font-size:18px}
+  .wd-topbtns{gap:4px}
+  .wd-btn{font-size:11px;padding:5px 8px}
+}
+
+/* ── 게임 7: 틀린그림찾기 ─────────────────── */
+.sp3-root{width:100%;max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.sp3-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sp3-timer{flex:1 1 140px;height:16px;border-radius:999px;border:2px solid #1c2258;background:#e7ecff;overflow:hidden;box-shadow:inset 0 2px 4px rgba(20,30,90,.18)}
+.sp3-timer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#22c55e,#7df3ff);transition:width .15s linear}
+.sp3-timer i.warn{background:linear-gradient(90deg,#ffb020,#ffd166)}
+.sp3-timer i.danger{background:linear-gradient(90deg,#e8365d,#ff7a9a)}
+.sp3-time{font-family:var(--mono);font-weight:900;font-size:14px;color:#1c2258;min-width:44px;text-align:right}
+.sp3-btn{border:2px solid #1c2258;background:#fff;color:#1c2258;border-radius:12px;padding:7px 11px;font-weight:900;font-size:12.5px;cursor:pointer;box-shadow:0 2px 0 #1c2258;white-space:nowrap}
+.sp3-btn:active{transform:translateY(2px);box-shadow:none}
+.sp3-btn:disabled{opacity:.45;pointer-events:none}
+.sp3-wrap{position:relative;width:100%;border:3px solid #1c2258;border-radius:16px;overflow:hidden;background:#dbe8ff;box-shadow:0 5px 0 #1c2258,0 14px 26px rgba(20,30,100,.28);touch-action:none}
+.sp3-canvas{display:block;width:100%;touch-action:none;cursor:crosshair}
+.sp3-tag{position:absolute;z-index:2;padding:3px 9px;border-radius:999px;background:#1c2258;color:#ffe27a;font-weight:900;font-size:11px;letter-spacing:.02em;pointer-events:none;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.sp3-fb{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:3;pointer-events:none;max-width:92%;padding:5px 12px;border-radius:999px;background:rgba(16,22,60,.82);color:#fff;font-weight:900;font-size:12px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp3-fb.ok{background:rgba(11,122,76,.92);color:#eafff5}
+.sp3-fb.bad{background:rgba(190,18,60,.92);color:#fff}
+.sp3-fb.info{background:rgba(28,34,88,.82);color:#ffe27a}
+.sp3-hint{margin:0;text-align:center;font-size:12px;font-weight:700;color:#eef2ff;text-shadow:0 1px 0 #2b3694}
+.sp3-wrap.shake{animation:wdShake .28s ease}
+.sp3-overlay h3{font-size:clamp(22px,6vw,32px)}
+@media (max-width:680px){
+  .sp3-bar{gap:6px}
+  .sp3-btn{font-size:11.5px;padding:6px 9px}
+  .sp3-time{font-size:12.5px}
+  .sp3-hint{font-size:11px}
+  .sp3-fb{font-size:11px;bottom:5px;padding:4px 9px}
+  .sp3-tag{font-size:10px;padding:2px 7px}
+}
+
+/* ── 왕좌 러너: 업그레이드 선택 카드 ─────────── */
+.cw-upgrade{
+  position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  padding:14px 12px;background:rgba(10,16,52,.86);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  text-align:center;overflow:auto;
+}
+.cw-upgrade[hidden]{display:none !important}
+.cw-upgrade h3{margin:0;color:#ffe27a;font-size:clamp(17px,4.6vw,24px);font-weight:900;text-shadow:0 2px 0 #10174d}
+.cw-upgrade p{margin:0;color:#eef2ff;font-size:clamp(11px,2.8vw,13px);font-weight:700}
+.cw-up-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:620px}
+.cw-up-card{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  padding:10px 6px;border-radius:14px;border:2.5px solid #1c2258;cursor:pointer;
+  background:linear-gradient(180deg,#fff9df 0%,#ffe27a 55%,#ffb020 100%);
+  color:#1c2258;font-family:var(--sans);box-shadow:0 4px 0 #10174d;min-width:0;
+  transition:transform .1s ease,box-shadow .1s ease;
+}
+.cw-up-card:hover{filter:brightness(1.05)}
+.cw-up-card:active{transform:translateY(2px);box-shadow:0 1px 0 #10174d}
+.cw-up-card b{font-size:clamp(11px,2.9vw,14px);font-weight:900;line-height:1.25}
+.cw-up-card small{font-size:clamp(9px,2.3vw,11.5px);font-weight:700;color:#4a3a10;line-height:1.3}
+.cw-up-card .cw-up-lv{
+  font-family:var(--mono);font-size:10px;font-weight:800;color:#ffe27a;
+  background:#1c2258;border-radius:999px;padding:1px 8px;
+}
+@media (max-width:680px){
+  .cw-up-cards{grid-template-columns:1fr;max-width:330px;gap:6px}
+  .cw-up-card{flex-direction:row;justify-content:space-between;text-align:left;padding:8px 10px;gap:8px}
+  .cw-up-card b{font-size:12px}
+  .cw-up-card small{font-size:10px}
+}
+
+/* ── 전체 게임 화면 맞춤: 게임 중 페이지 크롬 축소 ── */
+body.in-game .ad-wrap{display:none}
+body.in-game .game-topbar{padding:8px 0 0}
+body.in-game .mame-cab{margin-top:8px;padding:10px 12px 8px}
+body.in-game .mame-marquee{padding:5px 10px;margin-bottom:8px}
+body.in-game .mame-title{font-size:clamp(14px,2vw,20px)}
+body.in-game .mame-screen{padding:10px 12px 12px}
+body.in-game .mame-deck{display:none}
+body.in-game .deck-stick{width:46px;height:50px}
+body.in-game .deck-ball{width:24px;height:24px;margin-left:-12px}
+body.in-game .deck-shaft{height:22px;bottom:10px;width:8px;margin-left:-4px}
+body.in-game .deck-base{width:44px;height:13px;margin-left:-22px}
+body.in-game .deck-btn{width:30px;height:30px}
+body.in-game .game-head{margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+body.in-game .game-head h1{font-size:clamp(18px,2.4vw,24px)}
+body.in-game .game-head .sub{margin:2px 0 0;font-size:12.5px}
+body.in-game .pill{padding:4px 10px;min-width:0;box-shadow:0 2px 0 #10174d}
+body.in-game .pill .val{font-size:16px}
+body.in-game .pill .lbl{font-size:9px}
+
+/* 스테이지 캔버스가 뷰포트 높이를 넘지 않도록 비율에 맞춰 최대 너비 제한 */
+body.in-game .ac-stage-wrap{max-width:min(100%, calc((100dvh - 400px) * 1.6))}
+body.in-game .cw-stage-wrap{max-width:min(100%, calc((100dvh - 390px) * 1.4545))}
+body.in-game .bl-stage-wrap{max-width:min(100%, calc((100dvh - 420px) / 0.64))}
+body.in-game .sh-stage-wrap{max-width:min(100%, calc((100dvh - 370px) * 0.75))}
+body.in-game .rc-stage-wrap{max-width:min(100%, calc((100dvh - 445px) * 0.8))}
+body.in-game .mz-stage-wrap{max-width:min(100%, calc((100dvh - 545px) * 1.116))}
+body.in-game .sl-stage-wrap{max-width:min(100%, calc((100dvh - 400px) * 0.75))}
+body.in-game .td-stage-wrap{max-width:min(100%, calc((100dvh - 470px) * 0.7143))}
+body.in-game .ms-wrap{max-width:min(100%, calc(100dvh - 470px))}
+
+@media (max-width:680px){
+  body.in-game .site-header{display:none}
+  body.in-game .page{padding:0 8px 8px}
+  body.in-game .game-topbar{padding:6px 0 0}
+  body.in-game .mame-cab{margin-top:6px;padding:7px 8px 9px;border-radius:18px;border-width:3px}
+  body.in-game .mame-marquee{display:none}
+  body.in-game .mame-screen{padding:8px 6px 10px;border-width:3px;border-radius:14px}
+  body.in-game .mame-deck{display:none}
+  body.in-game .game-head{margin:0 0 6px;gap:5px}
+  body.in-game .game-head h1{font-size:16.5px}
+  body.in-game .game-head .sub{display:none}
+  body.in-game .hud{gap:4px}
+  body.in-game .pill{padding:3px 6px;border-width:2px;box-shadow:0 2px 0 #10174d}
+  body.in-game .pill .val{font-size:13px}
+  body.in-game .pill .lbl{font-size:8px}
+  body.in-game .ac-stage-wrap{max-width:min(100%, calc((100dvh - 330px) * 1.6))}
+  body.in-game .cw-stage-wrap{max-width:min(100%, calc((100dvh - 250px) * 1.4545))}
+  body.in-game .bl-stage-wrap{max-width:min(100%, calc((100dvh - 300px) / 0.92))}
+  body.in-game .sh-stage-wrap{max-width:min(100%, calc((100dvh - 300px) * 0.75))}
+  body.in-game .rc-stage-wrap{max-width:min(100%, calc((100dvh - 390px) * 0.8))}
+  body.in-game .mz-stage-wrap{max-width:min(100%, calc((100dvh - 360px) * 1.116))}
+  body.in-game .sl-stage-wrap{max-width:min(100%, calc((100dvh - 300px) * 0.75))}
+  body.in-game .td-stage-wrap{max-width:min(100%, calc((100dvh - 430px) * 0.7143))}
+  body.in-game .ms-wrap{max-width:min(100%, calc(100dvh - 380px))}
+  body.in-game .sp3-wrap{max-width:min(100%, calc((100dvh - 270px) / 1.02))}
+  body.in-game .game-guide{margin-top:14px}
+}
+/* 전체화면(큰 화면)에서도 게임 화면이 뷰포트를 넘지 않게 */
+#game-view:fullscreen .mame-marquee,#game-view:fullscreen .mame-deck,
+body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
+#game-view:fullscreen .mame-cab,body.game-zoomed .mame-cab{padding:8px}
+#game-view:fullscreen .game-head,body.game-zoomed .game-head{margin:0 0 6px}
+#game-view:fullscreen .ac-stage-wrap,body.game-zoomed .ac-stage-wrap{max-width:min(100%, calc((100dvh - 255px) * 1.6))}
+#game-view:fullscreen .cw-stage-wrap,body.game-zoomed .cw-stage-wrap{max-width:min(100%, calc((100dvh - 285px) * 1.4545))}
+#game-view:fullscreen .bl-stage-wrap,body.game-zoomed .bl-stage-wrap{max-width:min(100%, calc((100dvh - 230px) / 0.64))}
+#game-view:fullscreen .sh-stage-wrap,body.game-zoomed .sh-stage-wrap{max-width:min(100%, calc((100dvh - 260px) * 0.75))}
+#game-view:fullscreen .rc-stage-wrap,body.game-zoomed .rc-stage-wrap{max-width:min(100%, calc((100dvh - 335px) * 0.8))}
+#game-view:fullscreen .mz-stage-wrap,body.game-zoomed .mz-stage-wrap{max-width:min(100%, calc((100dvh - 435px) * 1.116))}
+#game-view:fullscreen .sl-stage-wrap,body.game-zoomed .sl-stage-wrap{max-width:min(100%, calc((100dvh - 285px) * 0.75))}
+#game-view:fullscreen .td-stage-wrap,body.game-zoomed .td-stage-wrap{max-width:min(100%, calc((100dvh - 345px) * 0.7143))}
+#game-view:fullscreen .ms-wrap,body.game-zoomed .ms-wrap{max-width:min(100%, calc(100dvh - 260px))}
+#game-view:fullscreen .sp3-wrap,body.game-zoomed .sp3-wrap{max-width:min(100%, calc((100dvh - 190px) / 1.02))}
+#game-view:fullscreen .wd-board,body.game-zoomed .wd-board{max-height:calc(100dvh - 430px)}
+#game-view:fullscreen .wd-tiles,body.game-zoomed .wd-tiles{max-height:calc(100dvh - 470px);overflow:auto}
+
+/* 모바일 전체화면에서도 일반 게임 화면과 같은 안전 크기 유지 */
+@media (max-width:680px){
+  #game-view:fullscreen .ac-stage-wrap,body.game-zoomed .ac-stage-wrap{max-width:min(100%, calc((100dvh - 340px) * 1.6))}
+  #game-view:fullscreen .cw-stage-wrap,body.game-zoomed .cw-stage-wrap{max-width:min(100%, calc((100dvh - 265px) * 1.4545))}
+  #game-view:fullscreen .bl-stage-wrap,body.game-zoomed .bl-stage-wrap{max-width:min(100%, calc((100dvh - 315px) / 0.92))}
+  #game-view:fullscreen .sh-stage-wrap,body.game-zoomed .sh-stage-wrap{max-width:min(100%, calc((100dvh - 315px) * 0.75))}
+  #game-view:fullscreen .rc-stage-wrap,body.game-zoomed .rc-stage-wrap{max-width:min(100%, calc((100dvh - 405px) * 0.8))}
+  #game-view:fullscreen .mz-stage-wrap,body.game-zoomed .mz-stage-wrap{max-width:min(100%, calc((100dvh - 375px) * 1.116))}
+  #game-view:fullscreen .sl-stage-wrap,body.game-zoomed .sl-stage-wrap{max-width:min(100%, calc((100dvh - 315px) * 0.75))}
+  #game-view:fullscreen .td-stage-wrap,body.game-zoomed .td-stage-wrap{max-width:min(100%, calc((100dvh - 445px) * 0.7143))}
+  #game-view:fullscreen .ms-wrap,body.game-zoomed .ms-wrap{max-width:min(100%, calc(100dvh - 395px))}
+  #game-view:fullscreen .sp3-wrap,body.game-zoomed .sp3-wrap{max-width:min(100%, calc((100dvh - 285px) / 1.02))}
 }
