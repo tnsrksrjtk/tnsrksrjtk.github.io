@@ -37,6 +37,235 @@
     try { return Number(n).toLocaleString('ko-KR'); } catch (e) { return String(n); }
   }
 
+  /* ── 게임 카드 썸네일: 다이나믹 SVG 아트 ─────────── */
+  var ART = {
+    td:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<g stroke="rgba(255,255,255,.7)" stroke-width="4" stroke-linecap="round">' +
+          '<line x1="10" y1="34" x2="46" y2="34" class="a-dash"/>' +
+          '<line x1="4" y1="52" x2="34" y2="52" class="a-dash d2"/>' +
+          '<line x1="196" y1="26" x2="232" y2="26" class="a-dash d3"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<rect x="82" y="98" width="76" height="26" rx="8" fill="#0e8a4a"/>' +
+          '<rect x="82" y="90" width="76" height="26" rx="8" fill="#5fe08f" stroke="#fff" stroke-width="2.5"/>' +
+          '<rect x="104" y="58" width="32" height="40" rx="9" fill="#12a35a"/>' +
+          '<ellipse cx="120" cy="58" rx="16" ry="7" fill="#8ff5b6" stroke="#fff" stroke-width="2"/>' +
+          '<circle cx="120" cy="46" r="14" fill="#ffb020" stroke="#fff" stroke-width="3"/>' +
+          '<rect x="128" y="40" width="34" height="12" rx="6" fill="#78350f" stroke="#fff" stroke-width="1.5"/>' +
+          '<circle cx="120" cy="46" r="5" fill="#fff7cc"/>' +
+        '</g>' +
+        '<circle cx="178" cy="42" r="8" fill="#ffe27a" class="a-zoom"/>' +
+        '<circle cx="196" cy="34" r="4" fill="#fff3c4" class="a-zoom d2"/>' +
+        '<g class="a-bob d2">' +
+          '<ellipse cx="50" cy="106" rx="14" ry="12" fill="#34d399" stroke="#fff" stroke-width="2.5"/>' +
+          '<circle cx="45" cy="103" r="2.4" fill="#123"/><circle cx="55" cy="103" r="2.4" fill="#123"/>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+          '<ellipse cx="24" cy="116" rx="10" ry="9" fill="#a78bfa" stroke="#fff" stroke-width="2"/>' +
+          '<circle cx="20" cy="114" r="1.8" fill="#123"/><circle cx="28" cy="114" r="1.8" fill="#123"/>' +
+        '</g>' +
+        '<path d="M208 86 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
+    shooter:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
+          '<line x1="20" y1="20" x2="60" y2="20" class="a-dash"/>' +
+          '<line x1="170" y1="28" x2="220" y2="28" class="a-dash d2"/>' +
+          '<line x1="12" y1="112" x2="52" y2="112" class="a-dash d3"/>' +
+          '<line x1="180" y1="118" x2="228" y2="118" class="a-dash"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<path d="M120 16 L138 58 L176 76 L138 74 L132 108 L120 96 L108 108 L102 74 L64 76 L102 58 Z" fill="#7cc4ea" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>' +
+          '<path d="M120 22 L128 58 L120 96 L112 58 Z" fill="#eefdff"/>' +
+          '<ellipse cx="120" cy="52" rx="6" ry="10" fill="#1b6fb5" stroke="#fff" stroke-width="1.5"/>' +
+          '<path d="M112 100 L120 132 L128 100 Z" fill="#ffc83d" class="a-flame"/>' +
+          '<path d="M116 100 L120 120 L124 100 Z" fill="#fff6c2" class="a-flame"/>' +
+        '</g>' +
+        '<g fill="#7df3ff">' +
+          '<rect x="104" y="10" width="5" height="18" rx="2.5" class="a-zoom"/>' +
+          '<rect x="131" y="10" width="5" height="18" rx="2.5" class="a-zoom d2"/>' +
+          '<rect x="118" y="0" width="5" height="16" rx="2.5" class="a-zoom d3"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<path d="M46 62 l18 8 -18 8 4 -8z" fill="#ff6a3d" stroke="#fff" stroke-width="1.5"/>' +
+          '<circle cx="52" cy="70" r="3" fill="#ffe27a"/>' +
+        '</g>' +
+        '<circle cx="198" cy="84" r="9" fill="#ff3fd8" opacity=".9" class="a-pulse"/>' +
+        '<circle cx="198" cy="84" r="4" fill="#fff"/>' +
+      '</svg>',
+    word:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
+          '<line x1="14" y1="26" x2="48" y2="26" class="a-dash"/>' +
+          '<line x1="190" y1="112" x2="228" y2="112" class="a-dash d2"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<rect x="26" y="44" width="48" height="54" rx="10" fill="#fff" stroke="#8f9cff" stroke-width="3"/>' +
+          '<text x="50" y="82" text-anchor="middle" font-size="32" font-weight="900" fill="#1c2258" font-family="sans-serif">가</text>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<rect x="84" y="34" width="48" height="54" rx="10" fill="#fff6c2" stroke="#ff9f1c" stroke-width="3"/>' +
+          '<text x="108" y="72" text-anchor="middle" font-size="32" font-weight="900" fill="#1c2258" font-family="sans-serif">나</text>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+          '<rect x="142" y="44" width="48" height="54" rx="10" fill="#fff" stroke="#8f9cff" stroke-width="3"/>' +
+          '<text x="166" y="82" text-anchor="middle" font-size="32" font-weight="900" fill="#1c2258" font-family="sans-serif">다</text>' +
+        '</g>' +
+        '<g class="a-pulse">' +
+          '<circle cx="108" cy="92" r="10" fill="#22c55e" stroke="#fff" stroke-width="2.5"/>' +
+          '<path d="M102 92 l4 5 9 -10" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '</g>' +
+        '<path d="M196 40 l6 12 13 2 -9 9 2 13 -12 -6 -12 6 2 -13 -9 -9 13 -2z" fill="#ffc83d" class="a-spin"/>' +
+        '<g class="a-bob d2"><circle cx="36" cy="116" r="6" fill="#ff8fa3"/><rect x="34" y="120" width="4" height="12" rx="2" fill="#fff"/></g>' +
+      '</svg>',
+    mines:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
+          '<line x1="10" y1="30" x2="42" y2="30" class="a-dash"/>' +
+          '<line x1="200" y1="24" x2="232" y2="24" class="a-dash d2"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<ellipse cx="120" cy="104" rx="72" ry="14" fill="rgba(10,20,60,.25)"/>' +
+          '<circle cx="120" cy="64" r="36" fill="#3b4254" stroke="#fff" stroke-width="3"/>' +
+          '<ellipse cx="108" cy="50" rx="12" ry="8" fill="rgba(255,255,255,.35)" transform="rotate(-25 108 50)"/>' +
+          '<rect x="114" y="24" width="12" height="10" rx="3" fill="#ffc83d"/>' +
+          '<path d="M126 26 q16 -16 24 -2" stroke="#ffc83d" stroke-width="4" fill="none" stroke-linecap="round" class="a-drift"/>' +
+          '<circle cx="152" cy="24" r="6" fill="#fff3c4" class="a-pulse"/>' +
+          '<circle cx="152" cy="24" r="11" fill="none" stroke="#ffc83d" stroke-width="2" class="a-pulse"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<rect x="24" y="72" width="40" height="40" rx="8" fill="#e4e9ff" stroke="#fff" stroke-width="2.5"/>' +
+          '<rect x="24" y="80" width="40" height="24" rx="6" fill="#c7d2ff"/>' +
+          '<path d="M44 78 v24 M34 88 h22" stroke="#8f9cff" stroke-width="2"/>' +
+          '<path d="M40 60 v28 M40 60 l14 5 -14 5" stroke="#ff4d6d" stroke-width="4" fill="#ff4d6d" stroke-linejoin="round"/>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+          '<rect x="176" y="76" width="40" height="40" rx="8" fill="#e4e9ff" stroke="#fff" stroke-width="2.5"/>' +
+          '<rect x="176" y="84" width="40" height="24" rx="6" fill="#c7d2ff"/>' +
+          '<path d="M196 82 v24 M186 92 h22" stroke="#8f9cff" stroke-width="2"/>' +
+        '</g>' +
+      '</svg>',
+    maze:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
+          '<line x1="8" y1="32" x2="40" y2="32" class="a-dash"/>' +
+          '<line x1="198" y1="26" x2="232" y2="26" class="a-dash d2"/>' +
+        '</g>' +
+        '<rect x="24" y="52" width="34" height="34" rx="6" fill="#b45309" stroke="#fff" stroke-width="2"/>' +
+        '<rect x="24" y="60" width="34" height="22" fill="#d97706" opacity=".7"/>' +
+        '<rect x="180" y="76" width="34" height="34" rx="6" fill="#b45309" stroke="#fff" stroke-width="2"/>' +
+        '<rect x="180" y="84" width="34" height="22" fill="#d97706" opacity=".7"/>' +
+        '<g class="a-bob d2">' +
+          '<circle cx="72" cy="108" r="15" fill="#3b4254" stroke="#fff" stroke-width="2.5"/>' +
+          '<circle cx="76" cy="102" r="4" fill="#fff3c4" class="a-pulse"/>' +
+        '</g>' +
+        '<path d="M104 106 l8 -14 6 12 14 -8 -6 14 14 4 -16 6 6 12 -14 -6 -8 12 -4 -14 -14 2 10 -10 -8 -10z" fill="#ffc83d" stroke="#fff" stroke-width="1.5" class="a-pulse"/>' +
+        '<g class="a-bob">' +
+          '<circle cx="150" cy="72" r="24" fill="rgba(10,20,60,.2)"/>' +
+          '<circle cx="150" cy="68" r="21" fill="#22e3ff" stroke="#fff" stroke-width="3"/>' +
+          '<circle cx="143" cy="64" r="3.5" fill="#0a1a2a"/><circle cx="158" cy="64" r="3.5" fill="#0a1a2a"/>' +
+          '<rect x="166" y="62" width="30" height="10" rx="5" fill="#ffc83d" stroke="#fff" stroke-width="1.5"/>' +
+          '<circle cx="198" cy="67" r="7" fill="#fff3c4" class="a-pulse"/>' +
+        '</g>' +
+        '<path d="M150 16 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
+    racing:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<path d="M96 140 L144 140 L128 54 L112 54 Z" fill="#2a2f55" stroke="#fff" stroke-width="2"/>' +
+        '<path d="M120 56 L121 140" stroke="#ffe27a" stroke-width="3" stroke-dasharray="10 8"/>' +
+        '<path d="M70 140 L92 140 L112 56 L106 56 Z" fill="#39d98a" opacity=".6"/>' +
+        '<path d="M148 140 L170 140 L134 56 L128 56 Z" fill="#39d98a" opacity=".6"/>' +
+        '<g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8">' +
+          '<line x1="16" y1="52" x2="62" y2="52" class="a-dash"/>' +
+          '<line x1="8" y1="76" x2="50" y2="76" class="a-dash d2"/>' +
+          '<line x1="176" y1="46" x2="226" y2="46" class="a-dash d3"/>' +
+          '<line x1="190" y1="80" x2="232" y2="80" class="a-dash"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<ellipse cx="120" cy="116" rx="62" ry="11" fill="rgba(10,20,60,.3)"/>' +
+          '<path d="M62 94 q6 -24 34 -28 l12 -16 h26 l10 16 q26 6 32 28 z" fill="#ff4d5d" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>' +
+          '<path d="M96 80 l8 -14 h14 l8 14 z" fill="#9fe8ff" stroke="#fff" stroke-width="1.5"/>' +
+          '<rect x="70" y="94" width="98" height="10" rx="5" fill="#c81f3a"/>' +
+          '<circle cx="80" cy="108" r="13" fill="#1c2258" stroke="#fff" stroke-width="3"/>' +
+          '<circle cx="160" cy="108" r="13" fill="#1c2258" stroke="#fff" stroke-width="3"/>' +
+          '<circle cx="80" cy="108" r="5" fill="#c8d2ee"/><circle cx="160" cy="108" r="5" fill="#c8d2ee"/>' +
+          '<rect x="66" y="86" width="16" height="7" rx="3" fill="#ffe27a" class="a-pulse"/>' +
+          '<rect x="158" y="86" width="16" height="7" rx="3" fill="#ffe27a" class="a-pulse"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<rect x="26" y="96" width="30" height="20" rx="5" fill="#3f8cff" stroke="#fff" stroke-width="2"/>' +
+          '<circle cx="38" cy="98" r="3" fill="#fff"/><circle cx="46" cy="98" r="3" fill="#fff"/>' +
+        '</g>' +
+        '<g class="a-drift">' +
+          '<rect x="212" y="52" width="4" height="44" fill="#fff"/>' +
+          '<rect x="216" y="54" width="9" height="9" fill="#fff"/><rect x="225" y="54" width="9" height="9" fill="#1c2258"/>' +
+          '<rect x="216" y="63" width="9" height="9" fill="#1c2258"/><rect x="225" y="63" width="9" height="9" fill="#fff"/>' +
+          '<rect x="216" y="72" width="9" height="9" fill="#fff"/><rect x="225" y="72" width="9" height="9" fill="#1c2258"/>' +
+        '</g>' +
+      '</svg>',
+    spot:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
+          '<line x1="12" y1="24" x2="40" y2="24" class="a-dash"/>' +
+          '<line x1="204" y1="120" x2="232" y2="120" class="a-dash d2"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<rect x="18" y="38" width="88" height="64" rx="10" fill="#bff0ff" stroke="#fff" stroke-width="3"/>' +
+          '<circle cx="40" cy="58" r="10" fill="#ffe27a"/>' +
+          '<path d="M24 92 l22 -22 14 14 12 -10 20 18z" fill="#34d399"/>' +
+          '<circle cx="82" cy="60" r="7" fill="#ff4d5d" class="a-pulse"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<rect x="134" y="38" width="88" height="64" rx="10" fill="#ffe4f4" stroke="#fff" stroke-width="3"/>' +
+          '<circle cx="156" cy="58" r="10" fill="#ffe27a"/>' +
+          '<path d="M140 92 l22 -22 14 14 12 -10 20 18z" fill="#34d399"/>' +
+          '<path d="M198 52 l4 8 9 1 -6 6 2 9 -9 -4 -8 4 1 -9 -6 -6 9 -1z" fill="#ff3fd8" class="a-spin"/>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+          '<circle cx="150" cy="90" r="24" fill="rgba(255,255,255,.25)" stroke="#ffb020" stroke-width="6"/>' +
+          '<line x1="167" y1="107" x2="192" y2="128" stroke="#ffb020" stroke-width="8" stroke-linecap="round"/>' +
+          '<circle cx="143" cy="83" r="6" fill="#fff"/>' +
+        '</g>' +
+        '<text x="106" y="28" text-anchor="middle" font-size="26" font-weight="900" fill="#fff" font-family="sans-serif" class="a-pulse">?</text>' +
+      '</svg>',
+    sled:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<g fill="#fff">' +
+          '<circle cx="30" cy="24" r="3" class="a-bob"/><circle cx="70" cy="16" r="2.2" class="a-bob d2"/>' +
+          '<circle cx="200" cy="30" r="3" class="a-bob d3"/><circle cx="220" cy="66" r="2" class="a-bob d2"/>' +
+          '<circle cx="16" cy="70" r="2.4" class="a-bob d3"/>' +
+        '</g>' +
+        '<g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8">' +
+          '<line x1="12" y1="48" x2="48" y2="48" class="a-dash"/>' +
+          '<line x1="192" y1="46" x2="230" y2="46" class="a-dash d2"/>' +
+        '</g>' +
+        '<path d="M0 122 q60 -16 120 0 q60 16 120 0 v18 h-240z" fill="#eaf3ff" opacity=".85"/>' +
+        '<g class="a-bob">' +
+          '<ellipse cx="120" cy="118" rx="72" ry="11" fill="rgba(20,40,90,.28)"/>' +
+          '<path d="M58 104 h104 q14 0 12 -14" stroke="#c98a3a" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+          '<rect x="56" y="86" width="108" height="20" rx="9" fill="#ff4d5d" stroke="#fff" stroke-width="2.5"/>' +
+          '<path d="M96 70 q-22 -8 -14 -26" stroke="#d98f3a" stroke-width="9" fill="none" stroke-linecap="round"/>' +
+          '<ellipse cx="112" cy="64" rx="26" ry="28" fill="#f2b45e" stroke="#fff" stroke-width="2.5"/>' +
+          '<ellipse cx="128" cy="66" rx="12" ry="17" fill="#fff3dc"/>' +
+          '<circle cx="140" cy="42" r="21" fill="#f2b45e" stroke="#fff" stroke-width="2.5"/>' +
+          '<path d="M124 26 l-2 -20 16 14 z" fill="#d98f3a" stroke="#fff" stroke-width="1.5"/>' +
+          '<path d="M150 24 l10 -18 4 20 z" fill="#d98f3a" stroke="#fff" stroke-width="1.5"/>' +
+          '<ellipse cx="156" cy="48" rx="14" ry="11" fill="#fff3dc"/>' +
+          '<ellipse cx="168" cy="44" rx="4.5" ry="3.5" fill="#1a1020"/>' +
+          '<circle cx="146" cy="38" r="3.5" fill="#1a1020"/>' +
+          '<rect x="118" y="58" width="30" height="9" rx="4.5" fill="#ff4d5d"/>' +
+          '<path d="M120 62 q-18 6 -26 -2" stroke="#ff4d5d" stroke-width="7" fill="none" stroke-linecap="round" class="a-flame"/>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+          '<rect x="190" y="86" width="24" height="22" rx="4" fill="#ffc83d" stroke="#fff" stroke-width="2"/>' +
+          '<rect x="199" y="86" width="6" height="22" fill="#ff4d6d"/>' +
+          '<rect x="190" y="94" width="24" height="6" fill="#ff4d6d"/>' +
+        '</g>' +
+        '<path d="M34 100 l8 -8 8 8 -8 8z" fill="#bff0ff" class="a-spin"/>' +
+      '</svg>'
+  };
+
   var registry = new Map();
   var currentId = null;
   var currentGame = null;
@@ -72,9 +301,14 @@
         return '<span class="tag">' + t + '</span>';
       }).join('');
 
+      var artSvg = ART[g.id] || ART[g.theme];
+      var artHtml = artSvg
+        ? '<div class="th-art">' + artSvg + '</div>'
+        : '<span class="th-emoji" aria-hidden="true">' + g.emoji + '</span>';
+
       card.innerHTML =
         '<div class="game-thumb theme-' + g.theme + '">' +
-          '<span class="th-emoji" aria-hidden="true">' + g.emoji + '</span>' +
+          artHtml +
           '<span class="best-badge' + (has ? '' : ' empty') + '">' + badgeText + '</span>' +
         '</div>' +
         '<div class="game-body">' +
@@ -99,6 +333,46 @@
     var guideEl = $('game-guide');
     if (mountEl) mountEl.innerHTML = '';
     if (guideEl) guideEl.innerHTML = '';
+  }
+
+  /* ── 큰 화면 / 전체화면 토글 ─────────────────────── */
+  function updateFsBtn() {
+    var btn = $('btn-fullscreen');
+    if (!btn) return;
+    var on = document.fullscreenElement === $('game-view') || document.body.classList.contains('game-zoomed');
+    btn.textContent = on ? '✕ 원래 크기' : '⛶ 큰 화면';
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  function toggleZoomClass() {
+    document.body.classList.toggle('game-zoomed');
+    updateFsBtn();
+  }
+  function toggleFullscreen() {
+    var view = $('game-view');
+    if (!view) return;
+    if (document.fullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen();
+      return;
+    }
+    if (document.body.classList.contains('game-zoomed')) {
+      document.body.classList.remove('game-zoomed');
+      updateFsBtn();
+      return;
+    }
+    if (view.requestFullscreen) {
+      var p = view.requestFullscreen();
+      if (p && p.catch) p.catch(function () { toggleZoomClass(); });
+      else updateFsBtn();
+    } else {
+      toggleZoomClass();
+    }
+  }
+  function exitZoom() {
+    document.body.classList.remove('game-zoomed');
+    if (document.fullscreenElement && document.exitFullscreen) {
+      try { document.exitFullscreen(); } catch (e) {}
+    }
+    updateFsBtn();
   }
 
   function showHome(scrollTo) {
@@ -130,6 +404,8 @@
     if (home) home.hidden = true;
     if (gameView) gameView.hidden = false;
     if (guideEl) guideEl.innerHTML = def.guide || '';
+    var mqEl = $('mame-title');
+    if (mqEl) mqEl.textContent = def.emoji + ' ' + def.title;
     document.title = def.title + ' · 동구 아케이드';
     window.scrollTo(0, 0);
     if (mountEl) {
@@ -153,6 +429,7 @@
 
     if (id === currentId) return;
 
+    exitZoom();
     teardown();
     currentId = id;
 
@@ -184,6 +461,20 @@
           if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       });
+    });
+
+    var fsBtn = $('btn-fullscreen');
+    if (fsBtn) fsBtn.addEventListener('click', function () { toggleFullscreen(); fsBtn.blur(); });
+    document.addEventListener('fullscreenchange', updateFsBtn);
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (document.fullscreenElement && document.exitFullscreen) {
+        try { document.exitFullscreen(); } catch (err) {}
+      }
+      if (document.body.classList.contains('game-zoomed')) {
+        document.body.classList.remove('game-zoomed');
+        updateFsBtn();
+      }
     });
 
     window.addEventListener('hashchange', route);
