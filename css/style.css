@@ -1969,3 +1969,142 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   #game-view:fullscreen .ms-wrap,body.game-zoomed .ms-wrap{max-width:min(100%, calc(100dvh - 395px))}
   #game-view:fullscreen .sp3-wrap,body.game-zoomed .sp3-wrap{max-width:min(100%, calc((100dvh - 285px) / 1.02))}
 }
+
+/* ── PC 넓은 화면: 게임 화면 확대 + 조작부·게이지·설명 우측 배치 ───────
+   모바일(≤680px)과 좁은 화면의 기존 배치는 그대로 두고,
+   860px 이상에서만 게임판과 조작 패널을 2단으로 나눈다. */
+@media (min-width:860px){
+  /* 게임 중 페이지 크롬을 줄여 게임판에 높이를 내준다 */
+  body.in-game .site-header{display:none}
+  body.in-game .page{max-width:1520px;padding:0 20px 22px}
+  body.in-game .game-topbar{padding:10px 0 0;max-width:none}
+  body.in-game .mame-cab{margin-top:8px;padding:10px 12px;max-width:none}
+  body.in-game .mame-marquee{padding:5px 12px;margin-bottom:8px}
+  body.in-game .mame-title{font-size:clamp(15px,1.5vw,22px)}
+  body.in-game .mame-screen{padding:10px 12px 12px}
+  body.in-game .game-shell{max-width:none}
+  body.in-game .game-head{margin:0 0 8px;align-items:center}
+  body.in-game .game-guide{max-width:none;margin-top:16px}
+
+  /* 게임판(왼쪽) + 조작 패널(오른쪽) */
+  body.in-game :is(.ac-root,.bl-root,.cw-root,.mz-root,.sh-root,.rc-root,.sl-root,.td-root,.ms-root,.rs-root,.sp3-root,.wd-root){
+    display:grid;
+    grid-template-columns:minmax(0,1fr) clamp(212px,20vw,320px);
+    grid-template-rows:auto auto auto auto;
+    align-content:start;
+    align-items:start;
+    gap:12px 18px;
+    width:100%;
+    max-width:none;
+    margin:0;
+  }
+  body.in-game :is(.ac-root,.bl-root,.cw-root,.mz-root,.sh-root,.rc-root,.sl-root,.td-root,.ms-root,.rs-root,.sp3-root,.wd-root) > .result-overlay{
+    grid-column:1 / -1;
+  }
+
+  /* ── 게임판: 가능한 한 크게, 세로 화면비는 뷰포트 높이에 맞춰 제한 ── */
+  body.in-game .ac-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.6))}
+  body.in-game .bl-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.5625))}
+  body.in-game .cw-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.4545))}
+  body.in-game .mz-stage-wrap{grid-column:1;grid-row:2 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 220px) * 1.116))}
+  body.in-game .sh-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.75))}
+  body.in-game .sl-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.75))}
+  body.in-game .rc-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.8))}
+  body.in-game .td-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.7143))}
+  body.in-game .rs-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.623))}
+  body.in-game .ms-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc(100dvh - 190px))}
+  body.in-game .sp3-wrap{grid-column:1;grid-row:1 / span 3;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 2.27))}
+  body.in-game .sp3-bar{grid-column:2;grid-row:1}
+  body.in-game .sp3-hint{grid-column:2;grid-row:2;max-width:none;text-align:left}
+
+  /* ── 조작부·게이지: 오른쪽 위 ── */
+  body.in-game :is(.ac-controls,.bl-bar,.cw-controls,.mz-controls,.sh-bar,.rc-meter-row,.rc-controls,.sl-controls,.ms-toolbar,.td-toprow,.td-shop,.td-sel,.wd-tabs,.wd-toprow,.wd-hintbar,.wd-opts,.wd-tiles,.wd-feedback){
+    grid-column:2;
+    max-width:none;
+    width:100%;
+    background:rgba(9,15,45,.52);
+    border:2px solid rgba(140,170,255,.28);
+    border-radius:14px;
+    padding:10px 12px;
+    box-shadow:inset 0 1px 0 rgba(160,200,255,.14);
+  }
+  body.in-game .ac-controls{grid-row:1}
+  body.in-game .bl-bar{grid-row:1}
+  body.in-game .cw-controls{grid-row:1}
+  body.in-game .mz-controls{grid-row:1}
+  body.in-game .sh-bar{grid-row:1}
+  body.in-game .rc-meter-row{grid-row:1}
+  body.in-game .rc-controls{grid-row:2}
+  body.in-game .sl-controls{grid-row:1}
+  body.in-game .ms-toolbar{grid-row:1}
+  body.in-game .td-toprow{grid-row:1}
+  body.in-game .td-shop{grid-row:2;grid-template-columns:1fr}
+  body.in-game .td-sel{grid-row:3}
+  body.in-game .wd-tabs{grid-row:1}
+  body.in-game .wd-toprow{grid-row:2}
+  body.in-game .wd-hintbar{grid-row:3}
+  body.in-game .wd-opts{grid-row:4}
+  body.in-game .wd-tiles{grid-row:5;justify-content:flex-start}
+  body.in-game .wd-feedback{grid-row:6}
+  body.in-game .mz-objective{grid-column:1;grid-row:1;text-align:left;margin:0 0 2px}
+
+  /* 세로로 쌓이는 조작부가 좁은 패널에서 자연스럽게 접히도록 */
+  body.in-game :is(.ac-controls,.cw-controls,.sl-controls,.rc-controls,.mz-controls,.sh-bar,.ms-toolbar){
+    flex-direction:column;
+    align-items:stretch;
+    gap:8px;
+  }
+  body.in-game :is(.ac-pad,.ac-acts,.cw-controls,.sl-controls,.rc-controls,.ms-toolbar,.sh-bar){
+    justify-content:center;
+  }
+  body.in-game .ac-act,
+  body.in-game .rc-boostbtn,
+  body.in-game .sl-jump{width:100%}
+  body.in-game .rc-steer{width:100%;height:52px}
+  body.in-game .mz-actions{flex-direction:column;align-items:stretch}
+  body.in-game .mz-act{width:100%}
+  body.in-game .pad-dpad{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,46px);align-self:center;width:100%;max-width:186px}
+  body.in-game .bl-bar{justify-content:flex-start;gap:6px}
+  body.in-game .ms-toolbar .btn{flex:1 1 0}
+
+  /* 가로형 화면(sp3·mz·cw)은 캔버스가 패널 폭에 맞춰 늘어난다 */
+  body.in-game :is(.sp3-sum,.sp3-wrap){width:100%}
+
+  /* ── 조작 설명: 오른쪽 아래 ── */
+  body.in-game :is(.ac-hint,.bl-hint,.cw-hint,.mz-hint,.sh-hint,.rc-hint,.sl-hint,.ms-hint,.td-hint,.rs-hint){
+    grid-column:2;
+    max-width:none;
+    width:100%;
+    text-align:left;
+    font-size:12.5px;
+    line-height:1.75;
+    color:#dbe4ff;
+    background:rgba(255,255,255,.06);
+    border:1px dashed rgba(160,190,255,.4);
+    border-radius:12px;
+    padding:10px 12px;
+    margin:0;
+  }
+  body.in-game .ac-hint{grid-row:2}
+  body.in-game .bl-hint{grid-row:2}
+  body.in-game .cw-hint{grid-row:2}
+  body.in-game .mz-hint{grid-row:2}
+  body.in-game .sh-hint{grid-row:2}
+  body.in-game .rc-hint{grid-row:3}
+  body.in-game .sl-hint{grid-row:2}
+  body.in-game .ms-hint{grid-row:2}
+  body.in-game .td-hint{grid-row:4}
+  body.in-game .rs-hint{grid-row:1}
+  body.in-game .rs-hint b{color:#ffe27a}
+
+  /* 낱말퍼즐: 판을 키워 오른쪽에 조작부를 모은다 */
+  body.in-game .wd-board{width:min(100%,calc(var(--cols) * 84px));margin:0 auto}
+  body.in-game .wd-cell{font-size:clamp(20px,2.4vw,32px)}
+  body.in-game .wd-root{grid-template-rows:auto auto auto auto auto auto}
+
+  /* 타워 디펜스 사이드 상점은 가로 정렬로 */
+  body.in-game .td-shop-btn{flex-direction:row;justify-content:space-between;align-items:center;padding:9px 12px;gap:8px}
+  body.in-game .td-shop-btn .ts-icon{font-size:20px}
+  body.in-game .td-shop-btn .ts-name{flex:1;text-align:left;font-size:14px}
+  body.in-game .td-sel-actions{margin-left:0}
+}
