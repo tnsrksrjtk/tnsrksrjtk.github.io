@@ -1987,7 +1987,7 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .game-guide{max-width:none;margin-top:16px}
 
   /* 게임판(왼쪽) + 조작 패널(오른쪽) */
-  body.in-game :is(.ac-root,.bl-root,.cw-root,.mz-root,.sh-root,.rc-root,.sl-root,.td-root,.ms-root,.rs-root,.sp3-root,.wd-root){
+  body.in-game :is(.ac-root,.bl-root,.cw-root,.mz-root,.sh-root,.rc-root,.sl-root,.td-root,.ms-root,.rs-root,.sp3-root){
     display:grid;
     grid-template-columns:minmax(0,1fr) clamp(212px,20vw,320px);
     grid-template-rows:auto auto auto auto;
@@ -1998,27 +1998,27 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
     max-width:none;
     margin:0;
   }
-  body.in-game :is(.ac-root,.bl-root,.cw-root,.mz-root,.sh-root,.rc-root,.sl-root,.td-root,.ms-root,.rs-root,.sp3-root,.wd-root) > .result-overlay{
+  body.in-game :is(.ac-root,.bl-root,.cw-root,.mz-root,.sh-root,.rc-root,.sl-root,.td-root,.ms-root,.rs-root,.sp3-root) > .result-overlay{
     grid-column:1 / -1;
   }
 
   /* ── 게임판: 가능한 한 크게, 세로 화면비는 뷰포트 높이에 맞춰 제한 ── */
-  body.in-game .ac-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.6))}
-  body.in-game .bl-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.5625))}
-  body.in-game .cw-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.4545))}
-  body.in-game .mz-stage-wrap{grid-column:1;grid-row:2 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 220px) * 1.116))}
-  body.in-game .sh-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.75))}
-  body.in-game .sl-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.75))}
-  body.in-game .rc-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.8))}
-  body.in-game .td-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.7143))}
-  body.in-game .rs-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.623))}
-  body.in-game .ms-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc(100dvh - 190px))}
-  body.in-game .sp3-wrap{grid-column:1;grid-row:1 / span 3;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 2.27))}
+  body.in-game .ac-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 1.6))}
+  body.in-game .bl-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 1.5625))}
+  body.in-game .cw-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 1.4545))}
+  body.in-game .mz-stage-wrap{grid-column:1;grid-row:2 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 1.116))}
+  body.in-game .sh-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 0.75))}
+  body.in-game .sl-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 0.75))}
+  body.in-game .rc-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 0.8))}
+  body.in-game .td-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 0.7143))}
+  body.in-game .rs-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 0.623))}
+  body.in-game .ms-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc(100dvh - 250px))}
+  body.in-game .sp3-wrap{grid-column:1;grid-row:1 / span 3;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 2.27))}
   body.in-game .sp3-bar{grid-column:2;grid-row:1}
   body.in-game .sp3-hint{grid-column:2;grid-row:2;max-width:none;text-align:left}
 
   /* ── 조작부·게이지: 오른쪽 위 ── */
-  body.in-game :is(.ac-controls,.bl-bar,.cw-controls,.mz-controls,.sh-bar,.rc-meter-row,.rc-controls,.sl-controls,.ms-toolbar,.td-toprow,.td-shop,.td-sel,.wd-tabs,.wd-toprow,.wd-hintbar,.wd-opts,.wd-tiles,.wd-feedback){
+  body.in-game :is(.ac-controls,.bl-bar,.cw-controls,.mz-controls,.sh-bar,.rc-meter-row,.rc-controls,.sl-controls,.ms-toolbar,.td-toprow,.td-shop,.td-sel){
     grid-column:2;
     max-width:none;
     width:100%;
@@ -2040,12 +2040,6 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .td-toprow{grid-row:1}
   body.in-game .td-shop{grid-row:2;grid-template-columns:1fr}
   body.in-game .td-sel{grid-row:3}
-  body.in-game .wd-tabs{grid-row:1}
-  body.in-game .wd-toprow{grid-row:2}
-  body.in-game .wd-hintbar{grid-row:3}
-  body.in-game .wd-opts{grid-row:4}
-  body.in-game .wd-tiles{grid-row:5;justify-content:flex-start}
-  body.in-game .wd-feedback{grid-row:6}
   body.in-game .mz-objective{grid-column:1;grid-row:1;text-align:left;margin:0 0 2px}
 
   /* 세로로 쌓이는 조작부가 좁은 패널에서 자연스럽게 접히도록 */
@@ -2097,14 +2091,28 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .rs-hint{grid-row:1}
   body.in-game .rs-hint b{color:#ffe27a}
 
-  /* 낱말퍼즐: 판을 키워 오른쪽에 조작부를 모은다 */
+  /* 낱말퍼즐: 판을 키워 한가운데 크게 (격자 2단은 쓰지 않는다) */
+  body.in-game .wd-root{max-width:min(100%,640px);margin:0 auto}
   body.in-game .wd-board{width:min(100%,calc(var(--cols) * 84px));margin:0 auto}
-  body.in-game .wd-cell{font-size:clamp(20px,2.4vw,32px)}
-  body.in-game .wd-root{grid-template-rows:auto auto auto auto auto auto}
+  body.in-game .wd-cell{font-size:clamp(20px,2.2vw,32px)}
 
   /* 타워 디펜스 사이드 상점은 가로 정렬로 */
   body.in-game .td-shop-btn{flex-direction:row;justify-content:space-between;align-items:center;padding:9px 12px;gap:8px}
   body.in-game .td-shop-btn .ts-icon{font-size:20px}
   body.in-game .td-shop-btn .ts-name{flex:1;text-align:left;font-size:14px}
   body.in-game .td-sel-actions{margin-left:0}
+
+  /* 게임판 + 조작 패널 크기에 맞춰 캐비닛 폭을 맞춘다 (양옆 빈 공간 최소화) */
+  body.in-game .game-shell:has(.ac-root){max-width:min(100%,calc((100dvh - 250px) * 1.6 + clamp(212px,20vw,320px) + 18px))}
+  body.in-game .game-shell:has(.bl-root){max-width:min(100%,calc((100dvh - 250px) * 1.5625 + clamp(212px,20vw,320px) + 18px))}
+  body.in-game .game-shell:has(.cw-root){max-width:min(100%,calc((100dvh - 250px) * 1.4545 + clamp(212px,20vw,320px) + 18px))}
+  body.in-game .game-shell:has(.mz-root){max-width:min(100%,calc((100dvh - 250px) * 1.116 + clamp(212px,20vw,320px) + 18px + 26px))}
+  body.in-game .game-shell:has(.sh-root){max-width:min(100%,calc((100dvh - 250px) * 0.75 + clamp(212px,20vw,320px) + 18px))}
+  body.in-game .game-shell:has(.sl-root){max-width:min(100%,calc((100dvh - 250px) * 0.75 + clamp(212px,20vw,320px) + 18px))}
+  body.in-game .game-shell:has(.rc-root){max-width:min(100%,calc((100dvh - 250px) * 0.8 + clamp(212px,20vw,320px) + 18px))}
+  body.in-game .game-shell:has(.td-root){max-width:min(100%,calc((100dvh - 250px) * 0.7143 + clamp(212px,20vw,320px) + 18px))}
+  body.in-game .game-shell:has(.rs-root){max-width:min(100%,calc((100dvh - 250px) * 0.623 + clamp(212px,20vw,320px) + 18px))}
+  body.in-game .game-shell:has(.ms-root){max-width:min(100%,calc(100dvh - 250px + clamp(212px,20vw,320px) + 18px))}
+  body.in-game .game-shell:has(.sp3-root){max-width:min(100%,calc((100dvh - 250px) * 2.27 + clamp(212px,20vw,320px) + 18px))}
+  body.in-game .game-shell:has(.wd-root){max-width:min(100%,780px)}
 }
