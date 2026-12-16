@@ -1984,7 +1984,7 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .mame-screen{padding:10px 12px 12px}
   body.in-game .game-shell{max-width:none}
   body.in-game .game-head{margin:0 0 8px;align-items:center}
-  body.in-game .game-guide{max-width:none;margin-top:16px}
+  body.in-game .game-guide{max-width:1040px;margin:16px auto 0}
 
   /* 게임판(왼쪽) + 조작 패널(오른쪽) */
   body.in-game :is(.ac-root,.bl-root,.cw-root,.mz-root,.sh-root,.rc-root,.sl-root,.td-root,.ms-root,.rs-root,.sp3-root){
@@ -2047,7 +2047,7 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .rc-meter{flex:0 0 auto}
   body.in-game .sp3-bar{flex-direction:column;align-items:stretch;gap:8px}
   body.in-game .sp3-timer{flex:0 0 auto;width:100%}
-  body.in-game .sp3-time{text-align:center}
+  body.in-game .sp3-time{text-align:center;color:#dbe4ff}
 
   /* 세로로 쌓이는 조작부가 좁은 패널에서 자연스럽게 접히도록 */
   body.in-game :is(.ac-controls,.cw-controls,.sl-controls,.rc-controls,.mz-controls,.sh-bar,.ms-toolbar){
