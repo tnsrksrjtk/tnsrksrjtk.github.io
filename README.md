@@ -1,24 +1,82 @@
-# 동구 아케이드 🕹️
+# 동구 아케이드 — 무료 미니게임 사이트
 
-설치나 로그인 없이 브라우저에서 바로 즐기는 무료 3D 오락실 미니게임 사이트입니다.
-움직이는 게임 5종은 **Three.js 입체 3D 그래픽**으로 만들어졌고, 퍼즐 3종과 타워 디펜스도 그대로 즐길 수 있습니다.
+설치·로그인·서버 없이 HTML/CSS/JS만으로 동작하는 **MAME 오락실 감성의 정적 미니게임 사이트**입니다.
+GitHub Pages, Netlify, Cloudflare Pages 등 정적 호스팅에 `web-games/` 폴더를 그대로 올리면 바로 운영할 수 있습니다.
+공개 주소: https://tnsrksrjtk.github.io/
 
-## 게임 9종
+## 게임 10종
 
-- ⚔️ **동구 닌자 액션 3D** — 입체 성벽을 달리는 3D 횡스크롤 액션 (2단 점프·슬라이딩·검기, 스테이지별 보스전)
-- ✈️ **스트라이커 1945 3D** — 3D 전투기·입체 바다·섬·구름, 스테이지 + 보스전
-- 🏎️ **동구 스피드 3D** — 3D 도로·스포츠카(차체 롤링·배기 불꽃)·상대 차량, 스테이지별 낮·석양·밤 네온
-- 🔫 **총과 폭탄 미로탈출 3D** — 쿼터뷰 입체 미로, 총·폭탄, 스테이지별 보스전
-- 🛷 **강아지 썰매 3D** — 입체 눈밭 트랙, 아담한 3D 강아지와 썰매
-- 🏰 **타워 디펜스** — 2.5D 입체 블록·터렛·수호자 기사
-- 🔤 **낱말 맞추기** — 초성·뜻 힌트 한국어 낱말 퀴즈
-- 🔍 **틀린그림찾기** — 장면 5종, 다른 곳 5곳 찾기
-- 💣 **지뢰찾기** — 3단계 난이도, 최고 기록 저장
+| # | 게임 | 경로 | 파일 | 조작 | 기록(localStorage) |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 🏰 타워 디펜스 (2.5D 입체) | `#/tower` | `js/games/tower.js` | 타워 선택 후 칸 터치/클릭 설치, 타워 눌러 업그레이드·판매, 1x/2x 배속, PC 단축키(1·2·3, Space, F, U, Esc) | 최고 웨이브 |
+| 2 | ✈️ 스트라이커 1945 | `#/shooter` | `js/games/shooter.js` | 드래그/방향키·WASD 이동, Space 필살기 (스테이지 + 보스전) | 최고 점수 |
+| 3 | 🔤 낱말 맞추기 | `#/word` | `js/games/word.js` | 초성·뜻 힌트 보고 입력 (5문제마다 레벨 업) | 최고 점수 |
+| 4 | 💣 지뢰찾기 | `#/mines` | `js/games/minesweeper.js` | 칸 터치/클릭, 깃발 모드·우클릭, 키보드 화살표+Enter+F | 최고 클리어 시간 |
+| 5 | 🔫 총과 폭탄 미로탈출 | `#/maze` | `js/games/maze.js` | D패드/방향키·WASD 이동, 발사(Space/J), 폭탄(B/K) — 스테이지 + 보스전 | 최고 점수 |
+| 6 | 🏎️ 레트로 자동차 경주 | `#/racing` | `js/games/racing.js` | ←→/AD 조향, ↑ 가속, ↓ 브레이크, Space 부스트, 화면 드래그 — 스테이지별 낮/석양/밤 네온 | 최고 점수 |
+| 7 | 🔍 틀린그림찾기 | `#/spot` | `js/games/spot.js` | 좌우(모바일 상하) 그림에서 다른 곳 5곳 클릭/터치, 힌트(−5초) | 최고 점수 |
+| 8 | 🛷 강아지 썰매 | `#/sled` | `js/games/sled.js` | ◀▶/AD 이동, ↑/W/Space 점프, D패드 버튼 — 스테이지별 속도·눈보라 상승 | 최고 점수 |
+| 9 | ⚔️ 동구 닌자 액션 3D | `#/action` | `js/games/action.js` | ◀▶/AD 달리기, ↑/Z 점프·2단 점프, ↓ 슬라이딩, X 베기 — 스테이지 + 보스전 | 최고 점수 |
+| 10 | 👑 왕좌 러너 3D | `#/crowd` | `js/games/crowd.js` | ◀▶/AD 이동·화면 드래그 — 파란 문(+·×)으로 병력 증원, 빨간 문(−·÷)·함정 회피, 나무통 파괴, 자동 화살, 보스 돌파 → 다음 스테이지 | 최대 병력 수 |
 
-## 공개 주소
+- 소리·진동 없음
+- 모든 기록은 서버가 아닌 브라우저 `localStorage`에 `dg_arcade_v1:` 접두사로 저장
+- 홈 카드 썸네일: 게임별 다이나믹 SVG 일러스트 + CSS 애니메이션 (`js/app.js`의 `ART`)
+- 3D 게임은 `js/three.min.js`(r147 로컬) + `js/kit3d.js`(공용 3D 헬퍼) 사용 — 외부 CDN 없음
+- 게임 화면: MAME 오락실 캐비닛 프레임(마퀴·모니터 베젤·조이스틱/버튼 데크) + `⛶ 큰 화면` 전체화면 토글
 
-https://tnsrksrjtk.github.io/
+## 구성
 
-- 모든 게임 기록은 서버가 아닌 브라우저(localStorage)에만 저장됩니다.
-- 3D 그래픽은 `js/three.min.js`(Three.js r147, 로컬 벤더) + `js/kit3d.js`(공용 헬퍼)로 로드되어 외부 CDN 없이 동작합니다.
-- PC 키보드와 모바일 터치 버튼을 모두 지원하며, 게임 화면 오른쪽 위 **⛶ 큰 화면** 버튼으로 전체 화면 플레이가 가능합니다.
+```
+web-games/
+├── index.html            # 홈 + MAME 게임 화면 (해시 라우팅: #/tower, #/maze, #/racing, #/spot, #/sled, #/crowd …)
+├── privacy.html          # 개인정보처리방침 (광고 심사용 기본 틀)
+├── contact.html          # 문의하기 (광고 심사용 기본 틀)
+├── css/style.css         # 공용 스타일 — 밝은 아케이드 테마 + MAME 프레임 + 게임별 스타일
+└── js/
+    ├── app.js            # 라우터, 홈 카드 렌더링(다이나믹 SVG 아트), localStorage 기록 저장, 큰 화면 토글
+    └── games/
+        ├── tower.js      # 🏰 타워 디펜스 (2.5D 입체 블록·터렛·수호자 기사)
+        ├── shooter.js    # ✈️ 스트라이커 1945 (스테이지 + 보스전)
+        ├── word.js       # 🔤 낱말 맞추기
+        ├── minesweeper.js# 💣 지뢰찾기
+        ├── maze.js       # 🔫 총과 폭탄 미로탈출 (스테이지 + 보스전)
+        ├── racing.js     # 🏎️ 레트로 자동차 경주 (3D풍 원근 도로)
+        ├── spot.js       # 🔍 틀린그림찾기 (캔버스 일러스트 5종)
+        ├── sled.js       # 🛷 강아지 썰매
+        ├── crowd.js      # 👑 왕좌 러너 3D (탑 로드 스타일 3D 군단 러너)
+        └── action.js     # ⚔️ 동구 닌자 액션 3D
+```
+
+## 로컬에서 실행
+
+```bash
+cd web-games
+python3 -m http.server 8080
+# 브라우저에서 http://localhost:8080/ 접속
+```
+
+## 광고 넣는 곳
+
+`index.html`의 아래 두 영역을 광고 코드로 교체하면 됩니다. (상·하단 여백 확보 완료)
+
+- 상단: `<div class="ad-slot ad-slot-top" data-ad="top"> ... </div>`
+- 하단: `<div class="ad-slot ad-slot-bottom" data-ad="bottom"> ... </div>`
+
+예: Google AdSense 반응형 광고를 넣을 때
+
+```html
+<div class="ad-slot ad-slot-top" data-ad="top">
+  <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXXXXXX" data-ad-slot="XXXXXXXX" data-ad-format="auto" data-full-width-responsive="true"></ins>
+  <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+</div>
+```
+
+`<head>`에 애드센스 확인 스크립트(`<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXX" crossorigin="anonymous"></script>`)도 함께 추가하세요.
+광고를 넣은 뒤에는 `css/style.css`의 `.ad-slot` 테두리·배경·최소 높이(`.ad-slot-top`, `.ad-slot-bottom`)를 광고 크기에 맞게 조정해 주세요.
+
+## 출시 전에 바꿔야 할 것
+
+1. `contact.html`의 **"이메일 준비 중"** → 실제 운영 이메일로 변경
+2. `privacy.html` / `contact.html`의 `note` 박스(운영자 정보) → 상호·대표자·연락처 등으로 보완 후 안내 문구 삭제
+3. 도메인을 연결하고 GitHub Pages 등에 배포
