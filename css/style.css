@@ -799,8 +799,9 @@ button{font-family:inherit}
   .section-head h2{font-size:19px}
   .panel{padding:12px;border-radius:20px}
   .game-head{margin:12px 0 12px}
-  .game-head .hud{width:100%}
-  .pill{flex:1;min-width:0}
+  .game-head .hud{width:100%;gap:6px}
+  .pill{flex:1;min-width:0;padding:6px 8px}
+  .pill .val{font-size:15px}
   .td-topbtns{width:100%;justify-content:stretch}
   .td-topbtns .btn{flex:1}
   .td-shop-btn{padding:8px 4px}
