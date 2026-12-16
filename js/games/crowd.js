@@ -1,4 +1,4 @@
-/* 동구 아케이드 — 게임 10: 왕좌 러너 3D (탑 로드 스타일 3D 군단 러너) */
+/* 동구 아케이드 — 게임 10: 왕좌 러너 (탑 로드 스타일 군단 러너) */
 (function () {
   'use strict';
 
@@ -134,11 +134,11 @@
   /* ── 게임 등록 ─────────────────────────────── */
   Arcade.register({
     id: 'crowd',
-    title: '왕좌 러너 3D',
+    title: '왕좌 러너',
     emoji: '👑',
     theme: 'crowd',
-    tags: ['3D', '군단', '러너'],
-    desc: '중세 초원길을 군단과 함께 질주! 파란 문으로 병력을 불리고 빨간 문과 함정을 피해 적 군단과 보스를 돌파하세요.',
+    tags: ['군단', '러너'],
+    desc: '중세 초원길을 군단과 함께 질주! 움직이는 문·불화살·연사 버프·TNT 통을 활용해 적 군단과 보스를 돌파하고 업그레이드 카드를 고르세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '명'; },
     guide:
@@ -147,8 +147,10 @@
         '<li>푸른 갑옷 군단이 <strong>앞으로 자동으로 달립니다</strong>. <strong>◀ ▶</strong> 또는 화면 드래그로 좌우를 움직여 문과 장애물을 고르세요.</li>' +
         '<li><strong>파란 문(+5 · +15 · ×2)</strong>을 통과하면 병력이 늘고, <strong>빨간 문(−10 · ÷2)</strong>을 통과하면 줄어듭니다. 둘 중 하나만 고를 수 있으니 숫자를 잘 보세요.</li>' +
         '<li>궁수들이 <strong>자동으로 화살을 쏩니다</strong>. 숫자 HP가 붙은 <strong>나무통</strong>을 부수면 안에서 지원군이 합류합니다.</li>' +
-        '<li><strong>가시 함정 · 회전 톱날 · 적 바리케이드</strong>에 부딪히면 병사를 잃습니다. 적 부대는 화살로 미리 무찌르세요.</li>' +
-        '<li>스테이지 끝에는 <strong>거대 보스</strong>가 기다립니다. 병력이 많을수록 한 번에 더 세게 때려 돌파합니다. <strong>STAGE CLEAR</strong> 후 다음 스테이지로 이어집니다.</li>' +
+        '<li><strong>움직이는 문</strong>은 좌우로 왕복하니 타이밍을 노려 통과하세요. <strong>가시 함정 · 회전 톱날 · 움직이는 장애물 · 적 바리케이드</strong>에 부딪히면 병사를 잃습니다.</li>' +
+        '<li>🔴 <strong>TNT 통</strong>을 사격으로 터뜨리면 주변 적 부대·나무통·장애물까지 연쇄 폭발로 한꺼번에 정리합니다.</li>' +
+        '<li>특수 아이템 통을 부수면 <strong>🔥 불화살</strong>(강력한 화염 화살), <strong>⚡ 연사 버프</strong>(발사 속도·발수 증가), <strong>🛡️ 거인 병사</strong>(병력 합류 + 피해 반감)를 얻습니다.</li>' +
+        '<li>스테이지 끝에는 <strong>거대 보스</strong>가 기다립니다. 병력이 많을수록 한 번에 더 세게 때려 돌파합니다. <strong>STAGE CLEAR</strong> 후에는 <strong>3종 업그레이드 카드</strong> 중 하나를 골라 다음 스테이지에 적용하세요.</li>' +
         '<li>병력이 0명이 되면 패배! 최고 기록은 <strong>한 번에 이끈 최대 병력 수</strong>로 내 브라우저에만 저장됩니다.</li>' +
         '<li>PC: <span class="kbd">←</span><span class="kbd">→</span> 또는 <span class="kbd">A</span><span class="kbd">D</span> 이동. 모바일: 아래 버튼 또는 좌우 드래그.</li>' +
       '</ul>' +
@@ -156,7 +158,7 @@
 
     mount: function (root) {
       if (!THREE || !K) {
-        root.innerHTML = '<div class="doc"><h1>3D 그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
+        root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
         return null;
       }
 
@@ -164,8 +166,8 @@
         '<div class="game-shell">' +
           '<div class="game-head">' +
             '<div>' +
-              '<h1>👑 왕좌 러너 3D</h1>' +
-              '<p class="sub">군단을 불리고 적을 돌파해 왕좌로! 탑 로드 스타일 3D 군단 러너</p>' +
+              '<h1>👑 왕좌 러너</h1>' +
+              '<p class="sub">군단을 불리고 적을 돌파해 왕좌로! 탑 로드 스타일 군단 러너</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">병력</span><span class="val" id="cw-count">12</span></div>' +
@@ -176,7 +178,7 @@
           '</div>' +
           '<div class="cw-root">' +
             '<div class="cw-stage-wrap">' +
-              '<canvas class="cw-canvas" id="cw-canvas" role="img" aria-label="왕좌 러너 3D 게임 화면"></canvas>' +
+              '<canvas class="cw-canvas" id="cw-canvas" role="img" aria-label="왕좌 러너 게임 화면"></canvas>' +
               '<div class="cw-bossbar" id="cw-bossbar" hidden>' +
                 '<span class="lbl">BOSS</span>' +
                 '<div class="track"><i id="cw-bossfill" style="width:100%"></i></div>' +
@@ -192,6 +194,15 @@
                 '<div class="new-record" id="cw-newrec" hidden>🏆 새 기록!</div>' +
                 '<div class="big" id="cw-ovscore">0명</div>' +
                 '<div class="ov-actions"><button class="btn primary" type="button" id="cw-retry">다시 도전</button></div>' +
+              '</div>' +
+              '<div class="cw-upgrade" id="cw-upgrade" hidden>' +
+                '<h3>⚔️ 업그레이드 선택</h3>' +
+                '<p>보스를 격파했습니다! 다음 스테이지에 적용할 강화를 하나 고르세요.</p>' +
+                '<div class="cw-up-cards">' +
+                  '<button class="cw-up-card" type="button" data-up="troops"><b>🛡️ 시작 병력 +5</b><small>다음 스테이지 시작 시 병력 5명 추가</small></button>' +
+                  '<button class="cw-up-card" type="button" data-up="power"><b>🏹 화살 공격력 +30%</b><small>화살·불화살·교전 피해 증가</small></button>' +
+                  '<button class="cw-up-card" type="button" data-up="speed"><b>⚡ 연사·이동 강화</b><small>발사 속도와 좌우 이동 속도 증가</small></button>' +
+                '</div>' +
               '</div>' +
             '</div>' +
             '<div class="cw-controls">' +
@@ -221,6 +232,7 @@
       var bannerEl = $('cw-banner');
       var bossbar = $('cw-bossbar');
       var bossfill = $('cw-bossfill');
+      var upgradeEl = $('cw-upgrade');
 
       /* ── 씬 ─────────────────────────────────── */
       var renderer = K.makeRenderer(canvas, { maxDpr: 1.6 });
@@ -449,7 +461,7 @@
         lord.userData.legR = legR;
       })();
       lord.position.set(0, 0, 0.3);
-      lord.scale.setScalar(1.3);
+      lord.scale.setScalar(0.88);   // 0.68× 축소
       scene.add(lord);
 
       /* 인원 배지 */
@@ -471,6 +483,30 @@
       /* 파티클 */
       var fx = K.makeParticles(scene, { max: 260 });
 
+      /* ── 텍스트 라벨 스프라이트 (TNT · 버프) ── */
+      function makeTextSprite(text, bg, border, w) {
+        var cv = document.createElement('canvas'); cv.width = 256; cv.height = 80;
+        var g = cv.getContext('2d');
+        g.clearRect(0, 0, 256, 80);
+        g.fillStyle = bg; roundRect(g, 4, 8, 248, 64, 26); g.fill();
+        g.lineWidth = 5; g.strokeStyle = border; g.stroke();
+        g.fillStyle = '#ffffff';
+        g.font = '900 34px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(text, 128, 42);
+        var tex = new THREE.CanvasTexture(cv);
+        tex.encoding = THREE.sRGBEncoding;
+        var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }));
+        var ww = w || 2.6;
+        sp.scale.set(ww, ww * 0.3125, 1);
+        return sp;
+      }
+      var BUFF_DEF = {
+        fire: { color: 0xff6a3d, label: '불화살', bg: 'rgba(150,30,10,.94)', border: '#ffb37a' },
+        rapid: { color: 0x22d3ee, label: '연사', bg: 'rgba(8,70,110,.94)', border: '#7df3ff' },
+        giant: { color: 0xffc83d, label: '거인 병사', bg: 'rgba(120,80,8,.94)', border: '#ffe27a' }
+      };
+
       /* ── 상태 ───────────────────────────────── */
       var storedBest = Number(Arcade.storage.get(BEST_KEY, 0)) || 0;
       var state = null;
@@ -483,6 +519,7 @@
       var plan = [];
       var gates = [];
       var barrels = [];
+      var buffs = [];
       var obstacles = [];
       var enemies = [];
       var arrows = [];
@@ -496,7 +533,9 @@
           x: 0, crowdX: 0, steer: 0,
           speed: 26, traveled: 0, goal: 420,
           banner: null, bannerT: 0, hitCd: 0, clearT: 0,
-          arrowsT: 0, clashT: 0, bossPhase: false, ox: 0
+          arrowsT: 0, clashT: 0, bossPhase: false, ox: 0,
+          fireT: 0, rapidT: 0, giantT: 0,
+          up: { troops: 0, power: 0, speed: 0 }
         };
       }
 
@@ -521,7 +560,8 @@
       }
       function isPositive(op) { return op === '+' || op === 'x'; }
 
-      function makeGate(op, v, x) {
+      function makeGate(op, v, x, opts) {
+        opts = opts || {};
         var positive = isPositive(op);
         var g = new THREE.Group();
         var postMat = K.mat(positive ? 0x4a7fe8 : 0xc23b48, { metal: 0.35, rough: 0.45 });
@@ -548,14 +588,22 @@
         strip.position.set(0, 0.04, 0);
         g.add(strip);
         g.position.set(x, 0, -FAR);
+        if (opts.moving) {
+          var arrow = makeTextSprite('◀ ▶', 'rgba(28,34,88,.9)', '#ffe27a', 1.9);
+          arrow.position.set(0, 4.15, 0.05); g.add(arrow);
+        }
         scene.add(g);
-        var gate = { mesh: g, x: x, z: -FAR, prevZ: -FAR, op: op, v: v, positive: positive, label: label, glow: glow, applied: false, t: rand(0, 6) };
+        var gate = {
+          mesh: g, x: x, z: -FAR, prevZ: -FAR, op: op, v: v, positive: positive, label: label, glow: glow,
+          applied: false, t: rand(0, 6),
+          moving: !!opts.moving, baseX: x, amp: opts.amp || 2.2, spd: opts.spd || rand(0.9, 1.4), phase: opts.phase || rand(0, TAU)
+        };
         gates.push(gate);
         return gate;
       }
 
       function spawnGates(ops) {
-        for (var i = 0; i < ops.length; i++) makeGate(ops[i].op, ops[i].v, ops[i].x);
+        for (var i = 0; i < ops.length; i++) makeGate(ops[i].op, ops[i].v, ops[i].x, ops[i]);
       }
 
       function applyGate(gate) {
@@ -584,6 +632,10 @@
           gt.z += scroll;
           gt.t += dt;
           gt.mesh.position.z = gt.z;
+          if (gt.moving) {
+            gt.x = clamp(gt.baseX + Math.sin(gt.t * gt.spd + gt.phase) * gt.amp, -4.3, 4.3);
+            gt.mesh.position.x = gt.x;
+          }
           gt.glow.material.opacity = 0.12 + 0.07 * Math.sin(gt.t * 4);
           gt.label.position.y = 2.05 + Math.sin(gt.t * 2.4) * 0.05;
           if (!gt.applied && gt.prevZ < 0 && gt.z >= 0) {
@@ -603,29 +655,75 @@
       }
 
       /* ── 나무통 ─────────────────────────────── */
-      function makeBarrel(x, hp) {
+      function makeBarrel(x, hp, kind) {
+        var isTnt = kind === 'tnt';
         var g = new THREE.Group();
-        var body = new THREE.Mesh(K.cylGeo(0.58, 0.58, 1.35, 12), K.mat(0x8a5a2b, { rough: 0.9 }));
+        var body = new THREE.Mesh(K.cylGeo(0.58, 0.58, 1.35, 12), K.mat(isTnt ? 0xc62828 : 0x8a5a2b, { rough: 0.9 }));
         body.position.y = 0.68; g.add(body);
-        var b1 = new THREE.Mesh(K.cylGeo(0.61, 0.61, 0.13, 12), K.mat(0x4a4a55, { metal: 0.7, rough: 0.4 }));
+        var b1 = new THREE.Mesh(K.cylGeo(0.61, 0.61, 0.13, 12), K.mat(isTnt ? 0xffd54a : 0x4a4a55, { metal: 0.7, rough: 0.4 }));
         b1.position.y = 0.36; g.add(b1);
         var b2 = b1.clone(); b2.position.y = 1.02; g.add(b2);
-        var top = new THREE.Mesh(K.cylGeo(0.52, 0.52, 0.08, 12), K.mat(0x6a4420, { rough: 0.9 }));
+        var top = new THREE.Mesh(K.cylGeo(0.52, 0.52, 0.08, 12), K.mat(isTnt ? 0x8e1b1b : 0x6a4420, { rough: 0.9 }));
         top.position.y = 1.38; g.add(top);
+        if (isTnt) {
+          var tntLabel = makeTextSprite('TNT', 'rgba(150,14,14,.96)', '#ffe27a', 1.9);
+          tntLabel.position.y = 2.1; g.add(tntLabel);
+          var spark = new THREE.Mesh(K.sphereGeo(0.12, 8), K.mat(0xffe27a, { basic: true }));
+          spark.position.set(0.18, 1.62, 0); g.add(spark);
+        }
         var sp = hpSprite(hp);
-        sp.position.y = 2.15;
+        sp.position.y = isTnt ? 2.72 : 2.15;
         g.add(sp);
         g.position.set(x, 0, -FAR);
         scene.add(g);
-        var b = { mesh: g, x: x, z: -FAR, hp: hp, maxHp: hp, sprite: sp, dead: false, t: rand(0, 6) };
+        var b = { mesh: g, x: x, z: -FAR, hp: hp, maxHp: hp, sprite: sp, dead: false, t: rand(0, 6), kind: isTnt ? 'tnt' : 'wood', fuse: -1 };
         barrels.push(b);
         return b;
+      }
+
+      function explodeTNT(b) {
+        if (b.dead) return;
+        b.dead = true;
+        scene.remove(b.mesh);
+        var idx = barrels.indexOf(b);
+        if (idx >= 0) barrels.splice(idx, 1);
+        var bx0 = b.x, bz0 = b.z;
+        for (var f = 0; f < 26; f++) fx.burst(bx0 + rand(-1.2, 1.2), rand(0.4, 2.6), bz0 + rand(-1.2, 1.2), f % 3 === 0 ? 0xffffff : f % 3 === 1 ? 0xffc83d : 0xff6a3d, 10, 13, { gravity: 5 });
+        for (var e = enemies.length - 1; e >= 0; e--) {
+          var en = enemies[e];
+          if (Math.hypot(en.x - bx0, en.z - bz0) < 7.2) damageEnemy(en, 99);
+        }
+        var bs = barrels.slice();
+        for (var k = 0; k < bs.length; k++) {
+          var ob = bs[k];
+          if (ob === b || ob.dead) continue;
+          if (Math.hypot(ob.x - bx0, ob.z - bz0) < 6.5) {
+            if (ob.kind === 'tnt') { if (ob.fuse < 0) ob.fuse = 0.14; }
+            else damageBarrel(ob, 999);
+          }
+        }
+        var bfs = buffs.slice();
+        for (var bi = 0; bi < bfs.length; bi++) {
+          var bf = bfs[bi];
+          if (!bf.dead && Math.hypot(bf.x - bx0, bf.z - bz0) < 6.5) applyBuff(bf);
+        }
+        for (var o = obstacles.length - 1; o >= 0; o--) {
+          var oo = obstacles[o];
+          if (Math.hypot(oo.x - bx0, oo.z - bz0) < 6.8) {
+            fx.burst(oo.x, 1.0, oo.z, 0xffc83d, 10, 9, { gravity: 5 });
+            scene.remove(oo.mesh);
+            obstacles.splice(o, 1);
+          }
+        }
+        if (boss && boss.active && boss.engaged && Math.hypot(boss.x - bx0, boss.z - bz0) < 9) damageBoss(8 + state.up.power * 3);
+        banner('💥 TNT 연쇄 폭발! 주변 정리 완료', 'gain', 1.2);
       }
 
       function damageBarrel(b, dmg) {
         if (b.dead) return;
         b.hp -= dmg;
         if (b.hp <= 0) {
+          if (b.kind === 'tnt') { explodeTNT(b); return; }
           b.dead = true;
           var gain = 6 + state.stage * 2;
           setCount(state.count + gain);
@@ -636,13 +734,19 @@
           if (idx >= 0) barrels.splice(idx, 1);
           updateHud();
         } else {
-          b.sprite.userData.set(b.hp);
+          if (b.sprite) b.sprite.userData.set(b.hp);
         }
       }
 
       function updateBarrels(dt, scroll) {
         for (var i = barrels.length - 1; i >= 0; i--) {
           var b = barrels[i];
+          if (b.fuse >= 0) {
+            b.fuse -= dt;
+            b.mesh.position.z = b.z;
+            if (b.fuse <= 0) { explodeTNT(b); continue; }
+            continue;
+          }
           b.z += scroll;
           b.t += dt;
           b.mesh.position.z = b.z;
@@ -654,8 +758,62 @@
         }
       }
 
+      /* ── 특수 버프 아이템 ───────────────────── */
+      function makeBuffItem(kind, x) {
+        var c = BUFF_DEF[kind];
+        var g = new THREE.Group();
+        var base = new THREE.Mesh(K.cylGeo(0.5, 0.62, 0.5, 10), K.mat(0x37474f, { metal: 0.5, rough: 0.4 }));
+        base.position.y = 0.25; g.add(base);
+        var orb = new THREE.Mesh(K.sphereGeo(0.6, 14), K.mat(c.color, { metal: 0.35, rough: 0.15, emissive: c.color, emi: 0.6 }));
+        orb.position.y = 1.15; g.add(orb);
+        var ring = new THREE.Mesh(K.geo('buffRing', function () { return new THREE.TorusGeometry(0.8, 0.07, 6, 18); }), K.mat(c.color, { basic: true }));
+        ring.rotation.x = Math.PI / 2; ring.position.y = 1.15; g.add(ring);
+        var lab = makeTextSprite(c.label, c.bg, c.border, 2.5); lab.position.y = 2.5; g.add(lab);
+        g.position.set(x, 0, -FAR);
+        scene.add(g);
+        var b = { mesh: g, kind: kind, isBuff: true, x: x, z: -FAR, hp: 2, maxHp: 2, sprite: null, dead: false, t: rand(0, 6), orb: orb, label: lab };
+        buffs.push(b);
+        return b;
+      }
+
+      function applyBuff(b) {
+        if (b.dead) return;
+        b.dead = true;
+        scene.remove(b.mesh);
+        var idx = buffs.indexOf(b);
+        if (idx >= 0) buffs.splice(idx, 1);
+        var st = state;
+        var col = BUFF_DEF[b.kind].color;
+        if (b.kind === 'fire') {
+          st.fireT = 12;
+          banner('🔥 불화살! 12초 동안 강력한 화염 화살', 'gain', 1.5);
+        } else if (b.kind === 'rapid') {
+          st.rapidT = 12;
+          banner('⚡ 연사 버프! 12초 동안 발사 속도·발수 증가', 'gain', 1.5);
+        } else {
+          st.giantT = 12;
+          setCount(st.count + 10);
+          banner('🛡️ 거인 병사 합류! +10명 · 12초 피해 반감', 'gain', 1.5);
+        }
+        for (var i = 0; i < 10; i++) fx.burst(b.x, rand(0.5, 2.2), b.z, col, 8, 8, { gravity: 3 });
+        updateHud();
+      }
+
+      function updateBuffs(dt, scroll) {
+        for (var i = buffs.length - 1; i >= 0; i--) {
+          var b = buffs[i];
+          b.z += scroll;
+          b.t += dt;
+          b.mesh.position.z = b.z;
+          if (b.orb) b.orb.position.y = 1.15 + Math.sin(b.t * 3) * 0.12;
+          if (b.label) b.label.position.y = 2.5 + Math.sin(b.t * 3 + 1) * 0.08;
+          if (b.z > 24) { scene.remove(b.mesh); buffs.splice(i, 1); }
+        }
+      }
+
       /* ── 장애물 ─────────────────────────────── */
-      function makeObstacle(kind, x, halfW) {
+      function makeObstacle(kind, x, halfW, opts) {
+        opts = opts || {};
         var g = new THREE.Group();
         if (kind === 'spike') {
           var base = new THREE.Mesh(K.boxGeo(halfW * 2, 0.16, 1.1), K.mat(0x5a5040, { rough: 0.95 }));
@@ -692,12 +850,14 @@
         }
         g.position.set(x, 0, -FAR);
         scene.add(g);
-        var o = { mesh: g, kind: kind, x: x, z: -FAR, halfW: halfW, hit: false, t: rand(0, 6) };
+        var o = { mesh: g, kind: kind, x: x, z: -FAR, halfW: halfW, hit: false, t: rand(0, 6),
+          moving: !!opts.moving, baseX: x, amp: opts.amp || 1.8, spd: opts.spd || rand(1.0, 1.7), phase: opts.phase || rand(0, TAU) };
         obstacles.push(o);
         return o;
       }
 
       var LOSS = { spike: 6, saw: 9, barricade: 5 };
+      function soften(n) { return state.giantT > 0 ? Math.max(1, Math.floor(n * 0.5)) : n; }
 
       function updateObstacles(dt, scroll) {
         for (var i = obstacles.length - 1; i >= 0; i--) {
@@ -705,10 +865,14 @@
           o.z += scroll;
           o.t += dt;
           o.mesh.position.z = o.z;
+          if (o.moving) {
+            o.x = clamp(o.baseX + Math.sin(o.t * o.spd + o.phase) * o.amp, -4.6, 4.6);
+            o.mesh.position.x = o.x;
+          }
           if (o.kind === 'saw' && o.mesh.userData.wheel) o.mesh.userData.wheel.rotation.x -= dt * 9;
           if (!o.hit && Math.abs(o.z) < 1.3 && Math.abs(state.x - o.x) < o.halfW + 0.5) {
             o.hit = true;
-            var lose = Math.min(state.count, LOSS[o.kind] + Math.floor(state.stage * 1.5));
+            var lose = Math.min(state.count, soften(LOSS[o.kind] + Math.floor(state.stage * 1.5)));
             setCount(state.count - lose);
             for (var p = 0; p < 8; p++) fx.burst(o.x, rand(0.4, 1.6), 0, 0xff6a7a, 8, 8, { gravity: 6 });
             banner('함정! −' + lose + '명', 'lose', 1.0);
@@ -739,6 +903,7 @@
         var legR = legL.clone(); legR.position.x = 0.11; g.add(legR);
         var spear = new THREE.Mesh(K.cylGeo(0.025, 0.025, 1.2, 5), K.mat(0x8a8a92, { metal: 0.5, rough: 0.5 }));
         spear.position.set(0.26, 0.95, -0.1); spear.rotation.z = 0.3; g.add(spear);
+        g.scale.setScalar(0.68);   // 적 병사 축소
         g.position.set(x, 0, z);
         scene.add(g);
         var e = { mesh: g, x: x, z: z, hp: 3, maxHp: 3, t: rand(0, 6), dead: false };
@@ -767,7 +932,7 @@
           e.mesh.position.y = Math.abs(Math.sin(e.t * 6)) * 0.07;
           e.mesh.rotation.y = Math.PI + Math.sin(e.t * 3) * 0.15;
           if (!e.dead && e.z > -1.6 && e.z < 3.2) {
-            var lose = Math.min(state.count, 2);
+            var lose = Math.min(state.count, soften(2));
             setCount(state.count - lose);
             for (var p = 0; p < 6; p++) fx.burst(e.x, rand(0.4, 1.4), e.z, 0xff8a5a, 7, 7, { gravity: 6 });
             damageEnemy(e, 99);
@@ -785,7 +950,7 @@
 
       /* ── 화살 ───────────────────────────────── */
       (function makeArrows() {
-        var geo = K.boxGeo(0.05, 0.05, 0.75);
+        var geo = K.boxGeo(0.035, 0.035, 0.52);
         for (var i = 0; i < 32; i++) {
           var m = new THREE.Mesh(geo, K.mat(0xffe9a8, { basic: true }));
           m.visible = false;
@@ -799,6 +964,7 @@
         var cand = [];
         if (boss && boss.active && boss.engaged) cand.push(boss);
         for (var i = 0; i < barrels.length; i++) if (!barrels[i].dead) cand.push(barrels[i]);
+        for (var bi = 0; bi < buffs.length; bi++) if (!buffs[bi].dead) cand.push(buffs[bi]);
         for (var j = 0; j < enemies.length; j++) if (!enemies[j].dead) cand.push(enemies[j]);
         for (var k = 0; k < cand.length; k++) {
           var c = cand[k];
@@ -814,10 +980,14 @@
         st.arrowsT -= dt;
         if (st.arrowsT > 0) return;
         var interval = clamp(0.5 - st.count * 0.006, 0.12, 0.5);
+        if (st.rapidT > 0) interval *= 0.55;
+        interval *= Math.max(0.5, 1 - 0.1 * st.up.speed);
         st.arrowsT = interval;
         var tgt = nearestTarget();
         if (!tgt) return;
         var shooters = Math.min(4, 1 + Math.floor(st.count / 18));
+        if (st.rapidT > 0) shooters = Math.min(8, shooters + 2);
+        var arrowDmg = (1 + 0.3 * st.up.power) * (st.fireT > 0 ? 2 : 1);
         for (var s = 0; s < shooters; s++) {
           var a = null;
           for (var i = 0; i < arrows.length; i++) if (!arrows[i].active) { a = arrows[i]; break; }
@@ -837,6 +1007,9 @@
           a.vy = 0;
           a.vz = dz / len * sp;
           a.target = tgt;
+          a.dmg = arrowDmg;
+          a.mesh.material = st.fireT > 0 ? K.mat(0xff7a2a, { basic: true }) : K.mat(0xffe9a8, { basic: true });
+          a.mesh.scale.set(st.fireT > 0 ? 1.6 : 1, st.fireT > 0 ? 1.6 : 1, st.fireT > 0 ? 1.3 : 1);
           a.mesh.position.set(a.x, a.y, a.z);
           a.mesh.rotation.y = Math.atan2(a.vx, a.vz);
           a.mesh.rotation.x = Math.PI / 2;
@@ -859,10 +1032,12 @@
             var dz = a.z - tgt.z;
             if ((a.vz > 0 && dz > 0) || (a.vz < 0 && dz < 0) || Math.abs(dz) < 0.5) {
               if (Math.abs(a.x - tx) < 1.7 || tgt === boss) {
-                if (tgt === boss) { if (boss && boss.engaged) damageBoss(1); }
-                else if (tgt.sprite) damageBarrel(tgt, 1);
-                else damageEnemy(tgt, 1);
-                if (tgt.maxHp && tgt.hp > 0) fx.burst(a.x, a.y, a.z, 0xffe9a8, 3, 5);
+                var dmg = a.dmg || 1;
+                if (tgt === boss) { if (boss && boss.engaged) damageBoss(dmg); }
+                else if (tgt.isBuff) applyBuff(tgt);
+                else if (tgt.kind) damageBarrel(tgt, dmg);
+                else damageEnemy(tgt, dmg);
+                if (tgt.maxHp && tgt.hp > 0) fx.burst(a.x, a.y, a.z, state.fireT > 0 ? 0xff9f1c : 0xffe9a8, 4, 5);
               }
               done = true;
             }
@@ -963,7 +1138,7 @@
         if (boss) return;
         var mesh = makeBoss();
         mesh.position.set(0, 0, -FAR);
-        mesh.scale.setScalar(1.32);
+        mesh.scale.setScalar(0.92);   // 보스도 0.7× 수준으로 축소
         scene.add(mesh);
         var maxHp = 70 + state.stage * 45;
         boss = { mesh: mesh, x: 0, z: -FAR, hp: maxHp, maxHp: maxHp, active: true, engaged: false, t: 0, hitT: 0 };
@@ -1013,9 +1188,9 @@
         boss.hitT -= dt;
         if (boss.hitT <= 0) {
           boss.hitT = 0.55;
-          var dmg = Math.max(2, Math.floor(state.count * 0.6));
+          var dmg = Math.max(2, Math.floor(state.count * 0.6 * (1 + 0.3 * state.up.power)));
           boss.hp -= dmg;
-          var loss = Math.max(1, Math.floor(state.count * 0.03));
+          var loss = soften(Math.max(1, Math.floor(state.count * 0.03)));
           setCount(state.count - loss);
           bossfill.style.width = clamp(boss.hp / boss.maxHp * 100, 0, 100) + '%';
           for (var i = 0; i < 5; i++) fx.burst(boss.x + rand(-1.6, 1.6), rand(0.8, 3.2), boss.z + 1, i % 2 ? 0xffc83d : 0xffffff, 6, 9, { gravity: 5 });
@@ -1029,20 +1204,21 @@
       function buildPlan(stage) {
         var goal = 420 + (stage - 1) * 90;
         var list = [];
-        var d = 80;
+        var d = 60;
         var idx = 0;
         var rnd = K.mulberry(1000 + stage * 137);
+        var buffKinds = ['fire', 'rapid', 'giant'];
+        // 스테이지 초반부터 문·나무통/TNT·버프·장애물·움직이는 문이 고루 나오도록 순서를 섞는다
+        var SEQ = [0, 2, 1, 6, 7, 3, 4, 5];
         while (d < goal - 120) {
-          var kind = idx % 5;
+          var kind = SEQ[idx % SEQ.length];
           if (kind === 0) {
-            // 좋은 문 두 개 (하나는 더 좋음)
             var plusV = 5 + Math.floor(rnd() * 3) * 5 + stage * 2;
             var ops = rnd() < 0.5
               ? [{ x: -3.3, op: '+', v: plusV }, { x: 3.3, op: 'x', v: 2 }]
               : [{ x: -3.3, op: 'x', v: 2 }, { x: 3.3, op: '+', v: plusV }];
             list.push({ type: 'gates', d: d, ops: ops });
           } else if (kind === 1) {
-            // 좋은 문 vs 나쁜 문
             var good = rnd() < 0.5 ? 'x' : '+';
             var gv = good === 'x' ? 2 : 10 + stage * 3;
             var badOp = rnd() < 0.5 ? '-' : '/';
@@ -1057,18 +1233,41 @@
             var xs = [];
             var n = 2 + Math.floor(rnd() * 2);
             for (var b = 0; b < n; b++) xs.push(rand(-5, 5));
-            list.push({ type: 'barrels', d: d, xs: xs });
+            list.push({ type: 'barrels', d: d, xs: xs, tnt: rnd() < 0.45 ? [rand(-4.5, 4.5)] : [] });
           } else if (kind === 3) {
             var kinds = ['spike', 'saw', 'barricade'];
-            list.push({ type: 'obstacle', d: d, kind: kinds[Math.floor(rnd() * 3)], x: rand(-4.4, 4.4) });
-          } else {
+            var kk = kinds[Math.floor(rnd() * 3)];
+            var moving = (idx % 2 === 1) || rnd() < 0.35;   // 홀수 번째 장애물은 항상 좌우로 움직임
+            list.push({ type: 'obstacle', d: d, kind: kk, x: rand(-3.4, 3.4), moving: moving, amp: 1.3 + rnd() * 1.4 });
+          } else if (kind === 4) {
             list.push({ type: 'squad', d: d, n: 4 + Math.floor(rnd() * 4) + stage });
+          } else if (kind === 5) {
+            var plusV2 = 5 + Math.floor(rnd() * 3) * 5 + stage * 2;
+            var good2 = rnd() < 0.5;
+            var mops;
+            if (good2) {
+              mops = [
+                { x: -2.2, op: '+', v: plusV2, moving: true, amp: 2.4, spd: 0.9 + rnd() * 0.4 },
+                { x: 3.0, op: 'x', v: 2, moving: true, amp: 1.6, spd: 1.1 + rnd() * 0.4, phase: 1.7 }
+              ];
+            } else {
+              var bad3 = rnd() < 0.5 ? '-' : '/';
+              mops = [
+                { x: -2.6, op: '+', v: 10 + stage * 3, moving: true, amp: 2.0, spd: 1.0 + rnd() * 0.4 },
+                { x: 2.6, op: bad3, v: bad3 === '-' ? 8 + stage * 2 : 2, moving: false }
+              ];
+            }
+            list.push({ type: 'gates', d: d, ops: mops, moving: true });
+          } else if (kind === 6) {
+            var bk = buffKinds[Math.floor(rnd() * buffKinds.length)];
+            list.push({ type: 'buff', d: d, kind: bk, x: clamp(rand(-4.2, 4.2), -4.2, 4.2) });
+          } else {
+            list.push({ type: 'tnt', d: d, xs: [rand(-4.2, 0), rand(0.5, 4.2)] });
           }
           idx++;
-          d += 46 + Math.max(0, 30 - stage * 2) + rnd() * 18;
+          d += 34 + Math.max(0, 14 - stage * 2) + rnd() * 8;
         }
-        // 마지막에 배럴 보상 + 보스
-        list.push({ type: 'barrels', d: goal - 90, xs: [rand(-4.4, -1), rand(1, 4.4)] });
+        list.push({ type: 'barrels', d: goal - 90, xs: [rand(-4.4, -1), rand(1, 4.4)], tnt: [rand(-3.6, 3.6)] });
         list.push({ type: 'boss', d: goal });
         return { goal: goal, items: list };
       }
@@ -1077,9 +1276,14 @@
         if (it.type === 'gates') {
           spawnGates(it.ops);
         } else if (it.type === 'barrels') {
-          for (var i = 0; i < it.xs.length; i++) makeBarrel(clamp(it.xs[i], -5, 5), 6 + state.stage * 2);
+          for (var i = 0; i < it.xs.length; i++) makeBarrel(clamp(it.xs[i], -5, 5), 6 + state.stage * 2, 'wood');
+          if (it.tnt) for (var ti = 0; ti < it.tnt.length; ti++) makeBarrel(clamp(it.tnt[ti], -5, 5), 3, 'tnt');
+        } else if (it.type === 'tnt') {
+          for (var tx2 = 0; tx2 < it.xs.length; tx2++) makeBarrel(clamp(it.xs[tx2], -5, 5), 3, 'tnt');
+        } else if (it.type === 'buff') {
+          makeBuffItem(it.kind, clamp(it.x, -4.2, 4.2));
         } else if (it.type === 'obstacle') {
-          makeObstacle(it.kind, it.x, it.kind === 'barricade' ? 1.7 : it.kind === 'saw' ? 0.95 : 1.5);
+          makeObstacle(it.kind, it.x, it.kind === 'barricade' ? 1.7 : it.kind === 'saw' ? 0.95 : 1.5, it);
         } else if (it.type === 'squad') {
           for (var j = 0; j < it.n; j++) {
             var x = -4.6 + (j % 6) * 1.85 + rand(-0.3, 0.3);
@@ -1096,6 +1300,9 @@
         gates.length = 0;
         for (i = barrels.length - 1; i >= 0; i--) { scene.remove(barrels[i].mesh); }
         barrels.length = 0;
+        for (i = buffs.length - 1; i >= 0; i--) { scene.remove(buffs[i].mesh); }
+        buffs.length = 0;
+        if (upgradeEl) upgradeEl.hidden = true;
         for (i = obstacles.length - 1; i >= 0; i--) { scene.remove(obstacles[i].mesh); }
         obstacles.length = 0;
         for (i = enemies.length - 1; i >= 0; i--) { scene.remove(enemies[i].mesh); }
@@ -1122,7 +1329,10 @@
         st.clearT = 0;
         st.clashT = 0;
         st.arrowsT = 0;
+        st.fireT = 0; st.rapidT = 0; st.giantT = 0;
+        st.bossPhase = false;
         clearWorld();
+        if (st.up && st.up.troops > 0) setCount(st.count + 5 * st.up.troops);
         banner('STAGE ' + n + ' · 왕좌로!', 'stage', 1.9);
         stageEl.textContent = String(n);
         miniStage.textContent = 'STAGE ' + n;
@@ -1133,8 +1343,29 @@
         var st = state;
         st.status = 'clear';
         st.clearT = 0;
+        st.arrowsT = 0;
         banner('STAGE ' + st.stage + ' CLEAR!', 'clear', 2.4);
         for (var i = 0; i < 8; i++) fx.burst(rand(-3, 3), rand(1, 4), rand(-8, -2), i % 2 ? 0xffe27a : 0x7df3ff, 10, 9, { gravity: 3 });
+      }
+
+      function openUpgrade() {
+        state.status = 'upgrade';
+        upgradeEl.hidden = false;
+        hideBanner();
+        root.querySelectorAll('.cw-up-card').forEach(function (btn) {
+          var k = btn.getAttribute('data-up');
+          var lv = state.up[k] || 0;
+          var badge = btn.querySelector('.cw-up-lv');
+          if (!badge) { badge = document.createElement('span'); badge.className = 'cw-up-lv'; btn.appendChild(badge); }
+          badge.textContent = lv > 0 ? ('Lv.' + lv + ' → Lv.' + (lv + 1)) : 'Lv.1';
+        });
+      }
+
+      function chooseUpgrade(k) {
+        if (!state || state.status !== 'upgrade') return;
+        if (k === 'troops' || k === 'power' || k === 'speed') state.up[k] = (state.up[k] || 0) + 1;
+        upgradeEl.hidden = true;
+        resetStage(state.stage + 1);
       }
 
       function gameOver(reason) {
@@ -1149,6 +1380,7 @@
         ovNewRec.hidden = !isNew;
         overlay.classList.add('show');
         bossbar.hidden = true;
+        if (upgradeEl) upgradeEl.hidden = true;
       }
 
       /* ── 배너 ───────────────────────────────── */
@@ -1202,13 +1434,22 @@
       canvas.addEventListener('pointerup', endDrag, { signal: ac.signal });
       canvas.addEventListener('pointercancel', endDrag, { signal: ac.signal });
       retryBtn.addEventListener('click', function () { restart(); retryBtn.blur(); }, { signal: ac.signal });
+      upgradeEl.addEventListener('click', function (e) {
+        var btn = e.target.closest ? e.target.closest('.cw-up-card') : null;
+        if (!btn) return;
+        chooseUpgrade(btn.getAttribute('data-up'));
+        btn.blur();
+      }, { signal: ac.signal });
 
       /* ── 업데이트 ───────────────────────────── */
       function update(dt) {
         var st = state;
+        if (st.fireT > 0) st.fireT = Math.max(0, st.fireT - dt);
+        if (st.rapidT > 0) st.rapidT = Math.max(0, st.rapidT - dt);
+        if (st.giantT > 0) st.giantT = Math.max(0, st.giantT - dt);
         var steerIn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
         st.steer = K.lerp(st.steer, steerIn, 1 - Math.pow(0.0008, dt));
-        st.x = clamp(st.x + st.steer * 11.5 * dt, -LIMIT, LIMIT);
+        st.x = clamp(st.x + st.steer * (11.5 + 1.5 * st.up.speed) * dt, -LIMIT, LIMIT);
         st.crowdX = K.lerp(st.crowdX, st.x, 1 - Math.pow(0.0016, dt));
 
         var targetSpeed = st.bossPhase ? 8 : (24 + st.stage * 1.6 + Math.min(7, st.count * 0.05));
@@ -1227,6 +1468,7 @@
 
         updateGates(dt, scroll);
         updateBarrels(dt, scroll);
+        updateBuffs(dt, scroll);
         updateObstacles(dt, scroll);
         updateEnemies(dt, scroll);
         fireArrow(dt);
@@ -1271,24 +1513,26 @@
         var st = state;
         var n = Math.min(st.count, MAX_UNITS);
         var t = st.time;
+        var US = 0.66;                 // 병사 크기 축소 (0.66×)
+        var CS = 0.45, RS = 0.5;       // 대열 간격도 좁혀 대규모 군단 느낌
         for (var i = 0; i < n; i++) {
           var row = Math.floor(i / COLS);
           var col = i % COLS;
           var ph = unitPhase[i];
-          var bob = Math.abs(Math.sin(t * 9 + ph)) * 0.09;
+          var bob = Math.abs(Math.sin(t * 9 + ph)) * 0.09 * US;
           var swing = Math.sin(t * 11 + ph);
-          var px = st.crowdX + (col - (COLS - 1) / 2) * 0.56 + unitJit[i];
-          var pz = 1.0 + row * 0.68;
-          setInst(bodyMesh, i, px, 0.82 + bob, pz, 0, 0, swing * 0.05, 1);
-          setInst(headMesh, i, px, 1.19 + bob, pz, 0, 0, 0, 1);
-          setInst(helmMesh, i, px, 1.30 + bob, pz, 0, 0, 0, 1);
-          setInst(capeMesh, i, px, 0.8 + bob, pz + 0.2, -0.22, 0, 0, 1);
-          setInst(legLMesh, i, px - 0.1, 0.4, pz + swing * 0.07, swing * 0.6, 0, 0, 1);
-          setInst(legRMesh, i, px + 0.1, 0.4, pz - swing * 0.07, -swing * 0.6, 0, 0, 1);
+          var px = st.crowdX + (col - (COLS - 1) / 2) * CS + unitJit[i] * 0.6;
+          var pz = 0.95 + row * RS;
+          setInst(bodyMesh, i, px, 0.82 * US + bob, pz, 0, 0, swing * 0.05, US);
+          setInst(headMesh, i, px, 1.19 * US + bob, pz, 0, 0, 0, US);
+          setInst(helmMesh, i, px, 1.30 * US + bob, pz, 0, 0, 0, US);
+          setInst(capeMesh, i, px, 0.8 * US + bob, pz + 0.13, -0.22, 0, 0, US);
+          setInst(legLMesh, i, px - 0.066, 0.4 * US, pz + swing * 0.045, swing * 0.6, 0, 0, US);
+          setInst(legRMesh, i, px + 0.066, 0.4 * US, pz - swing * 0.045, -swing * 0.6, 0, 0, US);
           var wk = unitWeapon[i];
-          if (wk < 3) setInst(spearMesh, i, px + 0.24, 1.0 + bob, pz - 0.12, -0.42, 0, -0.18, 1);
-          else setInst(spearMesh, i, px + 0.26, 1.02 + bob, pz - 0.1, -0.1, 0, -0.5, 1);
-          if (wk === 4) setInst(shieldMesh, i, px - 0.3, 0.88 + bob, pz - 0.16, 0, 0.3, 0, 1);
+          if (wk < 3) setInst(spearMesh, i, px + 0.16, 1.0 * US + bob, pz - 0.08, -0.42, 0, -0.18, US);
+          else setInst(spearMesh, i, px + 0.17, 1.02 * US + bob, pz - 0.07, -0.1, 0, -0.5, US);
+          if (wk === 4) setInst(shieldMesh, i, px - 0.2, 0.88 * US + bob, pz - 0.1, 0, 0.3, 0, US);
           else setInst(shieldMesh, i, 0, -50, 0, 0, 0, 0, 0.001);
         }
         bodyMesh.count = n; headMesh.count = n; helmMesh.count = n; capeMesh.count = n;
@@ -1348,7 +1592,7 @@
         if (state.status === 'playing') update(dt);
         else if (state.status === 'clear') {
           state.clearT += dt;
-          if (state.clearT > 2.8) resetStage(state.stage + 1);
+          if (state.clearT > 2.4) openUpgrade();
         }
         if (state.banner) {
           state.bannerT += dt;
@@ -1361,6 +1605,7 @@
 
       function restart() {
         overlay.classList.remove('show');
+        if (upgradeEl) upgradeEl.hidden = true;
         hideBanner();
         var keepBest = Math.max(storedBest, state.peak);
         storedBest = keepBest;

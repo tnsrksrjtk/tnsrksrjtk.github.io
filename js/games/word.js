@@ -1,4 +1,5 @@
-/* 동구 아케이드 — 게임 3: 낱말 맞추기 (한국어 초성·뜻 퀴즈) */
+/* 동구 아케이드 — 게임 3: 가로세로 낱말퍼즐 (사진 속 교차 낱말 퍼즐)
+   가로·세로로 교차하는 한국어 낱말/사자성어를 글자 타일로 완성하는 퍼즐 게임 */
 (function () {
   'use strict';
 
@@ -7,534 +8,536 @@
 
   var BEST_KEY = 'best_word';
   var CHO = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+  var DECOYS = '가나다라마바사아자차카타파하고노도로모보소오조초코토포호구누두루무부수우주추쿠투푸후기니디리미비시이지치키티피히개내대래매배새애재채캐태패해건널펼켠볕꽃봄여름가을겨울별달해산들물불바람'.split('');
 
   function choOf(ch) {
     var code = ch.charCodeAt(0);
-    if (code >= 0xAC00 && code <= 0xD7A3) {
-      return CHO[Math.floor((code - 0xAC00) / 588)];
-    }
+    if (code >= 0xAC00 && code <= 0xD7A3) return CHO[Math.floor((code - 0xAC00) / 588)];
     return ch;
   }
-
   function shuffle(arr) {
     for (var i = arr.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
-      var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      var t = arr[i]; arr[i] = arr[j]; arr[j] = t;
     }
     return arr;
   }
+  function key(r, c) { return r + ',' + c; }
 
-  /* [낱말, 뜻 힌트, 갈래, (선택) 다른 정답] */
-  var WORDS = [
-    // 동물
-    ['호랑이', '산속의 맹수, 이마에 왕 무늬가 있다는 동물의 왕', '동물'],
-    ['기린', '목이 아주 길어 높은 나뭇잎을 먹는 아프리카 동물', '동물'],
-    ['펭귄', '남극에 사는, 날지 못하고 헤엄을 잘 치는 새', '동물'],
-    ['고래', '바다에서 가장 큰 포유류', '동물'],
-    ['코끼리', '긴 코로 물을 뿜는 육지 최대 동물', '동물'],
-    ['다람쥐', '도토리를 모으는 작은 설치류', '동물'],
-    ['거북이', '등에 단단한 껍데기를 지고 느리게 걷는 동물', '동물'],
-    ['두루미', '한 다리로 서서 자는 긴 목의 새, 천연기념물', '동물'],
-    ['해파리', '우산 모양 몸으로 떠다니며 쏘는 바다 생물', '동물'],
-    ['악어', '물가에 사는, 이빨이 날카로운 파충류', '동물'],
-    ['타조', '날지 못하지만 가장 빠르게 달리는 새', '동물'],
-    ['박쥐', '동굴에 살며 밤에 날아다니는 포유류', '동물'],
-    ['사슴', '뿔이 있고 숲에서 뛰노는 동물', '동물'],
-    ['고슴도치', '등에 가시가 빽빽하게 난 작은 동물', '동물'],
-    ['물개', '앞발이 날개처럼 생겨 헤엄을 잘 치는 바다 포유류', '동물'],
-    ['판다', '대나무를 좋아하는 흑백 무늬 곰', '동물'],
-    ['독수리', '높이 날아오르며 먹이를 노리는 큰 맹금류', '동물'],
-    ['개구리', '연못에서 폴짝 뛰고 개굴개굴 우는 동물', '동물'],
-    ['소', '우유를 주고 논밭을 가는 가축', '동물', '황소'],
-    // 음식
-    ['김치', '배추를 양념에 버무려 발효시킨 한국 음식', '음식'],
-    ['떡볶이', '고추장 양념에 떡을 볶은 분식', '음식'],
-    ['비빔밥', '밥에 여러 나물과 고추장을 넣고 비벼 먹는 음식', '음식'],
-    ['삼겹살', '돼지 뱃살 부위로 구워 먹는 고기', '음식'],
-    ['냉면', '시원한 육수에 메밀국수를 말아 먹는 여름 음식', '음식'],
-    ['김밥', '밥과 여러 재료를 김으로 말아 썬 음식', '음식'],
-    ['된장찌개', '발효된 콩으로 만든 장을 넣어 끓인 찌개', '음식'],
-    ['라면', '끓는 물에 넣어 3~4분 만에 먹는 면 요리', '음식'],
-    ['빵', '밀가루 반죽을 구워 만든 음식', '음식'],
-    ['수박', '여름철 크고 달콤한, 초록 껍질에 빨간 속살 과일', '음식'],
-    ['딸기', '봄철 새빨갛고 표면에 씨앗이 박힌 과일', '음식'],
-    ['감자', '땅속에서 캐는 둥근 채소, 밥 대신 먹기도 한다', '음식'],
-    ['옥수수', '껍질을 벗기면 노란 알갱이가 빽빽한 여름 작물', '음식'],
-    ['떡', '찹쌀이나 멥쌀 가루를 쪄서 만드는 전통 간식', '음식'],
-    ['불고기', '양념한 고기를 구워 먹는 한국 대표 요리', '음식'],
-    ['붕어빵', '겨울 길거리에서 팥을 넣어 구워 파는 물고기 모양 간식', '음식'],
-    ['아이스크림', '차갑고 달콤한 얼음 디저트', '음식'],
-    ['호떡', '설탕과 견과 소를 넣은 달콤한 겨울 길거리 간식', '음식'],
-    ['두부', '콩을 갈아 굳힌 하얀 음식', '음식'],
-    // 자연
-    ['무지개', '비 갠 뒤 하늘에 뜨는 일곱 빛깔 줄', '자연'],
-    ['태풍', '여름과 가을 사이 바다에서 생기는 강한 열대 저기압', '자연'],
-    ['번개', '구름 사이에서 번쩍이는 전기 불꽃', '자연'],
-    ['화산', '땅속 마그마가 뿜어 나오는 산', '자연'],
-    ['사막', '비가 거의 오지 않고 모래가 펼쳐진 곳', '자연'],
-    ['빙하', '오랜 세월 쌓여 천천히 흐르는 얼음덩어리', '자연'],
-    ['폭포', '절벽에서 물이 세차게 떨어지는 곳', '자연'],
-    ['구름', '하늘에 떠 있는 물방울과 얼음 알갱이 덩어리', '자연'],
-    ['노을', '해 질 무렵 하늘이 붉게 물드는 현상', '자연'],
-    ['별똥별', '밤하늘을 스쳐 떨어지는 별', '자연'],
-    ['안개', '수증기가 공중에 퍼져 앞이 잘 보이지 않는 현상', '자연'],
-    ['서리', '추운 새벽에 풀잎에 하얗게 내려앉은 얼음 결정', '자연'],
-    ['우박', '갑자기 콩알만 한 얼음 덩어리가 떨어지는 현상', '자연'],
-    ['단풍', '가을에 나뭇잎이 빨갛고 노랗게 물드는 것', '자연'],
-    ['소나무', '사계절 내내 푸른 잎을 유지하는 바늘잎나무', '자연'],
-    ['장마', '여름철 여러 날 계속해서 오는 비', '자연'],
-    // 장소
-    ['도서관', '책을 빌려 읽고 공부하는 곳', '장소'],
-    ['박물관', '옛 유물과 예술품을 전시하는 곳', '장소'],
-    ['병원', '아플 때 가서 진료받는 곳', '장소'],
-    ['놀이공원', '회전목마와 롤러코스터가 있는 곳', '장소'],
-    ['시장', '물건을 팔고 사는 상인들이 모인 곳', '장소'],
-    ['지하철', '도시 지하를 달리는 대중교통', '장소'],
-    ['공항', '비행기가 뜨고 내리는 시설', '장소'],
-    ['등대', '밤바다에서 배를 이끄는 불빛을 비추는 탑', '장소'],
-    ['우체국', '편지를 보내고 소포를 부치는 곳', '장소'],
-    ['약국', '처방전을 받아 약을 사는 곳', '장소'],
-    ['미용실', '머리를 자르고 염색하는 곳', '장소'],
-    ['은행', '돈을 맡기고 찾을 수 있는 곳', '장소'],
-    ['목욕탕', '탕에 들어가 때를 미는 곳', '장소'],
-    ['영화관', '큰 화면으로 영화를 보는 곳', '장소'],
-    ['화장실', '볼일을 보는 곳', '장소'],
-    // 사물
-    ['우산', '비 올 때 펴서 머리 위로 드는 물건', '사물'],
-    ['시계', '시간을 알려 주는 바늘 달린 물건', '사물'],
-    ['냉장고', '음식을 차갑게 보관하는 가전제품', '사물'],
-    ['세탁기', '빨래를 물로 돌려 빨아 주는 기계', '사물'],
-    ['자전거', '두 바퀴를 발로 밟아 타는 탈것', '사물'],
-    ['망원경', '멀리 있는 것을 크게 보기 위한 기구', '사물'],
-    ['청소기', '먼지를 빨아들이는 기계', '사물'],
-    ['거울', '내 얼굴을 비춰 보는 물건', '사물'],
-    ['가위', '종이를 두 손가락 구멍에 끼워 오리는 도구', '사물'],
-    ['연필', '지우개로 지울 수 있는 필기도구', '사물'],
-    ['컴퓨터', '전자 부품으로 계산과 작업을 하는 기계', '사물'],
-    ['텔레비전', '영상과 소리를 내보내는 가전제품', '사물'],
-    ['베개', '잠잘 때 머리 아래에 베는 물건', '사물'],
-    ['선풍기', '더울 때 바람을 일으키는 날개 달린 가전제품', '사물'],
-    ['지우개', '연필로 쓴 글씨를 지우는 물건', '사물'],
-    ['비누', '거품을 내서 손을 씻는 물건', '사물'],
-    ['수첩', '메모를 적는 작은 공책', '사물'],
-    ['달력', '날짜와 요일이 적혀 있는 종이', '사물'],
-    ['여권', '해외여행 때 신분을 증명하는 책자', '사물'],
-    ['소화기', '불이 났을 때 끄는 빨간 통', '사물'],
-    ['신문', '매일 아침 새로운 소식을 전하는 종이', '사물'],
-    ['잡지', '사진과 글이 실린 정기 간행물', '사물'],
-    ['도장', '종이에 이름 대신 찍는 물건', '사물'],
-    ['테이프', '끈적한 면으로 물건을 붙이는 띠', '사물'],
-    ['그네', '줄에 판자를 매달아 앞뒤로 흔드는 놀이 기구', '사물'],
-    ['미끄럼틀', '올라갔다가 미끄러져 내려오는 놀이 기구', '사물'],
-    ['회전목마', '동물 모형을 타고 빙글빙글 도는 놀이 기구', '사물'],
-    ['관람차', '큰 바퀴에 객실을 매단 놀이 기구', '사물'],
-    ['스케이트', '얼음판에서 신고 미끄러지는 신발', '사물'],
-    ['스키', '눈 위를 미끄러져 내려가는 운동 도구', '사물'],
-    // 직업
-    ['소방관', '불을 끄고 사람을 구조하는 사람', '직업'],
-    ['의사', '병을 진단하고 치료하는 사람', '직업'],
-    ['요리사', '음식을 만드는 전문가', '직업'],
-    ['우체부', '편지와 소포를 배달하는 사람', '직업', '집배원'],
-    ['경찰관', '범죄를 막고 질서를 지키는 사람', '직업'],
-    ['과학자', '실험과 연구로 새로운 사실을 밝히는 사람', '직업'],
-    ['건축가', '건물을 설계하는 전문가', '직업'],
-    ['화가', '그림을 그리는 예술가', '직업'],
-    ['선생님', '학교에서 학생을 가르치는 사람', '직업'],
-    // 스포츠·놀이
-    ['태권도', '발차기와 주먹 지르기 중심의 한국 무술', '스포츠'],
-    ['줄넘기', '줄을 돌리며 뛰어넘는 운동', '스포츠'],
-    ['축구', '발로 공을 차서 골대에 넣는 운동', '스포츠'],
-    ['야구', '방망이로 공을 치고 베이스를 도는 운동', '스포츠'],
-    ['수영', '물속에서 팔다리를 움직여 나아가는 운동', '스포츠'],
-    ['볼링', '무거운 공을 굴려 핀을 쓰러뜨리는 경기', '스포츠'],
-    ['장기', '한자 말을 판 위에서 움직이는 한국 전통 놀이', '스포츠'],
-    ['윷놀이', '네 개의 막대를 던져 말을 움직이는 전통 놀이', '스포츠'],
-    ['낚시', '낚싯대로 물고기를 잡는 취미', '스포츠'],
-    ['제기차기', '발로 차서 몇 번을 차는지 겨루는 민속 놀이', '스포츠'],
-    ['탁구', '작은 공을 라켓으로 주고받는 실내 운동', '스포츠'],
-    ['배드민턴', '셔틀콕을 라켓으로 넘기는 운동', '스포츠'],
-    // 일상
-    ['숙제', '집에서 해 오는 학교 과제', '일상'],
-    ['생일', '태어난 날을 해마다 기념하는 날', '일상'],
-    ['소풍', '날 좋은 날 도시락을 싸서 놀러 가는 학교 행사', '일상'],
-    ['설날', '음력 1월 1일, 떡국을 먹는 명절', '일상'],
-    ['추석', '음력 8월 15일, 송편을 먹는 명절', '일상'],
-    ['한글', '세종대왕이 창제한 우리 문자', '일상'],
-    ['신호등', '빨강·노랑·초록불로 길을 안내하는 등', '일상'],
-    ['엘리베이터', '층 사이를 빠르게 오르내리는 상자', '일상'],
-    ['에스컬레이터', '계단처럼 층을 오르내리는 자동 계단', '일상'],
-    ['선물', '기념일에 주고받는 물건', '일상'],
-    ['편지', '봉투에 넣어 우체통에 부치는 글', '일상'],
-    ['약속', '다른 사람과 만나기로 정한 일', '일상'],
-    ['방학', '학교 수업이 쉬는 긴 휴식 기간', '일상'],
-    ['장난감', '아이들이 가지고 노는 물건', '일상']
-  ].map(function (r) {
-    return { w: r[0], h: r[1], c: r[2], alts: r[3] ? [r[3]] : [] };
-  });
+  /* ── 검증된 교차 퍼즐 세트 18종 ───────────────────
+     cells: [행, 열, 정답 글자] · words: {w:낱말, k:종류, m:뜻, r,c:시작칸, d:'A'가로|'D'세로} */
+  var SETS = [
+  {rows:4,cols:4,cells:[[0,1,"등"],[0,2,"대"],[1,2,"기"],[1,3,"차"],[2,2,"만"],[3,0,"북"],[3,1,"극"],[3,2,"성"]],words:[{w:"등대",k:"일반 낱말",m:"배 길을 비추는 불빛",r:0,c:1,d:"A"},{w:"대기만성",k:"사자성어",m:"큰 그릇은 늦게 이루어진다는 뜻",r:0,c:2,d:"D"},{w:"북극성",k:"일반 낱말",m:"북쪽 하늘의 길잡이 별",r:3,c:0,d:"A"},{w:"기차",k:"일반 낱말",m:"철길 위를 달리는 차",r:1,c:2,d:"A"}]},
+  {rows:4,cols:4,cells:[[0,1,"문"],[0,2,"방"],[0,3,"구"],[1,0,"발"],[1,1,"전"],[2,1,"성"],[3,1,"시"],[3,2,"간"]],words:[{w:"시간",k:"일반 낱말",m:"흘러가는 때",r:3,c:1,d:"A"},{w:"문전성시",k:"사자성어",m:"문 앞에 사람이 많아 시장을 이룸",r:0,c:1,d:"D"},{w:"발전",k:"일반 낱말",m:"더 나아짐",r:1,c:0,d:"A"},{w:"문방구",k:"일반 낱말",m:"학용품을 파는 가게",r:0,c:1,d:"A"}]},
+  {rows:5,cols:4,cells:[[0,0,"눈"],[1,0,"송"],[1,2,"풍"],[2,0,"이"],[2,1,"심"],[2,2,"전"],[2,3,"심"],[3,2,"등"],[4,0,"무"],[4,1,"궁"],[4,2,"화"]],words:[{w:"무궁화",k:"일반 낱말",m:"우리나라의 나라꽃",r:4,c:0,d:"A"},{w:"풍전등화",k:"사자성어",m:"바람 앞의 등불처럼 위태로움",r:1,c:2,d:"D"},{w:"이심전심",k:"사자성어",m:"말하지 않아도 마음이 통함",r:2,c:0,d:"A"},{w:"눈송이",k:"일반 낱말",m:"눈이 내릴 때 흩날리는 눈",r:0,c:0,d:"D"}]},
+  {rows:5,cols:4,cells:[[0,1,"사"],[0,2,"랑"],[1,1,"면"],[2,0,"결"],[2,1,"초"],[2,2,"보"],[2,3,"은"],[3,1,"가"],[3,3,"하"],[4,3,"수"]],words:[{w:"결초보은",k:"사자성어",m:"죽은 뒤에라도 은혜를 잊지 않고 갚는다는 뜻",r:2,c:0,d:"A"},{w:"은하수",k:"일반 낱말",m:"밤하늘에 띠처럼 보이는 별의 무리",r:2,c:3,d:"D"},{w:"사면초가",k:"사자성어",m:"사방이 적에게 둘러싸여 궁지에 몰린 상태",r:0,c:1,d:"D"},{w:"사랑",k:"일반 낱말",m:"아끼고 귀히 여기는 마음",r:0,c:1,d:"A"}]},
+  {rows:5,cols:4,cells:[[0,2,"강"],[1,2,"아"],[2,0,"온"],[2,1,"고"],[2,2,"지"],[2,3,"신"],[3,1,"양"],[4,0,"마"],[4,1,"이"],[4,2,"동"],[4,3,"풍"]],words:[{w:"온고지신",k:"사자성어",m:"옛것을 익혀 새것을 앎",r:2,c:0,d:"A"},{w:"강아지",k:"일반 낱말",m:"개의 새끼",r:0,c:2,d:"D"},{w:"고양이",k:"일반 낱말",m:"집에서 기르는 작은 동물",r:2,c:1,d:"D"},{w:"마이동풍",k:"사자성어",m:"남의 말을 귀담아듣지 않음",r:4,c:0,d:"A"}]},
+  {rows:4,cols:4,cells:[[0,0,"자"],[0,1,"전"],[0,2,"거"],[1,0,"화"],[2,0,"자"],[2,1,"수"],[2,2,"성"],[2,3,"가"],[3,0,"찬"],[3,3,"방"]],words:[{w:"자전거",k:"일반 낱말",m:"두 바퀴로 달리는 탈것",r:0,c:0,d:"A"},{w:"자화자찬",k:"사자성어",m:"자기 칭찬을 함",r:0,c:0,d:"D"},{w:"자수성가",k:"사자성어",m:"부모 도움 없이 스스로 성공함",r:2,c:0,d:"A"},{w:"가방",k:"일반 낱말",m:"물건을 넣어 들고 다니는 것",r:2,c:3,d:"D"}]},
+  {rows:4,cols:5,cells:[[0,1,"안"],[1,1,"하"],[1,2,"늘"],[2,0,"나"],[2,1,"무"],[3,1,"인"],[3,2,"과"],[3,3,"응"],[3,4,"보"]],words:[{w:"하늘",k:"일반 낱말",m:"땅 위로 펼쳐진 공간",r:1,c:1,d:"A"},{w:"안하무인",k:"사자성어",m:"아무도 없는 듯이 거만함",r:0,c:1,d:"D"},{w:"인과응보",k:"사자성어",m:"원인과 결과가 서로 맞물려 돌아온다는 뜻",r:3,c:1,d:"A"},{w:"나무",k:"일반 낱말",m:"줄기와 가지가 있는 식물",r:2,c:0,d:"A"}]},
+  {rows:4,cols:3,cells:[[0,1,"천"],[0,2,"둥"],[1,0,"편"],[1,1,"지"],[2,1,"개"],[2,2,"학"],[3,1,"벽"]],words:[{w:"천둥",k:"일반 낱말",m:"번개 뒤에 울리는 소리",r:0,c:1,d:"A"},{w:"천지개벽",k:"사자성어",m:"세상이 완전히 새로 바뀜",r:0,c:1,d:"D"},{w:"개학",k:"일반 낱말",m:"방학이 끝나고 학교에 감",r:2,c:1,d:"A"},{w:"편지",k:"일반 낱말",m:"글로 소식을 전하는 것",r:1,c:0,d:"A"}]},
+  {rows:5,cols:3,cells:[[0,2,"연"],[1,1,"분"],[1,2,"필"],[2,0,"시"],[2,1,"골"],[3,1,"쇄"],[4,1,"신"]],words:[{w:"분필",k:"일반 낱말",m:"칠판에 글씨를 쓰는 막대",r:1,c:1,d:"A"},{w:"연필",k:"일반 낱말",m:"글씨 쓰는 도구",r:0,c:2,d:"D"},{w:"분골쇄신",k:"사자성어",m:"뼈를 부수고 몸을 바쳐 힘씀",r:1,c:1,d:"D"},{w:"시골",k:"일반 낱말",m:"도시에서 멀리 떨어진 곳",r:2,c:0,d:"A"}]},
+  {rows:3,cols:5,cells:[[0,0,"지"],[1,0,"우"],[1,1,"유"],[1,2,"부"],[1,3,"단"],[2,0,"개"],[2,3,"풍"],[2,4,"선"]],words:[{w:"풍선",k:"일반 낱말",m:"바람을 넣어 부풀린 것",r:2,c:3,d:"A"},{w:"단풍",k:"일반 낱말",m:"가을에 붉게 물든 잎",r:1,c:3,d:"D"},{w:"우유부단",k:"사자성어",m:"어물쩡거리며 결단을 못 내림",r:1,c:0,d:"A"},{w:"지우개",k:"일반 낱말",m:"연필 글씨를 지우는 물건",r:0,c:0,d:"D"}]},
+  {rows:5,cols:4,cells:[[0,0,"생"],[0,3,"서"],[1,0,"일"],[1,1,"사"],[1,2,"천"],[1,3,"리"],[2,2,"고"],[3,2,"마"],[4,0,"도"],[4,1,"깨"],[4,2,"비"]],words:[{w:"도깨비",k:"일반 낱말",m:"괴상한 모습의 귀신",r:4,c:0,d:"A"},{w:"천고마비",k:"사자성어",m:"하늘도 높고 말도 살찌는 가을",r:1,c:2,d:"D"},{w:"일사천리",k:"사자성어",m:"한 번 시작하면 거침없이 진행됨",r:1,c:0,d:"A"},{w:"생일",k:"일반 낱말",m:"태어난 날",r:0,c:0,d:"D"},{w:"서리",k:"일반 낱말",m:"추운 밤에 물건 위에 하얗게 끼는 얼음",r:0,c:3,d:"D"}]},
+  {rows:5,cols:5,cells:[[0,1,"일"],[0,2,"석"],[0,3,"이"],[0,4,"조"],[1,0,"역"],[1,3,"야"],[2,0,"지"],[2,1,"피"],[2,2,"지"],[2,3,"기"],[3,0,"사"],[3,2,"구"],[4,0,"지"]],words:[{w:"일석이조",k:"사자성어",m:"돌 하나로 두 마리 새를 잡는다는 뜻",r:0,c:1,d:"A"},{w:"이야기",k:"일반 낱말",m:"어떤 사실을 말로 풀어내는 것",r:0,c:3,d:"D"},{w:"지피지기",k:"사자성어",m:"적을 알고 나를 앎",r:2,c:0,d:"A"},{w:"지구",k:"일반 낱말",m:"사람이 사는 행성",r:2,c:2,d:"D"},{w:"역지사지",k:"사자성어",m:"입장을 바꾸어 생각해 봄",r:1,c:0,d:"D"}]},
+  {rows:4,cols:5,cells:[[0,3,"새"],[0,4,"해"],[1,3,"옹"],[2,1,"감"],[2,3,"지"],[2,4,"혜"],[3,0,"호"],[3,1,"사"],[3,2,"다"],[3,3,"마"]],words:[{w:"지혜",k:"일반 낱말",m:"사물을 잘 이해하는 능력",r:2,c:3,d:"A"},{w:"새옹지마",k:"사자성어",m:"인생의 길흉화복은 알 수 없다는 뜻",r:0,c:3,d:"D"},{w:"호사다마",k:"사자성어",m:"좋은 일에는 방해가 많음",r:3,c:0,d:"A"},{w:"새해",k:"일반 낱말",m:"새로 시작하는 한 해",r:0,c:3,d:"A"},{w:"감사",k:"일반 낱말",m:"고마운 마음",r:2,c:1,d:"D"}]},
+  {rows:4,cols:5,cells:[[0,3,"바"],[0,4,"다"],[1,0,"청"],[1,1,"출"],[1,2,"어"],[1,3,"람"],[2,2,"린"],[3,0,"감"],[3,1,"언"],[3,2,"이"],[3,3,"설"]],words:[{w:"청출어람",k:"사자성어",m:"제자가 스승보다 나음",r:1,c:0,d:"A"},{w:"어린이",k:"일반 낱말",m:"나이가 어린 사람",r:1,c:2,d:"D"},{w:"바람",k:"일반 낱말",m:"공기의 움직임",r:0,c:3,d:"D"},{w:"바다",k:"일반 낱말",m:"지구 표면의 넓은 짠물",r:0,c:3,d:"A"},{w:"감언이설",k:"사자성어",m:"달콤한 말로 남을 꾀는 것",r:3,c:0,d:"A"}]},
+  {rows:4,cols:5,cells:[[0,1,"별"],[1,0,"결"],[1,1,"자"],[1,2,"해"],[1,3,"지"],[2,1,"리"],[2,3,"도"],[2,4,"시"],[3,4,"험"]],words:[{w:"도시",k:"일반 낱말",m:"사람과 건물이 많은 곳",r:2,c:3,d:"A"},{w:"시험",k:"일반 낱말",m:"실력을 알아보는 평가",r:2,c:4,d:"D"},{w:"지도",k:"일반 낱말",m:"땅의 모습을 그린 그림",r:1,c:3,d:"D"},{w:"결자해지",k:"사자성어",m:"맺은 사람이 풀어야 한다는 뜻",r:1,c:0,d:"A"},{w:"별자리",k:"일반 낱말",m:"별을 이어 만든 모양",r:0,c:1,d:"D"}]},
+  {rows:5,cols:5,cells:[[0,2,"꿈"],[1,2,"나"],[1,3,"침"],[1,4,"반"],[2,0,"소"],[2,1,"나"],[2,2,"무"],[3,0,"나"],[4,0,"기"],[4,1,"상"],[4,2,"천"],[4,3,"외"]],words:[{w:"나침반",k:"일반 낱말",m:"방향을 알려 주는 도구",r:1,c:2,d:"A"},{w:"꿈나무",k:"일반 낱말",m:"장래성이 있는 아이",r:0,c:2,d:"D"},{w:"소나무",k:"일반 낱말",m:"늘 푸른 바늘잎나무",r:2,c:0,d:"A"},{w:"소나기",k:"일반 낱말",m:"갑자기 쏟아지다 금방 그치는 비",r:2,c:0,d:"D"},{w:"기상천외",k:"사자성어",m:"생각하기 어려운 엉뚱함",r:4,c:0,d:"A"}]},
+  {rows:5,cols:5,cells:[[0,1,"백"],[1,0,"오"],[1,1,"전"],[1,4,"십"],[2,1,"백"],[2,2,"발"],[2,3,"백"],[2,4,"중"],[3,1,"승"],[3,4,"팔"],[4,3,"친"],[4,4,"구"]],words:[{w:"백발백중",k:"사자성어",m:"백 번 쏘아 백 번 맞힘",r:2,c:1,d:"A"},{w:"십중팔구",k:"사자성어",m:"열 가운데 여덟아홉, 거의 틀림없음",r:1,c:4,d:"D"},{w:"백전백승",k:"사자성어",m:"싸울 때마다 이김",r:0,c:1,d:"D"},{w:"친구",k:"일반 낱말",m:"가깝게 오래 사귄 사람",r:4,c:3,d:"A"},{w:"오전",k:"일반 낱말",m:"낮 열두 시 이전",r:1,c:0,d:"A"}]},
+  {rows:5,cols:4,cells:[[0,0,"오"],[0,1,"매"],[0,2,"불"],[0,3,"망"],[1,3,"원"],[2,1,"현"],[2,2,"미"],[2,3,"경"],[3,2,"술"],[4,0,"도"],[4,1,"서"],[4,2,"관"]],words:[{w:"도서관",k:"일반 낱말",m:"책을 모아 둔 곳",r:4,c:0,d:"A"},{w:"미술관",k:"일반 낱말",m:"그림을 보여 주는 곳",r:2,c:2,d:"D"},{w:"현미경",k:"일반 낱말",m:"아주 작은 것을 보는 기구",r:2,c:1,d:"A"},{w:"망원경",k:"일반 낱말",m:"멀리 있는 것을 보는 기구",r:0,c:3,d:"D"},{w:"오매불망",k:"사자성어",m:"자나 깨나 잊지 못한다는 뜻",r:0,c:0,d:"A"}]}
+  ];
+
+  var DIFF = {
+    easy: { label: '쉬움', decoys: 1, freeMeaning: 3 },
+    normal: { label: '보통', decoys: 2, freeMeaning: 2 },
+    hard: { label: '어려움', decoys: 4, freeMeaning: 1 }
+  };
+
+  var storedBest = Number(Arcade.storage.get(BEST_KEY, 0)) || 0;
 
   Arcade.register({
     id: 'word',
-    title: '낱말 맞추기',
-    emoji: '🔤',
+    title: '가로세로 낱말퍼즐',
+    emoji: '🧩',
     theme: 'word',
-    tags: ['퀴즈', '두뇌'],
-    desc: '초성과 뜻 힌트를 보고 한국어 낱말을 맞혀 보세요! 연속 정답 콤보로 점수를 쌓아 가세요.',
+    tags: ['낱말', '퍼즐', '사자성어'],
+    desc: '가로세로로 교차하는 낱말과 사자성어를 글자 타일로 완성하는 퍼즐! 초성 힌트와 뜻 보기로 막힘없이 풀어 보세요.',
     bestKey: BEST_KEY,
-    formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
+    formatBest: function (v) { return 'Lv.' + v; },
     guide:
       '<h2>게임 방법</h2>' +
       '<ul>' +
-        '<li>화면에 나오는 <strong>초성</strong>과 <strong>뜻 힌트</strong>를 보고 알맞은 낱말을 입력해 <strong>확인</strong>을 누르세요.</li>' +
-        '<li>정답을 맞히면 기본 100점에 <strong>남은 시간 보너스</strong>와 <strong>연속 정답 콤보 보너스</strong>가 더해집니다.</li>' +
-        '<li>막히면 <strong>힌트</strong> 버튼으로 글자를 하나씩 공개할 수 있어요(정답 시 힌트 1번당 20점 감점).</li>' +
-        '<li>틀리거나 시간이 다 되면 기회가 하나 줄어듭니다. 기회 3번을 모두 잃으면 게임 오버!</li>' +
-        '<li>5문제를 맞힐 때마다 레벨이 오르고, 제한 시간이 조금씩 짧아집니다.</li>' +
+        '<li><strong>가로·세로로 교차하는 낱말</strong>을 글자 타일로 채워 모든 낱말을 완성하세요. 교차하는 칸은 글자 하나를 함께 씁니다.</li>' +
+        '<li>칸을 누르면 그 칸이 속한 낱말이 빨간 테두리로 강조되고, 아래 힌트 바에 <strong>사자성어 4글자</strong> 같은 정보가 나옵니다. 같은 칸을 다시 누르면 가로↔세로 낱말이 바뀌어요.</li>' +
+        '<li><strong>글자 고르기</strong> 탭에서는 아래 노란 글자 타일을 눌러 선택된 빈칸에 채웁니다. <strong>초성 맞히기</strong> 탭에서는 빈칸마다 초성(ㄱ·ㄴ·ㄷ…) 힌트가 보여요.</li>' +
+        '<li>채운 글자는 틀릴 수 있어요. 틀린 글자는 빨갛게 표시되고, 그 칸을 누르면 타일이 되돌아옵니다.</li>' +
+        '<li><strong>뜻 보기</strong>는 레벨마다 무료 횟수 안에서 낱말의 뜻을 보여 주고, <strong>글자 열기</strong>는 3번까지 정답 글자 한 칸을 열어 줍니다.</li>' +
+        '<li>모든 낱말을 완성하면 <strong>LEVEL CLEAR</strong>! 다음 레벨로 넘어가고, 최고 레벨은 내 브라우저에만 저장됩니다.</li>' +
       '</ul>' +
-      '<p>PC와 모바일 모두에서 입력칸에 낱말을 쓰고 <span class="kbd">Enter</span>를 누르면 제출됩니다. 최고 점수는 내 브라우저에만 저장됩니다.</p>',
+      '<p>난이도(쉬움·보통·어려움)에 따라 방해 글자 타일과 무료 뜻 보기 횟수가 달라지고, <strong>매번 새 판</strong>을 켜면 다른 퍼즐이 나옵니다.</p>',
 
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
           '<div class="game-head">' +
             '<div>' +
-              '<h1>🔤 낱말 맞추기</h1>' +
-              '<p class="sub">초성과 뜻 힌트를 보고 한국어 낱말을 맞혀 보세요!</p>' +
+              '<h1>🧩 가로세로 낱말퍼즐</h1>' +
+              '<p class="sub">가로세로 교차 낱말을 글자 타일로 완성하세요!</p>' +
             '</div>' +
             '<div class="hud">' +
-              '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="wd-score">0</span></div>' +
+              '<div class="pill hot"><span class="lbl">레벨</span><span class="val" id="wd-levelhud">1</span></div>' +
               '<div class="pill"><span class="lbl">최고</span><span class="val" id="wd-best">0</span></div>' +
-              '<div class="pill"><span class="lbl">콤보</span><span class="val" id="wd-combo">x0</span></div>' +
-              '<div class="pill"><span class="lbl">기회</span><span class="val" id="wd-chances">3</span></div>' +
+              '<div class="pill"><span class="lbl">완성</span><span class="val" id="wd-progress">0/0</span></div>' +
+              '<div class="pill"><span class="lbl">남은 칸</span><span class="val" id="wd-left">0</span></div>' +
             '</div>' +
           '</div>' +
           '<div class="wd-root" id="wd-root">' +
-            '<div class="wd-cabinet">' +
-              '<div class="wd-marquee"><span>WORD QUIZ</span><span class="wd-lv" id="wd-lv">LEVEL 1</span></div>' +
-              '<div class="wd-screen">' +
-                '<div class="wd-top"><span class="wd-cat" id="wd-cat">동물</span><span class="wd-hearts" id="wd-lives" aria-label="남은 기회">♥♥♥</span></div>' +
-                '<div class="wd-cho" id="wd-cho" aria-label="초성 힌트"></div>' +
-                '<p class="wd-hint" id="wd-hint"></p>' +
-                '<div class="wd-timer" role="progressbar" aria-label="남은 시간"><div class="wd-timer-fill" id="wd-timerfill"></div></div>' +
-                '<div class="wd-time-row"><span id="wd-time">25.0초</span></div>' +
+            '<div class="wd-tabs" role="tablist" aria-label="모드 선택">' +
+              '<button class="wd-tab is-active" type="button" role="tab" aria-selected="true" data-mode="pick" id="wd-tab-pick">글자 고르기</button>' +
+              '<button class="wd-tab" type="button" role="tab" aria-selected="false" data-mode="cho" id="wd-tab-cho">초성 맞히기</button>' +
+            '</div>' +
+            '<div class="wd-toprow">' +
+              '<span class="wd-levelbox">레벨 <b id="wd-level">1</b></span>' +
+              '<div class="wd-topbtns">' +
+                '<button class="wd-btn" type="button" id="wd-shuffle">섞기</button>' +
+                '<button class="wd-btn" type="button" id="wd-reveal">글자 열기 <span id="wd-revealn">3</span></button>' +
+                '<button class="wd-btn" type="button" id="wd-redo">다시</button>' +
               '</div>' +
             '</div>' +
-            '<form class="wd-form" id="wd-form" autocomplete="off" novalidate>' +
-              '<input class="wd-input" id="wd-input" type="text" placeholder="낱말을 입력하세요" aria-label="낱말 입력" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" maxlength="20" />' +
-              '<button class="btn primary" type="submit" id="wd-submit">확인</button>' +
-            '</form>' +
-            '<div class="wd-tools">' +
-              '<button class="btn" type="button" id="wd-hintbtn">💡 힌트 (−20)</button>' +
-              '<button class="btn" type="button" id="wd-skip">⏭ 건너뛰기</button>' +
-              '<button class="btn" type="button" id="wd-new">🔄 새 게임</button>' +
+            '<div class="wd-board" id="wd-board" role="grid" aria-label="낱말 퍼즐 판"></div>' +
+            '<div class="wd-hintbar" id="wd-hintbar">' +
+              '<div class="wd-hintrow">' +
+                '<span class="wd-wordinfo" id="wd-wordinfo">낱말을 골라 주세요</span>' +
+                '<button class="wd-meaning-btn" type="button" id="wd-meaning">뜻 보기 (무료 2번)</button>' +
+              '</div>' +
+              '<p class="wd-meaningtext" id="wd-meaningtext" hidden></p>' +
             '</div>' +
+            '<div class="wd-opts">' +
+              '<label class="wd-opt">난이도' +
+                '<select id="wd-diff" aria-label="난이도">' +
+                  '<option value="easy">쉬움</option>' +
+                  '<option value="normal" selected>보통</option>' +
+                  '<option value="hard">어려움</option>' +
+                '</select>' +
+              '</label>' +
+              '<label class="wd-opt wd-check"><input type="checkbox" id="wd-newboard" /> <span>매번 새 판</span></label>' +
+              '<button class="wd-linkbtn" type="button" id="wd-fromstart">레벨 처음부터</button>' +
+            '</div>' +
+            '<div class="wd-tiles" id="wd-tiles" aria-label="글자 타일"></div>' +
             '<p class="wd-feedback" id="wd-feedback" aria-live="polite"></p>' +
-            '<div class="result-overlay" id="wd-overlay" role="dialog" aria-label="게임 결과">' +
-              '<h3 id="wd-ovtitle">GAME OVER</h3>' +
+            '<div class="result-overlay wd-overlay" id="wd-overlay" role="dialog" aria-label="레벨 클리어">' +
+              '<h3 id="wd-ovtitle">LEVEL CLEAR!</h3>' +
               '<p id="wd-ovsub"></p>' +
-              '<div class="new-record" id="wd-newrec" hidden>🏆 새 기록!</div>' +
-              '<div class="big" id="wd-ovscore">0</div>' +
-              '<div class="ov-actions"><button class="btn primary" type="button" id="wd-retry">다시 도전</button></div>' +
+              '<div class="big" id="wd-ovscore"></div>' +
+              '<div class="ov-actions"><button class="btn primary" type="button" id="wd-next">다음 레벨 ▶</button></div>' +
             '</div>' +
           '</div>' +
         '</div>';
 
       var $ = function (id) { return root.querySelector('#' + id); };
-      var rootEl = $('wd-root');
-      var scoreEl = $('wd-score');
-      var bestEl = $('wd-best');
-      var comboEl = $('wd-combo');
-      var chancesEl = $('wd-chances');
-      var lvEl = $('wd-lv');
-      var catEl = $('wd-cat');
-      var livesEl = $('wd-lives');
-      var choEl = $('wd-cho');
-      var hintEl = $('wd-hint');
-      var timerFill = $('wd-timerfill');
-      var timeEl = $('wd-time');
-      var form = $('wd-form');
-      var input = $('wd-input');
-      var hintBtn = $('wd-hintbtn');
-      var skipBtn = $('wd-skip');
-      var newBtn = $('wd-new');
-      var fbEl = $('wd-feedback');
-      var overlay = $('wd-overlay');
-      var ovSub = $('wd-ovsub');
-      var ovScore = $('wd-ovscore');
-      var ovNewRec = $('wd-newrec');
-      var retryBtn = $('wd-retry');
+      var boardEl = $('wd-board'), tilesEl = $('wd-tiles'), fbEl = $('wd-feedback');
+      var infoEl = $('wd-wordinfo'), meaningBtn = $('wd-meaning'), meaningTxt = $('wd-meaningtext');
+      var revealBtn = $('wd-reveal'), revealNEl = $('wd-revealn');
+      var diffSel = $('wd-diff'), newBoardChk = $('wd-newboard');
+      var overlay = $('wd-overlay'), ovSub = $('wd-ovsub'), ovScore = $('wd-ovscore');
 
-      var storedBest = Number(Arcade.storage.get(BEST_KEY, 0)) || 0;
-      var S = null;
-      var queue = [];
-      var lastWord = null;
-      var destroyed = false;
-      var composing = false;
-      var tickId = 0;
-      var nextTimer = 0;
-      var fbTimer = 0;
-      var shakeTimer = 0;
-      var ac = new AbortController();
+      var state = {
+        level: 1,
+        mode: 'pick',
+        diff: 'normal',
+        newBoard: false,
+        puzzle: null,
+        words: [],
+        grid: null,
+        filled: {},
+        tiles: [],
+        selectedWord: 0,
+        selectedCell: null,
+        revealed: 3,
+        freeMeaning: 2,
+        meaningShown: false,
+        status: 'playing',
+        deck: [],
+        deckPos: 0
+      };
+      var tileSeq = 1;
 
-      function refillQueue() {
-        queue = shuffle(WORDS.slice());
-        if (lastWord && queue.length > 1 && queue[queue.length - 1] === lastWord) {
-          var tmp = queue[queue.length - 1];
-          queue[queue.length - 1] = queue[0];
-          queue[0] = tmp;
-        }
-      }
-
-      function setFeedback(text, kind) {
-        fbEl.textContent = text || '';
-        fbEl.className = 'wd-feedback' + (text && kind ? ' ' + kind : '');
-        if (fbTimer) clearTimeout(fbTimer);
-        if (text) {
-          fbTimer = setTimeout(function () {
-            if (!destroyed && fbEl.textContent === text) {
-              fbEl.textContent = '';
-              fbEl.className = 'wd-feedback';
-            }
-          }, 2200);
-        }
-      }
-
-      function updateHud() {
-        if (!S) return;
-        scoreEl.textContent = Arcade.fmtNumber(S.score);
-        bestEl.textContent = Arcade.fmtNumber(S.best);
-        comboEl.textContent = 'x' + S.combo;
-        chancesEl.textContent = String(Math.max(0, S.lives));
-        lvEl.textContent = 'LEVEL ' + S.level;
-        var hearts = '';
-        for (var i = 0; i < 3; i++) hearts += i < S.lives ? '♥' : '♡';
-        livesEl.textContent = hearts;
-        if (S.current) {
-          catEl.textContent = S.current.c;
-          hintEl.textContent = '“' + S.current.h + '”';
-        }
-        var ratio = S.timeMax > 0 ? Math.max(0, S.timeLeft / S.timeMax) : 0;
-        timerFill.style.width = (ratio * 100).toFixed(1) + '%';
-        timerFill.className = 'wd-timer-fill' + (ratio <= 0.2 ? ' danger' : ratio <= 0.45 ? ' warn' : '');
-        timeEl.textContent = S.timeLeft.toFixed(1) + '초';
-      }
-
-      function renderCho(mode) {
-        choEl.innerHTML = '';
-        if (!S || !S.current) return;
-        var w = S.current.w;
-        var ans = mode === 'ans' || S.showAnswer;
-        for (var i = 0; i < w.length; i++) {
-          var sp = document.createElement('span');
-          sp.className = 'wd-cho-char';
-          if (ans) {
-            sp.classList.add('ans');
-            sp.textContent = w[i];
-          } else if (S.revealed[i]) {
-            sp.classList.add('rev');
-            sp.textContent = w[i];
-          } else {
-            sp.textContent = choOf(w[i]);
+      function loadPuzzle(level) {
+        var idx;
+        if (state.newBoard) {
+          if (state.deckPos >= state.deck.length) {
+            state.deck = shuffle(SETS.map(function (_, i) { return i; }));
+            state.deckPos = 0;
           }
-          choEl.appendChild(sp);
-        }
-        if (ans) choEl.setAttribute('aria-label', '정답 공개');
-        else choEl.setAttribute('aria-label', '초성 힌트');
-        var hidden = 0;
-        for (var j = 0; j < w.length; j++) if (!S.revealed[j]) hidden++;
-        hintBtn.disabled = !!S.locked || hidden <= 1 || ans;
-      }
-
-      function focusInput() {
-        try { input.focus({ preventScroll: true }); } catch (e) { try { input.focus(); } catch (e2) {} }
-      }
-
-      function nextQuestion(focus) {
-        if (destroyed || !S || S.status !== 'playing') return;
-        if (queue.length === 0) refillQueue();
-        var entry = queue.pop();
-        lastWord = entry;
-        S.current = entry;
-        S.revealed = [];
-        for (var i = 0; i < entry.w.length; i++) S.revealed.push(false);
-        S.hintUsed = 0;
-        S.showAnswer = false;
-        S.locked = false;
-        S.level = Math.floor(S.correct / 5) + 1;
-        S.timeMax = Math.max(15, 26 - (S.level - 1) * 2);
-        S.timeLeft = S.timeMax;
-        input.value = '';
-        setFeedback('', '');
-        renderCho();
-        updateHud();
-        if (focus !== false) focusInput();
-      }
-
-      function scheduleNext(delay) {
-        if (nextTimer) clearTimeout(nextTimer);
-        nextTimer = setTimeout(function () {
-          nextTimer = 0;
-          if (destroyed || !S) return;
-          if (S.status === 'playing') nextQuestion(true);
-        }, delay);
-      }
-
-      function onCorrect() {
-        var cur = S.current;
-        S.locked = true;
-        S.showAnswer = true;
-        var timeBonus = Math.round(S.timeLeft * 4);
-        S.combo++;
-        var comboBonus = Math.min(S.combo - 1, 10) * 20;
-        var hintPenalty = S.hintUsed * 20;
-        var gained = Math.max(30, 100 + timeBonus + comboBonus - hintPenalty);
-        S.score += gained;
-        S.correct++;
-        if (S.score > S.best) {
-          S.best = S.score;
-          storedBest = S.best;
-          Arcade.storage.set(BEST_KEY, S.best);
-        }
-        S.level = Math.floor(S.correct / 5) + 1;
-        input.value = '';
-        renderCho('ans');
-        var msg = '정답! "' + cur.w + '" +' + gained + '점';
-        if (S.combo > 1) msg += ' · 🔥 ' + S.combo + '콤보';
-        if (S.hintUsed > 0) msg += ' (힌트 −' + hintPenalty + ')';
-        setFeedback(msg, 'ok');
-        updateHud();
-        scheduleNext(780);
-      }
-
-      function onWrong(val) {
-        if (!S || S.status !== 'playing' || S.locked) return;
-        S.lives--;
-        S.combo = 0;
-        rootEl.classList.remove('shake');
-        void rootEl.offsetWidth;
-        rootEl.classList.add('shake');
-        if (shakeTimer) clearTimeout(shakeTimer);
-        shakeTimer = setTimeout(function () {
-          if (!destroyed && rootEl) rootEl.classList.remove('shake');
-        }, 320);
-        updateHud();
-        if (S.lives <= 0) {
-          setFeedback('아쉬워요! 정답은 "' + S.current.w + '"', 'bad');
-          S.showAnswer = true;
-          renderCho('ans');
-          gameOver();
+          idx = state.deck[state.deckPos++];
         } else {
-          setFeedback('아쉬워요! "' + val + '" — 다시 생각해 보세요 (기회 ' + S.lives + '번 남음)', 'bad');
-          input.select();
+          idx = (level - 1) % SETS.length;
         }
+        var src = SETS[idx];
+        var grid = {};
+        src.cells.forEach(function (c) { grid[key(c[0], c[1])] = c[2]; });
+        var words = src.words.map(function (w, wi) {
+          var cells = [];
+          for (var i = 0; i < w.w.length; i++) {
+            cells.push(w.d === 'A' ? key(w.r, w.c + i) : key(w.r + i, w.c));
+          }
+          return { w: w.w, k: w.k, m: w.m, r: w.r, c: w.c, d: w.d, cells: cells, solved: false, idx: wi };
+        });
+        state.puzzle = src;
+        state.grid = grid;
+        state.words = words;
+        resetBoard();
       }
 
-      function onTimeout() {
-        if (!S || S.status !== 'playing' || S.locked) return;
-        S.lives--;
-        S.combo = 0;
-        S.locked = true;
-        S.showAnswer = true;
-        renderCho('ans');
-        updateHud();
-        setFeedback('시간 초과! 정답은 "' + S.current.w + '"', 'bad');
-        if (S.lives <= 0) gameOver();
-        else scheduleNext(1100);
+      function resetBoard() {
+        var d = DIFF[state.diff];
+        state.filled = {};
+        state.revealed = 3;
+        state.freeMeaning = d.freeMeaning;
+        state.meaningShown = false;
+        state.status = 'playing';
+        state.selectedWord = 0;
+        state.selectedCell = null;
+        state.words.forEach(function (w) { w.solved = false; });
+        var answers = Object.keys(state.grid).map(function (k) { return state.grid[k]; });
+        var pool = DECOYS.filter(function (ch) { return answers.indexOf(ch) === -1; });
+        shuffle(pool);
+        var tiles = answers.map(function (ch) { return { id: tileSeq++, ch: ch, used: false, decoy: false }; });
+        for (var i = 0; i < d.decoys && i < pool.length; i++) {
+          tiles.push({ id: tileSeq++, ch: pool[i], used: false, decoy: true });
+        }
+        state.tiles = shuffle(tiles);
+        overlay.classList.remove('show');
+        fbEl.textContent = '빈칸을 누르고 아래 글자 타일을 골라 채워 보세요.';
+        fbEl.className = 'wd-feedback';
+        render();
       }
 
-      function useHint() {
-        if (!S || S.status !== 'playing' || S.locked) return;
-        var w = S.current.w;
-        var hidden = [];
-        for (var i = 0; i < w.length; i++) if (!S.revealed[i]) hidden.push(i);
-        if (hidden.length <= 1) {
-          setFeedback('더 이상 드러낼 글자가 없어요!', 'info');
-          hintBtn.disabled = true;
+      function wordsAt(k) {
+        var out = [];
+        state.words.forEach(function (w, i) { if (w.cells.indexOf(k) !== -1) out.push(i); });
+        return out;
+      }
+      function emptyCellsOf(wordIdx) {
+        return state.words[wordIdx].cells.filter(function (k) { return !state.filled[k]; });
+      }
+      function firstEmptyCell(wordIdx) {
+        var w = state.words[wordIdx];
+        for (var i = 0; i < w.cells.length; i++) {
+          if (!state.filled[w.cells[i]]) return w.cells[i];
+          // 교차 칸은 다른 낱말이 이미 맞힌 글자일 수 있으므로 '비어 있는' 칸만 대상
+        }
+        return null;
+      }
+      function isWordComplete(wordIdx) {
+        var w = state.words[wordIdx];
+        return w.cells.every(function (k) { return !!state.filled[k]; });
+      }
+      function isWordCorrect(wordIdx) {
+        var w = state.words[wordIdx];
+        return w.cells.every(function (k) { return state.filled[k] && state.filled[k].ch === state.grid[k]; });
+      }
+      function cellIsBad(k) {
+        return state.filled[k] && state.filled[k].ch !== state.grid[k];
+      }
+      function solvedCount() {
+        return state.words.filter(function (w) { return w.solved; }).length;
+      }
+      // 글자를 놓을 때마다 교차하는 모든 낱말을 다시 검사해 완성된 낱말을 저장
+      function refreshSolved() {
+        var newly = [];
+        state.words.forEach(function (w, i) {
+          if (!w.solved && isWordComplete(i) && isWordCorrect(i)) { w.solved = true; newly.push(i); }
+        });
+        return newly;
+      }
+
+      function pickNextWord(fromIdx) {
+        var n = state.words.length;
+        for (var i = 1; i <= n; i++) {
+          var idx = ((fromIdx + i) % n + n) % n;
+          if (!state.words[idx].solved) return idx;
+        }
+        return fromIdx;
+      }
+
+      function setFeedback(msg, cls) {
+        fbEl.textContent = msg;
+        fbEl.className = 'wd-feedback' + (cls ? ' ' + cls : '');
+      }
+
+      function selectWord(idx, cellKey) {
+        if (idx < 0 || idx >= state.words.length) return;
+        state.selectedWord = idx;
+        if (state.meaningShown) { state.meaningShown = false; }
+        var w = state.words[idx];
+        if (cellKey && w.cells.indexOf(cellKey) !== -1 && !state.filled[cellKey]) state.selectedCell = cellKey;
+        else state.selectedCell = firstEmptyCell(idx);
+        render();
+      }
+
+      function onCellClick(k) {
+        if (state.status !== 'playing') return;
+        // 채워진 칸(잠금 아님)을 누르면 글자를 되돌리고 그 칸을 선택
+        if (state.filled[k] && !state.filled[k].locked) {
+          var t = state.tiles.find(function (x) { return x.id === state.filled[k].tileId; });
+          if (t) t.used = false;
+          delete state.filled[k];
+          state.words.forEach(function (w) { if (w.cells.indexOf(k) !== -1) w.solved = false; });
+          state.selectedCell = k;
+          var ws0 = wordsAt(k);
+          if (ws0.length && ws0.indexOf(state.selectedWord) === -1) state.selectedWord = ws0[0];
+          setFeedback('글자를 되돌렸어요. 다시 골라 보세요.', 'info');
+          render();
           return;
         }
-        S.revealed[hidden[0]] = true;
-        S.hintUsed++;
-        renderCho();
-        updateHud();
-        setFeedback('힌트! ' + S.hintUsed + '글자 공개 (정답 시 −' + (S.hintUsed * 20) + '점)', 'info');
+        var ws = wordsAt(k);
+        if (!ws.length) return;
+        var cur = ws.indexOf(state.selectedWord);
+        var next = ws[0];
+        if (ws.length > 1) next = ws[(cur + 1) % ws.length];
+        state.selectedWord = next;
+        state.meaningShown = false;
+        state.selectedCell = (!state.filled[k]) ? k : firstEmptyCell(next);
+        render();
       }
 
-      function skipQuestion() {
-        if (!S || S.status !== 'playing' || S.locked) return;
-        S.combo = 0;
-        S.locked = true;
-        S.showAnswer = true;
-        renderCho('ans');
-        updateHud();
-        setFeedback('건너뛰었어요. 정답은 "' + S.current.w + '"', 'info');
-        scheduleNext(950);
+      function onTileClick(tileId) {
+        if (state.status !== 'playing') return;
+        var tile = state.tiles.find(function (x) { return x.id === tileId; });
+        if (!tile || tile.used) return;
+        // 선택된 낱말 안의 빈칸 → 없으면 다음 미완성 낱말의 빈칸
+        var wi = state.selectedWord;
+        var target = null;
+        if (state.selectedCell && state.words[wi].cells.indexOf(state.selectedCell) !== -1 && !state.filled[state.selectedCell]) {
+          target = state.selectedCell;
+        } else {
+          target = firstEmptyCell(wi);
+        }
+        if (!target) {
+          wi = pickNextWord(wi);
+          state.selectedWord = wi;
+          target = firstEmptyCell(wi);
+        }
+        if (!target) { setFeedback('모든 칸이 채워졌어요!', 'info'); return; }
+        state.filled[target] = { ch: tile.ch, tileId: tile.id, locked: false };
+        tile.used = true;
+        var bad = tile.ch !== state.grid[target];
+        // 어느 낱말이든 완성되면 바로 정답 처리 (교차 칸으로 다른 낱말도 함께 완성될 수 있음)
+        var newly = refreshSolved();
+        var hasWrongComplete = state.words.some(function (w, i) { return !w.solved && isWordComplete(i); });
+        if (newly.length) {
+          var names = newly.map(function (i) { return state.words[i].w; }).join(' · ');
+          var lastW = state.words[newly[newly.length - 1]];
+          setFeedback('정답! ' + names + ' — ' + lastW.k, 'ok');
+          if (state.words.every(function (x) { return x.solved; })) {
+            levelClear();
+            render();
+            return;
+          }
+          var nxt = pickNextWord(state.selectedWord);
+          state.selectedWord = nxt;
+          state.selectedCell = firstEmptyCell(nxt);
+        } else if (hasWrongComplete) {
+          setFeedback('틀린 글자가 있어요. 빨간 칸을 눌러 고쳐 보세요.', 'bad');
+          state.selectedCell = null;
+        } else {
+          if (bad) setFeedback('앗, 이 칸에는 ' + tile.ch + '이(가) 맞지 않아요. 빨간 칸을 눌러 고칠 수 있어요.', 'bad');
+          else setFeedback('좋아요! 낱말을 계속 채워 보세요.', 'info');
+          state.selectedCell = firstEmptyCell(state.selectedWord);
+        }
+        render();
       }
 
-      function gameOver() {
-        if (!S) return;
-        S.status = 'over';
-        S.locked = true;
-        if (nextTimer) { clearTimeout(nextTimer); nextTimer = 0; }
-        var isNew = S.score > S.startBest && S.score > 0;
-        ovSub.textContent = '정답 ' + S.correct + '개 · 최고 점수 ' + Arcade.fmtNumber(S.best) + '점';
-        ovScore.textContent = Arcade.fmtNumber(S.score) + '점';
-        ovNewRec.hidden = !isNew;
+      function levelClear() {
+        state.status = 'clear';
+        if (state.level > storedBest) {
+          storedBest = state.level;
+          Arcade.storage.set(BEST_KEY, storedBest);
+        }
+        ovSub.textContent = '레벨 ' + state.level + ' 완성! ' + state.words.length + '개 낱말을 모두 맞혔어요.';
+        ovScore.textContent = '🎉 LEVEL ' + state.level + ' CLEAR';
         overlay.classList.add('show');
-        updateHud();
+        setFeedback('LEVEL CLEAR! 다음 레벨에 도전해 보세요.', 'ok');
       }
 
-      function newGame(focus) {
-        if (nextTimer) { clearTimeout(nextTimer); nextTimer = 0; }
-        storedBest = Number(Arcade.storage.get(BEST_KEY, 0)) || 0;
-        S = {
-          current: null, revealed: [], hintUsed: 0, showAnswer: false,
-          timeLeft: 26, timeMax: 26,
-          lives: 3, score: 0, best: storedBest, startBest: storedBest,
-          combo: 0, correct: 0, level: 1, locked: false, status: 'playing'
-        };
-        queue = [];
-        refillQueue();
-        overlay.classList.remove('show');
-        nextQuestion(focus !== false);
+      function revealLetter() {
+        if (state.status !== 'playing') return;
+        if (state.revealed <= 0) { setFeedback('글자 열기 횟수를 다 썼어요.', 'bad'); return; }
+        var wi = state.selectedWord;
+        var target = (state.selectedCell && state.words[wi].cells.indexOf(state.selectedCell) !== -1 && !state.filled[state.selectedCell]) ? state.selectedCell : firstEmptyCell(wi);
+        if (!target) {
+          for (var i = 0; i < state.words.length; i++) { target = firstEmptyCell(i); if (target) { wi = i; break; } }
+        }
+        if (!target) { setFeedback('열 수 있는 빈칸이 없어요.', 'info'); return; }
+        state.selectedWord = wi;
+        state.filled[target] = { ch: state.grid[target], tileId: null, locked: true };
+        state.revealed--;
+        var newly = refreshSolved();
+        if (newly.length) {
+          setFeedback('글자를 열었어요! ' + newly.map(function (i) { return state.words[i].w; }).join(' · ') + ' 완성!', 'ok');
+          if (state.words.every(function (x) { return x.solved; })) { levelClear(); render(); return; }
+          var nxt = pickNextWord(state.selectedWord);
+          state.selectedWord = nxt;
+          state.selectedCell = firstEmptyCell(nxt);
+        } else {
+          setFeedback('글자 한 칸을 열었어요. (남은 횟수 ' + state.revealed + '번)', 'info');
+          state.selectedCell = firstEmptyCell(wi);
+        }
+        render();
+      }
+
+      function showMeaning() {
+        var w = state.words[state.selectedWord];
+        if (!w) return;
+        if (state.meaningShown) { state.meaningShown = false; render(); return; }
+        if (state.freeMeaning <= 0) {
+          setFeedback('뜻 보기 무료 횟수를 다 썼어요. 이번 레벨은 직접 생각해 봐요!', 'bad');
+          return;
+        }
+        state.freeMeaning--;
+        state.meaningShown = true;
+        setFeedback(w.k + ' 「' + w.w + '」의 뜻을 열었어요.', 'info');
+        render();
+      }
+
+      function shuffleTiles() {
+        state.tiles = shuffle(state.tiles.slice());
+        setFeedback('글자 타일을 섞었어요.', 'info');
+        render();
+      }
+
+      function redoLevel() {
+        if (state.status === 'clear') return;
+        resetBoard();
+      }
+
+      function goLevel(n) {
+        state.level = Math.max(1, n);
+        loadPuzzle(state.level);
+      }
+
+      /* ── 화면 그리기 ─────────────────────────── */
+      function render() {
+        var p = state.puzzle;
+        if (!p) return;
+        // 상단 모드 탭
+        root.querySelectorAll('.wd-tab').forEach(function (b) {
+          var on = b.getAttribute('data-mode') === state.mode;
+          b.classList.toggle('is-active', on);
+          b.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        $('wd-levelhud').textContent = String(state.level);
+        $('wd-level').textContent = String(state.level);
+        $('wd-best').textContent = String(Math.max(storedBest, state.level));
+        $('wd-progress').textContent = solvedCount() + '/' + state.words.length;
+        var left = 0;
+        Object.keys(state.grid).forEach(function (k) { if (!state.filled[k]) left++; });
+        $('wd-left').textContent = String(left);
+        revealNEl.textContent = String(state.revealed);
+        revealBtn.disabled = state.revealed <= 0 || state.status !== 'playing';
+        var sw = state.words[state.selectedWord];
+        infoEl.textContent = sw ? (sw.k + ' ' + sw.w.length + '글자') : '낱말을 골라 주세요';
+        meaningBtn.textContent = '뜻 보기 (무료 ' + state.freeMeaning + '번)';
+        meaningBtn.disabled = state.freeMeaning <= 0 && !state.meaningShown;
+        if (state.meaningShown && sw) {
+          meaningTxt.hidden = false;
+          meaningTxt.textContent = '💡 ' + sw.m;
+        } else {
+          meaningTxt.hidden = true;
+          meaningTxt.textContent = '';
+        }
+
+        // 보드
+        boardEl.innerHTML = '';
+        boardEl.style.setProperty('--cols', p.cols);
+        boardEl.style.setProperty('--rows', p.rows);
+        var selWord = state.words[state.selectedWord];
+        var selSet = {};
+        if (selWord) selWord.cells.forEach(function (k) { selSet[k] = true; });
+        Object.keys(state.grid).forEach(function (k) {
+          var rc = k.split(',');
+          var r = Number(rc[0]), c = Number(rc[1]);
+          var cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'wd-cell';
+          cell.style.gridRow = (r + 1);
+          cell.style.gridColumn = (c + 1);
+          cell.setAttribute('data-k', k);
+          cell.setAttribute('data-answer', state.grid[k]);
+          var f = state.filled[k];
+          if (f) {
+            cell.classList.add('filled');
+            cell.textContent = f.ch;
+            if (f.locked) cell.classList.add('locked');
+            if (f.ch !== state.grid[k]) cell.classList.add('bad');
+            else if (state.words.some(function (w) { return w.solved && w.cells.indexOf(k) !== -1; })) cell.classList.add('good');
+            cell.setAttribute('aria-label', '채운 칸 ' + f.ch);
+          } else {
+            cell.classList.add('empty');
+            if (selSet[k]) cell.classList.add('insel');
+            if (state.mode === 'cho') {
+              var sp = document.createElement('span');
+              sp.className = 'wd-chohint';
+              sp.textContent = choOf(state.grid[k]);
+              cell.appendChild(sp);
+              cell.setAttribute('aria-label', '빈칸, 초성 ' + choOf(state.grid[k]));
+            } else {
+              cell.setAttribute('aria-label', '빈칸');
+            }
+          }
+          if (state.selectedCell === k) cell.classList.add('cursor');
+          cell.addEventListener('click', function () { onCellClick(k); });
+          boardEl.appendChild(cell);
+        });
+
+        // 타일
+        tilesEl.innerHTML = '';
+        state.tiles.forEach(function (t) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'wd-tile' + (t.used ? ' used' : '');
+          b.textContent = t.ch;
+          b.disabled = t.used || state.status !== 'playing';
+          b.setAttribute('data-tile', String(t.id));
+          b.setAttribute('aria-label', '글자 ' + t.ch);
+          b.addEventListener('click', function () { onTileClick(t.id); });
+          tilesEl.appendChild(b);
+        });
       }
 
       /* ── 입력 이벤트 ─────────────────────────── */
-      form.addEventListener('submit', function (e) {
-        e.preventDefault();
-        if (composing) return;
-        if (!S || S.status !== 'playing' || S.locked) return;
-        var val = (input.value || '').replace(/\s+/g, '').trim();
-        if (!val) { focusInput(); return; }
-        var cur = S.current;
-        if (val === cur.w || (cur.alts && cur.alts.indexOf(val) >= 0)) onCorrect();
-        else onWrong(val);
-      }, { signal: ac.signal });
+      root.querySelectorAll('.wd-tab').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.mode = b.getAttribute('data-mode');
+          setFeedback(state.mode === 'cho' ? '초성 맞히기 모드 — 빈칸의 초성 힌트를 보고 글자를 골라 보세요.' : '글자 고르기 모드 — 빈칸을 누르고 글자 타일을 골라 채워 보세요.', 'info');
+          render();
+        });
+      });
+      $('wd-shuffle').addEventListener('click', shuffleTiles);
+      revealBtn.addEventListener('click', revealLetter);
+      $('wd-redo').addEventListener('click', redoLevel);
+      meaningBtn.addEventListener('click', showMeaning);
+      diffSel.addEventListener('change', function () {
+        state.diff = diffSel.value;
+        setFeedback('난이도: ' + DIFF[state.diff].label + ' — 방해 타일 ' + DIFF[state.diff].decoys + '개, 무료 뜻 보기 ' + DIFF[state.diff].freeMeaning + '번', 'info');
+        resetBoard();
+      });
+      newBoardChk.addEventListener('change', function () {
+        state.newBoard = newBoardChk.checked;
+        if (state.newBoard) { state.deck = shuffle(SETS.map(function (_, i) { return i; })); state.deckPos = 0; }
+        setFeedback(state.newBoard ? '매번 새 판: 레벨을 새로 시작할 때마다 다른 퍼즐이 나옵니다.' : '매번 새 판 꺼짐: 레벨 순서대로 퍼즐이 나옵니다.', 'info');
+      });
+      $('wd-fromstart').addEventListener('click', function () {
+        goLevel(1);
+        setFeedback('레벨 1부터 다시 시작합니다.', 'info');
+      });
+      $('wd-next').addEventListener('click', function () { goLevel(state.level + 1); });
+      // 겹쳐 있는 낱말이 선택 표시와 어긋나지 않게: 칸 클릭으로 선택
 
-      input.addEventListener('compositionstart', function () { composing = true; }, { signal: ac.signal });
-      input.addEventListener('compositionend', function () { composing = false; }, { signal: ac.signal });
-
-      hintBtn.addEventListener('click', function () { useHint(); hintBtn.blur(); }, { signal: ac.signal });
-      skipBtn.addEventListener('click', function () { skipQuestion(); skipBtn.blur(); }, { signal: ac.signal });
-      newBtn.addEventListener('click', function () { newGame(true); newBtn.blur(); }, { signal: ac.signal });
-      retryBtn.addEventListener('click', function () { newGame(true); retryBtn.blur(); }, { signal: ac.signal });
-
-      tickId = setInterval(function () {
-        if (destroyed || !S || S.status !== 'playing' || S.locked) return;
-        S.timeLeft = Math.max(0, S.timeLeft - 0.1);
-        updateHud();
-        if (S.timeLeft <= 0) onTimeout();
-      }, 100);
-
-      newGame(false);
-
+      goLevel(1);
       return {
-        destroy: function () {
-          destroyed = true;
-          if (tickId) clearInterval(tickId);
-          if (nextTimer) clearTimeout(nextTimer);
-          if (fbTimer) clearTimeout(fbTimer);
-          if (shakeTimer) clearTimeout(shakeTimer);
-          try { ac.abort(); } catch (e) {}
-        }
+        destroy: function () { /* DOM 정리는 app.js가 담당 */ }
       };
     }
   });

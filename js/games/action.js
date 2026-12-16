@@ -1,4 +1,4 @@
-/* 동구 아케이드 — 게임 9: 동구 닌자 액션 (2.5D/3D 횡스크롤 액션 · Three.js) */
+/* 동구 아케이드 — 게임 9: 동구 닌자 액션 (2.5D/횡스크롤 액션 · Three.js) */
 (function () {
   'use strict';
 
@@ -24,7 +24,7 @@
     };
   }
 
-  /* ── 공용 3D 키트 (js/kit3d.js) ─────────────────── */
+  /* ── 공용 키트 (js/kit3d.js) ─────────────────── */
   var K = window.Kit3D;
   var geo = K.geo, boxGeo = K.boxGeo, mat = K.mat, box = K.box, put = K.put;
 
@@ -183,8 +183,8 @@
     title: '동구 닌자 액션',
     emoji: '⚔️',
     theme: 'action',
-    tags: ['액션', '3D', '보스전'],
-    desc: '입체 성벽을 달리는 3D 횡스크롤 액션! 2단 점프와 슬라이딩, 화려한 검기로 적을 베고 스테이지 끝 보스를 쓰러뜨리세요.',
+    tags: ['액션', '보스전'],
+    desc: '입체 성벽을 달리는 횡스크롤 액션! 2단 점프와 슬라이딩, 화려한 검기로 적을 베고 스테이지 끝 보스를 쓰러뜨리세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
     guide:
@@ -201,7 +201,7 @@
 
     mount: function (root) {
       if (!THREE) {
-        root.innerHTML = '<div class="doc"><h1>3D 그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
+        root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
         return null;
       }
 
@@ -221,7 +221,7 @@
           '</div>' +
           '<div class="ac-root">' +
             '<div class="ac-stage-wrap" id="ac-wrap">' +
-              '<canvas class="ac-canvas" id="ac-canvas" role="img" aria-label="동구 닌자 액션 3D 게임 화면"></canvas>' +
+              '<canvas class="ac-canvas" id="ac-canvas" role="img" aria-label="동구 닌자 액션 게임 화면"></canvas>' +
               '<div class="ac-boss" id="ac-bossbar" hidden>' +
                 '<span class="ac-boss-lbl">BOSS</span>' +
                 '<div class="ac-boss-track"><i id="ac-bossfill"></i></div>' +
@@ -735,6 +735,7 @@
         state.hero.onGround = false;
         state.hero.x -= x * 0.6;
         state.hero.attackT = 0;
+        clearSlashes();
         camShake = 0.55;
         burst(state.hero.x, state.hero.y + 1, 0.3, 0xff4d6d, 12, 4.5);
         if (state.lives <= 0) gameOver();
@@ -759,6 +760,7 @@
       }
 
       function stageClear() {
+        clearSlashes();
         state.status = 'clear';
         state.clearT = 0;
         state.bossActive = false;
@@ -770,6 +772,7 @@
       }
 
       function nextStage() {
+        clearSlashes();
         state.stage++;
         state.world = buildWorld(state.stage);
         clearEnemies();
@@ -800,6 +803,7 @@
 
       function restart() {
         clearEnemies();
+        clearSlashes();
         if (boss && boss.mesh.parent) scene.remove(boss.mesh);
         boss = null;
         hideBanner();
@@ -891,7 +895,21 @@
       /* ── 슬래시 이펙트 ────────────────────────── */
       var slashGeo = new THREE.RingGeometry(1.5, 2.9, 24, 1, -0.95, 1.9);
       var slashPool = [];
+      var slashes = [];
+      var SLASH_LIFE = 0.18;
+      function retireSlash(m) {
+        if (!m) return;
+        m.visible = false;
+        if (m.material) m.material.opacity = 0;
+        if (slashPool.indexOf(m) === -1) slashPool.push(m);
+      }
+      function clearSlashes() {
+        for (var i = 0; i < slashes.length; i++) retireSlash(slashes[i] && slashes[i].mesh);
+        slashes.length = 0;
+      }
       function spawnSlash(x, y, facing) {
+        // 연속 베기 시 이전 잔상이 남아 겹치지 않도록 먼저 정리
+        clearSlashes();
         var m = slashPool.pop();
         if (!m) {
           m = new THREE.Mesh(slashGeo, new THREE.MeshBasicMaterial({
@@ -900,6 +918,7 @@
           scene.add(m);
         }
         m.visible = true;
+        m.material.opacity = 0.95;
         m.position.set(x + facing * 1.6, y + 1.15, 0.8);
         m.rotation.y = 0;
         m.rotation.z = facing > 0 ? -0.5 : Math.PI + 0.5;
@@ -908,7 +927,6 @@
         m.userData.facing = facing;
         return m;
       }
-      var slashes = [];
 
       /* ── 월드 업데이트 ────────────────────────── */
       function updateHero(dt) {
@@ -988,8 +1006,10 @@
                 if (Math.abs(e.x - ax) < 2.1 && Math.abs(e.y - h.y) < 2.6) hitEnemy(e, 2, h.x);
               }
               if (boss && !boss.dead && Math.abs(boss.x - ax) < 3.5 && Math.abs(boss.y - h.y) < 4.6) hitBoss(2);
-              if (Math.random() < 0.9) spawnSlash(h.x, h.y, h.facing);
-              slashes.push({ mesh: null });
+              if (Math.random() < 0.9) {
+                var slashMesh = spawnSlash(h.x, h.y, h.facing);
+                if (slashMesh) slashes.push({ mesh: slashMesh });
+              }
             }
           }
         } else { h.hitDone = false; }
@@ -1142,16 +1162,20 @@
           p.mesh.material.opacity = Math.max(0, p.life / p.max);
           p.mesh.scale.setScalar(p.size * (0.6 + p.life / p.max * 0.5));
         }
-        // 슬래시
+        // 슬래시 — 약 0.18초 안에 투명·숨김 처리하고 풀로 반환
         for (var s = slashes.length - 1; s >= 0; s--) {
           var sl = slashes[s];
-          if (!sl.mesh) { slashes.splice(s, 1); continue; }
+          if (!sl || !sl.mesh) { slashes.splice(s, 1); continue; }
           var m = sl.mesh;
           m.userData.t += dt;
-          var k = m.userData.t / 0.22;
-          if (k >= 1) { m.visible = false; slashPool.push(m); slashes.splice(s, 1); continue; }
+          var k = m.userData.t / SLASH_LIFE;
+          if (k >= 1) {
+            retireSlash(m);
+            slashes.splice(s, 1);
+            continue;
+          }
           m.scale.setScalar((m.userData.facing > 0 ? 1 : -1) * (0.7 + k * 0.9));
-          m.material.opacity = 0.95 * (1 - k);
+          m.material.opacity = Math.max(0, 0.95 * (1 - k));
           m.rotation.z = (m.userData.facing > 0 ? -0.5 : Math.PI + 0.5) + k * m.userData.facing * 1.3;
         }
       }

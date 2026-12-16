@@ -1,4 +1,4 @@
-/* 동구 아케이드 — 게임 8: 강아지 썰매 3D (Three.js 입체 눈밭 러너 · 아담한 강아지) */
+/* 동구 아케이드 — 게임 8: 강아지 썰매 (Three.js 입체 눈밭 러너 · 아담한 강아지) */
 (function () {
   'use strict';
 
@@ -17,17 +17,17 @@
 
   Arcade.register({
     id: 'sled',
-    title: '강아지 썰매 3D',
+    title: '강아지 썰매',
     emoji: '🛷',
     theme: 'sled',
-    tags: ['액션', '3D', '러너'],
-    desc: '입체 눈밭을 달리는 3D 강아지 썰매! 아담해진 강아지와 함께 장애물을 피하고 뼈다귀·선물을 모으세요.',
+    tags: ['액션', '러너'],
+    desc: '입체 눈밭을 달리는 강아지 썰매! 아담해진 강아지와 함께 장애물을 피하고 뼈다귀·선물을 모으세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
     guide:
       '<h2>게임 방법</h2>' +
       '<ul>' +
-        '<li>3D 눈밭 트랙을 강아지 썰매가 질주합니다. <strong>◀ ▶</strong>로 좌우 이동, <strong>⬆ 점프</strong>로 바위·눈덩이를 넘으세요.</li>' +
+        '<li>눈밭 트랙을 강아지 썰매가 질주합니다. <strong>◀ ▶</strong>로 좌우 이동, <strong>⬆ 점프</strong>로 바위·눈덩이를 넘으세요.</li>' +
         '<li>강아지와 썰매를 <strong>아담하게 줄여</strong> 앞길이 시원하게 보입니다. 멀리 있는 장애물과 아이템을 미리 확인하세요.</li>' +
         '<li><strong>나무(🌲)</strong>는 높아서 뛰어넘을 수 없어요 — 좌우로 피해야 합니다. <strong>바위·눈덩이</strong>는 점프로 넘을 수 있어요.</li>' +
         '<li>🦴 뼈다귀(+100점), 🎁 선물(+300점)을 모으며 목표 거리에 도달하면 <strong>STAGE CLEAR!</strong> 다음 스테이지는 더 빠르고 눈보라가 거세집니다.</li>' +
@@ -38,7 +38,7 @@
 
     mount: function (root) {
       if (!THREE || !K) {
-        root.innerHTML = '<div class="doc"><h1>3D 그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
+        root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
         return null;
       }
 
@@ -46,7 +46,7 @@
         '<div class="game-shell">' +
           '<div class="game-head">' +
             '<div>' +
-              '<h1>🛷 강아지 썰매 3D</h1>' +
+              '<h1>🛷 강아지 썰매</h1>' +
               '<p class="sub">입체 눈밭을 질주! 아담해진 강아지와 함께 눈보라를 뚫어라</p>' +
             '</div>' +
             '<div class="hud">' +
@@ -59,7 +59,7 @@
           '</div>' +
           '<div class="sl-root">' +
             '<div class="sl-stage-wrap">' +
-              '<canvas class="sl-canvas" id="sl-canvas" role="img" aria-label="강아지 썰매 3D 게임 화면"></canvas>' +
+              '<canvas class="sl-canvas" id="sl-canvas" role="img" aria-label="강아지 썰매 게임 화면"></canvas>' +
               '<div class="ac-banner" id="sl-banner" aria-live="polite"></div>' +
               '<div class="rc-hudmini"><span class="rc-mini" id="sl-speedmini">0 km/h</span></div>' +
               '<div class="result-overlay" id="sl-overlay" role="dialog" aria-label="게임 결과">' +

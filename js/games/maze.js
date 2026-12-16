@@ -1,4 +1,4 @@
-/* 동구 아케이드 — 게임 5: 총과 폭탄 미로탈출 3D (Three.js 쿼터뷰 입체 미로 · 보스전) */
+/* 동구 아케이드 — 게임 5: 총과 폭탄 미로탈출 (Three.js 쿼터뷰 입체 미로 · 열쇠 → 출구 탈출) */
 (function () {
   'use strict';
 
@@ -28,20 +28,20 @@
 
   Arcade.register({
     id: 'maze',
-    title: '총과 폭탄 미로탈출 3D',
+    title: '총과 폭탄 미로탈출',
     emoji: '🔫',
     theme: 'maze',
-    tags: ['액션', '3D', '보스전'],
-    desc: '입체 미로를 뚫고 나가라! 총과 폭탄으로 벽돌벽과 적을 부수고 스테이지 끝 보스를 쓰러뜨리세요.',
+    tags: ['액션', '미로탈출'],
+    desc: '입체 미로를 뚫고 나가라! 총과 폭탄으로 벽돌벽과 적을 부수고 열쇠를 찾아 출구로 탈출하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
     guide:
       '<h2>게임 방법</h2>' +
       '<ul>' +
-        '<li><strong>3D 입체 미로</strong>를 누비며 🔑 열쇠를 찾아 출구로 탈출하세요. <strong>🔫 발사</strong>로 적을 쏘고, <strong>💣 폭탄</strong>으로 벽돌벽을 부술 수 있습니다.</li>' +
-        '<li>폭탄은 설치 후 <strong>약 1.5초</strong> 뒤에 터집니다. 벽돌·적·보스에게 큰 피해를 주고, 옆 폭탄을 연쇄 폭발시킵니다.</li>' +
-        '<li>출구 근처에 들어서면 <strong>보스전</strong>이 시작됩니다. 보스는 탄막을 뿌리고 부하를 소환하니, 벽을 엄폐물로 쓰세요.</li>' +
-        '<li>보스를 쓰러뜨리면 <strong>BOSS DOWN!</strong> — 열쇠가 있으면 출구가 열립니다. 출구로 들어가면 <strong>STAGE CLEAR</strong>!</li>' +
+        '<li><strong>입체 미로</strong>를 누비며 🔑 열쇠를 찾아 출구로 탈출하세요. <strong>🔫 발사</strong>로 적을 쏘고, <strong>💣 폭탄</strong>으로 벽돌벽을 부술 수 있습니다.</li>' +
+        '<li>폭탄은 설치 후 <strong>약 1.5초</strong> 뒤에 터집니다. 벽돌벽과 적에게 큰 피해를 주고, 옆 폭탄을 연쇄 폭발시킵니다.</li>' +
+        '<li>미로 어딘가의 <strong>🔑 열쇠</strong>를 찾으면 <strong>출구가 열립니다.</strong> 열린 출구로 들어가면 <strong>STAGE CLEAR</strong> — 다음 스테이지로 이어집니다.</li>' +
+        '<li>길이 막혀 있으면 폭탄으로 벽돌벽을 부수고 길을 만들어 가세요. 일반 적은 총이나 폭탄으로 처치할 수 있습니다.</li>' +
         '<li>하트 3개. 적·탄·폭발에 닿으면 하나 줄고, 스테이지를 클리어하면 하나 회복합니다.</li>' +
         '<li>PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span>/<span class="kbd">J</span> 발사 · <span class="kbd">B</span>/<span class="kbd">K</span> 폭탄. 모바일: D패드 + 발사/폭탄 버튼.</li>' +
       '</ul>' +
@@ -49,7 +49,7 @@
 
     mount: function (root) {
       if (!THREE || !K) {
-        root.innerHTML = '<div class="doc"><h1>3D 그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
+        root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
         return null;
       }
 
@@ -57,8 +57,8 @@
         '<div class="game-shell mz-shell">' +
           '<div class="game-head">' +
             '<div>' +
-              '<h1>🔫 총과 폭탄 미로탈출 3D</h1>' +
-              '<p class="sub">입체 미로를 뚫고 보스를 쓰러뜨려 탈출하라!</p>' +
+              '<h1>🔫 총과 폭탄 미로탈출</h1>' +
+              '<p class="sub">입체 미로를 뚫고 열쇠를 찾아 출구로 탈출하라!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="mz-score">0</span></div>' +
@@ -70,8 +70,7 @@
           '<div class="mz-root">' +
             '<p class="mz-objective" id="mz-objective">🔑 열쇠를 찾아 출구로 가세요</p>' +
             '<div class="mz-stage-wrap">' +
-              '<canvas class="mz-canvas" id="mz-canvas" role="img" aria-label="총과 폭탄 미로탈출 3D 게임 화면"></canvas>' +
-              '<div class="mz-bossbar" id="mz-bossbar" hidden><span class="lbl">BOSS</span><div class="track"><i id="mz-bossfill"></i></div></div>' +
+              '<canvas class="mz-canvas" id="mz-canvas" role="img" aria-label="총과 폭탄 미로탈출 게임 화면"></canvas>' +
               '<div class="ac-banner" id="mz-banner" aria-live="polite"></div>' +
               '<div class="result-overlay" id="mz-overlay" role="dialog" aria-label="게임 결과">' +
                 '<h3 id="mz-ovtitle">GAME OVER</h3>' +
@@ -110,8 +109,6 @@
       var stageEl = $('mz-stage');
       var heartsEl = $('mz-hearts');
       var objectiveEl = $('mz-objective');
-      var bossBar = $('mz-bossbar');
-      var bossFill = $('mz-bossfill');
       var bannerEl = $('mz-banner');
 
       /* ── 씬 ───────────────────────────────────── */
@@ -198,7 +195,7 @@
         [[1, 1], [2, 1], [1, 2], [2, 2], [1, 3], [3, 1]].forEach(function (p) {
           g[r0(p[1], p[0])] = FLOOR;
         });
-        // 출구 · 보스방
+        // 출구 · 열쇠
         var exitC = COLS - 2, exitR = ROWS - 2;
         for (var dr = -2; dr <= 1; dr++) {
           for (var dc = -2; dc <= 1; dc++) {
@@ -354,30 +351,6 @@
         return g;
       }
 
-      function makeBossMesh(stage) {
-        var g = new THREE.Group();
-        var armor = K.mat(0x8c1c2c, { metal: 0.45, rough: 0.45 });
-        var dark = K.mat(0x2b2b3a, { metal: 0.6, rough: 0.35 });
-        var glow = K.mat(0xff4d6d, { basic: true });
-        var core = new THREE.Mesh(K.boxGeo(2.6, 2.4, 2.2), armor);
-        core.position.y = 1.5; g.add(core);
-        var helm = new THREE.Mesh(K.cylGeo(1.3, 1.5, 0.9, 8), dark);
-        helm.position.y = 3.0; g.add(helm);
-        var eye = new THREE.Mesh(K.boxGeo(1.4, 0.28, 0.2), glow);
-        eye.position.set(0, 2.55, 1.12); g.add(eye);
-        var cannonL = new THREE.Mesh(K.cylGeo(0.3, 0.34, 1.5, 8), dark);
-        cannonL.rotation.x = Math.PI / 2; cannonL.position.set(-1.45, 1.6, 0.9); g.add(cannonL);
-        var cannonR = cannonL.clone(); cannonR.position.x = 1.45; g.add(cannonR);
-        var legL = new THREE.Mesh(K.boxGeo(0.7, 1.0, 0.7), dark); legL.position.set(-0.7, 0.5, 0); g.add(legL);
-        var legR = legL.clone(); legR.position.x = 0.7; g.add(legR);
-        var hornL = new THREE.Mesh(K.coneGeo(0.22, 0.9, 6), armor);
-        hornL.position.set(-0.9, 3.6, 0); hornL.rotation.z = 0.4; g.add(hornL);
-        var hornR = hornL.clone(); hornR.position.x = 0.9; hornR.rotation.z = -0.4; g.add(hornR);
-        g.scale.setScalar(0.95 + Math.min(0.3, stage * 0.05));
-        g.userData = { eye: eye };
-        return g;
-      }
-
       function makeKeyMesh() {
         var g = new THREE.Group();
         var m = K.mat(0xffd54a, { metal: 0.7, rough: 0.25, emissive: 0x7a5a00, emi: 0.5 });
@@ -437,7 +410,6 @@
       var fx = K.makeParticles(scene, { max: 260 });
       var exitMesh = null;
       var keyMesh = null;
-      var bossMesh = null;
       var enemyMeshes = [];
       var bombMeshes = [];
       var bulletMeshes = [];
@@ -451,7 +423,6 @@
           player: { x: 0, z: 0, dir: { x: 0, z: -1 }, fireCd: 0, bombCd: 0, walk: 0 },
           enemies: [], bullets: [], bombs: [],
           key: { got: false }, exitOpen: false,
-          boss: null, bossTriggered: false, bossDefeated: false,
           banner: null, bannerT: 0, clearT: 0, shake: 0
         };
       }
@@ -465,9 +436,7 @@
       function hideBanner() { bannerEl.className = 'ac-banner'; }
 
       function updateObjective() {
-        if (state.bossDefeated && state.key.got) objectiveEl.textContent = '🚪 출구가 열렸습니다! 출구로 탈출하세요';
-        else if (state.bossDefeated) objectiveEl.textContent = '🔑 보스를 쓰러뜨렸습니다! 열쇠를 찾아 출구로';
-        else if (state.key.got) objectiveEl.textContent = '⚔️ 열쇠 획득! 보스방(출구)으로 가세요';
+        if (state.key.got) objectiveEl.textContent = '🚪 출구가 열렸습니다! 출구로 탈출하세요';
         else objectiveEl.textContent = '🔑 열쇠를 찾아 출구로 가세요';
       }
 
@@ -479,9 +448,6 @@
         state.phase = 'explore';
         state.key = { got: false };
         state.exitOpen = false;
-        state.boss = null;
-        state.bossTriggered = false;
-        state.bossDefeated = false;
         state.status = 'playing';
         state.clearT = 0;
         state.invuln = 1.0;
@@ -500,7 +466,6 @@
         bulletMeshes.forEach(function (b) { scene.remove(b.mesh); });
         bulletMeshes = [];
         state.bullets = [];
-        if (bossMesh) { scene.remove(bossMesh); bossMesh = null; }
         if (exitMesh) { scene.remove(exitMesh); exitMesh = null; }
         if (keyMesh) { scene.remove(keyMesh); keyMesh = null; }
 
@@ -530,7 +495,6 @@
             speed: 1.7 + n * 0.15, t: rand(0, 6), hit: 0
           });
         }
-        bossBar.hidden = true;
         updateObjective();
         banner('STAGE ' + n, 'stage', 1.9);
         updateHud();
@@ -553,7 +517,6 @@
         state.clearT = 0;
         state.score += 400 * state.stage;
         banner('STAGE ' + state.stage + ' CLEAR!', 'clear', 2.6);
-        bossBar.hidden = true;
       }
 
       function openExit() {
@@ -567,46 +530,9 @@
       function pickKey() {
         state.key.got = true;
         state.score += 200;
-        banner('🔑 열쇠 획득! +200', 'pick', 1.1);
         if (keyMesh) { scene.remove(keyMesh); keyMesh = null; }
         fx.burst(state.player.x, 1.0, state.player.z, 0xffd54a, 14, 5, { gravity: 2 });
-        if (state.bossDefeated) openExit();
-        updateObjective();
-      }
-
-      function startBoss() {
-        state.bossTriggered = true;
-        state.phase = 'boss';
-        var info = state.mapInfo;
-        bossMesh = makeBossMesh(state.stage);
-        bossMesh.position.set(cx(info.exitC), 0, cz(info.exitR) - CS * 1.2);
-        scene.add(bossMesh);
-        var hp = 16 + (state.stage - 1) * 10;
-        state.boss = {
-          mesh: bossMesh, x: bossMesh.position.x, z: bossMesh.position.z,
-          hp: hp, maxHp: hp, t: 0, fireT: 1.6, minionT: 6, hit: 0, dead: false
-        };
-        bossBar.hidden = false;
-        bossFill.style.width = '100%';
-        banner('WARNING!! BOSS', 'boss', 2.2);
-        updateObjective();
-      }
-
-      function bossDie() {
-        if (!state.boss || state.boss.dead) return;
-        state.boss.dead = true;
-        state.bossDefeated = true;
-        state.score += 800 * state.stage;
-        for (var i = 0; i < 5; i++) {
-          fx.burst(state.boss.x + rand(-1, 1), 1.4, state.boss.z + rand(-1, 1), i % 2 ? 0xffc83d : 0xff4d6d, 12, 6, { gravity: 4 });
-        }
-        if (bossMesh) scene.remove(bossMesh);
-        bossMesh = null;
-        state.boss = null;
-        state.phase = 'explore';
-        bossBar.hidden = true;
-        banner('BOSS DOWN!', 'clear', 2.0);
-        if (state.key.got) openExit();
+        openExit();
         updateObjective();
       }
 
@@ -705,8 +631,6 @@
             var en = state.enemies[e];
             if (Math.hypot(en.x - wx, en.z - wz) < CS * 0.9) damageEnemy(en, 3);
           }
-          // 보스 피해
-          if (state.boss && !state.boss.dead && Math.hypot(state.boss.x - wx, state.boss.z - wz) < CS * 1.2) damageBoss(3);
           // 다른 폭탄 연쇄
           for (var ob = 0; ob < state.bombs.length; ob++) {
             var other = state.bombs[ob];
@@ -729,15 +653,6 @@
           var j = state.enemies.indexOf(en);
           if (j >= 0) state.enemies.splice(j, 1);
         }
-      }
-
-      function damageBoss(dmg) {
-        var b = state.boss;
-        if (!b || b.dead) return;
-        b.hp -= dmg;
-        b.hit = 0.15;
-        bossFill.style.width = Math.max(0, (b.hp / b.maxHp) * 100) + '%';
-        if (b.hp <= 0) bossDie();
       }
 
       /* ── 입력 ─────────────────────────────────── */
@@ -805,12 +720,6 @@
           stageClear();
           return;
         }
-        // 보스 트리거
-        var info = state.mapInfo;
-        if (!state.bossTriggered && Math.hypot(p.x - cx(info.exitC), p.z - cz(info.exitR)) < CS * 3.2) {
-          startBoss();
-        }
-
         // 적
         for (var i = state.enemies.length - 1; i >= 0; i--) {
           var en = state.enemies[i];
@@ -845,7 +754,6 @@
               if (Math.hypot(en2.x - bu.x, en2.z - bu.z) < 0.75) { damageEnemy(en2, 1); hitSomething = true; break; }
             }
             if (hitSomething) break;
-            if (state.boss && !state.boss.dead && Math.hypot(state.boss.x - bu.x, state.boss.z - bu.z) < 1.5) { damageBoss(1); hitSomething = true; break; }
           }
           bu.mesh.position.set(bu.x, 1.0, bu.z);
           if (hitSomething || bu.life <= 0) {
@@ -869,69 +777,6 @@
           }
         }
 
-        // 보스
-        var bs = state.boss;
-        if (bs && !bs.dead) {
-          bs.t += dt;
-          if (bs.hit > 0) bs.hit -= dt;
-          var bdx = p.x - bs.x, bdz = p.z - bs.z;
-          var bd = Math.hypot(bdx, bdz) || 1;
-          if (bd > 2.4) {
-            moveEntity(bs, (bdx / bd) * 1.5 * dt, (bdz / bd) * 1.5 * dt, 1.1);
-          }
-          bs.mesh.position.set(bs.x, Math.sin(bs.t * 2) * 0.06, bs.z);
-          bs.mesh.rotation.y = Math.atan2(bdx, bdz);
-          bs.mesh.userData.eye.material = bs.hit > 0 ? K.mat(0xffffff, { basic: true }) : K.mat(0xff4d6d, { basic: true });
-          bs.fireT -= dt;
-          if (bs.fireT <= 0) {
-            bs.fireT = Math.max(1.1, 2.1 - state.stage * 0.1);
-            var n = 6 + state.stage;
-            for (var a = 0; a < n; a++) {
-              var ang = (a / n) * TAU + bs.t;
-              var vm = new THREE.Mesh(K.sphereGeo(0.18, 8), K.mat(0xff6ad5, { basic: true }));
-              vm.position.set(bs.x, 1.4, bs.z);
-              scene.add(vm);
-              bulletMeshes.push(vm);
-              state.bullets.push({ mesh: vm, enemy: true, x: bs.x, z: bs.z, vx: Math.sin(ang) * 5.5, vz: Math.cos(ang) * 5.5, life: 2.4 });
-            }
-          }
-          if (bs.hp / bs.maxHp < 0.5) {
-            bs.minionT -= dt;
-            if (bs.minionT <= 0) {
-              bs.minionT = 5.5;
-              for (var k = 0; k < 2; k++) {
-                var mm = makeSlime(0xff4d6d);
-                var mx = bs.x + (k ? 1.6 : -1.6), mz = bs.z + 1.2;
-                mm.position.set(mx, 0, mz);
-                scene.add(mm);
-                enemyMeshes.push(mm);
-                state.enemies.push({ mesh: mm, x: mx, z: mz, hp: 1, speed: 2.2, t: 0, hit: 0 });
-              }
-            }
-          }
-          if (Math.hypot(p.x - bs.x, p.z - bs.z) < 1.9) hurtPlayer();
-        }
-
-        // 적 탄 (보스 탄) 충돌
-        for (var eb = state.bullets.length - 1; eb >= 0; eb--) {
-          var ebu = state.bullets[eb];
-          if (!ebu.enemy) continue;
-          var hitWall = solidAt(Math.floor((ebu.x + (COLS / 2) * CS) / CS), Math.floor((ebu.z + (ROWS / 2) * CS) / CS));
-          if (hitWall || ebu.life <= 0) {
-            scene.remove(ebu.mesh);
-            var ei = bulletMeshes.indexOf(ebu.mesh);
-            if (ei >= 0) bulletMeshes.splice(ei, 1);
-            state.bullets.splice(eb, 1);
-            continue;
-          }
-          if (Math.hypot(p.x - ebu.x, p.z - ebu.z) < 0.8) {
-            hurtPlayer();
-            scene.remove(ebu.mesh);
-            var ei2 = bulletMeshes.indexOf(ebu.mesh);
-            if (ei2 >= 0) bulletMeshes.splice(ei2, 1);
-            state.bullets.splice(eb, 1);
-          }
-        }
       }
 
       function poseHero(dt) {

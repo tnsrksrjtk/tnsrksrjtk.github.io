@@ -1,4 +1,4 @@
-/* 동구 아케이드 — 게임 2: 스트라이커 1945 3D (Three.js 입체 세로 스크롤 슈팅) */
+/* 동구 아케이드 — 게임 2: 동구 스카이 윙 (Three.js 입체 세로 스크롤 슈팅) */
 (function () {
   'use strict';
 
@@ -8,7 +8,7 @@
   var K = window.Kit3D;
 
   var W = 480, H = 640;
-  var S = 0.05;                  // 논리 좌표 → 3D 월드 배율
+  var S = 0.05;                  // 논리 좌표 → 월드 배율
   var BEST_KEY = 'best_shooter';
   var WAVES_PER_STAGE = 2;
   var TAU = Math.PI * 2;
@@ -20,27 +20,27 @@
 
   Arcade.register({
     id: 'shooter',
-    title: '스트라이커 1945 3D',
+    title: '동구 스카이 윙',
     emoji: '✈️',
     theme: 'shooter',
-    tags: ['슈팅', '3D', '보스전'],
-    desc: '입체 바다와 섬 위를 나는 3D 전투기! 스테이지마다 등장하는 거대 보스를 격추하세요.',
+    tags: ['슈팅', '보스전'],
+    desc: '입체 바다와 섬 위를 나는 전투기! 스테이지마다 등장하는 거대 보스를 격추하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
     guide:
       '<h2>게임 방법</h2>' +
       '<ul>' +
-        '<li>전투기는 <strong>자동으로 연사</strong>합니다. 3D 바다 위 적기 편대를 뚫고 보스를 격추하세요.</li>' +
+        '<li>전투기는 <strong>자동으로 연사</strong>합니다. 바다 위 적기 편대를 뚫고 보스를 격추하세요.</li>' +
         '<li><strong>P</strong>(파워)는 탄 수를 3단계까지 강화, <strong>S</strong>(실드)는 공격을 한 번 막아 주고, <strong>B</strong>(폭탄)는 필살기를 늘려 줍니다.</li>' +
         '<li><strong>필살기</strong>는 화면의 적탄을 모두 지우고 모든 적에게 큰 피해를 줍니다. 기체가 맞으면 목숨이 하나 줄어요.</li>' +
-        '<li>스테이지는 <strong>2개 웨이브</strong> 뒤 <strong>3D 보스전</strong>으로 이어집니다. 보스 체력 바를 0으로 만들면 <strong>STAGE CLEAR</strong>!</li>' +
+        '<li>스테이지는 <strong>2개 웨이브</strong> 뒤 <strong>보스전</strong>으로 이어집니다. 보스 체력 바를 0으로 만들면 <strong>STAGE CLEAR</strong>!</li>' +
         '<li>PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span> 필살기. 모바일: 화면을 드래그해 이동하고 필살기 버튼을 누르세요.</li>' +
       '</ul>' +
       '<p>점수는 최고 기록으로 내 브라우저에만 저장됩니다.</p>',
 
     mount: function (root) {
       if (!THREE || !K) {
-        root.innerHTML = '<div class="doc"><h1>3D 그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
+        root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
         return null;
       }
 
@@ -48,8 +48,8 @@
         '<div class="game-shell">' +
           '<div class="game-head">' +
             '<div>' +
-              '<h1>✈️ 스트라이커 1945 3D</h1>' +
-              '<p class="sub">입체 바다 위 공중전! 편대를 뚫고 3D 보스를 격추하라</p>' +
+              '<h1>✈️ 동구 스카이 윙</h1>' +
+              '<p class="sub">입체 바다 위 공중전! 편대를 뚫고 보스를 격추하라</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="sh-score">0</span></div>' +
@@ -60,7 +60,7 @@
           '</div>' +
           '<div class="sh-root">' +
             '<div class="sh-stage-wrap">' +
-              '<canvas class="sh-canvas" id="sh-canvas" role="img" aria-label="스트라이커 1945 3D 게임 화면"></canvas>' +
+              '<canvas class="sh-canvas" id="sh-canvas" role="img" aria-label="동구 스카이 윙 게임 화면"></canvas>' +
               '<div class="sh-banner" id="sh-banner" aria-live="polite"></div>' +
               '<div class="sh-bossbar" id="sh-bossbar" hidden><span class="lbl">BOSS</span><div class="track"><i id="sh-bossfill"></i></div></div>' +
               '<div class="result-overlay" id="sh-overlay" role="dialog" aria-label="게임 결과">' +
@@ -322,6 +322,7 @@
 
       var player = makePlayerPlane();
       player.position.set(0, 2.6, wz(H - 96));
+      player.scale.setScalar(0.65);   // 기체 축소 — 탄막 회피·시야 확보
       scene.add(player);
 
       var bullets = [];
@@ -411,14 +412,54 @@
       }
 
       /* ── 탄 · 이펙트 ─────────────────────────── */
+      var pBulletGeos = {
+        halo: K.boxGeo(0.74, 0.74, 2.9),
+        body: K.boxGeo(0.42, 0.42, 2.5),
+        core: K.boxGeo(0.2, 0.2, 2.0)
+      };
+      var pBulletMats = {
+        halo: new THREE.MeshBasicMaterial({ color: 0xffd83a, transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }),
+        body: new THREE.MeshBasicMaterial({ color: 0x7df3ff }),
+        core: new THREE.MeshBasicMaterial({ color: 0xffffff })
+      };
+      function makePlayerBulletMesh() {
+        var g = new THREE.Group();
+        g.add(new THREE.Mesh(pBulletGeos.halo, pBulletMats.halo));
+        g.add(new THREE.Mesh(pBulletGeos.body, pBulletMats.body));
+        g.add(new THREE.Mesh(pBulletGeos.core, pBulletMats.core));
+        scene.add(g);
+        return g;
+      }
       function pBulletMesh() {
         var m = bulletPool.p.pop();
-        if (!m) {
-          m = new THREE.Mesh(K.boxGeo(0.16, 0.16, 0.85), K.mat(0x9ff6ff, { basic: true }));
-          scene.add(m);
-        }
+        if (!m) m = makePlayerBulletMesh();
         m.visible = true;
+        m.scale.set(1, 1, 1);
         return m;
+      }
+      // 총구 섬광 (짧게 번쩍였다 사라짐)
+      var muzzlePool = [];
+      var muzzles = [];
+      var muzzleGeo = K.sphereGeo(0.42, 10);
+      var muzzleMat = new THREE.MeshBasicMaterial({ color: 0xffe66a, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+      function spawnMuzzle(x, y) {
+        var m = muzzlePool.pop();
+        if (!m) { m = new THREE.Mesh(muzzleGeo, muzzleMat); scene.add(m); }
+        m.visible = true;
+        m.position.set(wx(x), 2.7, wz(y - 18));
+        m.scale.setScalar(1.15);
+        m.userData.t = 0;
+        muzzles.push(m);
+      }
+      function updateMuzzles(dt) {
+        for (var i = muzzles.length - 1; i >= 0; i--) {
+          var m = muzzles[i];
+          m.userData.t += dt;
+          var k = m.userData.t / 0.09;
+          if (k >= 1) { m.visible = false; muzzlePool.push(m); muzzles.splice(i, 1); continue; }
+          m.scale.setScalar(1.15 * (1 - k * 0.55));
+          m.rotation.z += dt * 9;
+        }
       }
       function eBulletMesh(kind) {
         var m = bulletPool.e.pop();
@@ -446,6 +487,7 @@
           m.rotation.y = 0;
           bullets.push({ mesh: m, x: p.x + shots[i][0], y: p.y - 12, vy: -760, vx: shots[i][1], dmg: dmg });
         }
+        spawnMuzzle(p.x, p.y);
       }
 
       function eBullet(x, y, ang, speed, kind) {
@@ -747,6 +789,7 @@
         updateScroll(dt);
         fx.update(dt);
         updateRings(dt);
+        updateMuzzles(dt);
       }
 
       function updateScroll(dt) {
@@ -838,7 +881,7 @@
           }
 
           // 충돌
-          if (Math.abs(e.x - p.x) < 22 && Math.abs(e.y - p.y) < 22) {
+          if (Math.abs(e.x - p.x) < 15 && Math.abs(e.y - p.y) < 15) {
             damageEnemy(e, 3);
             hitPlayer();
           }
@@ -858,7 +901,7 @@
           b.x += b.vx * dt;
           b.y += b.vy * dt;
           b.mesh.position.set(wx(b.x), 2.4, wz(b.y));
-          if (Math.abs(b.x - p.x) < b.r + 10 && Math.abs(b.y - p.y) < b.r + 12) {
+          if (Math.abs(b.x - p.x) < b.r + 7 && Math.abs(b.y - p.y) < b.r + 8) {
             scene.remove(b.mesh); bulletPool.e.push(b.mesh);
             ebullets.splice(i, 1);
             hitPlayer();
@@ -934,7 +977,7 @@
           b.mesh.userData.eye.material = K.mat(0xff5a2b, { basic: true });
         }
         // 충돌
-        if (Math.abs(b.x - p.x) < 80 && Math.abs(b.y + 20 - p.y) < 55) hitPlayer();
+        if (Math.abs(b.x - p.x) < 70 && Math.abs(b.y + 20 - p.y) < 46) hitPlayer();
       }
 
       function updatePowerups(dt) {
@@ -1022,6 +1065,8 @@
         // 정리
         for (var i = 0; i < bullets.length; i++) { scene.remove(bullets[i].mesh); bulletPool.p.push(bullets[i].mesh); }
         bullets.length = 0;
+        for (var mi = 0; mi < muzzles.length; mi++) { muzzles[mi].visible = false; muzzlePool.push(muzzles[mi]); }
+        muzzles.length = 0;
         for (var j = 0; j < ebullets.length; j++) { scene.remove(ebullets[j].mesh); bulletPool.e.push(ebullets[j].mesh); }
         ebullets.length = 0;
         for (var k = 0; k < enemies.length; k++) scene.remove(enemies[k].mesh);
