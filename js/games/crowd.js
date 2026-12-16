@@ -53,21 +53,26 @@
     return tex;
   }
 
-  function badgeTexture(count) {
-    var key = 'b' + (count > 99 ? 99 : count);
-    if (texCache[key]) return texCache[key];
-    var tex = K.canvasTex(256, 104, function (g) {
-      g.clearRect(0, 0, 256, 104);
-      g.fillStyle = 'rgba(14,22,66,.86)';
-      roundRect(g, 6, 8, 244, 88, 40); g.fill();
-      g.lineWidth = 7; g.strokeStyle = '#ffe27a'; g.stroke();
-      g.fillStyle = '#ffffff';
-      g.font = '900 62px ui-monospace, "DejaVu Sans Mono", monospace';
-      g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(String(count), 128, 56);
-    });
-    texCache[key] = tex;
-    return tex;
+  function makeBadgeTexture() {
+    var cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 104;
+    var ctx = cv.getContext('2d');
+    var tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding;
+    function draw(count) {
+      ctx.clearRect(0, 0, 256, 104);
+      ctx.fillStyle = 'rgba(14,22,66,.88)';
+      roundRect(ctx, 6, 8, 244, 88, 40); ctx.fill();
+      ctx.lineWidth = 7; ctx.strokeStyle = '#ffe27a'; ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      var size = count >= 100 ? 44 : 62;
+      ctx.font = '900 ' + size + 'px ui-monospace, "DejaVu Sans Mono", monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(count), 128, 56);
+      tex.needsUpdate = true;
+    }
+    draw(12);
+    return { texture: tex, draw: draw };
   }
 
   function stoneTexture() {
@@ -448,7 +453,8 @@
       scene.add(lord);
 
       /* 인원 배지 */
-      var badgeMat = new THREE.SpriteMaterial({ map: badgeTexture(12), transparent: true, depthWrite: false, depthTest: false });
+      var badgeArt = makeBadgeTexture();
+      var badgeMat = new THREE.SpriteMaterial({ map: badgeArt.texture, transparent: true, depthWrite: false, depthTest: false });
       var badge = new THREE.Sprite(badgeMat);
       badge.scale.set(2.7, 1.1, 1);
       badge.position.set(0, 3.05, 1.7);
@@ -500,11 +506,7 @@
         var old = st.count;
         st.count = clamp(Math.round(v), 0, 999);
         if (st.count > st.peak) st.peak = st.count;
-        if (st.count !== old) {
-          var key = st.count > 99 ? 99 : st.count;
-          badgeMat.map = badgeTexture(key);
-          badgeMat.needsUpdate = true;
-        }
+        if (st.count !== old) badgeArt.draw(st.count);
         countEl.textContent = Arcade.fmtNumber(st.count);
         bestEl.textContent = Arcade.fmtNumber(Math.max(storedBest, st.peak));
         return st.count;
