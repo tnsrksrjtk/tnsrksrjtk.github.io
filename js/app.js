@@ -399,6 +399,93 @@
         '<path d="M212 52 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
         '<path d="M30 56 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#7df3ff" class="a-pulse"/>' +
         '</svg>',
+    rescue:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="rsSky" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0" stop-color="#4d2536"/><stop offset="1" stop-color="#22101c"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="rsRuby" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0" stop-color="#ffb3bd"/><stop offset=".45" stop-color="#ff4d63"/><stop offset="1" stop-color="#8f0a24"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="rsGold" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0" stop-color="#fff7c0"/><stop offset=".5" stop-color="#ffc83d"/><stop offset="1" stop-color="#b8760a"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="rsDress" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0" stop-color="#ffa6dc"/><stop offset=".5" stop-color="#d977e2"/><stop offset="1" stop-color="#7b46cf"/>' +
+          '</linearGradient>' +
+          '<linearGradient id="rsHair" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0" stop-color="#8a4a2e"/><stop offset="1" stop-color="#43200f"/>' +
+          '</linearGradient>' +
+        '</defs>' +
+        '<rect width="240" height="140" rx="10" fill="url(#rsSky)"/>' +
+        '<g stroke="rgba(0,0,0,.28)" stroke-width="1">' +
+          '<path d="M0 20h240M0 40h240M0 60h240M0 80h240"/>' +
+        '</g>' +
+        '<g stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round">' +
+          '<line x1="12" y1="26" x2="44" y2="26" class="a-dash"/>' +
+          '<line x1="196" y1="20" x2="228" y2="20" class="a-dash d2"/>' +
+        '</g>' +
+        /* 위기 구덩이 + 자갈 더미 */
+        '<rect x="150" y="14" width="80" height="106" rx="6" fill="#160b12" stroke="#8a6b3e" stroke-width="2"/>' +
+        '<g class="a-bob d2">' +
+          '<path d="M156 118 L162 76 Q176 58 194 62 Q214 66 220 84 L224 118 Z" fill="#6a5942" stroke="#3a2f22" stroke-width="1.5"/>' +
+          '<circle cx="170" cy="86" r="7" fill="#c2b193" stroke="#4e4132" stroke-width="1.2"/>' +
+          '<circle cx="188" cy="76" r="8" fill="#e6d8bc" stroke="#4e4132" stroke-width="1.2"/>' +
+          '<circle cx="205" cy="90" r="7.5" fill="#c2b193" stroke="#4e4132" stroke-width="1.2"/>' +
+          '<circle cx="178" cy="104" r="6" fill="#9a8a70" stroke="#4e4132" stroke-width="1.2"/>' +
+          '<circle cx="200" cy="108" r="6.5" fill="#c2b193" stroke="#4e4132" stroke-width="1.2"/>' +
+          '<circle cx="214" cy="104" r="5" fill="#9a8a70" stroke="#4e4132" stroke-width="1.2"/>' +
+        '</g>' +
+        /* 공주 (티아라 · 긴 머리 · 분홍/보라 드레스) */
+        '<g class="a-bob">' +
+          '<ellipse cx="76" cy="118" rx="22" ry="4.8" fill="rgba(0,0,0,.4)"/>' +
+          '<path d="M64 76 Q56 92 61 112 L91 112 Q96 92 88 76 Z" fill="url(#rsHair)"/>' +
+          '<path d="M68 84 L84 84 Q86.5 90 85 95 Q96 106 98.5 115 Q88 119 76 117 Q64 119 53.5 115 Q56 106 67 95 Q65.5 90 68 84 Z" fill="url(#rsDress)" stroke="rgba(255,255,255,.65)" stroke-width="1"/>' +
+          '<path d="M56 114 Q66 116.5 76 114.5 Q86 116.5 96 114" fill="none" stroke="#fff0fa" stroke-width="1.6" stroke-linecap="round"/>' +
+          '<rect x="66.5" y="94" width="19" height="4.2" rx="2.1" fill="#ffd24d"/>' +
+          '<path d="M76 96.2 l-4 -3.4 0 6.8 z" fill="#ff7fbf"/><path d="M76 96.2 l4 -3.4 0 6.8 z" fill="#ff7fbf"/>' +
+          '<circle cx="76" cy="96.2" r="1.7" fill="#ffe98a"/>' +
+          '<circle cx="66" cy="86" r="5.2" fill="#ff9ad6" stroke="#fff" stroke-width="1"/>' +
+          '<circle cx="86" cy="86" r="5.2" fill="#ff9ad6" stroke="#fff" stroke-width="1"/>' +
+          '<path d="M67 88 L72.5 94 M85 88 L79.5 94" stroke="#f9d3b4" stroke-width="3.6" stroke-linecap="round"/>' +
+          '<circle cx="72.8" cy="95" r="2.4" fill="#f9d3b4"/><circle cx="79.2" cy="95" r="2.4" fill="#f9d3b4"/>' +
+          '<circle cx="76" cy="80" r="11" fill="#f9d3b4"/>' +
+          '<path d="M65 80 A11 11 0 0 1 87 80 Q83 76 80 78 Q76 75 72.5 78 Q68.5 76 65 80 Z" fill="url(#rsHair)"/>' +
+          '<path d="M65 80 Q63 86 66 91 Q68 86 67.5 79 Z" fill="url(#rsHair)"/>' +
+          '<path d="M87 80 Q89 86 86 91 Q84 86 84.5 79 Z" fill="url(#rsHair)"/>' +
+          '<circle cx="70.5" cy="84" r="2.4" fill="rgba(255,130,150,.4)"/><circle cx="81.5" cy="84" r="2.4" fill="rgba(255,130,150,.4)"/>' +
+          '<ellipse cx="72.4" cy="80.3" rx="2.5" ry="2.9" fill="#fff"/><ellipse cx="79.6" cy="80.3" rx="2.5" ry="2.9" fill="#fff"/>' +
+          '<circle cx="72.4" cy="80.6" r="1.6" fill="#7b3fa8"/><circle cx="79.6" cy="80.6" r="1.6" fill="#7b3fa8"/>' +
+          '<circle cx="72.4" cy="80.6" r="0.9" fill="#2a1220"/><circle cx="79.6" cy="80.6" r="0.9" fill="#2a1220"/>' +
+          '<circle cx="71.8" cy="79.8" r="0.55" fill="#fff"/><circle cx="79" cy="79.8" r="0.55" fill="#fff"/>' +
+          '<path d="M69.5 76.6 L73.2 75.4 M82.5 76.6 L78.8 75.4" stroke="#5a2f1c" stroke-width="1.1" stroke-linecap="round"/>' +
+          '<ellipse cx="76" cy="86.4" rx="1.5" ry="2" fill="#8a3040"/>' +
+          '<path d="M68 72 L69 66 Q71.5 68.5 72.8 65.5 L76 60.5 L79.2 65.5 Q80.5 68.5 83 66 L84 72 Z" fill="url(#rsGold)" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/>' +
+          '<rect x="67.7" y="70.7" width="16.6" height="3.2" rx="1.6" fill="#ffe98a"/>' +
+          '<circle cx="76" cy="72.3" r="1.5" fill="#ff5fa2"/><circle cx="71" cy="72.3" r="1" fill="#69c8ff"/><circle cx="81" cy="72.3" r="1" fill="#69c8ff"/>' +
+          '<circle cx="76" cy="59.9" r="1" fill="#fffbe6"/>' +
+        '</g>' +
+        /* 매치3 보석 3개 */
+        '<g class="a-pulse">' +
+          '<rect x="40" y="112" width="26" height="22" rx="5" fill="#2c2038" stroke="#5a4670" stroke-width="1.5"/>' +
+          '<path d="M53 115 l8 5 0 10 -8 4 -8 -4 0 -10 z" fill="url(#rsRuby)" stroke="#fff" stroke-width="1"/>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+          '<rect x="70" y="112" width="26" height="22" rx="5" fill="#2c2038" stroke="#5a4670" stroke-width="1.5"/>' +
+          '<path d="M83 114 l7 3 0 9 -7 7 -7 -7 0 -9 z" fill="#4fa8f0" stroke="#dff2ff" stroke-width="1"/>' +
+          '<path d="M83 118 v10 M79 122 h8" stroke="#ffe27a" stroke-width="2"/>' +
+        '</g>' +
+        '<g class="a-pulse d2">' +
+          '<rect x="100" y="112" width="26" height="22" rx="5" fill="#2c2038" stroke="#5a4670" stroke-width="1.5"/>' +
+          '<circle cx="110" cy="118" r="4" fill="#43cf6a"/><circle cx="116" cy="118" r="4" fill="#43cf6a"/>' +
+          '<circle cx="110" cy="124" r="4" fill="#43cf6a"/><circle cx="116" cy="124" r="4" fill="#43cf6a"/>' +
+        '</g>' +
+        /* 금테 마개 표시 + 반짝임 */
+        '<rect x="38" y="110" width="30" height="26" rx="6" fill="none" stroke="#ffd24d" stroke-width="1.6" opacity=".9"/>' +
+        '<path d="M128 44 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+        '<path d="M32 58 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#7df3ff" class="a-pulse"/>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -422,7 +509,7 @@
   var GENRES = [
     { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade'] },
     { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'maze', 'sled'] },
-    { id: 'puzzle', label: '🧩 전략 · 퍼즐', tab: '🧩 전략·퍼즐', ids: ['tower', 'word', 'spot', 'mines'] }
+    { id: 'puzzle', label: '🧩 전략 · 퍼즐', tab: '🧩 전략·퍼즐', ids: ['tower', 'word', 'spot', 'mines', 'rescue'] }
   ];
   var activeGenre = 'all';
 
@@ -595,7 +682,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 11종';
+    document.title = '동구 아케이드 — 무료 미니게임 12종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
