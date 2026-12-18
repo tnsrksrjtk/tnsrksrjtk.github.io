@@ -486,6 +486,119 @@
         '<path d="M128 44 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
         '<path d="M32 58 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#7df3ff" class="a-pulse"/>' +
       '</svg>',
+    brick:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
+          '<line x1="10" y1="22" x2="44" y2="22" class="a-dash"/>' +
+          '<line x1="198" y1="18" x2="230" y2="18" class="a-dash d2"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<rect x="26" y="26" width="44" height="18" rx="5" fill="#ff5fa2" stroke="#fff" stroke-width="2.5"/>' +
+          '<rect x="76" y="26" width="44" height="18" rx="5" fill="#ffc83d" stroke="#fff" stroke-width="2.5"/>' +
+          '<rect x="126" y="26" width="44" height="18" rx="5" fill="#49d7ff" stroke="#fff" stroke-width="2.5"/>' +
+          '<rect x="176" y="26" width="38" height="18" rx="5" fill="#5fe08f" stroke="#fff" stroke-width="2.5"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<rect x="18" y="50" width="38" height="18" rx="5" fill="#a98bff" stroke="#fff" stroke-width="2.5"/>' +
+          '<rect x="62" y="50" width="44" height="18" rx="5" fill="#ff8a4c" stroke="#fff" stroke-width="2.5"/>' +
+          '<rect x="112" y="50" width="44" height="18" rx="5" fill="#ff5fa2" stroke="#fff" stroke-width="2.5"/>' +
+          '<rect x="162" y="50" width="44" height="18" rx="5" fill="#ffc83d" stroke="#fff" stroke-width="2.5"/>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+          '<rect x="40" y="74" width="44" height="18" rx="5" fill="#49d7ff" stroke="#fff" stroke-width="2.5"/>' +
+          '<rect x="90" y="74" width="44" height="18" rx="5" fill="#5fe08f" stroke="#fff" stroke-width="2.5"/>' +
+          '<rect x="140" y="74" width="44" height="18" rx="5" fill="#a98bff" stroke="#fff" stroke-width="2.5"/>' +
+        '</g>' +
+        '<path d="M116 122 L108 102 L128 92" fill="none" stroke="#7df3ff" stroke-width="3" stroke-linecap="round" stroke-dasharray="5 6" class="a-dash"/>' +
+        '<circle cx="132" cy="88" r="8" fill="#fff" stroke="#35c8ff" stroke-width="3" class="a-pulse"/>' +
+        '<g class="a-drift">' +
+          '<rect x="78" y="120" width="84" height="12" rx="6" fill="#22c4e8" stroke="#fff" stroke-width="3"/>' +
+          '<rect x="86" y="123" width="40" height="3.5" rx="1.8" fill="rgba(255,255,255,.75)"/>' +
+        '</g>' +
+        '<path d="M206 102 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
+    merge:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
+          '<line x1="10" y1="20" x2="44" y2="20" class="a-dash"/>' +
+          '<line x1="198" y1="16" x2="230" y2="16" class="a-dash d2"/>' +
+        '</g>' +
+        '<rect x="20" y="112" width="200" height="18" rx="7" fill="#ffb02e" stroke="#fff" stroke-width="2.5"/>' +
+        '<rect x="20" y="24" width="10" height="100" rx="5" fill="#ffb02e" stroke="#fff" stroke-width="2.5"/>' +
+        '<rect x="210" y="24" width="10" height="100" rx="5" fill="#ffb02e" stroke="#fff" stroke-width="2.5"/>' +
+        '<g class="a-bob">' +
+          '<circle cx="120" cy="94" r="30" fill="#3fcf6a" stroke="#fff" stroke-width="3"/>' +
+          '<path d="M96 88 q24 14 48 0" fill="none" stroke="#1f8f45" stroke-width="4" stroke-linecap="round"/>' +
+          '<path d="M98 104 q22 12 44 0" fill="none" stroke="#1f8f45" stroke-width="4" stroke-linecap="round"/>' +
+          '<text x="120" y="104" text-anchor="middle" font-size="30" font-family="sans-serif">🍉</text>' +
+        '</g>' +
+        '<g class="a-bob d2"><circle cx="64" cy="92" r="20" fill="#ff9f2e" stroke="#fff" stroke-width="2.5"/><text x="64" y="101" text-anchor="middle" font-size="22" font-family="sans-serif">🍊</text></g>' +
+        '<g class="a-bob d3"><circle cx="182" cy="90" r="22" fill="#ff5347" stroke="#fff" stroke-width="2.5"/><text x="182" y="100" text-anchor="middle" font-size="24" font-family="sans-serif">🍎</text></g>' +
+        '<g class="a-bob d2"><circle cx="66" cy="52" r="14" fill="#ff4f6d" stroke="#fff" stroke-width="2"/><text x="66" y="59" text-anchor="middle" font-size="16" font-family="sans-serif">🍒</text></g>' +
+        '<g class="a-bob"><circle cx="120" cy="42" r="15" fill="#ff5c7a" stroke="#fff" stroke-width="2"/><text x="120" y="49" text-anchor="middle" font-size="17" font-family="sans-serif">🍓</text></g>' +
+        '<g class="a-bob d3"><circle cx="172" cy="48" r="15" fill="#9b6bff" stroke="#fff" stroke-width="2"/><text x="172" y="55" text-anchor="middle" font-size="17" font-family="sans-serif">🍇</text></g>' +
+        '<path d="M206 60 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#fff7c2" class="a-spin"/>' +
+        '<path d="M34 68 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#7df3ff" class="a-pulse"/>' +
+      '</svg>',
+    fishing:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="fhSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fd0ff"/><stop offset="1" stop-color="#e8f8ff"/></linearGradient>' +
+          '<linearGradient id="fhWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3ba0e6"/><stop offset="1" stop-color="#124a92"/></linearGradient>' +
+        '</defs>' +
+        '<rect x="10" y="10" width="220" height="120" rx="12" fill="url(#fhSky)"/>' +
+        '<rect x="10" y="70" width="220" height="60" rx="10" fill="url(#fhWater)"/>' +
+        '<g stroke="rgba(255,255,255,.6)" stroke-width="2.5" fill="none" class="a-dash"><path d="M30 90 q18 -4 36 0"/><path d="M150 104 q18 -4 36 0"/></g>' +
+        '<g class="a-bob">' +
+          '<ellipse cx="128" cy="98" rx="26" ry="13" fill="#ffb02e" stroke="#fff" stroke-width="2.5"/>' +
+          '<path d="M100 98 l-16 -10 v20 z" fill="#ffb02e" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>' +
+          '<circle cx="144" cy="94" r="3" fill="#12203a"/>' +
+          '<path d="M126 88 q6 -8 12 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<line x1="76" y1="34" x2="76" y2="60" stroke="#fff" stroke-width="2"/>' +
+          '<circle cx="76" cy="66" r="7" fill="#ff4d5d" stroke="#fff" stroke-width="2"/>' +
+          '<path d="M70 66 a6 6 0 0 0 12 0z" fill="#fff"/>' +
+        '</g>' +
+        '<ellipse cx="76" cy="82" rx="26" ry="8" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="2.5" class="a-pulse"/>' +
+        '<g class="a-bob d3">' +
+          '<path d="M34 86 Q56 40 76 34" fill="none" stroke="#7a4a1e" stroke-width="5" stroke-linecap="round"/>' +
+          '<circle cx="30" cy="78" r="10" fill="#f7cfa6" stroke="#fff" stroke-width="2"/>' +
+          '<ellipse cx="30" cy="68" rx="17" ry="5" fill="#e9b85c" stroke="#fff" stroke-width="1.6"/>' +
+          '<rect x="22" y="86" width="16" height="24" rx="6" fill="#ffd43b" stroke="#fff" stroke-width="2"/>' +
+        '</g>' +
+        '<path d="M196 40 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
+    defender:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
+          '<line x1="12" y1="20" x2="44" y2="20" class="a-dash"/>' +
+          '<line x1="196" y1="18" x2="228" y2="18" class="a-dash d2"/>' +
+          '<line x1="16" y1="112" x2="46" y2="112" class="a-dash d3"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<rect x="52" y="34" width="40" height="8" rx="4" fill="#58b7ff" stroke="#fff" stroke-width="1.5"/>' +
+          '<rect x="44" y="42" width="56" height="10" rx="5" fill="#ff5fa2" stroke="#fff" stroke-width="1.5"/>' +
+          '<circle cx="62" cy="47" r="3" fill="#fff"/><circle cx="82" cy="47" r="3" fill="#fff"/>' +
+          '<rect x="50" y="52" width="10" height="8" rx="2" fill="#58b7ff"/><rect x="84" y="52" width="10" height="8" rx="2" fill="#58b7ff"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<rect x="148" y="34" width="40" height="8" rx="4" fill="#7dff5a" stroke="#fff" stroke-width="1.5"/>' +
+          '<rect x="140" y="42" width="56" height="10" rx="5" fill="#ffd43b" stroke="#fff" stroke-width="1.5"/>' +
+          '<circle cx="158" cy="47" r="3" fill="#12203a"/><circle cx="178" cy="47" r="3" fill="#12203a"/>' +
+          '<rect x="146" y="52" width="10" height="8" rx="2" fill="#7dff5a"/><rect x="180" y="52" width="10" height="8" rx="2" fill="#7dff5a"/>' +
+        '</g>' +
+        '<g class="a-zoom"><rect x="116" y="70" width="8" height="14" rx="4" fill="#7df3ff"/></g>' +
+        '<g class="a-zoom d2"><rect x="100" y="66" width="7" height="12" rx="3.5" fill="#bff7ff"/></g>' +
+        '<g class="a-zoom d3"><rect x="133" y="66" width="7" height="12" rx="3.5" fill="#bff7ff"/></g>' +
+        '<g class="a-bob">' +
+          '<path d="M120 92 L132 112 L148 118 L140 124 L128 120 L120 126 L112 120 L100 124 L92 118 L108 112 Z" fill="#7df3ff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>' +
+          '<ellipse cx="120" cy="112" rx="5" ry="9" fill="#ff4d6d" stroke="#fff" stroke-width="1.5"/>' +
+          '<path d="M112 124 L120 138 L128 124 Z" fill="#ffc83d" class="a-flame"/>' +
+        '</g>' +
+        '<path d="M212 62 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+        '<path d="M22 62 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#c08bff" class="a-pulse"/>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -520,8 +633,8 @@
   /* ── 홈 장르별 분류 (3개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
     { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade'] },
-    { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'maze', 'sled'] },
-    { id: 'puzzle', label: '🧩 전략 · 퍼즐', tab: '🧩 전략·퍼즐', ids: ['tower', 'word', 'spot', 'mines', 'rescue'] }
+    { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'maze', 'sled', 'brick', 'fishing', 'defender'] },
+    { id: 'puzzle', label: '🧩 전략 · 퍼즐', tab: '🧩 전략·퍼즐', ids: ['tower', 'word', 'spot', 'mines', 'rescue', 'merge'] }
   ];
   var activeGenre = 'all';
 
@@ -694,7 +807,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 12종';
+    document.title = '동구 아케이드 — 무료 미니게임 16종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
