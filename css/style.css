@@ -1910,6 +1910,10 @@ body.in-game .mz-stage-wrap{max-width:min(100%, calc((100dvh - 545px) * 1.116))}
 body.in-game .sl-stage-wrap{max-width:min(100%, calc((100dvh - 400px) * 0.75))}
 body.in-game .td-stage-wrap{max-width:min(100%, calc((100dvh - 470px) * 0.7143))}
 body.in-game .ms-wrap{max-width:min(100%, calc(100dvh - 470px))}
+body.in-game .bb-stage-wrap{max-width:min(100%, calc((100dvh - 400px) * 0.75))}
+body.in-game .fm-stage-wrap{max-width:min(100%, calc((100dvh - 400px) * 0.75))}
+body.in-game .fs-stage-wrap{max-width:min(100%, calc((100dvh - 400px) * 0.75))}
+body.in-game .gd-stage-wrap{max-width:min(100%, calc((100dvh - 430px) * 0.75))}
 
 @media (max-width:680px){
   body.in-game .site-header{display:none}
@@ -1936,6 +1940,10 @@ body.in-game .ms-wrap{max-width:min(100%, calc(100dvh - 470px))}
   body.in-game .td-stage-wrap{max-width:min(100%, calc((100dvh - 430px) * 0.7143))}
   body.in-game .ms-wrap{max-width:min(100%, calc(100dvh - 380px))}
   body.in-game .sp3-wrap{max-width:min(100%, calc((100dvh - 270px) / 1.02))}
+  body.in-game .bb-stage-wrap{max-width:min(100%, calc((100dvh - 320px) * 0.75))}
+  body.in-game .fm-stage-wrap{max-width:min(100%, calc((100dvh - 320px) * 0.75))}
+  body.in-game .fs-stage-wrap{max-width:min(100%, calc((100dvh - 320px) * 0.75))}
+  body.in-game .gd-stage-wrap{max-width:min(100%, calc((100dvh - 350px) * 0.75))}
   body.in-game .game-guide{margin-top:14px}
 }
 /* 전체화면(큰 화면)에서도 게임 화면이 뷰포트를 넘지 않게 */
@@ -1955,6 +1963,10 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
 #game-view:fullscreen .sp3-wrap,body.game-zoomed .sp3-wrap{max-width:min(100%, calc((100dvh - 190px) / 1.02))}
 #game-view:fullscreen .wd-board,body.game-zoomed .wd-board{max-height:calc(100dvh - 430px)}
 #game-view:fullscreen .wd-tiles,body.game-zoomed .wd-tiles{max-height:calc(100dvh - 470px);overflow:auto}
+#game-view:fullscreen .bb-stage-wrap,body.game-zoomed .bb-stage-wrap{max-width:min(100%, calc((100dvh - 260px) * 0.75))}
+#game-view:fullscreen .fm-stage-wrap,body.game-zoomed .fm-stage-wrap{max-width:min(100%, calc((100dvh - 260px) * 0.75))}
+#game-view:fullscreen .fs-stage-wrap,body.game-zoomed .fs-stage-wrap{max-width:min(100%, calc((100dvh - 260px) * 0.75))}
+#game-view:fullscreen .gd-stage-wrap,body.game-zoomed .gd-stage-wrap{max-width:min(100%, calc((100dvh - 260px) * 0.75))}
 
 /* 모바일 전체화면에서도 일반 게임 화면과 같은 안전 크기 유지 */
 @media (max-width:680px){
@@ -1968,6 +1980,10 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   #game-view:fullscreen .td-stage-wrap,body.game-zoomed .td-stage-wrap{max-width:min(100%, calc((100dvh - 445px) * 0.7143))}
   #game-view:fullscreen .ms-wrap,body.game-zoomed .ms-wrap{max-width:min(100%, calc(100dvh - 395px))}
   #game-view:fullscreen .sp3-wrap,body.game-zoomed .sp3-wrap{max-width:min(100%, calc((100dvh - 285px) / 1.02))}
+  #game-view:fullscreen .bb-stage-wrap,body.game-zoomed .bb-stage-wrap{max-width:min(100%, calc((100dvh - 315px) * 0.75))}
+  #game-view:fullscreen .fm-stage-wrap,body.game-zoomed .fm-stage-wrap{max-width:min(100%, calc((100dvh - 315px) * 0.75))}
+  #game-view:fullscreen .fs-stage-wrap,body.game-zoomed .fs-stage-wrap{max-width:min(100%, calc((100dvh - 315px) * 0.75))}
+  #game-view:fullscreen .gd-stage-wrap,body.game-zoomed .gd-stage-wrap{max-width:min(100%, calc((100dvh - 345px) * 0.75))}
 }
 
 /* ── PC 넓은 화면: 게임 화면 확대 + 조작부·게이지·설명 우측 배치 ───────
@@ -1987,7 +2003,7 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .game-guide{max-width:1040px;margin:16px auto 0}
 
   /* 게임판(왼쪽) + 조작 패널(오른쪽) */
-  body.in-game :is(.ac-root,.bl-root,.cw-root,.mz-root,.sh-root,.rc-root,.sl-root,.td-root,.ms-root,.rs-root,.sp3-root){
+  body.in-game :is(.ac-root,.bl-root,.cw-root,.mz-root,.sh-root,.rc-root,.sl-root,.td-root,.ms-root,.rs-root,.sp3-root,.bb-root,.fm-root,.fs-root,.gd-root){
     display:grid;
     grid-template-columns:minmax(0,1fr) clamp(212px,20vw,320px);
     grid-template-rows:auto auto auto auto;
@@ -2014,11 +2030,15 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .rs-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 0.623))}
   body.in-game .ms-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc(100dvh - 250px))}
   body.in-game .sp3-wrap{grid-column:1;grid-row:1 / span 3;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 2.27))}
+  body.in-game .bb-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 0.75))}
+  body.in-game .fm-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 0.75))}
+  body.in-game .fs-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 0.75))}
+  body.in-game .gd-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 250px) * 0.75))}
   body.in-game .sp3-bar{grid-column:2;grid-row:1}
   body.in-game .sp3-hint{grid-column:2;grid-row:2;max-width:none;text-align:left}
 
   /* ── 조작부·게이지: 오른쪽 위 ── */
-  body.in-game :is(.ac-controls,.bl-bar,.cw-controls,.mz-controls,.sh-bar,.rc-meter-row,.rc-controls,.sl-controls,.ms-toolbar,.td-toprow,.td-shop,.td-sel){
+  body.in-game :is(.ac-controls,.bl-bar,.cw-controls,.mz-controls,.sh-bar,.rc-meter-row,.rc-controls,.sl-controls,.ms-toolbar,.td-toprow,.td-shop,.td-sel,.bb-controls,.fm-controls,.fs-controls,.gd-bar){
     grid-column:2;
     max-width:none;
     width:100%;
@@ -2040,6 +2060,10 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .td-toprow{grid-row:1}
   body.in-game .td-shop{grid-row:2;grid-template-columns:1fr}
   body.in-game .td-sel{grid-row:3}
+  body.in-game .bb-controls{grid-row:1}
+  body.in-game .fm-controls{grid-row:1}
+  body.in-game .fs-controls{grid-row:1}
+  body.in-game .gd-bar{grid-row:1}
   body.in-game .mz-objective{grid-column:2;grid-row:1;text-align:left;margin:0;padding:9px 12px;
     background:rgba(9,15,45,.52);border:2px solid rgba(140,170,255,.28);border-radius:14px;
     box-shadow:inset 0 1px 0 rgba(160,200,255,.14)}
@@ -2050,7 +2074,7 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .sp3-time{text-align:center;color:#dbe4ff}
 
   /* 세로로 쌓이는 조작부가 좁은 패널에서 자연스럽게 접히도록 */
-  body.in-game :is(.ac-controls,.cw-controls,.sl-controls,.rc-controls,.mz-controls,.sh-bar,.ms-toolbar){
+  body.in-game :is(.ac-controls,.cw-controls,.sl-controls,.rc-controls,.mz-controls,.sh-bar,.ms-toolbar,.bb-controls,.fm-controls,.fs-controls,.gd-bar){
     flex-direction:column;
     align-items:stretch;
     gap:8px;
@@ -2064,6 +2088,14 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .rc-steer{width:100%;height:52px}
   body.in-game .mz-actions{flex-direction:column;align-items:stretch}
   body.in-game .mz-act{width:100%}
+  body.in-game .bb-move,body.in-game .bb-action,
+  body.in-game .fm-move,body.in-game .fm-drop,
+  body.in-game .fs-action,body.in-game .fs-dex-btn,
+  body.in-game .gd-bomb{width:100%}
+  body.in-game .fm-next{width:100%;justify-content:center}
+  body.in-game .gd-move{width:100%}
+  body.in-game .gd-movebtn{flex:1 1 0;width:auto}
+  body.in-game .gd-meta{justify-content:center}
   body.in-game .pad-dpad{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,46px);align-self:center;width:100%;max-width:186px}
   body.in-game .bl-bar{justify-content:flex-start;gap:6px}
   body.in-game .ms-toolbar .btn{flex:1 1 0}
@@ -2072,7 +2104,7 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game :is(.sp3-sum,.sp3-wrap){width:100%}
 
   /* ── 조작 설명: 오른쪽 아래 ── */
-  body.in-game :is(.ac-hint,.bl-hint,.cw-hint,.mz-hint,.sh-hint,.rc-hint,.sl-hint,.ms-hint,.td-hint,.rs-hint){
+  body.in-game :is(.ac-hint,.bl-hint,.cw-hint,.mz-hint,.sh-hint,.rc-hint,.sl-hint,.ms-hint,.td-hint,.rs-hint,.bb-hint,.fm-hint,.fs-hint,.gd-hint){
     grid-column:2;
     max-width:none;
     width:100%;
@@ -2097,6 +2129,10 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game .td-hint{grid-row:4}
   body.in-game .rs-hint{grid-row:1}
   body.in-game .rs-hint b{color:#ffe27a}
+  body.in-game .bb-hint{grid-row:2}
+  body.in-game .fm-hint{grid-row:2}
+  body.in-game .fs-hint{grid-row:2}
+  body.in-game .gd-hint{grid-row:2}
 
   /* 낱말퍼즐: 판을 키워 한가운데 크게 (격자 2단은 쓰지 않는다) */
   body.in-game .wd-root{max-width:min(100%,640px);margin:0 auto}
@@ -2123,7 +2159,116 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   body.in-game #game-view:has(.ms-root){--game-w:calc((100dvh - 250px) + clamp(212px,20vw,320px) + 18px)}
   body.in-game #game-view:has(.sp3-root){--game-w:calc((100dvh - 250px) * 2.27 + clamp(212px,20vw,320px) + 18px)}
   body.in-game #game-view:has(.wd-root){--game-w:640px}
+  body.in-game #game-view:has(.bb-root){--game-w:calc((100dvh - 250px) * 0.75 + clamp(212px,20vw,320px) + 18px)}
+  body.in-game #game-view:has(.fm-root){--game-w:calc((100dvh - 250px) * 0.75 + clamp(212px,20vw,320px) + 18px)}
+  body.in-game #game-view:has(.fs-root){--game-w:calc((100dvh - 250px) * 0.75 + clamp(212px,20vw,320px) + 18px)}
+  body.in-game #game-view:has(.gd-root){--game-w:calc((100dvh - 250px) * 0.75 + clamp(212px,20vw,320px) + 18px)}
   body.in-game .game-shell{max-width:min(100%,var(--game-w))}
   body.in-game .mame-cab{max-width:min(100%,calc(var(--game-w) + 64px));margin-left:auto;margin-right:auto}
   body.in-game .game-topbar{max-width:min(100%,calc(var(--game-w) + 64px));margin:0 auto}
 }
+
+/* ── 게임 13~16: 신작 4종 (브릭 브레이커 · 후르츠 머지 · 월척 낚시 · 갤럭시 디펜더) ── */
+.theme-brick{background:radial-gradient(circle at 50% 42%, #ffe0e8 0%, #ff7aa2 38%, #5b6cff 100%)}
+.theme-merge{background:radial-gradient(circle at 50% 42%, #fff3d6 0%, #ffb54d 40%, #ff5fa2 100%)}
+.theme-fishing{background:radial-gradient(circle at 50% 42%, #d9f6ff 0%, #4fb8ff 45%, #2a6be0 100%)}
+.theme-defender{background:radial-gradient(circle at 50% 42%, #e0dcff 0%, #8f7bff 42%, #232a80 100%)}
+
+/* 동구 브릭 브레이커 */
+.bb-root{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.bb-stage-wrap{
+  position:relative;width:100%;max-width:640px;aspect-ratio:480/640;
+  border-radius:14px;overflow:hidden;border:4px solid #0c1240;
+  box-shadow:0 0 0 2px rgba(140,170,255,.35),0 16px 32px rgba(0,0,0,.45);
+  background:#070b16;touch-action:none;
+}
+.bb-canvas{width:100%;height:100%;display:block;touch-action:none}
+.bb-controls{width:100%;max-width:640px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.bb-move{width:84px;height:62px;font-size:24px;border-radius:16px}
+.bb-action{padding:15px 24px;border-radius:999px;font-size:16px;min-height:58px}
+.bb-hint{margin:0;font-size:12.5px;color:#d5defa;text-align:center;line-height:1.7;max-width:640px}
+.bb-stage-wrap .result-overlay{border-radius:12px}
+.pill .val.bb-hearts,.pill .val.gd-hearts{color:#e8365d;letter-spacing:.04em}
+
+/* 동구 후르츠 머지 */
+.fm-root{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.fm-stage-wrap{
+  position:relative;width:100%;max-width:640px;aspect-ratio:480/640;
+  border-radius:14px;overflow:hidden;border:4px solid #0c1240;
+  box-shadow:0 0 0 2px rgba(140,170,255,.35),0 16px 32px rgba(0,0,0,.45);
+  background:#070b16;touch-action:none;
+}
+.fm-canvas{width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+.fm-controls{width:100%;max-width:640px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.fm-move{width:84px;height:62px;font-size:24px;border-radius:16px}
+.fm-drop{padding:15px 22px;border-radius:999px;font-size:15.5px;min-height:58px}
+.fm-next{
+  display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  background:#fff;border:2px solid #1c2258;border-radius:999px;padding:6px 14px;
+  color:#1c2258;font-weight:800;font-size:13px;box-shadow:0 3px 0 #1c2258;
+}
+.fm-next b{font-size:20px;line-height:1}
+.fm-next span{color:#3a4478;font-weight:800}
+.fm-hint{margin:0;font-size:12.5px;color:#d5defa;text-align:center;line-height:1.7;max-width:640px}
+.fm-stage-wrap .result-overlay{border-radius:12px}
+
+/* 동구 월척 낚시 */
+.fs-root{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.fs-stage-wrap{
+  position:relative;width:100%;max-width:640px;aspect-ratio:480/640;
+  border-radius:14px;overflow:hidden;border:4px solid #0c1240;
+  box-shadow:0 0 0 2px rgba(140,170,255,.35),0 16px 32px rgba(0,0,0,.45);
+  background:#070b16;touch-action:none;
+}
+.fs-canvas{width:100%;height:100%;display:block;touch-action:none;cursor:pointer}
+.fs-controls{width:100%;max-width:640px;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap}
+.fs-action{padding:15px 26px;border-radius:999px;font-size:16px;min-height:58px;min-width:190px}
+.fs-dex-btn{padding:14px 18px;border-radius:999px;font-size:14.5px;min-height:54px}
+.fs-hint{margin:0;font-size:12.5px;color:#d5defa;text-align:center;line-height:1.7;max-width:640px}
+.fs-stage-wrap .result-overlay{border-radius:12px}
+.fs-dex{
+  position:absolute;inset:0;z-index:20;background:#fffdf5;color:#1c2258;
+  padding:14px 16px;overflow:auto;display:flex;flex-direction:column;gap:8px;
+}
+.fs-dex-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.fs-dex-head h3{margin:0;font-size:19px;font-weight:900;color:#1c2258}
+.fs-dex-close{padding:7px 12px;font-size:12.5px}
+.fs-dex-sub{margin:0;font-size:12.5px;color:#5f6ba0;line-height:1.5}
+.fs-dex-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fs-dex-card{
+  display:flex;align-items:center;gap:8px;min-width:0;
+  background:#fff;border:2px solid #1c2258;border-left:7px solid #34c76a;
+  border-radius:12px;padding:7px 9px;
+}
+.fs-dex-card.unknown{border-style:dashed;border-color:#b6c4ff;border-left-style:solid;border-left-color:#b6c4ff;background:#f4f7ff;opacity:.88}
+.fs-dex-emoji{font-size:24px;flex:0 0 auto;line-height:1}
+.fs-dex-info{min-width:0;display:flex;flex-direction:column;gap:1px}
+.fs-dex-info b{font-size:13px;font-weight:900;color:#1c2258;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fs-dex-info small{font-size:10.5px;color:#5f6ba0;line-height:1.35}
+@media (max-width:420px){
+  .fs-dex-grid{grid-template-columns:1fr}
+}
+
+/* 동구 갤럭시 디펜더 */
+.gd-root{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.gd-stage-wrap{
+  position:relative;width:100%;max-width:640px;aspect-ratio:480/640;
+  border-radius:14px;overflow:hidden;border:4px solid #0c1240;
+  box-shadow:0 0 0 2px rgba(140,170,255,.35),0 16px 32px rgba(0,0,0,.45);
+  background:#070b16;touch-action:none;
+}
+.gd-canvas{width:100%;height:100%;display:block;touch-action:none}
+.gd-bar{width:100%;max-width:640px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.gd-meta{
+  display:flex;align-items:center;gap:6px;background:#fff;border:2px solid #1c2258;
+  border-radius:10px;padding:7px 10px;font-family:var(--mono);font-size:12px;font-weight:800;
+  color:#1c2258;box-shadow:0 3px 0 #1c2258;
+}
+.gd-label{color:#5f6ba0;font-size:10px;letter-spacing:.08em}
+.gd-pips{color:#c2570c;letter-spacing:.1em;font-size:14px}
+.gd-bomb{padding:12px 18px;font-size:14px;border-radius:999px;min-height:52px}
+.gd-bomb.off{opacity:.45}
+.gd-move{display:flex;gap:8px}
+.gd-movebtn{width:76px;height:56px;font-size:22px;border-radius:16px}
+.gd-hint{margin:0;font-size:12.5px;color:#d5defa;text-align:center;line-height:1.7;max-width:640px}
+.gd-stage-wrap .result-overlay{border-radius:12px}
