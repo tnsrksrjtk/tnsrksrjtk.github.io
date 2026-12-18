@@ -1,6 +1,7 @@
-/* 동구 아케이드 — 게임 11: 동구 블레이드 서바이벌
+/* 동구 아케이드 — 게임 11: 동구 블레이드 서바이벌 (넓은 아레나 자유 탐험 + 회전 칼날 서바이벌)
    몸 주위를 끝없이 도는 회전 칼날로 몰려오는 몬스터를 베는 서바이벌 (Three.js r147 + js/kit3d.js)
-   · index.html / js/app.js / css/style.css 를 건드리지 않도록 스타일은 이 모듈이 직접 주입한다. */
+   · 넓은 사각 아레나(104×76) 자유 이동 · 플레이어 추적 카메라 · 미니맵
+   · 칼날이 모두 부서져도 맵에 드랍되는 칼날 아이템으로 재장착 · 자석/폭발 배럴/가시 함정/회복/부스트 기믹 */
 (function () {
   'use strict';
 
@@ -13,9 +14,12 @@
   var BEST_SCORE_KEY = 'best_blade_score';
   var MAX_BLADES = 12;
   var WAVES_PER_STAGE = 3;
-  var ARENA_R = 14.5;
-  var ENEMY_CAP = 20;
   var TAU = Math.PI * 2;
+  var ENEMY_CAP = 24;
+
+  /* ── 넓은 사각 아레나 맵 경계 ─────────────────── */
+  var MAP = { x0: -52, x1: 52, z0: -38, z1: 38 };
+  var MAP_W = MAP.x1 - MAP.x0, MAP_D = MAP.z1 - MAP.z0;
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -28,10 +32,10 @@
 
   /* ── 밸런스 ─────────────────────────────────── */
   var TUNE = {
-    playerSpeed: 7.4,
+    playerSpeed: 7.8,
     heroR: 0.66,
     bladeBaseR: 2.6,
-    bladeGrowR: 0.15,
+    bladeGrowR: 0.14,
     bladeBaseSpeed: 3.0,
     bladeDmg: 2.6,
     bladeCd: 0.4,
@@ -46,10 +50,10 @@
     saw: { hp: 18, spd: 3.6, r: 1.15, h: 1.0, score: 65, exp: 4, breaks: true, armor: 0.6, fx: 0xffb020, name: '회전톱날' }
   };
 
-  /* ── 모듈 자체 스타일 (style.css 미수정) ──────── */
+  /* ── 모듈 자체 스타일 ─────────────────────────── */
   var CSS = [
     '.bl-root{position:relative;width:100%;display:flex;flex-direction:column;gap:10px}',
-    '.bl-stage-wrap{position:relative;width:100%;overflow:hidden;border-radius:16px;background:#0a1224;',
+    '.bl-stage-wrap{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:16px;background:#0a1224;',
     'border:2px solid #2c3b68;box-shadow:inset 0 0 0 1px rgba(34,227,255,.14),0 16px 34px rgba(0,0,0,.5);',
     'touch-action:none;-webkit-user-select:none;user-select:none}',
     '.bl-canvas{display:block;width:100%;height:100%;touch-action:none}',
@@ -71,6 +75,17 @@
     '.bl-combo.on{opacity:1;animation:blPop .3s ease}',
     '.bl-kills{font-size:11.5px;font-weight:800;color:#dbe6ff;background:rgba(8,16,34,.66);',
     'border:1px solid rgba(255,255,255,.16);padding:3px 9px;border-radius:999px}',
+    '.bl-buffs{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}',
+    '.bl-buff{font-size:11px;font-weight:900;padding:2px 8px;border-radius:999px;color:#0b1220;background:#7df3ff;display:none}',
+    '.bl-buff.on{display:inline-block;animation:blPop .3s ease}',
+    '.bl-buff.magnet{background:#c58bff}',
+    '.bl-buff.boost{background:#7dffb0}',
+    '.bl-minimap{position:absolute;right:8px;top:74px;z-index:3;width:154px;height:112px;border-radius:10px;',
+    'border:1.5px solid rgba(125,243,255,.5);background:rgba(6,12,26,.72);box-shadow:0 4px 14px rgba(0,0,0,.4);pointer-events:none}',
+    '.bl-noBlades{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;display:none;',
+    'padding:5px 14px;border-radius:999px;font-size:13px;font-weight:900;color:#fff;white-space:nowrap;',
+    'background:rgba(200,40,70,.88);border:1px solid rgba(255,180,190,.7);box-shadow:0 0 18px rgba(255,60,90,.5);animation:blBlink 0.9s ease-in-out infinite}',
+    '.bl-noBlades.on{display:block}',
     '.bl-boss{position:absolute;left:10px;right:10px;bottom:9px;z-index:3;display:flex;align-items:center;gap:8px;',
     'padding:5px 10px;border-radius:11px;background:rgba(8,12,26,.74);border:1px solid rgba(255,120,90,.5);pointer-events:none}',
     '.bl-boss[hidden]{display:none}',
@@ -84,6 +99,7 @@
     '.bl-banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}',
     '.bl-banner.boss{color:#ffb3a8;text-shadow:0 0 20px rgba(255,80,60,.9),0 4px 0 rgba(0,0,0,.4)}',
     '.bl-banner.clear{color:#ffe27a;text-shadow:0 0 22px rgba(255,200,61,.95),0 4px 0 rgba(0,0,0,.4)}',
+    '.bl-banner.warn{color:#ffd6a0;text-shadow:0 0 20px rgba(255,140,40,.9),0 4px 0 rgba(0,0,0,.4)}',
     '.bl-pops{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}',
     '.bl-pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:15px;',
     'font-family:var(--mono,monospace);text-shadow:0 2px 6px rgba(0,0,0,.6);animation:blFloat .8s ease-out forwards}',
@@ -104,11 +120,14 @@
     '@keyframes blPop{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}',
     '@keyframes blFloat{0%{opacity:0;transform:translate(-50%,-50%) scale(.8)}25%{opacity:1}',
     '100%{opacity:0;transform:translate(-50%,-140%) scale(1.05)}}',
+    '@keyframes blBlink{0%,100%{opacity:1}50%{opacity:.55}}',
     '@media (max-width:520px){',
     '.bl-bladebox{padding:4px 9px}.bl-bladebox .n{font-size:22px}.bl-exp{width:38px}',
     '.bl-banner{font-size:21px}.bl-gauge{padding:5px 7px;font-size:11px}',
+    '.bl-minimap{width:96px;height:70px;top:52px;right:6px}',
+    '.bl-noBlades{font-size:11px;padding:4px 10px}',
     '.bl-hint{font-size:11.5px}}',
-    '@media (prefers-reduced-motion:reduce){.bl-combo.on{animation:none}}'
+    '@media (prefers-reduced-motion:reduce){.bl-combo.on,.bl-noBlades.on{animation:none}}'
   ].join('');
 
   function ensureStyle() {
@@ -164,7 +183,6 @@
     belt.position.y = 0.02;
     hips.add(belt);
 
-    // 머리 + 투구
     var headG = new THREE.Group();
     headG.position.y = 0.86;
     hips.add(headG);
@@ -190,7 +208,6 @@
     plume.position.set(0, 0.42, -0.03);
     headG.add(plume);
 
-    // 팔
     function arm(side) {
       var sh = new THREE.Group();
       sh.position.set(0.36 * side, 0.52, 0);
@@ -208,7 +225,6 @@
     }
     var armL = arm(-1), armR = arm(1);
 
-    // 다리
     function leg(side) {
       var hp = new THREE.Group();
       hp.position.set(0.16 * side, 0.0, 0);
@@ -226,7 +242,6 @@
     }
     var legL = leg(-1), legR = leg(1);
 
-    // 망토
     var cape = new THREE.Group();
     cape.position.set(0, 0.5, -0.22);
     hips.add(cape);
@@ -234,7 +249,6 @@
     capeMesh.position.y = -0.34;
     cape.add(capeMesh);
 
-    // 발밑 표시 링
     var mark = new THREE.Mesh(K.geo('blMark', function () {
       var t = new THREE.TorusGeometry(0.62, 0.045, 5, 26);
       t.rotateX(-Math.PI / 2);
@@ -362,7 +376,6 @@
       ud.body = sbod;
       ud.shield = sh;
     } else {
-      // saw 회전톱날 엘리트
       addShadow(g, 0.8);
       var base = new THREE.Mesh(K.boxGeo(0.56, 0.6, 0.42), K.mat(0x3b4566, { metal: 0.5, rough: 0.45 }));
       base.position.y = 0.6; g.add(base);
@@ -485,17 +498,18 @@
     emoji: '🌀',
     theme: 'action',
     tags: ['서바이벌', '보스전'],
-    desc: '몸 주위를 끝없이 도는 회전 칼날로 몰려오는 몬스터를 베어버리는 서바이벌! 칼날을 늘려 보스를 쓰러뜨리세요.',
+    desc: '넓은 아레나를 자유롭게 누비며 몸 주위를 도는 회전 칼날로 몬스터를 베는 서바이벌! 자석·폭발 배럴·가시 함정·칼날 드랍 아이템을 활용하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '개'; },
     guide:
       '<h2>게임 방법</h2>' +
       '<ul>' +
-        '<li>칼날은 내 몸 주위를 <strong>끝없이 회전</strong>합니다. 칼날에 닿은 몬스터는 자동으로 베입니다.</li>' +
-        '<li>몬스터를 처치하면 <strong>경험치</strong>가 쌓여 칼날이 <strong>1개씩 늘어납니다</strong>(최대 12개). 필드에 떨어지는 <strong>파란 칼날 아이템</strong>을 먹어도 늘어나요. 노란 <strong>R</strong>은 궤도 반경, 분홍 <strong>S</strong>는 회전 속도를 강화합니다.</li>' +
-        '<li><strong>방패병·가시 몹·회전톱날</strong>은 칼날에 닿으면 칼날을 <strong>부숩니다</strong>. 보스의 충격파도 칼날을 깎아요.</li>' +
-        '<li>칼날이 하나도 없을 때 몬스터에게 맞으면 <strong>체력</strong>이 줄고, 0이 되면 게임 오버!</li>' +
-        '<li>웨이브를 모두 막아내면 <strong>보스</strong>가 등장합니다. 보스를 쓰러뜨리면 <strong>STAGE CLEAR</strong> 후 다음 스테이지로.</li>' +
+        '<li>칼날은 내 몸 주위를 <strong>끝없이 회전</strong>합니다. 칼날에 닿은 몬스터는 자동으로 베여요.</li>' +
+        '<li><strong>넓은 아레나 맵</strong>을 자유롭게 누비세요. 플레이어를 따라오는 카메라와 오른쪽 위 <strong>미니맵</strong>으로 적·아이템·함정 위치를 확인!</li>' +
+        '<li>칼날이 <strong>모두 부서져 0개</strong>가 되어도 맵에 떨어지는 <strong>파란 🗡 칼날 아이템</strong>을 주워 다시 장착할 수 있어요(빛기둥이 솟은 칼날·검의 제단 이용).</li>' +
+        '<li><strong>기믹</strong>: 보라 <strong>M(자석)</strong>은 주변 아이템을 끌어당기고, 초록 <strong>⚡(부스트)</strong>는 이동속도를 높여요. 노란 <strong>R</strong>은 궤도 반경, 분홍 <strong>S</strong>는 회전 속도, 하트는 체력 회복!</li>' +
+        '<li>빨간 <strong>폭발 배럴</strong>을 칼날로 건드리면 주변 적을 쓸어버려요(연쇄 폭발!). 바닥 <strong>가시 함정</strong>은 잠깐 빨갛게 예열된 뒤 솟아오르니 피하세요.</li>' +
+        '<li>방패병·가시 몹·회전톱날은 칼날을 부숩니다. 웨이브를 막아내면 <strong>보스</strong> 등장 → 쓰러뜨리면 <strong>STAGE CLEAR</strong>!</li>' +
         '<li>PC: <span class="kbd">WASD</span>/<span class="kbd">←↑↓→</span> 이동. 모바일: 게임 화면을 드래그하면 그 자리에 조이스틱이 생깁니다.</li>' +
       '</ul>' +
       '<p>최다 칼날 개수는 최고 기록으로 내 브라우저에만 저장됩니다.</p>',
@@ -512,7 +526,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>🌀 동구 블레이드 서바이벌</h1>' +
-              '<p class="sub">회전하는 칼날로 몰려오는 몬스터를 베어라! 칼날을 늘려 보스를 쓰러뜨리세요</p>' +
+              '<p class="sub">넓은 아레나를 누비며 회전 칼날로 몬스터를 베어라! 칼날을 늘려 보스를 쓰러뜨리세요</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="bl-score">0</span></div>' +
@@ -533,8 +547,11 @@
                 '<div class="bl-right">' +
                   '<div class="bl-combo" id="bl-combo">COMBO ×0</div>' +
                   '<div class="bl-kills" id="bl-kills">처치 0</div>' +
+                  '<div class="bl-buffs"><span class="bl-buff magnet" id="bl-buffmagnet">🧲 자석</span><span class="bl-buff boost" id="bl-buffboost">⚡ 부스트</span></div>' +
                 '</div>' +
               '</div>' +
+              '<canvas class="bl-minimap" id="bl-minimap" width="308" height="224" aria-label="미니맵"></canvas>' +
+              '<div class="bl-noBlades" id="bl-noblades">🗡 칼날이 모두 부서졌어요! 떨어진 칼날 아이템을 주워 재장착!</div>' +
               '<div class="bl-boss" id="bl-bossbar" hidden>' +
                 '<span class="lbl">BOSS</span>' +
                 '<div class="track"><i id="bl-bossfill"></i></div>' +
@@ -544,7 +561,7 @@
               '<div class="bl-stick" id="bl-stick" hidden><i id="bl-knob"></i></div>' +
               '<div class="result-overlay" id="bl-overlay" role="dialog" aria-label="게임 결과">' +
                 '<h3 id="bl-ovtitle">GAME OVER</h3>' +
-                '<p id="bl-ovsub">칼날이 모두 부러졌어요</p>' +
+                '<p id="bl-ovsub">체력이 모두 떨어졌어요</p>' +
                 '<div class="new-record" id="bl-newrec" hidden>🏆 최다 칼날 기록!</div>' +
                 '<div class="big" id="bl-ovscore">0</div>' +
                 '<p class="bl-stat" id="bl-ovstats">처치 0 · 최대 칼날 0개 · 스테이지 1</p>' +
@@ -555,9 +572,11 @@
               '<div class="bl-gauge"><span class="lbl">칼날</span><span class="v" id="bl-pips">3 / 12</span></div>' +
               '<div class="bl-gauge"><span class="lbl">반경</span><span class="v" id="bl-radius">Lv 1</span></div>' +
               '<div class="bl-gauge"><span class="lbl">회전</span><span class="v" id="bl-speed">Lv 1</span></div>' +
+              '<div class="bl-gauge"><span class="lbl">이동</span><span class="v" id="bl-move">기본</span></div>' +
+              '<div class="bl-gauge"><span class="lbl">자석</span><span class="v" id="bl-magnet">OFF</span></div>' +
               '<div class="bl-gauge"><span class="lbl">최고 칼날</span><span class="v" id="bl-max">0개</span></div>' +
             '</div>' +
-            '<p class="bl-hint">PC: <span class="kbd">WASD</span>/<span class="kbd">←↑↓→</span> 이동 · 모바일: 게임 화면을 드래그해 이동</p>' +
+            '<p class="bl-hint">PC: <span class="kbd">WASD</span>/<span class="kbd">←↑↓→</span> 이동 · 모바일: 게임 화면을 드래그해 이동 · 폭발 배럴·가시 함정 주의!</p>' +
           '</div>' +
         '</div>';
 
@@ -582,6 +601,8 @@
       var pipsEl = $('bl-pips');
       var radiusEl = $('bl-radius');
       var speedEl = $('bl-speed');
+      var moveEl = $('bl-move');
+      var magnetEl = $('bl-magnet');
       var maxEl = $('bl-max');
       var bossBar = $('bl-bossbar');
       var bossFill = $('bl-bossfill');
@@ -589,6 +610,11 @@
       var popsEl = $('bl-pops');
       var stick = $('bl-stick');
       var knob = $('bl-knob');
+      var buffMagnetEl = $('bl-buffmagnet');
+      var buffBoostEl = $('bl-buffboost');
+      var noBladesEl = $('bl-noblades');
+      var miniCanvas = $('bl-minimap');
+      var miniCtx = miniCanvas.getContext('2d');
 
       var storedBest = Number(Arcade.storage.get(BEST_KEY, 0)) || 0;
       var storedBestScore = Number(Arcade.storage.get(BEST_SCORE_KEY, 0)) || 0;
@@ -599,60 +625,56 @@
       renderer.toneMappingExposure = 1.08;
       var scene = new THREE.Scene();
       scene.background = new THREE.Color(0x8fb3d8);
-      scene.fog = new THREE.Fog(0xa9c4dd, 62, 150);
+      scene.fog = new THREE.Fog(0xa9c4dd, 55, 150);
 
-      var camera = new THREE.PerspectiveCamera(45, 1.55, 0.5, 300);
-      camera.position.set(0, 18, 16.5);
-      camera.lookAt(0, 0.9, 0);
+      var camera = new THREE.PerspectiveCamera(44, 16 / 9, 0.5, 400);
+      camera.position.set(0, 13.5, 20);
+      camera.lookAt(0, 1.6, -3);
 
-      scene.add(new THREE.HemisphereLight(0xd9ecff, 0x4a4a34, 0.5));
-      var sun = new THREE.DirectionalLight(0xfff0cf, 1.25);
-      sun.position.set(-14, 26, 12);
+      scene.add(new THREE.HemisphereLight(0xd9ecff, 0x4a4a34, 0.55));
+      var sun = new THREE.DirectionalLight(0xfff0cf, 1.2);
+      sun.position.set(-18, 30, 14);
       scene.add(sun);
-      var rim = new THREE.DirectionalLight(0x8fd0ff, 0.35);
-      rim.position.set(14, 10, -16);
+      var rim = new THREE.DirectionalLight(0x8fd0ff, 0.4);
+      rim.position.set(16, 12, -18);
       scene.add(rim);
 
       /* 하늘 · 원경 */
       var skyTex = K.skyTexture([
         [0, '#1e2f57'], [0.32, '#4d76b4'], [0.58, '#8fb6dd'], [0.78, '#ffcf9a'], [1, '#ff9c6b']
       ]);
-      var sky = new THREE.Mesh(K.planeGeo(260, 130),
+      var sky = new THREE.Mesh(K.planeGeo(400, 160),
         new THREE.MeshBasicMaterial({ map: skyTex, depthWrite: false, fog: false }));
-      sky.position.set(0, 42, -110);
+      sky.position.set(0, 52, -150);
       scene.add(sky);
       var clouds = [];
       (function () {
         var tex = K.cloudTexture();
         var rnd = K.mulberry(4711);
-        for (var i = 0; i < 7; i++) {
+        for (var i = 0; i < 12; i++) {
           var cl = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.75, depthWrite: false, fog: false }));
-          cl.scale.set(26 + rnd() * 20, 11 + rnd() * 7, 1);
-          cl.position.set(-70 + rnd() * 140, 34 + rnd() * 18, -78 - rnd() * 20);
+          cl.scale.set(30 + rnd() * 24, 12 + rnd() * 8, 1);
+          cl.position.set(-120 + rnd() * 240, 40 + rnd() * 22, -120 - rnd() * 26);
           scene.add(cl);
           clouds.push(cl);
         }
       })();
 
-      /* ── 아레나 ─────────────────────────────── */
-      var pillars = [
-        { x: 10.2, z: 7.2, r: 0.78 },
-        { x: -7.2, z: 10.2, r: 0.78 },
-        { x: 7.2, z: -10.2, r: 0.78 },
-        { x: -10.2, z: -7.2, r: 0.78 }
-      ];
+      /* ── 월드 (넓은 사각 아레나) ───────────────── */
+      var world = new THREE.Group();
+      scene.add(world);
 
       function stoneTexture() {
         var tex = K.canvasTex(256, 256, function (g) {
           var rnd = K.mulberry(9021);
-          g.fillStyle = '#4d525e';
+          g.fillStyle = '#3b4250';
           g.fillRect(0, 0, 256, 256);
           for (var y = 0; y < 4; y++) {
             for (var x = 0; x < 4; x++) {
               var v = 0.92 + rnd() * 0.14;
-              g.fillStyle = 'rgb(' + Math.round(102 * v) + ',' + Math.round(104 * v) + ',' + Math.round(112 * v) + ')';
+              g.fillStyle = 'rgb(' + Math.round(84 * v) + ',' + Math.round(90 * v) + ',' + Math.round(106 * v) + ')';
               g.fillRect(x * 64 + 2, y * 64 + 2, 60, 60);
-              for (var s = 0; s < 16; s++) {
+              for (var s = 0; s < 14; s++) {
                 g.fillStyle = 'rgba(255,255,255,' + (0.03 + rnd() * 0.05).toFixed(3) + ')';
                 g.fillRect(x * 64 + 3 + rnd() * 56, y * 64 + 3 + rnd() * 56, 2, 2);
               }
@@ -664,125 +686,365 @@
         });
         tex.wrapS = THREE.RepeatWrapping;
         tex.wrapT = THREE.RepeatWrapping;
-        tex.repeat.set(8, 8);
+        return tex;
+      }
+      function grassTexture() {
+        var tex = K.canvasTex(128, 128, function (g) {
+          var rnd = K.mulberry(3311);
+          g.fillStyle = '#3f7a44'; g.fillRect(0, 0, 128, 128);
+          for (var i = 0; i < 260; i++) {
+            g.fillStyle = rnd() < 0.5 ? 'rgba(90,160,90,.55)' : 'rgba(30,80,40,.5)';
+            g.fillRect(rnd() * 128, rnd() * 128, 2 + rnd() * 3, 2 + rnd() * 4);
+          }
+          for (var j = 0; j < 8; j++) {
+            g.fillStyle = 'rgba(255,255,255,.05)';
+            g.beginPath(); g.arc(rnd() * 128, rnd() * 128, 8 + rnd() * 14, 0, Math.PI * 2); g.fill();
+          }
+        });
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
         return tex;
       }
 
-      var world = new THREE.Group();
-      scene.add(world);
-      (function buildArena() {
-        // 초원
-        var grass = new THREE.Mesh(K.geo('blGrass', function () { return new THREE.RingGeometry(15.6, 46, 56); }),
-          K.mat(0x3f7a44, { rough: 1 }));
+      /* 충돌 장애물 목록: {x,z,r} */
+      var pillars = [];
+      var barrelDefs = [];
+      var trapDefs = [];
+      var shrineDefs = [];
+
+      (function buildWorld() {
+        // 바깥 초원
+        var gt = grassTexture();
+        gt.repeat.set(30, 24);
+        var grass = new THREE.Mesh(new THREE.PlaneGeometry(300, 240), new THREE.MeshStandardMaterial({ map: gt, roughness: 1 }));
         grass.rotation.x = -Math.PI / 2;
-        grass.position.y = -0.02;
+        grass.position.set(0, -0.06, 0);
         world.add(grass);
 
-        // 성채 돌바닥
-        var floor = new THREE.Mesh(K.geo('blFloor', function () { return new THREE.CircleGeometry(16.2, 56); }),
-          new THREE.MeshStandardMaterial({ color: 0xffffff, map: stoneTexture(), roughness: 0.92, metalness: 0.05 }));
+        // 아레나 돌바닥
+        var st = stoneTexture();
+        st.repeat.set(MAP_W / 5.2, MAP_D / 5.2);
+        var floor = new THREE.Mesh(new THREE.PlaneGeometry(MAP_W, MAP_D), new THREE.MeshStandardMaterial({ map: st, roughness: 0.92, metalness: 0.05 }));
         floor.rotation.x = -Math.PI / 2;
-        floor.position.y = 0.01;
+        floor.position.set(0, 0.005, 0);
         world.add(floor);
 
-        // 바닥 테두리
-        var edge = new THREE.Mesh(K.geo('blEdge', function () { return new THREE.TorusGeometry(16.2, 0.34, 6, 64); }),
-          K.mat(0x9aa3ba, { rough: 0.8, flat: true }));
-        edge.rotation.x = -Math.PI / 2;
-        edge.position.y = 0.12;
-        world.add(edge);
+        // 사분면 색 구역 (다채로운 광장 바닥)
+        var zones = [[-1, -1, 0x3b6fd8], [1, -1, 0xff9a3c], [-1, 1, 0x34c77a], [1, 1, 0xb05cff]];
+        zones.forEach(function (z, zi) {
+          var zp = new THREE.Mesh(K.geo('blZone', function () { return new THREE.PlaneGeometry(MAP_W / 2 - 2, MAP_D / 2 - 2); }),
+            new THREE.MeshBasicMaterial({ color: z[2], transparent: true, opacity: 0.24, depthWrite: false }));
+          zp.rotation.x = -Math.PI / 2;
+          zp.position.set(z[0] * (MAP_W / 4), 0.012 + zi * 0.001, z[1] * (MAP_D / 4));
+          world.add(zp);
+          var rz = new THREE.Mesh(K.geo('blZoneRing', function () { return new THREE.RingGeometry(3.0, 3.4, 36); }),
+            new THREE.MeshBasicMaterial({ color: z[2], transparent: true, opacity: 0.45 }));
+          rz.rotation.x = -Math.PI / 2;
+          rz.position.set(z[0] * 26, 0.02, z[1] * 17);
+          world.add(rz);
+          var rz2 = new THREE.Mesh(K.geo('blZoneRing2', function () { return new THREE.RingGeometry(1.2, 1.45, 26); }),
+            new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35 }));
+          rz2.rotation.x = -Math.PI / 2;
+          rz2.position.set(z[0] * 26, 0.021, z[1] * 17);
+          world.add(rz2);
+        });
 
-        // 중앙 문양 링
-        var emblem = new THREE.Mesh(K.geo('blEmblem', function () { return new THREE.TorusGeometry(1.6, 0.06, 5, 32); }),
-          new THREE.MeshBasicMaterial({ color: 0x7df3ff, transparent: true, opacity: 0.35 }));
+        // 광장 안쪽 꽃밭 · 관상수 (충돌 없는 장식)
+        [[-44, -30], [44, -30], [-44, 30], [44, 30], [-44, 20], [44, 20], [-44, -20], [44, -20]].forEach(function (tp, ti) {
+          var trunk = new THREE.Mesh(K.cylGeo(0.28, 0.42, 2.4, 7), K.mat(0x5a3e2a, { rough: 0.92 }));
+          trunk.position.set(tp[0], 1.2, tp[1]);
+          world.add(trunk);
+          var cols = [0x2f8a4c, 0x3fa45a, 0x2a7a8c, 0x8a5fd0];
+          for (var cb = 0; cb < 3; cb++) {
+            var crown = new THREE.Mesh(K.geo('blCrown', function () { return new THREE.IcosahedronGeometry(1.2, 0); }),
+              K.mat(cols[(ti + cb) % cols.length], { rough: 0.85, flat: true }));
+            crown.position.set(tp[0] + (cb - 1) * 0.8, 2.9 + cb * 0.45, tp[1] + (cb % 2) * 0.5);
+            crown.scale.set(1.15, 0.9, 1.15);
+            world.add(crown);
+          }
+          var bed = new THREE.Mesh(K.geo('blBed', function () { return new THREE.CircleGeometry(1.6, 14); }),
+            new THREE.MeshBasicMaterial({ color: ti % 2 ? 0x3f8a44 : 0x2f7040, transparent: true, opacity: 0.55 }));
+          bed.rotation.x = -Math.PI / 2;
+          bed.position.set(tp[0], 0.03, tp[1]);
+          world.add(bed);
+        });
+
+        // 중앙 광장 문양
+        var emblem = new THREE.Mesh(K.geo('blEmblem', function () { return new THREE.RingGeometry(3.4, 3.9, 40); }),
+          new THREE.MeshBasicMaterial({ color: 0x7df3ff, transparent: true, opacity: 0.3 }));
         emblem.rotation.x = -Math.PI / 2;
-        emblem.position.y = 0.04;
+        emblem.position.y = 0.03;
         world.add(emblem);
+        var emblem2 = new THREE.Mesh(K.geo('blEmblem2', function () { return new THREE.RingGeometry(1.2, 1.45, 30); }),
+          new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.32 }));
+        emblem2.rotation.x = -Math.PI / 2;
+        emblem2.position.y = 0.03;
+        world.add(emblem2);
 
-        // 기둥 장애물
-        for (var i = 0; i < pillars.length; i++) {
-          var p = pillars[i];
-          var col = new THREE.Mesh(K.cylGeo(0.52, 0.6, 2.9, 10), K.mat(0x8a877e, { rough: 0.95, flat: true }));
-          col.position.set(p.x, 1.55, p.z);
-          world.add(col);
-          var base = new THREE.Mesh(K.boxGeo(1.5, 0.34, 1.5), K.mat(0x6f6d66, { rough: 1, flat: true }));
-          base.position.set(p.x, 0.17, p.z);
-          world.add(base);
-          var top = new THREE.Mesh(K.boxGeo(1.32, 0.3, 1.32), K.mat(0x96938a, { rough: 0.9, flat: true }));
-          top.position.set(p.x, 3.06, p.z);
-          world.add(top);
-          var chip = new THREE.Mesh(K.boxGeo(0.52, 0.32, 0.42), K.mat(0x77746c, { rough: 1, flat: true }));
-          chip.position.set(p.x + 0.36, 3.3, p.z - 0.22);
-          chip.rotation.y = 0.6;
-          world.add(chip);
+        // 바닥 타일 장식용 띠 (길 안내 느낌)
+        for (var sx = -1; sx <= 1; sx += 2) {
+          var strip = new THREE.Mesh(K.geo('blStrip', function () { return new THREE.PlaneGeometry(1.1, MAP_D - 8); }),
+            new THREE.MeshBasicMaterial({ color: sx > 0 ? 0x3a7fd8 : 0x9a5cd8, transparent: true, opacity: 0.24 }));
+          strip.rotation.x = -Math.PI / 2;
+          strip.position.set(sx * 20, 0.02, 0);
+          world.add(strip);
+        }
+        for (var sz = -1; sz <= 1; sz += 2) {
+          var strip2 = new THREE.Mesh(K.geo('blStrip2', function () { return new THREE.PlaneGeometry(MAP_W - 8, 1.1); }),
+            new THREE.MeshBasicMaterial({ color: sz > 0 ? 0xffa04a : 0x3ad88e, transparent: true, opacity: 0.24 }));
+          strip2.rotation.x = -Math.PI / 2;
+          strip2.position.set(0, 0.02, sz * 15);
+          world.add(strip2);
         }
 
-        // 횃불
-        for (var t = 0; t < 8; t++) {
-          var a = (t / 8) * TAU + 0.2;
-          var tx = Math.cos(a) * 15.1, tz = Math.sin(a) * 15.1;
-          var pole = new THREE.Mesh(K.cylGeo(0.1, 0.13, 2.6, 6), K.mat(0x4a3a2a, { rough: 0.9 }));
-          pole.position.set(tx, 1.3, tz);
+        // 경계 성벽 (사각)
+        var wallH = 5.4, wallT = 1.4;
+        var segW = 4.2;
+        var wallM = [K.mat(0x6b7488, { rough: 0.95, flat: true }), K.mat(0x5d6679, { rough: 0.95, flat: true })];
+        var merM = K.mat(0x78819a, { rough: 0.95, flat: true });
+        var nX = Math.round(MAP_W / segW), nZ = Math.round(MAP_D / segW);
+        function addWallBox(x, z, w, d, rotY, idx) {
+          var seg = new THREE.Mesh(K.boxGeo(w, wallH, d), wallM[idx % 2]);
+          seg.position.set(x, wallH / 2, z);
+          seg.rotation.y = rotY;
+          world.add(seg);
+          var merlon = new THREE.Mesh(K.boxGeo(w * 0.34, 1.1, d + 0.1), merM);
+          merlon.position.set(x, wallH + 0.5, z);
+          merlon.rotation.y = rotY;
+          world.add(merlon);
+          if (idx % 3 === 0) {
+            var banner = new THREE.Mesh(K.boxGeo(w * 0.3, 2.4, 0.12), K.mat(idx % 6 === 0 ? 0xe8365d : 0xffc83d, { rough: 0.85 }));
+            banner.position.set(x, wallH - 1.4, z);
+            banner.rotation.y = rotY;
+            banner.translateZ(d / 2 + 0.1);
+            world.add(banner);
+          }
+        }
+        for (var ix = 0; ix < nX; ix++) {
+          var x = MAP.x0 + (ix + 0.5) * (MAP_W / nX);
+          addWallBox(x, MAP.z0 - wallT / 2, MAP_W / nX, wallT, 0, ix);
+          addWallBox(x, MAP.z1 + wallT / 2, MAP_W / nX, wallT, 0, ix + 1);
+        }
+        for (var iz = 0; iz < nZ; iz++) {
+          var z = MAP.z0 + (iz + 0.5) * (MAP_D / nZ);
+          addWallBox(MAP.x0 - wallT / 2, z, wallT, MAP_D / nZ, 0, iz);
+          addWallBox(MAP.x1 + wallT / 2, z, wallT, MAP_D / nZ, 0, iz + 1);
+        }
+        // 모서리 망루 4개
+        [[MAP.x0, MAP.z0], [MAP.x1, MAP.z0], [MAP.x0, MAP.z1], [MAP.x1, MAP.z1]].forEach(function (c, i) {
+          var tower = new THREE.Mesh(K.cylGeo(2.6, 3.0, 9.5, 10), K.mat(0x6f788d, { rough: 0.95 }));
+          tower.position.set(c[0], 4.75, c[1]);
+          world.add(tower);
+          var roof = new THREE.Mesh(K.coneGeo(3.6, 3.4, 10), K.mat(i % 2 ? 0x39425f : 0x5b2f45, { rough: 0.85, flat: true }));
+          roof.position.set(c[0], 11.1, c[1]);
+          world.add(roof);
+          var flag = new THREE.Mesh(K.boxGeo(1.5, 0.7, 0.08), K.mat(0xe8365d, { rough: 0.8 }));
+          flag.position.set(c[0] + 0.8, 12.7, c[1]);
+          world.add(flag);
+        });
+        // 성문 2개 (북·남 중앙)
+        [MAP.z0, MAP.z1].forEach(function (gz, gi) {
+          var gate = new THREE.Mesh(K.boxGeo(6.4, 6.8, 1.8), K.mat(0x4b3a2e, { rough: 0.9 }));
+          gate.position.set(0, 3.4, gz + (gi ? 1.1 : -1.1));
+          world.add(gate);
+          var arch = new THREE.Mesh(K.geo('blArch', function () { return new THREE.TorusGeometry(2.5, 0.4, 6, 18, Math.PI); }), K.mat(0x9aa3ba, { rough: 0.8 }));
+          arch.position.set(0, 3.0, gz + (gi ? 2.05 : -2.05));
+          world.add(arch);
+        });
+
+        // 기둥 장애물 (12개, 중앙/사분면 배치)
+        var pillarSpots = [
+          [-26, -14], [26, -14], [-26, 14], [26, 14],
+          [-38, -24], [38, -24], [-38, 24], [38, 24],
+          [-10, -20], [10, -20], [-10, 20], [10, 20]
+        ];
+        pillarSpots.forEach(function (p) {
+          pillars.push({ x: p[0], z: p[1], r: 0.85 });
+          var col = new THREE.Mesh(K.cylGeo(0.62, 0.74, 3.4, 10), K.mat(0x8a877e, { rough: 0.95, flat: true }));
+          col.position.set(p[0], 1.7, p[1]);
+          world.add(col);
+          var base = new THREE.Mesh(K.boxGeo(1.7, 0.36, 1.7), K.mat(0x6f6d66, { rough: 1, flat: true }));
+          base.position.set(p[0], 0.18, p[1]);
+          world.add(base);
+          var top = new THREE.Mesh(K.boxGeo(1.5, 0.32, 1.5), K.mat(0x96938a, { rough: 0.9, flat: true }));
+          top.position.set(p[0], 3.56, p[1]);
+          world.add(top);
+        });
+
+        // 중앙 분수/기념비
+        pillars.push({ x: 0, z: 0, r: 1.25 });
+        var monBase = new THREE.Mesh(K.cylGeo(1.7, 2.1, 0.9, 12), K.mat(0x7d8298, { rough: 0.85 }));
+        monBase.position.set(0, 0.45, 0);
+        world.add(monBase);
+        var monPool = new THREE.Mesh(K.cylGeo(1.5, 1.5, 0.16, 16), new THREE.MeshBasicMaterial({ color: 0x5fe6ff, transparent: true, opacity: 0.7 }));
+        monPool.position.set(0, 0.92, 0);
+        world.add(monPool);
+        var monObel = new THREE.Mesh(K.boxGeo(0.7, 3.4, 0.7), K.mat(0x9aa3ba, { rough: 0.8 }));
+        monObel.position.set(0, 2.5, 0);
+        world.add(monObel);
+        var monGem = new THREE.Mesh(K.geo('blMonGem', function () { return new THREE.OctahedronGeometry(0.5, 0); }), K.mat(0x7df3ff, { basic: true }));
+        monGem.position.set(0, 4.8, 0);
+        world.add(monGem);
+        world.userData.monGem = monGem;
+
+        // 횃불 16개 (벽 안쪽)
+        var flameMat = K.mat(0xffb15a, { basic: true });
+        for (var t = 0; t < 16; t++) {
+          var tx, tz;
+          if (t < 4) { tx = -46 + t * 30.6; tz = MAP.z0 + 1.4; }
+          else if (t < 8) { tx = -46 + (t - 4) * 30.6; tz = MAP.z1 - 1.4; }
+          else if (t < 12) { tx = MAP.x0 + 1.4; tz = -30 + (t - 8) * 20; }
+          else { tx = MAP.x1 - 1.4; tz = -30 + (t - 12) * 20; }
+          var pole = new THREE.Mesh(K.cylGeo(0.1, 0.13, 2.8, 6), K.mat(0x4a3a2a, { rough: 0.9 }));
+          pole.position.set(tx, 1.4, tz);
           world.add(pole);
-          var flame = new THREE.Mesh(K.sphereGeo(0.26, 10), K.mat(0xffb15a, { basic: true }));
-          flame.position.set(tx, 2.72, tz);
+          var flame = new THREE.Mesh(K.sphereGeo(0.28, 10), flameMat);
+          flame.position.set(tx, 2.95, tz);
           world.add(flame);
           var glow = new THREE.Sprite(new THREE.SpriteMaterial({
             map: K.glowTexture('rgba(255,190,110,.95)'), color: 0xffc07a,
             transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false
           }));
-          glow.scale.set(2.6, 2.6, 1);
-          glow.position.set(tx, 2.72, tz);
+          glow.scale.set(3.0, 3.0, 1);
+          glow.position.set(tx, 2.95, tz);
           world.add(glow);
         }
 
-        // 성벽 + 망루
-        var wallSegs = 36;
-        for (var w = 0; w < wallSegs; w++) {
-          var wa = (w / wallSegs) * TAU;
-          var wx = Math.cos(wa) * 30, wz = Math.sin(wa) * 30;
-          var seg = new THREE.Mesh(K.boxGeo(5.4, 6.0, 1.8), K.mat(w % 2 ? 0x6b7488 : 0x5d6679, { rough: 0.95, flat: true }));
-          seg.position.set(wx, 2.9, wz);
-          seg.rotation.y = -(wa + Math.PI / 2);
-          world.add(seg);
-          var merlon = new THREE.Mesh(K.boxGeo(1.5, 1.0, 2.0), K.mat(0x78819a, { rough: 0.95, flat: true }));
-          merlon.position.set(wx, 6.4, wz);
-          merlon.rotation.y = -(wa + Math.PI / 2);
-          world.add(merlon);
-          if (w % 3 === 0) {
-            var banner = new THREE.Mesh(K.boxGeo(1.6, 3.0, 0.12), K.mat(w % 6 === 0 ? 0xe8365d : 0xffc83d, { rough: 0.85 }));
-            banner.position.set(wx, 4.0, wz);
-            banner.rotation.y = -(wa + Math.PI / 2);
-            banner.translateZ(0.94);
-            world.add(banner);
+        // 나무 · 바위 (성벽 밖 + 안쪽 코너)
+        var rnd = K.mulberry(1717);
+        for (var b = 0; b < 46; b++) {
+          var ba = rnd() * TAU;
+          var br = 1 + rnd() * 18;
+          var bx = Math.cos(ba) * (MAP_W / 2 + br), bz = Math.sin(ba) * (MAP_D / 2 + br);
+          if (Math.abs(bx) < MAP_W / 2 + 1 && Math.abs(bz) < MAP_D / 2 + 1) continue;
+          if (rnd() < 0.55) {
+            var trunk = new THREE.Mesh(K.cylGeo(0.28, 0.4, 2.2, 6), K.mat(0x5a3e2a, { rough: 0.95 }));
+            trunk.position.set(bx, 1.1, bz);
+            world.add(trunk);
+            var crown = new THREE.Mesh(K.coneGeo(1.5 + rnd(), 2.8 + rnd() * 1.2, 7), K.mat(rnd() < 0.5 ? 0x2f6b3a : 0x3c7d44, { rough: 0.95, flat: true }));
+            crown.position.set(bx, 3.5, bz);
+            world.add(crown);
+          } else {
+            var rock = new THREE.Mesh(K.geo('blRock' + (b % 3), function () { return new THREE.IcosahedronGeometry(0.7, 0); }), K.mat(0x7a7f8f, { rough: 1, flat: true }));
+            rock.position.set(bx, 0.25, bz);
+            rock.scale.set(0.7 + rnd() * 0.9, 0.5 + rnd() * 0.6, 0.7 + rnd() * 0.9);
+            world.add(rock);
           }
         }
-        for (var tw = 0; tw < 5; tw++) {
-          var ta = (tw / 5) * TAU + 0.6;
-          var tx2 = Math.cos(ta) * 30, tz2 = Math.sin(ta) * 30;
-          var tower = new THREE.Mesh(K.cylGeo(2.2, 2.6, 10.5, 12), K.mat(0x6f788d, { rough: 0.95 }));
-          tower.position.set(tx2, 5.1, tz2);
-          world.add(tower);
-          var roof = new THREE.Mesh(K.coneGeo(2.9, 2.9, 12), K.mat(0x39425f, { rough: 0.85, flat: true }));
-          roof.position.set(tx2, 11.6, tz2);
-          world.add(roof);
-          var flag = new THREE.Mesh(K.boxGeo(1.2, 0.62, 0.06), K.mat(0xe8365d, { rough: 0.8 }));
-          flag.position.set(tx2 + 0.6, 12.9, tz2);
-          world.add(flag);
-        }
-
-        // 바깥 잡초 · 바위
-        var rnd = K.mulberry(1717);
-        for (var b = 0; b < 26; b++) {
-          var ba = rnd() * TAU;
-          var br = 17.5 + rnd() * 9;
-          var rock = new THREE.Mesh(K.geo('blRock' + (b % 3), function () { return new THREE.IcosahedronGeometry(0.55, 0); }),
-            K.mat(0x7a7f8f, { rough: 1, flat: true }));
-          rock.position.set(Math.cos(ba) * br, 0.16, Math.sin(ba) * br);
-          rock.scale.set(0.7 + rnd() * 0.9, 0.5 + rnd() * 0.5, 0.7 + rnd() * 0.9);
-          world.add(rock);
+        // 안쪽 풀·꽃 장식 (충돌 없는 작은 장식)
+        for (var d = 0; d < 60; d++) {
+          var dx = rand(MAP.x0 + 3, MAP.x1 - 3), dz = rand(MAP.z0 + 3, MAP.z1 - 3);
+          var tuft = new THREE.Mesh(K.coneGeo(0.18, 0.5, 4), K.mat(d % 3 ? 0x4f9a54 : (d % 2 ? 0xff8fb8 : 0xffe27a), { rough: 0.9 }));
+          tuft.position.set(dx, 0.25, dz);
+          world.add(tuft);
         }
       })();
+
+      /* ── 폭발 배럴 ─────────────────────────────── */
+      var barrels = [];
+      function buildBarrel(x, z) {
+        var g = new THREE.Group();
+        var body = new THREE.Mesh(K.cylGeo(0.52, 0.52, 1.25, 12), K.mat(0xc0392b, { rough: 0.55, metal: 0.2, emissive: 0x3a0c08, emi: 0.35 }));
+        body.position.y = 0.63;
+        g.add(body);
+        [0.28, 0.98].forEach(function (yy) {
+          var band = new THREE.Mesh(K.geo('blBarrelBand', function () { return new THREE.TorusGeometry(0.54, 0.06, 5, 14); }), K.mat(0xffc83d, { metal: 0.6, rough: 0.3, emissive: 0x4a3300, emi: 0.4 }));
+          band.rotation.x = Math.PI / 2;
+          band.position.y = yy;
+          g.add(band);
+        });
+        var cap = new THREE.Mesh(K.cylGeo(0.4, 0.4, 0.1, 12), K.mat(0x8a2a20, { rough: 0.6 }));
+        cap.position.y = 1.28;
+        g.add(cap);
+        var fuse = new THREE.Mesh(K.boxGeo(0.1, 0.34, 0.1), K.mat(0x2a2a30));
+        fuse.position.set(0.12, 1.46, 0.05);
+        fuse.rotation.z = 0.3;
+        g.add(fuse);
+        var spark = new THREE.Mesh(K.sphereGeo(0.11, 6), K.mat(0xffe27a, { basic: true }));
+        spark.position.set(0.2, 1.64, 0.05);
+        g.add(spark);
+        var glow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: K.glowTexture('rgba(255,140,60,.95)'), color: 0xff8a3c,
+          transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        glow.scale.set(1.6, 1.6, 1);
+        glow.position.set(0.2, 1.64, 0.05);
+        g.add(glow);
+        g.position.set(x, 0, z);
+        world.add(g);
+        return g;
+      }
+      (function placeBarrels() {
+        var spots = [
+          [-14, -10], [14, -10], [-14, 10], [14, 10],
+          [-32, 0], [32, 0], [0, -24], [0, 24],
+          [-22, -26], [22, -26], [-22, 26], [22, 26],
+          [-42, -9], [42, -9], [-42, 9], [42, 9],
+          [-6, 30], [6, -30]
+        ];
+        spots.forEach(function (s) {
+          var mesh = buildBarrel(s[0], s[1]);
+          barrels.push({ x: s[0], z: s[1], r: 0.62, mesh: mesh, fuse: -1, alive: true, spark: mesh.children[mesh.children.length - 2], glow: mesh.children[mesh.children.length - 1] });
+        });
+      })();
+
+      /* ── 가시 함정 ─────────────────────────────── */
+      var traps = [];
+      function buildTrap(x, z, phase) {
+        var g = new THREE.Group();
+        var plate = new THREE.Mesh(K.boxGeo(2.0, 0.1, 2.0), K.mat(0x3a3f52, { metal: 0.5, rough: 0.5 }));
+        plate.position.y = 0.05;
+        g.add(plate);
+        var rim = new THREE.Mesh(K.boxGeo(2.16, 0.06, 2.16), K.mat(0x6b7288, { metal: 0.6, rough: 0.4 }));
+        rim.position.y = 0.03;
+        g.add(rim);
+        var spikes = new THREE.Group();
+        for (var i = 0; i < 3; i++) {
+          for (var j = 0; j < 3; j++) {
+            var sp = new THREE.Mesh(K.coneGeo(0.16, 0.8, 5), K.mat(0xd6e4ff, { metal: 0.85, rough: 0.22, emissive: 0x30405a, emi: 0.3 }));
+            sp.position.set(-0.58 + i * 0.58, 0.4, -0.58 + j * 0.58);
+            spikes.add(sp);
+          }
+        }
+        spikes.position.y = -0.75;
+        g.add(spikes);
+        var warn = new THREE.Mesh(K.boxGeo(2.0, 0.03, 2.0), new THREE.MeshBasicMaterial({ color: 0xff3b3b, transparent: true, opacity: 0 }));
+        warn.position.y = 0.12;
+        g.add(warn);
+        g.position.set(x, 0, z);
+        world.add(g);
+        return { x: x, z: z, r: 1.0, mesh: g, spikes: spikes, warn: warn, t: phase, state: 'idle' };
+      }
+      (function placeTraps() {
+        var spots = [[-20, -6], [20, -6], [-20, 6], [20, 6], [-8, -28], [8, 28], [-40, 20], [40, -20], [-34, -18], [34, 18]];
+        spots.forEach(function (s, i) { traps.push(buildTrap(s[0], s[1], i * 0.45)); });
+      })();
+
+      /* ── 검의 제단 (칼날 보급) ─────────────────── */
+      var shrines = [];
+      function buildShrine(x, z) {
+        var g = new THREE.Group();
+        var base = new THREE.Mesh(K.cylGeo(1.1, 1.3, 0.34, 10), K.mat(0x7d8298, { rough: 0.85 }));
+        base.position.y = 0.17;
+        g.add(base);
+        var ring = new THREE.Mesh(K.geo('blShrineRing', function () { return new THREE.TorusGeometry(1.0, 0.08, 6, 22); }),
+          new THREE.MeshBasicMaterial({ color: 0x7df3ff, transparent: true, opacity: 0.85 }));
+        ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.42;
+        g.add(ring);
+        var blade = buildBlade();
+        blade.scale.setScalar(1.45);
+        blade.position.y = 1.25;
+        g.add(blade);
+        var beam = new THREE.Mesh(K.geo('blBeam', function () { return new THREE.CylinderGeometry(0.22, 0.5, 8, 10, 1, true); }),
+          new THREE.MeshBasicMaterial({ color: 0x7df3ff, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+        beam.position.y = 4.4;
+        g.add(beam);
+        g.position.set(x, 0, z);
+        world.add(g);
+        return { x: x, z: z, mesh: g, blade: blade, beam: beam, t: rand(0, TAU), cd: 0 };
+      }
+      [[-40, 0], [40, 0], [0, 32], [0, -32]].forEach(function (s) { shrines.push(buildShrine(s[0], s[1])); });
 
       /* ── 상태 ───────────────────────────────── */
       var state = null;
@@ -793,13 +1055,13 @@
       var rafId = 0;
       var lastTs = 0;
       var camShake = 0;
-      var camScale = 1;
+      var camX = 0, camZ = 0;
 
       var hero = buildHero();
       hero.scale.setScalar(1.55);
       scene.add(hero);
 
-      var fx = K.makeParticles(scene, { max: 220 });
+      var fx = K.makeParticles(scene, { max: 320 });
       var enemies = [];
       var pickups = [];
       var shocks = [];
@@ -808,7 +1070,6 @@
       var bladePos = [];
       var pool = { slime: [], goblin: [], spike: [], shield: [], saw: [] };
 
-      // 칼날 궤도 링
       var orbitRing = new THREE.Mesh(K.geo('blOrbit', function () {
         var g = new THREE.TorusGeometry(1, 0.028, 5, 60);
         g.rotateX(-Math.PI / 2);
@@ -820,6 +1081,9 @@
       orbitRing.position.y = 0.07;
       scene.add(orbitRing);
 
+      // 칼날 아이템 빛기둥 (재사용)
+      var beamGeo = K.geo('blDropBeam', function () { return new THREE.CylinderGeometry(0.1, 0.32, 5.5, 8, 1, true); });
+
       function newState() {
         return {
           status: 'playing', time: 0, phase: 'wave',
@@ -828,9 +1092,11 @@
           hp: 3, invuln: 1.2,
           blades: 3, bestBlades: 0, exp: 0, expNeed: TUNE.expBase,
           radLv: 1, spdLv: 1,
+          magnetT: 0, boostT: 0, noneBladeT: 0, noneBladeWarned: false,
           orbit: 0, boss: null,
-          player: { x: 0, z: 3.2, vx: 0, vz: 0, face: Math.PI, walk: 0 },
-          queue: [], bannerT: 0, banner: null
+          player: { x: 0, z: 6, vx: 0, vz: 0, face: Math.PI, walk: 0 },
+          queue: [], bannerT: 0, banner: null,
+          barrelsBroken: 0, parries: 0
         };
       }
 
@@ -843,20 +1109,28 @@
       }
       function hideBanner() { bannerEl.className = 'bl-banner'; }
 
-      function popText(text, color) {
+      function popText(text, color, atX, atZ) {
         var el = document.createElement('div');
         el.className = 'bl-pop';
         el.textContent = text;
         el.style.color = color || '#ffe27a';
-        el.style.left = (30 + Math.random() * 40) + '%';
-        el.style.top = (48 + Math.random() * 16) + '%';
+        if (atX !== undefined && state) {
+          // 월드 좌표를 화면 비율로 대략 변환
+          var lx = clamp(50 + (atX - camX) * 2.1, 12, 88);
+          var ly = clamp(52 + (atZ - camZ) * 2.6, 16, 86);
+          el.style.left = lx + '%';
+          el.style.top = ly + '%';
+        } else {
+          el.style.left = (30 + Math.random() * 40) + '%';
+          el.style.top = (48 + Math.random() * 16) + '%';
+        }
         popsEl.appendChild(el);
         window.setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 820);
       }
 
       /* ── 칼날 ───────────────────────────────── */
       function orbitRadius() {
-        return TUNE.bladeBaseR + (state.blades - 1) * TUNE.bladeGrowR + (state.radLv - 1) * 0.55;
+        return TUNE.bladeBaseR + (Math.max(1, state.blades) - 1) * TUNE.bladeGrowR + (state.radLv - 1) * 0.55;
       }
       function orbitSpeed() {
         return TUNE.bladeBaseSpeed + (state.spdLv - 1) * 0.7;
@@ -868,7 +1142,7 @@
           Arcade.storage.set(BEST_KEY, storedBest);
         }
       }
-      function gainBlade(n) {
+      function gainBlade(n, quiet) {
         var st = state;
         for (var i = 0; i < n; i++) {
           if (st.blades >= MAX_BLADES) {
@@ -884,7 +1158,7 @@
           fx.burst(st.player.x, 1.1, st.player.z, 0x9ff6ff, 6, 4.5, { gravity: 2, life: 0.7 });
         }
         recordBest();
-        popText('+1 칼날', '#9ff6ff');
+        if (!quiet) popText('+1 칼날', '#9ff6ff', st.player.x, st.player.z);
       }
       function breakBlade(n, reason) {
         var st = state;
@@ -900,6 +1174,11 @@
           }
           fx.burst(bx, 1.1, bz, 0x7df3ff, 9, 5.5, { gravity: 5, life: 0.9, max: 0.26 });
           fx.burst(bx, 1.1, bz, 0xffffff, 4, 4, { gravity: 3, life: 0.6, max: 0.18 });
+          // 부서진 칼날 조각이 근처에 떨어져 회수 가능하게 (과하지 않게 일정 확률)
+          if (st.blades === 0 || Math.random() < 0.28) {
+            var a = rand(0, TAU), r = rand(1.6, 3.4);
+            spawnPickup('blade', clamp(bx + Math.cos(a) * r, MAP.x0 + 2, MAP.x1 - 2), clamp(bz + Math.sin(a) * r, MAP.z0 + 2, MAP.z1 - 2));
+          }
         }
         if (reason !== 'silent') camShake = Math.max(camShake, 0.35);
       }
@@ -948,10 +1227,18 @@
         enemies.push(e);
         return e;
       }
-      function spawnAtEdge(kind) {
-        var a = rand(0, TAU);
-        var r = ARENA_R - rand(0.3, 1.8);
-        return spawnEnemy(kind, Math.cos(a) * r, Math.sin(a) * r);
+      function spawnAround(kind, minR, maxR) {
+        var p = state.player;
+        for (var tries = 0; tries < 12; tries++) {
+          var a = rand(0, TAU);
+          var r = rand(minR || 17, maxR || 24);
+          var x = clamp(p.x + Math.cos(a) * r, MAP.x0 + 2.5, MAP.x1 - 2.5);
+          var z = clamp(p.z + Math.sin(a) * r, MAP.z0 + 2.5, MAP.z1 - 2.5);
+          if (d2(x, z, p.x, p.z) < 12 * 12) continue;
+          if (blockedAt(x, z, 0.9)) continue;
+          return spawnEnemy(kind, x, z);
+        }
+        return spawnEnemy(kind, clamp(p.x + 18, MAP.x0 + 3, MAP.x1 - 3), clamp(p.z + 12, MAP.z0 + 3, MAP.z1 - 3));
       }
       function recycle(e) {
         scene.remove(e.mesh);
@@ -974,55 +1261,98 @@
 
       /* ── 아이템 ─────────────────────────────── */
       function pickupColor(type) {
-        return type === 'blade' ? 0x7df3ff : type === 'radius' ? 0xffc83d : type === 'speed' ? 0xff5ad8 : 0x5fe08f;
+        if (type === 'blade') return 0x7df3ff;
+        if (type === 'radius') return 0xffc83d;
+        if (type === 'speed') return 0xff5ad8;
+        if (type === 'heal') return 0x5fe08f;
+        if (type === 'magnet') return 0xc58bff;
+        if (type === 'boost') return 0x7dffb0;
+        return 0x5fe08f;
       }
-      function dropPickup(type, x, z) {
+      var pickupGeoCache = {};
+      function spawnPickup(type, x, z, opt) {
+        opt = opt || {};
         var color = pickupColor(type);
         var g = new THREE.Group();
-        var core = new THREE.Mesh(K.geo('blPkCore', function () { return new THREE.OctahedronGeometry(0.3, 0); }),
+        var core = new THREE.Mesh(K.geo('blPkCore', function () { return new THREE.OctahedronGeometry(0.32, 0); }),
           K.mat(color, { basic: true }));
         g.add(core);
-        var ring = new THREE.Mesh(K.geo('blPkRing', function () { return new THREE.TorusGeometry(0.42, 0.05, 5, 20); }),
+        var ring = new THREE.Mesh(K.geo('blPkRing', function () { return new THREE.TorusGeometry(0.46, 0.055, 5, 20); }),
           K.mat(color, { basic: true, opacity: 0.65 }));
         ring.rotation.x = -Math.PI / 2;
         g.add(ring);
         var glow = new THREE.Sprite(new THREE.SpriteMaterial({
           map: K.glowTexture('rgba(255,255,255,.95)'), color: color,
-          transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false
+          transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false
         }));
-        glow.scale.set(1.8, 1.8, 1);
+        glow.scale.set(2.0, 2.0, 1);
         g.add(glow);
-        if (type === 'radius' || type === 'speed') {
-          var tex = K.letterTexture(type === 'radius' ? 'R' : 'S', type === 'radius' ? '#ffb020' : '#ff3fd8');
-          var plate = new THREE.Mesh(K.planeGeo(0.5, 0.5), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
-          plate.position.y = 0.62;
+        var plate = null;
+        if (type !== 'heal') {
+          var label = type === 'blade' ? '🗡' : type === 'radius' ? 'R' : type === 'speed' ? 'S' : type === 'magnet' ? 'M' : '⚡';
+          var tex;
+          if (type === 'blade') {
+            tex = K.canvasTex(96, 96, function (c) {
+              c.fillStyle = '#0c2c40'; c.beginPath(); c.arc(48, 48, 44, 0, Math.PI * 2); c.fill();
+              c.strokeStyle = '#9ff6ff'; c.lineWidth = 5; c.stroke();
+              c.save(); c.translate(48, 48); c.rotate(-Math.PI / 4);
+              c.fillStyle = '#dffcff'; c.fillRect(-5, -30, 10, 42);
+              c.beginPath(); c.moveTo(-5, -30); c.lineTo(0, -42); c.lineTo(5, -30); c.fill();
+              c.fillStyle = '#ffc83d'; c.fillRect(-14, 12, 28, 6); c.fillRect(-4, 18, 8, 14);
+              c.restore();
+            });
+          } else {
+            tex = K.letterTexture(label, type === 'radius' ? '#ffb020' : type === 'speed' ? '#ff3fd8' : type === 'magnet' ? '#8a4cff' : '#16a34a');
+          }
+          plate = new THREE.Mesh(K.planeGeo(0.62, 0.62), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
+          plate.position.y = 0.72;
           g.add(plate);
           g.userData.plate = plate;
         }
+        if (type === 'blade') {
+          // 떨어진 칼날에는 하늘로 솟는 빛기둥을 세워 눈에 띄게
+          var beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: 0x7df3ff, transparent: true, opacity: 0.3, side: THREE.DoubleSide, depthWrite: false }));
+          beam.position.y = 2.8;
+          g.add(beam);
+        }
         g.position.set(x, 0.95, z);
         scene.add(g);
-        pickups.push({ mesh: g, core: core, type: type, x: x, z: z, t: rand(0, TAU), y: 0.95 });
+        var p = { mesh: g, core: core, type: type, x: x, z: z, t: rand(0, TAU), y: 0.95, life: opt.life || 0 };
+        pickups.push(p);
+        return p;
       }
       function killDrop(e) {
+        var st = state;
         var r = Math.random();
-        if (r < 0.1) dropPickup('blade', e.x, e.z);
-        else if (r < 0.16) dropPickup('radius', e.x, e.z);
-        else if (r < 0.21) dropPickup('speed', e.x, e.z);
-        else if (r < 0.245) dropPickup('heal', e.x, e.z);
+        // 칼날이 0개일 때는 칼날이 훨씬 잘 떨어짐
+        var bladeChance = st.blades === 0 ? 0.55 : 0.1;
+        if (r < bladeChance) spawnPickup('blade', e.x, e.z);
+        else if (r < bladeChance + 0.06) spawnPickup('radius', e.x, e.z);
+        else if (r < bladeChance + 0.12) spawnPickup('speed', e.x, e.z);
+        else if (r < bladeChance + 0.16) spawnPickup('heal', e.x, e.z);
+        else if (r < bladeChance + 0.2) spawnPickup('magnet', e.x, e.z);
+        else if (r < bladeChance + 0.25) spawnPickup('boost', e.x, e.z);
       }
       function collect(p) {
         var st = state;
         if (p.type === 'blade') {
           gainBlade(1);
+          if (st.blades > 0 && st.noneBladeWarned) { st.noneBladeWarned = false; }
         } else if (p.type === 'radius') {
-          if (st.radLv < 5) { st.radLv += 1; popText('반경 강화!', '#ffc83d'); }
-          else { st.score += 120; popText('+120', '#ffc83d'); }
+          if (st.radLv < 5) { st.radLv += 1; popText('반경 강화!', '#ffc83d', p.x, p.z); }
+          else { st.score += 120; popText('+120', '#ffc83d', p.x, p.z); }
         } else if (p.type === 'speed') {
-          if (st.spdLv < 5) { st.spdLv += 1; popText('회전 강화!', '#ff5ad8'); }
-          else { st.score += 120; popText('+120', '#ff5ad8'); }
+          if (st.spdLv < 5) { st.spdLv += 1; popText('회전 강화!', '#ff5ad8', p.x, p.z); }
+          else { st.score += 120; popText('+120', '#ff5ad8', p.x, p.z); }
+        } else if (p.type === 'magnet') {
+          st.magnetT = 8;
+          popText('🧲 자석! 아이템 흡수', '#c58bff', p.x, p.z);
+        } else if (p.type === 'boost') {
+          st.boostT = 8;
+          popText('⚡ 이동 부스트!', '#7dffb0', p.x, p.z);
         } else {
-          if (st.hp < 3) { st.hp += 1; popText('체력 회복!', '#5fe08f'); }
-          else { st.score += 100; popText('+100', '#5fe08f'); }
+          if (st.hp < 3) { st.hp += 1; popText('체력 회복!', '#5fe08f', p.x, p.z); }
+          else { st.score += 100; popText('+100', '#5fe08f', p.x, p.z); }
         }
         fx.burst(p.x, 1.0, p.z, pickupColor(p.type), 8, 4.5, { gravity: 3, life: 0.7 });
         scene.remove(p.mesh);
@@ -1032,10 +1362,10 @@
       function damageEnemy(e, dmg, src) {
         var st = state;
         if (e.dead) return;
-        if (e.def.breaks && e.breakT <= st.time) {
+        if (e.def.breaks && e.breakT <= st.time && src === 'blade') {
           e.breakT = st.time + 0.9;
           breakBlade(1, 'enemy');
-          popText('칼날 부서짐', '#ff9f1c');
+          popText('칼날 부서짐', '#ff9f1c', e.x, e.z);
         }
         if (e.def.armor && src === 'blade') dmg *= e.def.armor;
         e.hp -= dmg;
@@ -1058,7 +1388,8 @@
         if (st.exp >= st.expNeed) {
           st.exp -= st.expNeed;
           st.expNeed = Math.round(st.expNeed * 1.22 + 1);
-          gainBlade(1);
+          gainBlade(1, true);
+          popText('경험치 UP +1 칼날', '#9ff6ff', st.player.x, st.player.z);
         }
       }
       function damagePlayer() {
@@ -1067,27 +1398,78 @@
         if (st.blades > 0) {
           breakBlade(1, 'hit');
           st.invuln = 1.0;
-          popText('-1 칼날', '#8ff3ff');
+          popText('-1 칼날', '#8ff3ff', st.player.x, st.player.z);
           camShake = Math.max(camShake, 0.55);
         } else {
           st.hp -= 1;
           st.invuln = 1.6;
           camShake = Math.max(camShake, 0.95);
           fx.burst(st.player.x, 1.0, st.player.z, 0xff4d6d, 14, 6, { gravity: 8, life: 1.0, max: 0.3 });
-          popText('-1 체력', '#ff6a80');
+          popText('-1 체력', '#ff6a80', st.player.x, st.player.z);
           if (st.hp <= 0) gameOver();
         }
+      }
+
+      /* ── 폭발 배럴 ──────────────────────────── */
+      function triggerBarrel(b, delay) {
+        if (!b.alive || b.fuse >= 0) return;
+        b.fuse = delay === undefined ? 0.22 : delay;
+      }
+      function explodeBarrel(b) {
+        if (!b.alive) return;
+        b.alive = false;
+        b.fuse = -1;
+        world.remove(b.mesh);
+        state.barrelsBroken += 1;
+        var bx = b.x, bz = b.z;
+        camShake = Math.max(camShake, 0.8);
+        // 시각: 불꽃 + 연기 + 충격파 고리
+        fx.burst(bx, 1.0, bz, 0xffc83d, 24, 11, { gravity: 4, life: 1.1, max: 0.42 });
+        fx.burst(bx, 1.0, bz, 0xff6a3d, 20, 9, { gravity: 3, life: 1.2, max: 0.5 });
+        fx.burst(bx, 1.2, bz, 0x5a5a66, 14, 6, { gravity: -1, life: 1.4, max: 0.6 });
+        fx.burst(bx, 1.0, bz, 0xffffff, 8, 7, { gravity: 0, life: 0.6, max: 0.3 });
+        spawnBlast(bx, bz, 5.6, 0xffb020);
+        // 범위 피해
+        for (var i = 0; i < enemies.length; i++) {
+          var e = enemies[i];
+          if (e.dead) continue;
+          if (d2(e.x, e.z, bx, bz) < 5.6 * 5.6) damageEnemy(e, 18, 'barrel');
+        }
+        var bo = state.boss;
+        if (bo && !bo.dead && d2(bo.x, bo.z, bx, bz) < 6.5 * 6.5) damageBoss(38);
+        // 연쇄 폭발
+        for (var j = 0; j < barrels.length; j++) {
+          var o = barrels[j];
+          if (o.alive && o !== b && d2(o.x, o.z, bx, bz) < 5.0 * 5.0) triggerBarrel(o, 0.16);
+        }
+        // 플레이어도 너무 가까우면 피해
+        var p = state.player;
+        if (d2(p.x, p.z, bx, bz) < 2.0 * 2.0) damagePlayer();
+      }
+      function spawnBlast(x, z, radius, color) {
+        var m = new THREE.Mesh(K.geo('blBlast', function () { return new THREE.TorusGeometry(1, 0.12, 6, 40); }),
+          new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.95 }));
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(x, 0.4, z);
+        scene.add(m);
+        shocks.push({ mesh: m, x: x, z: z, r: 0.6, maxR: radius, t: 0, hitPlayer: false, hitBlade: false, blast: true, speed: 26 });
+        var ball = new THREE.Mesh(K.sphereGeo(1, 12), new THREE.MeshBasicMaterial({ color: 0xfff0b0, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+        ball.position.set(x, 1.0, z);
+        scene.add(ball);
+        shocks.push({ mesh: ball, x: x, z: z, r: 0.6, maxR: radius * 0.72, t: 0, hitPlayer: true, hitBlade: true, blast: true, speed: 34, ball: true });
       }
 
       /* ── 보스 ───────────────────────────────── */
       function spawnBoss() {
         var st = state;
         st.phase = 'boss';
+        var p = st.player;
         var a = rand(0, TAU);
+        var bx = clamp(p.x + Math.cos(a) * 14, MAP.x0 + 6, MAP.x1 - 6);
+        var bz = clamp(p.z + Math.sin(a) * 14, MAP.z0 + 6, MAP.z1 - 6);
         var hp = 80 + st.stage * 60;
         var b = {
-          x: Math.cos(a) * (ARENA_R - 2.5), z: Math.sin(a) * (ARENA_R - 2.5),
-          r: 2.5 + st.stage * 0.12, hp: hp, maxHp: hp,
+          x: bx, z: bz, r: 2.5 + st.stage * 0.12, hp: hp, maxHp: hp,
           t: 0, speed: 2.1 + st.stage * 0.14,
           chargeT: 0, chargeCd: 3.4, shockT: 4.6, summonT: 7.0,
           cvx: 0, cvz: 0, hitT: 0, bcd: [], dead: false,
@@ -1124,7 +1506,7 @@
         st.clearT = 0;
         bossBar.hidden = true;
         banner('STAGE ' + st.stage + ' CLEAR!', 'clear', 2.7);
-        gainBlade(1);
+        gainBlade(1, true);
         camShake = Math.max(camShake, 0.8);
       }
       function spawnShock(b) {
@@ -1141,21 +1523,33 @@
         for (var i = shocks.length - 1; i >= 0; i--) {
           var s = shocks[i];
           s.t += dt;
-          s.r += 12 * dt;
-          s.mesh.scale.set(s.r, s.r, 1);
-          s.mesh.material.opacity = Math.max(0, 0.9 - s.t * 0.5);
-          var pd = Math.sqrt(d2(st.player.x, st.player.z, s.x, s.z));
-          if (!s.hitPlayer && s.r >= pd && s.r - 12 * dt < pd) {
-            s.hitPlayer = true;
-            damagePlayer();
+          var spd = s.speed || 12;
+          s.r += spd * dt;
+          if (s.ball) {
+            s.mesh.scale.setScalar(Math.max(0.1, s.r * 0.9));
+            s.mesh.material.opacity = Math.max(0, 0.9 - s.t * 1.9);
+          } else {
+            s.mesh.scale.set(s.r, s.r, s.ball ? s.r : 1);
+            s.mesh.material.opacity = Math.max(0, 0.9 - s.t * (s.blast ? 1.3 : 0.5));
+          }
+          if (!s.hitPlayer) {
+            var pd = Math.sqrt(d2(st.player.x, st.player.z, s.x, s.z));
+            if (s.blast) {
+              if (s.r >= pd) { s.hitPlayer = true; }
+            } else {
+              if (s.r >= pd && s.r - spd * dt < pd) {
+                s.hitPlayer = true;
+                damagePlayer();
+              }
+            }
           }
           var orb = orbitRadius();
-          if (!s.hitBlade && st.blades > 0 && s.r >= orb - 0.3 && s.r < orb + 0.8) {
+          if (!s.blast && !s.hitBlade && st.blades > 0 && s.r >= orb - 0.3 && s.r < orb + 0.8) {
             s.hitBlade = true;
             breakBlade(1, 'boss');
-            popText('충격파! -1 칼날', '#ff9c8a');
+            popText('충격파! -1 칼날', '#ff9c8a', st.player.x, st.player.z);
           }
-          if (s.t > 2.0 || s.r > ARENA_R + 4) {
+          if (s.t > (s.blast ? 1.0 : 2.0) || (s.maxR && s.r > s.maxR)) {
             scene.remove(s.mesh);
             shocks.splice(i, 1);
           }
@@ -1175,6 +1569,9 @@
           b.chargeT -= dt;
           b.x += b.cvx * dt;
           b.z += b.cvz * dt;
+          if (d2(b.x, b.z, MAP.x0 + 3, b.z) < 0) {} // noop
+          b.x = clamp(b.x, MAP.x0 + 3, MAP.x1 - 3);
+          b.z = clamp(b.z, MAP.z0 + 3, MAP.z1 - 3);
         } else {
           if (d > 4.4) { b.x += ux * b.speed * dt; b.z += uz * b.speed * dt; }
           else if (d < 3.4) { b.x -= ux * b.speed * 0.6 * dt; b.z -= uz * b.speed * 0.6 * dt; }
@@ -1193,8 +1590,7 @@
           b.summonT -= dt;
           if (b.summonT <= 0 && aliveCount() < 10) {
             b.summonT = 7.5;
-            spawnEnemy(pickKind(st.stage, 3), b.x + rand(-2, 2), b.z + rand(-2, 2));
-            spawnEnemy(pickKind(st.stage, 3), b.x + rand(-2, 2), b.z + rand(-2, 2));
+            spawnAround(pickKind(st.stage, 3), 4, 8);
           }
         }
         pushOut(b, b.r);
@@ -1238,6 +1634,10 @@
         st.wave = 0;
         st.boss = null;
         bossBar.hidden = true;
+        // 배럴 복구
+        barrels.forEach(function (b) {
+          if (!b.alive) { b.alive = true; b.fuse = -1; b.mesh.position.set(b.x, 0, b.z); b.mesh.scale.setScalar(1); b.spark.visible = true; world.add(b.mesh); }
+        });
         banner('STAGE ' + st.stage, '', 1.6);
         startWave();
       }
@@ -1247,7 +1647,7 @@
           st.waveT += dt;
           while (st.queue.length && st.queue[0].t <= st.waveT) {
             if (aliveCount() >= ENEMY_CAP) break;
-            spawnAtEdge(st.queue.shift().kind);
+            spawnAround(st.queue.shift().kind, 17, 23);
           }
           if (!st.queue.length && aliveCount() === 0 && st.waveT > 1.5) {
             st.waveIdle += dt;
@@ -1266,13 +1666,25 @@
       }
 
       /* ── 이동 · 충돌 ────────────────────────── */
-      function pushOut(o, radius) {
-        var dd = Math.sqrt(o.x * o.x + o.z * o.z);
-        var lim = ARENA_R - radius;
-        if (dd > lim && dd > 0.0001) {
-          var s = lim / dd;
-          o.x *= s; o.z *= s;
+      function blockedAt(x, z, radius) {
+        for (var i = 0; i < pillars.length; i++) {
+          var p = pillars[i];
+          var dx = x - p.x, dz = z - p.z;
+          var min = radius + p.r;
+          if (dx * dx + dz * dz < min * min) return true;
         }
+        for (var j = 0; j < barrels.length; j++) {
+          var b = barrels[j];
+          if (!b.alive) continue;
+          var bx = x - b.x, bz = z - b.z;
+          var bm = radius + b.r;
+          if (bx * bx + bz * bz < bm * bm) return true;
+        }
+        return false;
+      }
+      function pushOut(o, radius) {
+        o.x = clamp(o.x, MAP.x0 + radius + 0.2, MAP.x1 - radius - 0.2);
+        o.z = clamp(o.z, MAP.z0 + radius + 0.2, MAP.z1 - radius - 0.2);
         for (var i = 0; i < pillars.length; i++) {
           var p = pillars[i];
           var dx = o.x - p.x, dz = o.z - p.z;
@@ -1281,6 +1693,17 @@
           if (d < min && d > 0.0001) {
             o.x = p.x + dx / d * min;
             o.z = p.z + dz / d * min;
+          }
+        }
+        for (var j = 0; j < barrels.length; j++) {
+          var b = barrels[j];
+          if (!b.alive) continue;
+          var bx = o.x - b.x, bz = o.z - b.z;
+          var bd = Math.sqrt(bx * bx + bz * bz);
+          var bm = radius + b.r;
+          if (bd < bm && bd > 0.0001) {
+            o.x = b.x + bx / bd * bm;
+            o.z = b.z + bz / bd * bm;
           }
         }
       }
@@ -1292,9 +1715,10 @@
         var iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0) + joy.y;
         var len = Math.sqrt(ix * ix + iy * iy);
         if (len > 1) { ix /= len; iy /= len; len = 1; }
+        var spdMax = TUNE.playerSpeed * (st.boostT > 0 ? 1.4 : 1);
         var accel = 1 - Math.pow(0.0002, dt);
-        p.vx = lerp(p.vx, ix * TUNE.playerSpeed, accel);
-        p.vz = lerp(p.vz, iy * TUNE.playerSpeed, accel);
+        p.vx = lerp(p.vx, ix * spdMax, accel);
+        p.vz = lerp(p.vz, iy * spdMax, accel);
         p.x += p.vx * dt;
         p.z += p.vz * dt;
         pushOut(p, TUNE.heroR);
@@ -1321,6 +1745,10 @@
         ud.mark.rotation.y += dt * 1.4;
         ud.mark.material.opacity = 0.4 + Math.sin(st.time * 4) * 0.12;
         hero.visible = !(st.invuln > 0 && Math.floor(st.time * 14) % 2 === 0);
+
+        if (st.boostT > 0 && Math.random() < dt * 26) {
+          fx.burst(p.x - p.vx * 0.08, 0.5, p.z - p.vz * 0.08, 0x7dffb0, 1, 1.2, { gravity: -1, life: 0.5, max: 0.22 });
+        }
       }
 
       function bladeHits() {
@@ -1337,15 +1765,23 @@
             if (!(e.bcd[i] > t)) {
               e.bcd[i] = t + TUNE.bladeCd;
               damageEnemy(e, TUNE.bladeDmg, 'blade');
-            }          }
+            }
+          }
+          // 폭발 배럴
+          for (var b = 0; b < barrels.length; b++) {
+            var ba = barrels[b];
+            if (!ba.alive || ba.fuse >= 0) continue;
+            var br = ba.r + 0.95;
+            if (d2(bx, bz, ba.x, ba.z) <= br * br) triggerBarrel(ba, 0.12);
+          }
         }
-        var b = st.boss;
-        if (b && !b.dead) {
-          var rb = b.r + 1.0;
+        var bo = st.boss;
+        if (bo && !bo.dead) {
+          var rb = bo.r + 1.0;
           for (i = 0; i < n; i++) {
-            if (d2(bladePos[i * 2], bladePos[i * 2 + 1], b.x, b.z) > rb * rb) continue;
-            if (!(b.bcd[i] > t)) {
-              b.bcd[i] = t + TUNE.bladeCd;
+            if (d2(bladePos[i * 2], bladePos[i * 2 + 1], bo.x, bo.z) > rb * rb) continue;
+            if (!(bo.bcd[i] > t)) {
+              bo.bcd[i] = t + TUNE.bladeCd;
               damageBoss(TUNE.bladeDmg);
             }
           }
@@ -1376,7 +1812,6 @@
             e.x -= ux * spd * 0.7 * dt;
             e.z -= uz * spd * 0.7 * dt;
           } else {
-            // 칼날 궤도에 막혀 링을 따라 몸을 비비며 압박한다
             var sway = Math.sin(e.t * 2.2) * 0.9;
             e.x += -uz * sway * dt;
             e.z += ux * sway * dt;
@@ -1403,7 +1838,6 @@
           } else if (m.scale.x !== 1) {
             m.scale.setScalar(1);
           }
-          // 몸 충돌
           if (d < e.r + TUNE.heroR) damagePlayer();
         }
         separateEnemies();
@@ -1433,14 +1867,17 @@
       function updatePickups(dt) {
         var st = state;
         var p = st.player;
+        var magnet = st.magnetT > 0;
         for (var i = pickups.length - 1; i >= 0; i--) {
           var u = pickups[i];
           u.t += dt;
           var d = Math.sqrt(d2(u.x, u.z, p.x, p.z));
-          if (d < 3.4) {
-            var k = (1 - d / 3.4) * 7 * dt;
-            u.x = lerp(u.x, p.x, clamp(k, 0, 0.4));
-            u.z = lerp(u.z, p.z, clamp(k, 0, 0.4));
+          var pullR = magnet ? 46 : 3.6;
+          if (d < pullR && d > 0.01) {
+            var strength = magnet ? 26 : 7;
+            var k = clamp((1 - d / pullR) * strength * dt + (magnet ? 0.08 : 0), 0, magnet ? 0.5 : 0.4);
+            u.x = lerp(u.x, p.x, k);
+            u.z = lerp(u.z, p.z, k);
           }
           u.mesh.position.set(u.x, 0.95 + Math.sin(u.t * 3) * 0.12, u.z);
           u.core.rotation.y += dt * 2.4;
@@ -1448,9 +1885,101 @@
           if (u.mesh.userData.plate) {
             u.mesh.userData.plate.lookAt(camera.position.x, u.mesh.position.y, camera.position.z);
           }
-          if (d < 0.95) {
+          if (d < 1.05) {
             collect(u);
             pickups.splice(i, 1);
+          }
+        }
+      }
+
+      /* ── 가시 함정 ──────────────────────────── */
+      function updateTraps(dt) {
+        var st = state;
+        var p = st.player;
+        for (var i = 0; i < traps.length; i++) {
+          var tr = traps[i];
+          tr.t += dt;
+          var cyc = tr.t % 3.4;
+          var targetY = -0.75;
+          if (cyc < 2.0) {
+            targetY = -0.75;
+            tr.warn.material.opacity = 0;
+            tr.state = 'idle';
+          } else if (cyc < 2.45) {
+            targetY = -0.75;
+            tr.warn.material.opacity = 0.25 + 0.35 * Math.abs(Math.sin(cyc * 26));
+            tr.state = 'warn';
+          } else if (cyc < 3.05) {
+            targetY = 0.12;
+            tr.warn.material.opacity = 0.55;
+            tr.state = 'up';
+          } else {
+            targetY = -0.75;
+            tr.warn.material.opacity = 0;
+            tr.state = 'idle';
+          }
+          tr.spikes.position.y = lerp(tr.spikes.position.y, targetY, 1 - Math.pow(0.0005, dt));
+          if (tr.state === 'up') {
+            var dd2 = Math.min(
+              d2(p.x, p.z, tr.x + 0.5, tr.z + 0.5), d2(p.x, p.z, tr.x - 0.5, tr.z - 0.5),
+              d2(p.x, p.z, tr.x + 0.5, tr.z - 0.5), d2(p.x, p.z, tr.x - 0.5, tr.z + 0.5), d2(p.x, p.z, tr.x, tr.z)
+            );
+            if (dd2 < 1.05 * 1.05) {
+              if (st.invuln <= 0) {
+                damagePlayer();
+                popText('가시 함정!', '#ff6a80', tr.x, tr.z);
+              }
+            }
+          }
+        }
+      }
+
+      /* ── 검의 제단 ──────────────────────────── */
+      function updateShrines(dt) {
+        var st = state;
+        var p = st.player;
+        for (var i = 0; i < shrines.length; i++) {
+          var s = shrines[i];
+          s.t += dt;
+          s.blade.rotation.y += dt * 1.6;
+          s.blade.position.y = 1.25 + Math.sin(s.t * 2) * 0.12;
+          s.beam.material.opacity = 0.12 + Math.sin(s.t * 3) * 0.05;
+          if (s.cd > 0) {
+            s.cd -= dt;
+            s.blade.visible = false;
+            s.beam.material.opacity = 0.03;
+            continue;
+          }
+          s.blade.visible = true;
+          if (d2(p.x, p.z, s.x, s.z) < 1.8 * 1.8) {
+            gainBlade(2, true);
+            s.cd = 26;
+            popText('🗡 검의 제단! +2 칼날', '#9ff6ff', s.x, s.z);
+            fx.burst(s.x, 1.4, s.z, 0x7df3ff, 16, 6, { gravity: 1, life: 0.9 });
+          }
+        }
+      }
+
+      /* ── 칼날 0개일 때 안전 장치: 맵에 칼날 드랍 ─── */
+      function updateNoBladeDrop(dt) {
+        var st = state;
+        if (st.blades > 0) { st.noneBladeT = 0; st.noneBladeWarned = false; return; }
+        st.noneBladeT += dt;
+        if (st.noneBladeT > 1.2) {
+          st.noneBladeT = 0;
+          var active = pickups.filter(function (p) { return p.type === 'blade'; }).length;
+          if (active < 4) {
+            var p = st.player;
+            var a = rand(0, TAU), r = rand(3.5, 7.5);
+            var x = clamp(p.x + Math.cos(a) * r, MAP.x0 + 2, MAP.x1 - 2);
+            var z = clamp(p.z + Math.sin(a) * r, MAP.z0 + 2, MAP.z1 - 2);
+            if (!blockedAt(x, z, 0.7)) {
+              spawnPickup('blade', x, z);
+              if (!st.noneBladeWarned) {
+                st.noneBladeWarned = true;
+                banner('칼날 아이템을 주워 재장착!', 'warn', 1.8);
+              }
+            }
           }
         }
       }
@@ -1464,12 +1993,31 @@
           st.comboT -= dt;
           if (st.comboT <= 0) st.combo = 0;
         }
+        if (st.magnetT > 0) st.magnetT = Math.max(0, st.magnetT - dt);
+        if (st.boostT > 0) st.boostT = Math.max(0, st.boostT - dt);
+
         updatePlayer(dt);
         updateOrbit(dt);
         updateEnemies(dt);
         updateBoss(dt);
         updateShocks(dt);
         updatePickups(dt);
+        updateTraps(dt);
+        updateShrines(dt);
+        updateNoBladeDrop(dt);
+
+        // 폭발 배럴 퓨즈 (트리거된 배럴만 카운트다운)
+        for (var i = 0; i < barrels.length; i++) {
+          var b = barrels[i];
+          if (b.alive && b.fuse >= 0) {
+            b.fuse -= dt;
+            b.spark.visible = Math.floor(st.time * 30) % 2 === 0;
+            b.mesh.position.x = b.x + rand(-0.05, 0.05);
+            b.mesh.scale.setScalar(1 + Math.sin(st.time * 40) * 0.05);
+            if (b.fuse <= 0) explodeBarrel(b);
+          }
+        }
+
         updateWaves(dt);
         bladeHits();
         fx.update(dt);
@@ -1479,23 +2027,101 @@
         }
       }
 
-      /* ── 카메라 ─────────────────────────────── */
+      /* ── 카메라 (플레이어 추적) ──────────────── */
       function updateCamera(dt) {
         var st = state;
         var p = st.player;
         camShake = Math.max(0, camShake - dt * 2.4);
-        var fx2 = p.x * 0.3, fz = p.z * 0.3;
+        // 부드러운 추적 (플레이어 중심 + 약간 앞쪽)
+        var tx = p.x + p.vx * 0.18;
+        var tz = p.z + p.vz * 0.18;
+        var k = 1 - Math.pow(0.0015, dt);
+        camX = lerp(camX, tx, k);
+        camZ = lerp(camZ, tz, k);
+        // 맵 밖이 너무 보이지 않게 카메라 범위 제한
+        camX = clamp(camX, MAP.x0 + 9, MAP.x1 - 9);
+        camZ = clamp(camZ, MAP.z0 + 7, MAP.z1 - 7 - 2);
         var sh = camShake;
         camera.position.set(
-          fx2 + rand(-sh, sh) * 0.45,
-          (18 + rand(-sh, sh) * 0.3) * camScale,
-          fz + 16.5 * camScale + rand(-sh, sh) * 0.45
+          camX + rand(-sh, sh) * 0.5,
+          13.5 + rand(-sh, sh) * 0.35,
+          camZ + 20 + rand(-sh, sh) * 0.5
         );
-        camera.lookAt(fx2, 0.9, fz);
+        camera.lookAt(camX, 1.6, camZ - 3);
         for (var i = 0; i < clouds.length; i++) {
-          clouds[i].position.x += dt * (0.5 + i * 0.08);
-          if (clouds[i].position.x > 90) clouds[i].position.x = -90;
+          clouds[i].position.x += dt * (0.5 + i * 0.06);
+          if (clouds[i].position.x > 140) clouds[i].position.x = -140;
         }
+        if (world.userData.monGem) {
+          world.userData.monGem.rotation.y += dt * 1.4;
+          world.userData.monGem.position.y = 4.8 + Math.sin(st.time * 2) * 0.15;
+        }
+      }
+
+      /* ── 미니맵 ─────────────────────────────── */
+      function drawMinimap() {
+        var st = state;
+        if (!st) return;
+        var W = miniCanvas.width, H = miniCanvas.height;
+        var pad = 10;
+        function mx(x) { return pad + (x - MAP.x0) / MAP_W * (W - pad * 2); }
+        function mz(z) { return pad + (z - MAP.z0) / MAP_D * (H - pad * 2); }
+        miniCtx.clearRect(0, 0, W, H);
+        // 배경 + 경계
+        miniCtx.fillStyle = 'rgba(16,26,52,.85)';
+        miniCtx.fillRect(pad, pad, W - pad * 2, H - pad * 2);
+        miniCtx.strokeStyle = 'rgba(125,243,255,.55)';
+        miniCtx.lineWidth = 3;
+        miniCtx.strokeRect(pad, pad, W - pad * 2, H - pad * 2);
+        // 함정
+        for (var t = 0; t < traps.length; t++) {
+          var tr = traps[t];
+          miniCtx.fillStyle = tr.state === 'up' ? '#ff4d5d' : (tr.state === 'warn' ? 'rgba(255,120,90,.8)' : 'rgba(255,90,90,.35)');
+          miniCtx.fillRect(mx(tr.x) - 4, mz(tr.z) - 4, 8, 8);
+        }
+        // 배럴
+        for (var b = 0; b < barrels.length; b++) {
+          var ba = barrels[b];
+          if (!ba.alive) continue;
+          miniCtx.fillStyle = ba.fuse >= 0 ? '#fff2a0' : '#ff9a3c';
+          miniCtx.beginPath(); miniCtx.arc(mx(ba.x), mz(ba.z), 4, 0, TAU); miniCtx.fill();
+        }
+        // 제단
+        for (var s = 0; s < shrines.length; s++) {
+          var sh = shrines[s];
+          miniCtx.fillStyle = sh.cd > 0 ? 'rgba(125,243,255,.25)' : '#7df3ff';
+          miniCtx.save();
+          miniCtx.translate(mx(sh.x), mz(sh.z));
+          miniCtx.rotate(Math.PI / 4);
+          miniCtx.fillRect(-5, -5, 10, 10);
+          miniCtx.restore();
+        }
+        // 아이템
+        for (var i = 0; i < pickups.length; i++) {
+          var u = pickups[i];
+          miniCtx.fillStyle = u.type === 'blade' ? '#9ff6ff' : u.type === 'magnet' ? '#c58bff' : u.type === 'boost' ? '#7dffb0' : u.type === 'heal' ? '#5fe08f' : u.type === 'radius' ? '#ffc83d' : '#ff5ad8';
+          miniCtx.beginPath(); miniCtx.arc(mx(u.x), mz(u.z), u.type === 'blade' ? 5 : 3.4, 0, TAU); miniCtx.fill();
+        }
+        // 적
+        for (var e = 0; e < enemies.length; e++) {
+          var en = enemies[e];
+          if (en.dead) continue;
+          miniCtx.fillStyle = en.kind === 'saw' || en.kind === 'shield' ? '#ffb020' : '#ff5a6a';
+          miniCtx.beginPath(); miniCtx.arc(mx(en.x), mz(en.z), 3.6, 0, TAU); miniCtx.fill();
+        }
+        // 보스
+        if (st.boss && !st.boss.dead) {
+          miniCtx.fillStyle = '#ff2d55';
+          miniCtx.beginPath(); miniCtx.arc(mx(st.boss.x), mz(st.boss.z), 8, 0, TAU); miniCtx.fill();
+          miniCtx.strokeStyle = '#fff'; miniCtx.lineWidth = 2; miniCtx.stroke();
+        }
+        // 플레이어 (시야 사각형 + 점)
+        var p = st.player;
+        miniCtx.fillStyle = 'rgba(255,255,255,.08)';
+        miniCtx.fillRect(mx(camX) - (W - pad * 2) * 0.16, mz(camZ) - (H - pad * 2) * 0.24, (W - pad * 2) * 0.32, (H - pad * 2) * 0.44);
+        miniCtx.fillStyle = '#ffffff';
+        miniCtx.beginPath(); miniCtx.arc(mx(p.x), mz(p.z), 5.5, 0, TAU); miniCtx.fill();
+        miniCtx.strokeStyle = '#22e3ff'; miniCtx.lineWidth = 2.5; miniCtx.stroke();
       }
 
       /* ── HUD ────────────────────────────────── */
@@ -1514,7 +2140,12 @@
         pipsEl.textContent = st.blades + ' / ' + MAX_BLADES;
         radiusEl.textContent = 'Lv ' + st.radLv;
         speedEl.textContent = 'Lv ' + st.spdLv;
+        moveEl.textContent = st.boostT > 0 ? '⚡ ' + Math.ceil(st.boostT) + '초' : '기본';
+        magnetEl.textContent = st.magnetT > 0 ? '🧲 ' + Math.ceil(st.magnetT) + '초' : 'OFF';
         maxEl.textContent = Math.max(st.bestBlades, storedBest) + '개';
+        buffMagnetEl.classList.toggle('on', st.magnetT > 0);
+        buffBoostEl.classList.toggle('on', st.boostT > 0);
+        noBladesEl.classList.toggle('on', st.blades === 0 && st.status === 'playing');
       }
 
       /* ── 프레임 ─────────────────────────────── */
@@ -1529,9 +2160,11 @@
           state.time += dt;
           fx.update(dt);
           updateOrbit(dt);
+          updateShocks(dt);
         }
         updateCamera(dt);
         renderer.render(scene, camera);
+        drawMinimap();
         updateHud();
         rafId = window.requestAnimationFrame(frame);
       }
@@ -1549,6 +2182,15 @@
         bladeAge.length = 0;
         bladePos.length = 0;
         if (state && state.boss && state.boss.mesh) scene.remove(state.boss.mesh);
+        barrels.forEach(function (b) {
+          if (!b.alive) { b.alive = true; world.add(b.mesh); }
+          b.fuse = -1;
+          b.mesh.position.set(b.x, 0, b.z);
+          b.mesh.scale.setScalar(1);
+          b.spark.visible = true;
+        });
+        shrines.forEach(function (s) { s.cd = 0; s.blade.visible = true; });
+        traps.forEach(function (tr) { tr.t = rand(0, 3.4); tr.warn.material.opacity = 0; tr.spikes.position.y = -0.75; tr.state = 'idle'; });
         fx.clear();
       }
       function startRun() {
@@ -1564,6 +2206,8 @@
         hero.rotation.y = state.player.face;
         hero.visible = true;
         camShake = 0;
+        camX = state.player.x;
+        camZ = state.player.z;
         for (var i = 0; i < 3; i++) {
           var m = buildBlade();
           m.scale.setScalar(0.15);
@@ -1594,7 +2238,7 @@
         ovSub.textContent = '칼날이 모두 부러진 뒤 체력이 0이 되었어요';
         ovScore.textContent = Arcade.fmtNumber(score) + '점';
         ovStats.textContent = '처치 ' + Arcade.fmtNumber(st.kills) + ' · 최대 칼날 ' + st.bestBlades +
-          '개 · 스테이지 ' + st.stage;
+          '개 · 스테이지 ' + st.stage + ' · 배럴 ' + st.barrelsBroken + '개 폭발';
         ovNewRec.hidden = !isRecord;
         overlay.classList.add('show');
       }
@@ -1674,15 +2318,13 @@
 
       /* ── 리사이즈 ───────────────────────────── */
       function resize() {
-        var w = wrap.clientWidth || 480;
-        var ratio = w < 560 ? 0.92 : 0.64;
-        var h = Math.round(w * ratio);
+        var w = wrap.clientWidth || 640;
+        var h = wrap.clientHeight || Math.round(w * 9 / 16);
         renderer.setSize(w, h, false);
         canvas.style.width = '100%';
         canvas.style.height = '100%';
         camera.aspect = w / h;
         camera.updateProjectionMatrix();
-        camScale = clamp(1.45 / camera.aspect, 1, 1.6);
       }
       var ro = new ResizeObserver(resize);
       ro.observe(wrap);

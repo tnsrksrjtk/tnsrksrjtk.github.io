@@ -1,4 +1,7 @@
-/* 동구 아케이드 — 게임 5: 총과 폭탄 미로탈출 (Three.js 쿼터뷰 입체 미로 · 열쇠 → 출구 탈출) */
+/* 동구 아케이드 — 게임 5: 총과 폭탄 미로탈출 (Three.js 입체 대형 미로 · 열쇠 → 출구 탈출)
+   · 스테이지마다 커지는 복잡한 미로(21×15 → 27×21, DFS 미로 생성 + 우회로 + 폭탄용 벽돌벽)
+   · 출구 방향이 스테이지마다 바뀜(1 오른쪽 → 2 아래 → 3 왼쪽 → 4 위 → 반복)
+   · 적 3단계(약한 슬라임·중간 돌격병·강한 장갑병) + 벽에 막히는 탄을 쏘는 원거리 사수 */
 (function () {
   'use strict';
 
@@ -7,12 +10,15 @@
   var THREE = window.THREE;
   var K = window.Kit3D;
 
-  var COLS = 15, ROWS = 13;
-  var CS = 2.2;                       // 셀 크기(월드 단위)
+  var CS = 2.0;                       // 셀 크기(월드 단위)
   var BEST_KEY = 'best_maze';
   var TAU = Math.PI * 2;
   var FLOOR = 0, STEEL = 1, BRICK = 2, EXIT = 3;
-  var W = 480, H = 430;
+  var EXIT_DIRS = ['right', 'down', 'left', 'up'];
+  var EXIT_LABEL = { right: '오른쪽 벽', down: '아래쪽 벽', left: '왼쪽 벽', up: '위쪽 벽' };
+  var STAGE_DIMS = [[21, 15], [23, 17], [25, 17], [25, 19], [27, 19], [27, 21]];
+
+  var COLS = 21, ROWS = 15;
 
   function rand(a, b) { return a + Math.random() * (b - a); }
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -32,16 +38,17 @@
     emoji: '🔫',
     theme: 'maze',
     tags: ['액션', '미로탈출'],
-    desc: '입체 미로를 뚫고 나가라! 총과 폭탄으로 벽돌벽과 적을 부수고 열쇠를 찾아 출구로 탈출하세요.',
+    desc: '스테이지마다 커지는 대형 입체 미로를 뚫고 나가라! 출구 방향이 매 스테이지 바뀌고, 약한 슬라임·돌격병·장갑병·총 쏘는 사수까지 — 총과 폭탄으로 열쇠를 찾아 탈출하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
     guide:
       '<h2>게임 방법</h2>' +
       '<ul>' +
-        '<li><strong>입체 미로</strong>를 누비며 🔑 열쇠를 찾아 출구로 탈출하세요. <strong>🔫 발사</strong>로 적을 쏘고, <strong>💣 폭탄</strong>으로 벽돌벽을 부술 수 있습니다.</li>' +
-        '<li>폭탄은 설치 후 <strong>약 1.5초</strong> 뒤에 터집니다. 벽돌벽과 적에게 큰 피해를 주고, 옆 폭탄을 연쇄 폭발시킵니다.</li>' +
-        '<li>미로 어딘가의 <strong>🔑 열쇠</strong>를 찾으면 <strong>출구가 열립니다.</strong> 열린 출구로 들어가면 <strong>STAGE CLEAR</strong> — 다음 스테이지로 이어집니다.</li>' +
-        '<li>길이 막혀 있으면 폭탄으로 벽돌벽을 부수고 길을 만들어 가세요. 일반 적은 총이나 폭탄으로 처치할 수 있습니다.</li>' +
+        '<li><strong>대형 입체 미로</strong>를 누비며 🔑 열쇠를 찾아 출구로 탈출하세요. 스테이지가 올라갈수록 미로가 <strong>21×15 → 27×21</strong>로 점점 거대해집니다.</li>' +
+        '<li><strong>출구 방향이 매 스테이지 바뀝니다</strong>: 1스테이지 <strong>오른쪽</strong> → 2 <strong>아래</strong> → 3 <strong>왼쪽</strong> → 4 <strong>위</strong> → 반복! 화면 위 안내를 확인하세요.</li>' +
+        '<li><strong>적 3단계</strong>: 초록 <strong>슬라임</strong>(약함) · 주황 <strong>돌격병</strong>(중간) · 보라 <strong>장갑병</strong>(강함, 체력 높음). 분홍 <strong>사수</strong>는 멀리서 총을 쏘며, 탄은 <strong>벽에 막힙니다</strong>.</li>' +
+        '<li><strong>🔫 발사</strong>로 적을 쏘고, <strong>💣 폭탄</strong>으로 벽돌벽을 부수거나 적을 한꺼번에 쓰러뜨리세요(약 1.5초 뒤 폭발, 연쇄 폭발).</li>' +
+        '<li>열쇠를 먹으면 출구가 열리고 점수를 얻습니다. 열린 출구로 들어가면 <strong>STAGE CLEAR</strong> — 다음 스테이지로!</li>' +
         '<li>하트 3개. 적·탄·폭발에 닿으면 하나 줄고, 스테이지를 클리어하면 하나 회복합니다.</li>' +
         '<li>PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span>/<span class="kbd">J</span> 발사 · <span class="kbd">B</span>/<span class="kbd">K</span> 폭탄. 모바일: D패드 + 발사/폭탄 버튼.</li>' +
       '</ul>' +
@@ -58,7 +65,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>🔫 총과 폭탄 미로탈출</h1>' +
-              '<p class="sub">입체 미로를 뚫고 열쇠를 찾아 출구로 탈출하라!</p>' +
+              '<p class="sub">거대 미로를 뚫고 열쇠를 찾아 출구로 탈출하라! 출구 방향은 매 스테이지 바뀐다</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="mz-score">0</span></div>' +
@@ -71,6 +78,7 @@
             '<p class="mz-objective" id="mz-objective">🔑 열쇠를 찾아 출구로 가세요</p>' +
             '<div class="mz-stage-wrap">' +
               '<canvas class="mz-canvas" id="mz-canvas" role="img" aria-label="총과 폭탄 미로탈출 게임 화면"></canvas>' +
+              '<div class="mz-mapinfo" id="mz-mapinfo">21×15 · 출구: 오른쪽 벽</div>' +
               '<div class="ac-banner" id="mz-banner" aria-live="polite"></div>' +
               '<div class="result-overlay" id="mz-overlay" role="dialog" aria-label="게임 결과">' +
                 '<h3 id="mz-ovtitle">GAME OVER</h3>' +
@@ -91,7 +99,7 @@
                 '<button class="btn mz-act" type="button" data-k="bomb">💣 폭탄</button>' +
               '</div>' +
             '</div>' +
-            '<p class="mz-hint">PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span>/<span class="kbd">J</span> 발사 · <span class="kbd">B</span>/<span class="kbd">K</span> 폭탄 · 모바일: D패드 + 버튼</p>' +
+            '<p class="mz-hint">PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span>/<span class="kbd">J</span> 발사 · <span class="kbd">B</span>/<span class="kbd">K</span> 폭탄 · 모바일: D패드 + 버튼 · 사수의 탄은 벽 뒤로 피하세요!</p>' +
           '</div>' +
         '</div>';
 
@@ -110,23 +118,24 @@
       var heartsEl = $('mz-hearts');
       var objectiveEl = $('mz-objective');
       var bannerEl = $('mz-banner');
+      var mapInfoEl = $('mz-mapinfo');
 
       /* ── 씬 ───────────────────────────────────── */
       var renderer = K.makeRenderer(canvas, { maxDpr: 1.6 });
-      renderer.setSize(W, H, false);
       var scene = new THREE.Scene();
       scene.background = new THREE.Color(0x0d1530);
-      scene.fog = new THREE.Fog(0x0d1530, 30, 62);
+      scene.fog = new THREE.Fog(0x0d1530, 32, 70);
 
-      var camera = new THREE.PerspectiveCamera(44, W / H, 0.4, 200);
-      camera.position.set(0, 17, 14);
-      camera.lookAt(0, 0, -2);
+      var camera = new THREE.PerspectiveCamera(44, 16 / 10, 0.4, 260);
+      camera.position.set(0, 26, 18.5);
+      camera.lookAt(0, 0, -3);
+      var camX = 0, camZ = 0;
 
-      scene.add(new THREE.HemisphereLight(0xbcd4ff, 0x1a2036, 0.55));
-      var keyLight = new THREE.DirectionalLight(0xfff0d0, 0.7);
+      scene.add(new THREE.HemisphereLight(0xbcd4ff, 0x1a2036, 0.6));
+      var keyLight = new THREE.DirectionalLight(0xfff0d0, 0.75);
       keyLight.position.set(-12, 22, 10);
       scene.add(keyLight);
-      var cyan = new THREE.PointLight(0x4fd8ff, 0.45, 34);
+      var cyan = new THREE.PointLight(0x4fd8ff, 0.55, 30);
       cyan.position.set(0, 12, 0);
       scene.add(cyan);
 
@@ -138,117 +147,154 @@
         g.strokeRect(0, 0, 128, 128);
       });
       floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
-      floorTex.repeat.set(COLS, ROWS);
-      var floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(COLS * CS, ROWS * CS),
+      var floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
         new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.9, metalness: 0.1 }));
       floorMesh.rotation.x = -Math.PI / 2;
       scene.add(floorMesh);
-      var voidPlane = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), K.mat(0x070c18, { basic: true }));
+      var voidPlane = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), K.mat(0x070c18, { basic: true }));
       voidPlane.rotation.x = -Math.PI / 2;
       voidPlane.position.y = -0.35;
       scene.add(voidPlane);
-      // 미로 바깥 어두운 석재 바닥 (빈 공간이 검게 보이지 않도록)
       var apronTex = K.canvasTex(64, 64, function (g) {
         g.fillStyle = '#1b2334'; g.fillRect(0, 0, 64, 64);
         g.strokeStyle = 'rgba(120,150,200,.10)'; g.lineWidth = 1.5; g.strokeRect(0, 0, 64, 64);
       });
       apronTex.wrapS = apronTex.wrapT = THREE.RepeatWrapping;
-      apronTex.repeat.set(24, 22);
-      var apron = new THREE.Mesh(new THREE.PlaneGeometry(COLS * CS + 30, ROWS * CS + 30),
+      var apron = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
         new THREE.MeshStandardMaterial({ map: apronTex, roughness: 1 }));
       apron.rotation.x = -Math.PI / 2;
       apron.position.y = -0.12;
       scene.add(apron);
 
       var wallsGroup = new THREE.Group();
-      var propsGroup = new THREE.Group();
       scene.add(wallsGroup);
-      scene.add(propsGroup);
 
-      /* ── 맵 ───────────────────────────────────── */
+      /* 미로 밖 장식 (기둥·불빛) */
+      var decoGroup = new THREE.Group();
+      scene.add(decoGroup);
+
+      /* ── 맵 상태 ──────────────────────────────── */
       var grid = null;
       var wallMeshes = [];
+      var exitDir = 'right';
 
       function tileAt(c, r) {
         if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return STEEL;
         return grid[r * COLS + c];
       }
-      function solidAt(c, r) { return tileAt(c, r) !== FLOOR && tileAt(c, r) !== EXIT; }
+      function solidAt(c, r) { var t = tileAt(c, r); return t !== FLOOR && t !== EXIT; }
+
+      function stageDims(stage) {
+        return STAGE_DIMS[Math.min(STAGE_DIMS.length - 1, Math.max(0, stage - 1))];
+      }
 
       function generate(stage) {
+        var dims = stageDims(stage);
+        COLS = dims[0]; ROWS = dims[1];
+        exitDir = EXIT_DIRS[(stage - 1) % 4];
         var g = new Uint8Array(COLS * ROWS);
-        var c, r;
-        for (c = 0; c < COLS; c++) { g[r0(0, c)] = STEEL; }
-        for (r = 0; r < ROWS; r++) { g[r * COLS] = STEEL; g[r * COLS + COLS - 1] = STEEL; }
-        for (c = 0; c < COLS; c++) { g[(ROWS - 1) * COLS + c] = STEEL; }
-        function r0(rr, cc) { return rr * COLS + cc; }
-        // 랜덤 벽돌 블록
-        var brickChance = 0.36 + Math.min(0.18, stage * 0.04);
-        for (r = 1; r < ROWS - 1; r++) {
-          for (c = 1; c < COLS - 1; c++) {
-            if (c % 2 === 0 && r % 2 === 0) continue;
-            if (Math.random() < brickChance) g[r0(r, c)] = BRICK;
-          }
+        for (var i = 0; i < g.length; i++) g[i] = STEEL;
+        function gSolid(c, r) {
+          if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return true;
+          var t = g[r * COLS + c];
+          return t !== FLOOR && t !== EXIT;
         }
-        // 시작 지점 주변 정리
-        var startC = 1, startR = 1;
-        [[1, 1], [2, 1], [1, 2], [2, 2], [1, 3], [3, 1]].forEach(function (p) {
-          g[r0(p[1], p[0])] = FLOOR;
-        });
-        // 출구 · 열쇠
-        var exitC = COLS - 2, exitR = ROWS - 2;
-        for (var dr = -2; dr <= 1; dr++) {
-          for (var dc = -2; dc <= 1; dc++) {
-            var cc2 = exitC + dc, rr2 = exitR + dr;
-            if (cc2 > 0 && rr2 > 0 && cc2 < COLS - 1 && rr2 < ROWS - 1) g[r0(rr2, cc2)] = FLOOR;
-          }
-        }
-        g[r0(exitR, exitC)] = EXIT;
-        // 열쇠 위치
-        var keyCandidates = [[COLS - 3, 1], [1, ROWS - 3], [COLS - 2, 3]];
-        var kp = keyCandidates[Math.floor(Math.random() * keyCandidates.length)];
-        g[r0(kp[1], kp[0])] = FLOOR;
-        g[r0(kp[1] + (kp[1] === 1 ? 1 : -1), kp[0])] = FLOOR;
-        // 연결성 확보 (미로가 막히지 않도록 랜덤 벽 일부 제거)
-        grid = g;
-        ensurePath(startC, startR, kp[0], kp[1]);
-        ensurePath(startC, startR, exitC, exitR);
-        ensurePath(kp[0], kp[1], exitC, exitR);
-        return { startC: startC, startR: startR, exitC: exitC, exitR: exitR, keyC: kp[0], keyR: kp[1] };
-      }
+        var midC = COLS >> 1; if (midC % 2 === 0) midC -= 1;
+        var midR = ROWS >> 1; if (midR % 2 === 0) midR -= 1;
+        var startC, startR, exC, exR;
+        if (exitDir === 'right') { startC = 1; startR = midR; exC = COLS - 1; exR = midR; }
+        else if (exitDir === 'left') { startC = COLS - 2; startR = midR; exC = 0; exR = midR; }
+        else if (exitDir === 'down') { startC = midC; startR = 1; exC = midC; exR = ROWS - 1; }
+        else { startC = midC; startR = ROWS - 2; exC = midC; exR = 0; }
 
-      function ensurePath(sc, sr, tc, tr) {
+        // ── DFS 미로 생성 (홀수 칸 격자)
         var visited = new Uint8Array(COLS * ROWS);
-        var queue = [[sc, sr]];
-        visited[sr * COLS + sc] = 1;
-        while (queue.length) {
-          var cur = queue.shift();
-          if (cur[0] === tc && cur[1] === tr) return true;
-          var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-          for (var i = 0; i < dirs.length; i++) {
-            var nc = cur[0] + dirs[i][0], nr = cur[1] + dirs[i][1];
-            if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS) continue;
+        var stack = [[startC, startR]];
+        visited[startR * COLS + startC] = 1;
+        g[startR * COLS + startC] = FLOOR;
+        var dirs = [[2, 0], [-2, 0], [0, 2], [0, -2]];
+        while (stack.length) {
+          var cur = stack[stack.length - 1];
+          var opts = [];
+          for (var d = 0; d < 4; d++) {
+            var nc = cur[0] + dirs[d][0], nr = cur[1] + dirs[d][1];
+            if (nc < 1 || nr < 1 || nc > COLS - 2 || nr > ROWS - 2) continue;
             if (visited[nr * COLS + nc]) continue;
-            if (solidAt(nc, nr)) continue;
-            visited[nr * COLS + nc] = 1;
-            queue.push([nc, nr]);
+            opts.push([nc, nr, cur[0] + dirs[d][0] / 2, cur[1] + dirs[d][1] / 2]);
+          }
+          if (!opts.length) { stack.pop(); continue; }
+          var pick = opts[Math.floor(Math.random() * opts.length)];
+          visited[pick[1] * COLS + pick[0]] = 1;
+          g[pick[1] * COLS + pick[0]] = FLOOR;
+          g[pick[3] * COLS + pick[2]] = FLOOR;
+          stack.push([pick[0], pick[1]]);
+        }
+        // ── 우회로 (벽 일부 뚫기) — 미로를 복잡하지만 지름길이 있게
+        var loops = Math.floor((COLS * ROWS) * 0.035) + 4;
+        var tries = 0;
+        while (loops > 0 && tries++ < 400) {
+          var wc = 1 + Math.floor(Math.random() * (COLS - 2));
+          var wr = 1 + Math.floor(Math.random() * (ROWS - 2));
+          if (g[wr * COLS + wc] !== STEEL) continue;
+          var hor = (wc % 2 === 0 && wr % 2 === 1);
+          var ver = (wc % 2 === 1 && wr % 2 === 0);
+          if (!hor && !ver) continue;
+          if (hor) {
+            if (!gSolid(wc - 1, wr) && !gSolid(wc + 1, wr)) { g[wr * COLS + wc] = FLOOR; loops--; }
+          } else {
+            if (!gSolid(wc, wr - 1) && !gSolid(wc, wr + 1)) { g[wr * COLS + wc] = FLOOR; loops--; }
           }
         }
-        // 길이 없으면 직선으로 벽을 뚫어 길을 만든다
-        var c = sc, r = sr;
-        while (c !== tc) {
-          c += Math.sign(tc - c);
-          if (tileAt(c, r) === STEEL && !(c === 0 || r === 0 || c === COLS - 1 || r === ROWS - 1)) grid[r * COLS + c] = FLOOR;
-          else if (tileAt(c, r) === BRICK) grid[r * COLS + c] = FLOOR;
+        // ── 폭탄으로 부술 수 있는 벽돌벽 섞기 (통로에 붙은 안쪽 벽)
+        var brickRatio = 0.25 + Math.min(0.08, stage * 0.015);
+        for (var r2 = 1; r2 < ROWS - 1; r2++) {
+          for (var c2 = 1; c2 < COLS - 1; c2++) {
+            if (g[r2 * COLS + c2] !== STEEL) continue;
+            // 주변에 통로가 있는 벽만 (미로의 벽다운 위치)
+            var nearFloor = (!gSolid(c2 - 1, r2) || !gSolid(c2 + 1, r2) || !gSolid(c2, r2 - 1) || !gSolid(c2, r2 + 1));
+            if (nearFloor && Math.random() < brickRatio) g[r2 * COLS + c2] = BRICK;
+          }
         }
-        while (r !== tr) {
-          r += Math.sign(tr - r);
-          if (tileAt(c, r) === BRICK) grid[r * COLS + c] = FLOOR;
+        // ── 출구 타일
+        g[exR * COLS + exC] = EXIT;
+        // 출구 앞 칸이 확실히 통로가 되도록 (미로 칸이라 이미 FLOOR)
+        grid = g;
+
+        // ── 열쇠: 시작점에서 BFS 최단거리가 가장 먼 통로 칸
+        var dist = new Int32Array(COLS * ROWS); dist.fill(-1);
+        var q = [startR * COLS + startC];
+        dist[startR * COLS + startC] = 0;
+        var farIdx = q[0];
+        while (q.length) {
+          var idx = q.shift();
+          var cc = idx % COLS, rr = (idx - cc) / COLS;
+          if (dist[idx] > dist[farIdx]) farIdx = idx;
+          var dd = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+          for (var k = 0; k < 4; k++) {
+            var nc2 = cc + dd[k][0], nr2 = rr + dd[k][1];
+            if (nc2 < 0 || nr2 < 0 || nc2 >= COLS || nr2 >= ROWS) continue;
+            var ni = nr2 * COLS + nc2;
+            if (dist[ni] !== -1) continue;
+            if (g[ni] === STEEL || g[ni] === BRICK) continue;
+            dist[ni] = dist[idx] + 1;
+            q.push(ni);
+          }
         }
-        return false;
+        var keyC = farIdx % COLS, keyR = (farIdx - (farIdx % COLS)) / COLS;
+        if (keyC === exC && keyR === exR) {
+          // 출구와 겹치면 그 옆 통로로
+          var alt = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(function (o) {
+            return !gSolid(keyC + o[0], keyR + o[1]) && !(keyC + o[0] === exC && keyR + o[1] === exR);
+          })[0] || [0, 0];
+          keyC += alt[0]; keyR += alt[1];
+        }
+        return {
+          startC: startC, startR: startR, exitC: exC, exitR: exR, keyC: keyC, keyR: keyR,
+          exitDir: exitDir, cols: COLS, rows: ROWS
+        };
       }
 
-      var inst = null;   // { brickBody, brickCap, steelBody, steelCap, entries: {c,r->idx} }
+      var inst = null;
 
       function buildWalls() {
         while (wallsGroup.children.length) wallsGroup.remove(wallsGroup.children[0]);
@@ -316,6 +362,8 @@
         var dark = K.mat(0x18324a, { rough: 0.6 });
         var body = new THREE.Mesh(K.boxGeo(1.0, 1.0, 0.7), suit);
         body.position.y = 0.95; g.add(body);
+        var chest = new THREE.Mesh(K.boxGeo(1.04, 0.28, 0.74), K.mat(0xffd24a, { metal: 0.4, rough: 0.4 }));
+        chest.position.y = 1.22; g.add(chest);
         var head = new THREE.Mesh(K.sphereGeo(0.38, 12), K.mat(0xffe0bd, { rough: 0.8 }));
         head.position.y = 1.7; g.add(head);
         var helmet = new THREE.Mesh(K.cylGeo(0.42, 0.44, 0.3, 10), dark);
@@ -332,22 +380,73 @@
         var legL = new THREE.Mesh(K.boxGeo(0.28, 0.55, 0.28), dark);
         legL.position.set(-0.24, 0.34, 0); g.add(legL);
         var legR = legL.clone(); legR.position.x = 0.24; g.add(legR);
-        g.userData = { gun: gun, armL: armL, armR: armR };
+        g.userData = { gun: gun, armL: armL, armR: armR, body: body };
         return g;
       }
 
-      function makeSlime(color) {
+      function addShadow(g, r) {
+        var sh = new THREE.Mesh(K.geo('mzShadow', function () { return new THREE.CircleGeometry(0.6, 14); }),
+          new THREE.MeshBasicMaterial({ color: 0x05080f, transparent: true, opacity: 0.35, depthWrite: false }));
+        sh.rotation.x = -Math.PI / 2;
+        sh.scale.set(r, r, r);
+        sh.position.y = 0.03;
+        g.add(sh);
+      }
+
+      function makeEnemyMesh(kind) {
         var g = new THREE.Group();
-        var body = new THREE.Mesh(K.sphereGeo(0.55, 12), K.mat(color, { rough: 0.5, emissive: color, emi: 0.25 }));
-        body.scale.set(1, 0.85, 1);
-        body.position.y = 0.6; g.add(body);
-        var eyeL = new THREE.Mesh(K.sphereGeo(0.09, 8), K.mat(0xffffff, { basic: true }));
-        eyeL.position.set(-0.18, 0.72, 0.45); g.add(eyeL);
-        var eyeR = eyeL.clone(); eyeR.position.x = 0.18; g.add(eyeR);
-        var pupilL = new THREE.Mesh(K.sphereGeo(0.045, 6), K.mat(0x101820, { basic: true }));
-        pupilL.position.set(-0.18, 0.72, 0.52); g.add(pupilL);
-        var pupilR = pupilL.clone(); pupilR.position.x = 0.18; g.add(pupilR);
-        g.userData = { body: body };
+        if (kind === 'slime') {
+          addShadow(g, 1.0);
+          var body = new THREE.Mesh(K.sphereGeo(0.55, 12), K.mat(0x22c55e, { rough: 0.5, emissive: 0x22c55e, emi: 0.3 }));
+          body.scale.set(1, 0.85, 1); body.position.y = 0.6; g.add(body);
+          var eL = new THREE.Mesh(K.sphereGeo(0.09, 8), K.mat(0xffffff, { basic: true })); eL.position.set(-0.18, 0.72, 0.45); g.add(eL);
+          var eR = eL.clone(); eR.position.x = 0.18; g.add(eR);
+          var pL = new THREE.Mesh(K.sphereGeo(0.045, 6), K.mat(0x101820, { basic: true })); pL.position.set(-0.18, 0.72, 0.52); g.add(pL);
+          var pR = pL.clone(); pR.position.x = 0.18; g.add(pR);
+          g.userData = { body: body, baseMat: body.material };
+        } else if (kind === 'charger') {
+          addShadow(g, 1.1);
+          var b2 = new THREE.Mesh(K.boxGeo(0.85, 0.9, 0.7), K.mat(0xff8a3c, { rough: 0.55, emissive: 0x6a2a00, emi: 0.35 }));
+          b2.position.y = 0.9; g.add(b2);
+          var hd = new THREE.Mesh(K.sphereGeo(0.34, 10), K.mat(0xffd24a, { rough: 0.5 }));
+          hd.position.y = 1.55; g.add(hd);
+          var hornL = new THREE.Mesh(K.coneGeo(0.1, 0.5, 6), K.mat(0xfff0d0, { metal: 0.5, rough: 0.3 }));
+          hornL.position.set(-0.28, 1.9, 0.1); hornL.rotation.z = 0.5; g.add(hornL);
+          var hornR = hornL.clone(); hornR.position.x = 0.28; hornR.rotation.z = -0.5; g.add(hornR);
+          var eye = new THREE.Mesh(K.boxGeo(0.5, 0.1, 0.08), K.mat(0xff2a2a, { basic: true })); eye.position.set(0, 1.58, 0.32); g.add(eye);
+          var sh1 = new THREE.Mesh(K.boxGeo(0.3, 0.6, 0.7), K.mat(0xd9662a, { rough: 0.6 })); sh1.position.set(-0.58, 1.0, 0); g.add(sh1);
+          var sh2 = sh1.clone(); sh2.position.x = 0.58; g.add(sh2);
+          var l1 = new THREE.Mesh(K.boxGeo(0.24, 0.45, 0.26), K.mat(0x7a3a12)); l1.position.set(-0.2, 0.24, 0); g.add(l1);
+          var l2 = l1.clone(); l2.position.x = 0.2; g.add(l2);
+          g.userData = { body: b2, baseMat: b2.material, horns: [hornL, hornR] };
+        } else if (kind === 'armored') {
+          addShadow(g, 1.5);
+          var b3 = new THREE.Mesh(K.boxGeo(1.2, 1.35, 1.05), K.mat(0x6a74a8, { metal: 0.6, rough: 0.4, emissive: 0x1a2040, emi: 0.4 }));
+          b3.position.y = 1.15; g.add(b3);
+          var plate = new THREE.Mesh(K.boxGeo(1.3, 0.36, 1.15), K.mat(0xe8d27a, { metal: 0.7, rough: 0.3, emissive: 0x4a3a00, emi: 0.35 }));
+          plate.position.y = 1.7; g.add(plate);
+          var hd3 = new THREE.Mesh(K.boxGeo(0.62, 0.52, 0.56), K.mat(0x3a4270, { metal: 0.5, rough: 0.4 })); hd3.position.y = 2.2; g.add(hd3);
+          var eye3 = new THREE.Mesh(K.boxGeo(0.44, 0.12, 0.08), K.mat(0xd24aff, { basic: true })); eye3.position.set(0, 2.22, 0.3); g.add(eye3);
+          var sp1 = new THREE.Mesh(K.coneGeo(0.14, 0.6, 5), K.mat(0xe8d27a, { metal: 0.6, rough: 0.3 })); sp1.position.set(-0.3, 2.75, 0); g.add(sp1);
+          var sp2 = sp1.clone(); sp2.position.x = 0.3; g.add(sp2);
+          var armL3 = new THREE.Mesh(K.cylGeo(0.22, 0.26, 0.9, 8), K.mat(0x4a547e, { metal: 0.5, rough: 0.4 })); armL3.position.set(-0.82, 1.05, 0); armL3.rotation.z = 0.2; g.add(armL3);
+          var armR3 = armL3.clone(); armR3.position.x = 0.82; armR3.rotation.z = -0.2; g.add(armR3);
+          var shield = new THREE.Mesh(K.boxGeo(0.14, 1.0, 1.1), K.mat(0xc9b06a, { metal: 0.6, rough: 0.35 })); shield.position.set(0, 1.1, 0.62); g.add(shield);
+          var ll1 = new THREE.Mesh(K.boxGeo(0.36, 0.5, 0.4), K.mat(0x2a3050)); ll1.position.set(-0.3, 0.28, 0); g.add(ll1);
+          var ll2 = ll1.clone(); ll2.position.x = 0.3; g.add(ll2);
+          g.userData = { body: b3, baseMat: b3.material, shield: shield };
+        } else {
+          // shooter (원거리 사수)
+          addShadow(g, 1.0);
+          var robe = new THREE.Mesh(K.cylGeo(0.34, 0.62, 1.25, 9), K.mat(0xd24aff, { flat: true, rough: 0.6, emissive: 0x4a106a, emi: 0.35 }));
+          robe.position.y = 0.7; g.add(robe);
+          var hd4 = new THREE.Mesh(K.sphereGeo(0.3, 10), K.mat(0xf0d8c0, { rough: 0.8 })); hd4.position.y = 1.55; g.add(hd4);
+          var hood = new THREE.Mesh(K.coneGeo(0.4, 0.55, 8), K.mat(0x7a2ab0, { flat: true, rough: 0.6 })); hood.position.y = 1.86; g.add(hood);
+          var eye4 = new THREE.Mesh(K.boxGeo(0.3, 0.08, 0.06), K.mat(0xffe27a, { basic: true })); eye4.position.set(0, 1.6, 0.27); g.add(eye4);
+          var blaster = new THREE.Mesh(K.boxGeo(0.16, 0.16, 0.85), K.mat(0x2a3050, { metal: 0.6, rough: 0.3 })); blaster.position.set(0.52, 1.05, 0.32); g.add(blaster);
+          var tipG = new THREE.Mesh(K.sphereGeo(0.12, 8), K.mat(0xff6ad5, { basic: true })); tipG.position.set(0.52, 1.05, 0.78); g.add(tipG);
+          g.userData = { body: robe, baseMat: robe.material, tip: tipG };
+        }
         return g;
       }
 
@@ -360,6 +459,14 @@
         shaft.position.y = 0.5; g.add(shaft);
         var tooth = new THREE.Mesh(K.boxGeo(0.26, 0.1, 0.1), m);
         tooth.position.set(0.12, 0.24, 0); g.add(tooth);
+        var glow = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: K.glowTexture('rgba(255,220,120,.95)'), color: 0xffe27a, transparent: true, opacity: 0.8,
+          blending: THREE.AdditiveBlending, depthWrite: false
+        }));
+        glow.scale.set(2.4, 2.4, 1); glow.position.y = 0.9; g.add(glow);
+        var beam = new THREE.Mesh(K.geo('mzKeyBeam', function () { return new THREE.CylinderGeometry(0.12, 0.34, 5, 10, 1, true); }),
+          new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.2, side: THREE.DoubleSide, depthWrite: false }));
+        beam.position.y = 2.8; g.add(beam);
         return g;
       }
 
@@ -370,10 +477,13 @@
         var postL = new THREE.Mesh(K.boxGeo(0.18, 1.0, 0.18), K.mat(0x34f5a5, { basic: true }));
         postL.position.set(-0.8, 0.5, 0); g.add(postL);
         var postR = postL.clone(); postR.position.x = 0.8; g.add(postR);
-        var glow = new THREE.Mesh(K.geo('exitGlow', function () { return new THREE.PlaneGeometry(1.5, 1.8); }),
+        var glow = new THREE.Mesh(K.geo('exitGlow', function () { return new THREE.PlaneGeometry(1.7, 2.0); }),
           new THREE.MeshBasicMaterial({ color: 0x34f5a5, transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false }));
         glow.position.y = 0.9; g.add(glow);
-        g.userData = { glow: glow, arch: arch };
+        var beam = new THREE.Mesh(K.geo('mzExitBeam', function () { return new THREE.CylinderGeometry(0.3, 0.75, 6, 12, 1, true); }),
+          new THREE.MeshBasicMaterial({ color: 0x34f5a5, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+        beam.position.y = 3.2; g.add(beam);
+        g.userData = { glow: glow, arch: arch, beam: beam };
         return g;
       }
 
@@ -407,12 +517,13 @@
       heroShadow.rotation.x = -Math.PI / 2;
       scene.add(heroShadow);
 
-      var fx = K.makeParticles(scene, { max: 260 });
+      var fx = K.makeParticles(scene, { max: 300 });
       var exitMesh = null;
       var keyMesh = null;
       var enemyMeshes = [];
       var bombMeshes = [];
       var bulletMeshes = [];
+      var enemyBulletMeshes = [];
 
       function newState() {
         return {
@@ -421,7 +532,7 @@
           stage: 1, hearts: 3, invuln: 0,
           phase: 'explore', mapInfo: null,
           player: { x: 0, z: 0, dir: { x: 0, z: -1 }, fireCd: 0, bombCd: 0, walk: 0 },
-          enemies: [], bullets: [], bombs: [],
+          enemies: [], bullets: [], enemyBullets: [], bombs: [],
           key: { got: false }, exitOpen: false,
           banner: null, bannerT: 0, clearT: 0, shake: 0
         };
@@ -436,14 +547,94 @@
       function hideBanner() { bannerEl.className = 'ac-banner'; }
 
       function updateObjective() {
-        if (state.key.got) objectiveEl.textContent = '🚪 출구가 열렸습니다! 출구로 탈출하세요';
-        else objectiveEl.textContent = '🔑 열쇠를 찾아 출구로 가세요';
+        var info = state.mapInfo;
+        var where = info ? EXIT_LABEL[info.exitDir] : '출구';
+        if (state.key.got) objectiveEl.textContent = '🚪 출구가 열렸습니다! ' + where + ' 출구로 탈출하세요!';
+        else objectiveEl.textContent = '🔑 열쇠를 찾아 ' + where + ' 출구로 가세요';
+        if (info) mapInfoEl.textContent = info.cols + '×' + info.rows + ' 미로 · 출구: ' + where;
       }
 
+      function clearDynamic() {
+        enemyMeshes.forEach(function (m) { scene.remove(m); });
+        enemyMeshes = [];
+        bombMeshes.forEach(function (b) { scene.remove(b.mesh); });
+        bombMeshes = [];
+        bulletMeshes.forEach(function (b) { scene.remove(b); });
+        bulletMeshes = [];
+        enemyBulletMeshes.forEach(function (b) { scene.remove(b); });
+        enemyBulletMeshes = [];
+        if (exitMesh) { scene.remove(exitMesh); exitMesh = null; }
+        if (keyMesh) { scene.remove(keyMesh); keyMesh = null; }
+        fx.clear();
+        if (state) {
+          state.enemies = []; state.bullets = []; state.enemyBullets = []; state.bombs = [];
+        }
+      }
+
+      function stageAccent(n) {
+        var cols = [0x28b4d8, 0xd89a22, 0x4fc78a, 0x9a5cd8];
+        return cols[(n - 1) % 4];
+      }
       function startStage(n) {
         state.stage = n;
         var info = generate(n);
         buildWalls();
+        // 바닥·장식 크기를 미로 크기에 맞춤
+        var W2 = COLS * CS, D2 = ROWS * CS;
+        floorMesh.geometry.dispose();
+        floorMesh.geometry = new THREE.PlaneGeometry(W2, D2);
+        floorTex.repeat.set(COLS, ROWS);
+        apron.geometry.dispose();
+        apron.geometry = new THREE.PlaneGeometry(W2 + 36, D2 + 36);
+        apronTex.repeat.set(26, 24);
+        while (decoGroup.children.length) decoGroup.remove(decoGroup.children[0]);
+        // 미로 바깥을 두르는 장식 외곽 성벽 + 네온 라인 (빈 공간 없이 채움)
+        var wallMat = K.mat(0x2b3960, { rough: 0.85, flat: true });
+        var neonMat = K.mat(stageAccent(n), { basic: true });
+        [[0, 1], [0, -1]].forEach(function (sd) {
+          var w = new THREE.Mesh(K.boxGeo(W2 + 8.6, 2.2, 1.5), wallMat);
+          w.position.set(0, 1.1, sd[1] * (D2 / 2 + 2.3));
+          decoGroup.add(w);
+          var nl = new THREE.Mesh(K.boxGeo(W2 + 8.8, 0.16, 1.6), neonMat);
+          nl.position.set(0, 2.28, sd[1] * (D2 / 2 + 2.3));
+          decoGroup.add(nl);
+        });
+        [[1, 0], [-1, 0]].forEach(function (sd) {
+          var w = new THREE.Mesh(K.boxGeo(1.5, 2.2, D2 + 7.4), wallMat);
+          w.position.set(sd[0] * (W2 / 2 + 2.3), 1.1, 0);
+          decoGroup.add(w);
+          var nl = new THREE.Mesh(K.boxGeo(1.6, 0.16, D2 + 7.6), neonMat);
+          nl.position.set(sd[0] * (W2 / 2 + 2.3), 2.28, 0);
+          decoGroup.add(nl);
+        });
+        // 외곽 벽 위 등불 (주기적으로 배치해 색감 추가)
+        for (var lx = -Math.floor(W2 / 6); lx <= Math.floor(W2 / 6); lx++) {
+          [1, -1].forEach(function (sd) {
+            var lamp = new THREE.Mesh(K.boxGeo(0.34, 0.34, 0.34), neonMat);
+            lamp.position.set(lx * 6, 2.55, sd * (D2 / 2 + 2.3));
+            decoGroup.add(lamp);
+          });
+        }
+        for (var lz = -Math.floor(D2 / 6); lz <= Math.floor(D2 / 6); lz++) {
+          [1, -1].forEach(function (sd) {
+            var lamp2 = new THREE.Mesh(K.boxGeo(0.34, 0.34, 0.34), neonMat);
+            lamp2.position.set(sd * (W2 / 2 + 2.3), 2.55, lz * 6);
+            decoGroup.add(lamp2);
+          });
+        }
+        // 미로 바깥 네 모서리 장식 탑 (빈 공간 채움)
+        [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(function (s, i) {
+          var tower = new THREE.Mesh(K.cylGeo(0.9, 1.2, 5.5, 8), K.mat(i % 2 ? 0x4a5578 : 0x3a4568, { rough: 0.8, flat: true }));
+          tower.position.set(s[0] * (W2 / 2 + 3.4), 2.75, s[1] * (D2 / 2 + 3.4));
+          decoGroup.add(tower);
+          var roof = new THREE.Mesh(K.coneGeo(1.3, 1.6, 8), K.mat(0x2a3355, { rough: 0.8, flat: true }));
+          roof.position.set(s[0] * (W2 / 2 + 3.4), 6.3, s[1] * (D2 / 2 + 3.4));
+          decoGroup.add(roof);
+          var gemL = new THREE.Mesh(K.sphereGeo(0.22, 8), K.mat(i % 2 ? 0x7df3ff : 0xffc83d, { basic: true }));
+          gemL.position.set(s[0] * (W2 / 2 + 3.4), 7.4, s[1] * (D2 / 2 + 3.4));
+          decoGroup.add(gemL);
+        });
+
         state.mapInfo = info;
         state.phase = 'explore';
         state.key = { got: false };
@@ -455,48 +646,77 @@
         state.player.x = cx(info.startC);
         state.player.z = cz(info.startR);
         state.player.dir = { x: 0, z: -1 };
+        camX = state.player.x; camZ = state.player.z;
 
-        // 기존 오브젝트 정리
-        enemyMeshes.forEach(function (m) { scene.remove(m); });
-        enemyMeshes = [];
-        state.enemies = [];
-        bombMeshes.forEach(function (b) { scene.remove(b.mesh); });
-        bombMeshes = [];
-        state.bombs = [];
-        bulletMeshes.forEach(function (b) { scene.remove(b.mesh); });
-        bulletMeshes = [];
-        state.bullets = [];
-        if (exitMesh) { scene.remove(exitMesh); exitMesh = null; }
-        if (keyMesh) { scene.remove(keyMesh); keyMesh = null; }
+        clearDynamic();
 
-        // 출구 · 열쇠
         exitMesh = makeExitMesh();
         exitMesh.position.set(cx(info.exitC), 0, cz(info.exitR));
+        // 출구 쪽을 바라보게 회전
+        var rot = { right: Math.PI / 2, left: -Math.PI / 2, down: 0, up: Math.PI }[info.exitDir];
+        exitMesh.rotation.y = rot;
         scene.add(exitMesh);
         keyMesh = makeKeyMesh();
         keyMesh.position.set(cx(info.keyC), 0, cz(info.keyR));
         scene.add(keyMesh);
 
-        // 적 배치
-        var count = 3 + n;
-        var tries = 0;
-        while (state.enemies.length < count && tries++ < 300) {
-          var c = 1 + Math.floor(Math.random() * (COLS - 2));
-          var r = 1 + Math.floor(Math.random() * (ROWS - 2));
-          if (tileAt(c, r) !== FLOOR) continue;
-          if (Math.abs(c - info.startC) + Math.abs(r - info.startR) < 4) continue;
-          if (Math.abs(c - info.exitC) + Math.abs(r - info.exitR) < 3) continue;
-          var m = makeSlime(n % 2 ? 0x22c55e : 0xa65cf0);
+        // ── 적 배치: 약함·중간·강함·원거리 4종
+        function pickFloorCell(minFromStart, minFromExit, requireDist) {
+          for (var t = 0; t < 500; t++) {
+            var c = 1 + Math.floor(Math.random() * (COLS - 2));
+            var r = 1 + Math.floor(Math.random() * (ROWS - 2));
+            if (tileAt(c, r) !== FLOOR) continue;
+            var ds = Math.abs(c - info.startC) + Math.abs(r - info.startR);
+            var de = Math.abs(c - info.exitC) + Math.abs(r - info.exitR);
+            if (ds < minFromStart || de < minFromExit) continue;
+            if (requireDist && requireDist(c, r)) continue;
+            return [c, r];
+          }
+          return null;
+        }
+        function addEnemyAt(kind, c, r) {
+          if (c === undefined) return;
+          var m = makeEnemyMesh(kind);
           m.position.set(cx(c), 0, cz(r));
           scene.add(m);
           enemyMeshes.push(m);
+          var def = {
+            slime: { hp: 2, speed: 1.8, r: 0.55, score: 120, touch: 1 },
+            charger: { hp: 5, speed: 2.0, charge: 4.0, r: 0.62, score: 230, touch: 1 },
+            armored: { hp: 13, speed: 1.25, r: 0.85, score: 480, touch: 1 },
+            shooter: { hp: 4, speed: 1.7, r: 0.58, score: 320, touch: 1 }
+          }[kind];
+          var hpScale = 1 + Math.max(0, n - 1) * 0.12;
           state.enemies.push({
-            mesh: m, x: cx(c), z: cz(r), hp: 2 + Math.floor(n / 2),
-            speed: 1.7 + n * 0.15, t: rand(0, 6), hit: 0
+            kind: kind, mesh: m, c: c, r: r, x: cx(c), z: cz(r),
+            hp: Math.ceil(def.hp * hpScale), maxHp: Math.ceil(def.hp * hpScale),
+            speed: def.speed + n * 0.06, charge: def.charge || 0, rad: def.r,
+            score: def.score, t: rand(0, 6), hit: 0, fireCd: 1.0 + rand(0, 1.2),
+            stunned: 0, dirX: 0, dirZ: 0
           });
         }
+        var occupied = {};
+        occupied[info.startC + ',' + info.startR] = 1;
+        function place(kind) {
+          for (var t = 0; t < 200; t++) {
+            var cell = pickFloorCell(5, 3, function (c, r) { return occupied[c + ',' + r] || (c === info.keyC && r === info.keyR); });
+            if (!cell) return;
+            occupied[cell[0] + ',' + cell[1]] = 1;
+            addEnemyAt(kind, cell[0], cell[1]);
+            return;
+          }
+        }
+        var nSlime = 2 + n;
+        var nCharger = 1 + Math.floor(n / 2);
+        var nArmored = 1 + Math.floor(n / 3);
+        var nShooter = 1 + Math.floor(n / 2);
+        for (var i1 = 0; i1 < nSlime; i1++) place('slime');
+        for (var i2 = 0; i2 < nCharger; i2++) place('charger');
+        for (var i3 = 0; i3 < nArmored; i3++) place('armored');
+        for (var i4 = 0; i4 < nShooter; i4++) place('shooter');
+
         updateObjective();
-        banner('STAGE ' + n, 'stage', 1.9);
+        banner('STAGE ' + n + ' · ' + info.cols + '×' + info.rows + ' 미로 · 출구 ' + EXIT_LABEL[info.exitDir], 'stage', 2.2);
         updateHud();
       }
 
@@ -513,7 +733,6 @@
 
       function stageClear() {
         state.phase = 'clear';
-        state.status = 'clear';
         state.clearT = 0;
         state.score += 400 * state.stage;
         banner('STAGE ' + state.stage + ' CLEAR!', 'clear', 2.6);
@@ -526,7 +745,6 @@
         banner('출구 개방!', 'clear', 1.6);
         updateObjective();
       }
-
       function pickKey() {
         state.key.got = true;
         state.score += 200;
@@ -535,7 +753,6 @@
         openExit();
         updateObjective();
       }
-
       function hurtPlayer() {
         if (state.invuln > 0 || state.status !== 'playing') return;
         state.hearts--;
@@ -561,7 +778,6 @@
         }
         return false;
       }
-
       function moveEntity(e, dx, dz, rad) {
         if (dx) {
           var nx = e.x + dx;
@@ -572,9 +788,24 @@
           if (!circleHitsWall(e.x, nz, rad)) e.z = nz;
         }
       }
+      /* 벽에 막히는 시야 판정 (사수·돌격병용) */
+      function lineOfSight(x0, z0, x1, z1) {
+        var dx = x1 - x0, dz = z1 - z0;
+        var dist = Math.hypot(dx, dz);
+        var steps = Math.ceil(dist / (CS * 0.35));
+        for (var i = 1; i < steps; i++) {
+          var t = i / steps;
+          var x = x0 + dx * t, z = z0 + dz * t;
+          var c = Math.floor((x + (COLS / 2) * CS) / CS);
+          var r = Math.floor((z + (ROWS / 2) * CS) / CS);
+          if (solidAt(c, r)) return false;
+        }
+        return true;
+      }
 
       /* ── 발사 · 폭탄 ──────────────────────────── */
       function fireBullet() {
+        if (state.status !== 'playing') return;
         var p = state.player;
         var dx = p.dir.x, dz = p.dir.z;
         if (!dx && !dz) dz = -1;
@@ -582,14 +813,16 @@
         m.position.set(p.x + dx * 0.8, 1.0, p.z + dz * 0.8);
         scene.add(m);
         bulletMeshes.push(m);
-        state.bullets.push({ mesh: m, x: p.x + dx * 0.8, z: p.z + dz * 0.8, vx: dx * 15, vz: dz * 15, life: 0.85 });
+        state.bullets.push({ mesh: m, x: p.x + dx * 0.8, z: p.z + dz * 0.8, vx: dx * 16, vz: dz * 16, life: 0.9, dmg: 1 });
       }
 
       function placeBomb() {
+        if (state.status !== 'playing') return;
         var p = state.player;
         if (p.bombCd > 0 || state.bombs.length >= 2) return;
         var c = Math.floor((p.x + ((COLS - 1) / 2) * CS) / CS + 0.5);
         var r = Math.floor((p.z + ((ROWS - 1) / 2) * CS) / CS + 0.5);
+        if (solidAt(c, r)) return;
         for (var i = 0; i < state.bombs.length; i++) {
           if (state.bombs[i].c === c && state.bombs[i].r === r) return;
         }
@@ -606,8 +839,9 @@
         scene.remove(b.mesh);
         var idx = bombMeshes.indexOf(b.mesh);
         if (idx >= 0) bombMeshes.splice(idx, 1);
-        fx.burst(cx(c), 1.0, cz(r), 0xffc83d, 16, 7, { gravity: 2 });
-        fx.burst(cx(c), 1.0, cz(r), 0xff6a3d, 12, 6, { gravity: 2 });
+        fx.burst(cx(c), 1.0, cz(r), 0xffc83d, 18, 7, { gravity: 2 });
+        fx.burst(cx(c), 1.0, cz(r), 0xff6a3d, 14, 6, { gravity: 2 });
+        state.shake = Math.max(state.shake, 0.7);
         // 폭발 범위: 자기 칸 + 상하좌우 2칸
         var affected = [[c, r]];
         var dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
@@ -623,20 +857,17 @@
           var ac2 = affected[a][0], ar = affected[a][1];
           if (tileAt(ac2, ar) === BRICK) {
             removeWallAt(ac2, ar);
-            state.score += 20;
+            state.score += 25;
           }
           var wx = cx(ac2), wz = cz(ar);
-          // 적 피해
           for (var e = state.enemies.length - 1; e >= 0; e--) {
             var en = state.enemies[e];
-            if (Math.hypot(en.x - wx, en.z - wz) < CS * 0.9) damageEnemy(en, 3);
+            if (Math.hypot(en.x - wx, en.z - wz) < CS * 0.95) damageEnemy(en, 4);
           }
-          // 다른 폭탄 연쇄
           for (var ob = 0; ob < state.bombs.length; ob++) {
             var other = state.bombs[ob];
             if (other !== b && other.c === ac2 && other.r === ar) other.fuse = Math.min(other.fuse, 0.12);
           }
-          // 플레이어 피해
           if (Math.hypot(state.player.x - wx, state.player.z - wz) < CS * 0.85) hurtPlayer();
         }
       }
@@ -644,15 +875,32 @@
       function damageEnemy(en, dmg) {
         en.hp -= dmg;
         en.hit = 0.15;
-        if (en.hp <= 0) {
-          state.score += 150;
-          fx.burst(en.x, 0.8, en.z, 0x9fe8ff, 12, 5);
+        en.stunned = 0.1;
+        if (en.hp <= 0 && !en.dead) {
+          en.dead = true;
+          state.score += en.score;
+          fx.burst(en.x, 0.9, en.z, en.kind === 'armored' ? 0xd24aff : en.kind === 'charger' ? 0xffb04a : en.kind === 'shooter' ? 0xff8ae8 : 0x7dffa8, 12, 5);
           scene.remove(en.mesh);
           var i = enemyMeshes.indexOf(en.mesh);
           if (i >= 0) enemyMeshes.splice(i, 1);
           var j = state.enemies.indexOf(en);
           if (j >= 0) state.enemies.splice(j, 1);
+          if (Math.random() < 0.12 && state.hearts < 3) { /* 가끔 하트 대신 점수 */ state.score += 50; }
         }
+      }
+
+      /* 원거리 사수의 탄: 벽에 막히면 사라짐 */
+      function spawnEnemyBullet(en) {
+        var p = state.player;
+        var dx = p.x - en.x, dz = p.z - en.z;
+        var dl = Math.hypot(dx, dz) || 1;
+        var sp = 6.2 + state.stage * 0.25;
+        var m = new THREE.Mesh(K.sphereGeo(0.2, 8), K.mat(0xff6ad5, { basic: true }));
+        m.position.set(en.x, 1.0, en.z);
+        scene.add(m);
+        enemyBulletMeshes.push(m);
+        state.enemyBullets.push({ mesh: m, x: en.x, z: en.z, vx: dx / dl * sp, vz: dz / dl * sp, life: 3.2 });
+        fx.burst(en.x, 1.1, en.z, 0xff6ad5, 4, 3);
       }
 
       /* ── 입력 ─────────────────────────────────── */
@@ -697,11 +945,16 @@
 
       /* ── 업데이트 ─────────────────────────────── */
       function update(dt) {
+        if (state.phase === 'clear') {
+          state.clearT += dt;
+          if (state.clearT > 2.7) startStage(state.stage + 1);
+          return;
+        }
         var p = state.player;
         if (state.invuln > 0) state.invuln -= dt;
         if (p.fireCd > 0) p.fireCd -= dt;
         if (p.bombCd > 0) p.bombCd -= dt;
-        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 2);
+        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 2.2);
 
         var ax = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
         var az = (keys.down ? 1 : 0) - (keys.up ? 1 : 0);
@@ -709,59 +962,136 @@
           var len = Math.sqrt(ax * ax + az * az) || 1;
           var nx = ax / len, nz = az / len;
           p.dir.x = nx; p.dir.z = nz;
-          moveEntity(p, nx * 6.4 * dt, nz * 6.4 * dt, 0.6);
+          moveEntity(p, nx * 6.6 * dt, nz * 6.6 * dt, 0.58);
           p.walk += dt * 9;
         } else p.walk = 0;
 
         // 열쇠
         if (!state.key.got && keyMesh && Math.hypot(p.x - keyMesh.position.x, p.z - keyMesh.position.z) < 1.1) pickKey();
         // 출구
-        if (state.exitOpen && Math.hypot(p.x - exitMesh.position.x, p.z - exitMesh.position.z) < 1.2) {
+        if (state.exitOpen && exitMesh && Math.hypot(p.x - exitMesh.position.x, p.z - exitMesh.position.z) < 1.2) {
           stageClear();
           return;
         }
+
         // 적
         for (var i = state.enemies.length - 1; i >= 0; i--) {
           var en = state.enemies[i];
           en.t += dt;
           if (en.hit > 0) en.hit -= dt;
+          if (en.stunned > 0) { en.stunned -= dt; }
+          en.mesh.position.set(en.x, Math.abs(Math.sin(en.t * 5)) * 0.14, en.z);
+          en.mesh.rotation.y = Math.atan2(p.x - en.x, p.z - en.z);
+          en.mesh.userData.body.scale.setScalar(en.hit > 0 ? 1.1 : 1);
+          if (en.kind === 'slime' || en.kind === 'charger') {
+            var bs = 1 + Math.sin(en.t * 7) * 0.05;
+            en.mesh.userData.body.scale.set(bs, bs, bs);
+          }
           var dx = p.x - en.x, dz = p.z - en.z;
           var d = Math.hypot(dx, dz) || 1;
-          if (d < 9) {
-            moveEntity(en, (dx / d) * en.speed * dt, (dz / d) * en.speed * dt, 0.55);
+          var ux = dx / d, uz = dz / d;
+          var spd = 0;
+          if (en.kind === 'shooter') {
+            var los = lineOfSight(en.x, en.z, p.x, p.z);
+            if (los && d < 13) {
+              if (d < 5.5) spd = -en.speed;         // 너무 가까우면 물러남
+              else if (d > 9.5) spd = en.speed * 0.8;
+              en.fireCd -= dt;
+              if (en.fireCd <= 0) {
+                en.fireCd = Math.max(1.1, 1.9 - state.stage * 0.1) + rand(0, 0.4);
+                spawnEnemyBullet(en);
+              }
+            } else if (d < 16) {
+              spd = en.speed * 0.7;
+            } else {
+              spd = Math.sin(en.t * 0.9) * 0.5;
+            }
+          } else if (en.kind === 'charger') {
+            if (d < 14) {
+              var los2 = lineOfSight(en.x, en.z, p.x, p.z);
+              spd = (los2 && d < 9) ? en.charge : en.speed;
+            }
+          } else if (en.kind === 'armored') {
+            if (d < 14) spd = en.speed;
           } else {
-            moveEntity(en, Math.sin(en.t) * en.speed * 0.6 * dt, Math.cos(en.t * 0.8) * en.speed * 0.6 * dt, 0.55);
+            if (d < 11) spd = en.speed;
           }
-          en.mesh.position.set(en.x, Math.abs(Math.sin(en.t * 5)) * 0.14, en.z);
-          en.mesh.userData.body.material = en.hit > 0 ? K.mat(0xffffff, { rough: 0.5 }) : K.mat(en.t % 2 > 1 ? 0x22c55e : 0x22c55e, { rough: 0.5, emissive: 0x22c55e, emi: 0.25 });
-          if (Math.hypot(p.x - en.x, p.z - en.z) < 1.05) hurtPlayer();
+          if (spd !== 0 && en.stunned <= 0) {
+            var mvx, mvz;
+            if (spd < 0) { mvx = -ux * -spd; mvz = -uz * -spd; }
+            else if (en.kind === 'shooter' || en.kind === 'charger' || en.kind === 'armored' || en.kind === 'slime') {
+              // 벽에 막히면 옆으로 살짝 돌아 감
+              var tx = ux * spd * dt, tz = uz * spd * dt;
+              if (circleHitsWall(en.x + tx, en.z, en.rad)) { mx2(en, 0, Math.sign(uz || 1) * Math.abs(spd) * 0.7 * dt, en.rad); }
+              else if (circleHitsWall(en.x, en.z + tz, en.rad)) { mx2(en, Math.sign(ux || 1) * Math.abs(spd) * 0.7 * dt, 0, en.rad); }
+              else { mx2(en, tx, tz, en.rad); }
+              mvx = 0; mvz = 0;
+            } else {
+              mvx = ux * spd * dt; mvz = uz * spd * dt;
+            }
+            if (mvx || mvz) mx2(en, mvx, mvz, en.rad);
+          } else if (en.kind === 'shooter' && Math.random() < dt) {
+            // 대기 중 미세한 좌우 흔들림
+            mx2(en, Math.sin(en.t * 1.3) * 0.8 * dt, Math.cos(en.t * 1.1) * 0.8 * dt, en.rad);
+          }
+          if (Math.hypot(p.x - en.x, p.z - en.z) < en.rad + 0.55) hurtPlayer();
         }
+        function mx2(e, dx2, dz2, rad) { moveEntity(e, dx2, dz2, rad); }
 
-        // 탄
+        // 플레이어 탄
         for (var b = state.bullets.length - 1; b >= 0; b--) {
           var bu = state.bullets[b];
           bu.life -= dt;
           var steps = 3;
           var hitSomething = false;
+          var hitWall = false;
           for (var s = 0; s < steps; s++) {
             bu.x += (bu.vx / steps) * dt;
             bu.z += (bu.vz / steps) * dt;
             var cc = Math.floor((bu.x + (COLS / 2) * CS) / CS);
             var rr = Math.floor((bu.z + (ROWS / 2) * CS) / CS);
-            if (solidAt(cc, rr)) { hitSomething = true; break; }
+            if (solidAt(cc, rr)) { hitSomething = true; hitWall = true; break; }
             for (var e2 = 0; e2 < state.enemies.length; e2++) {
               var en2 = state.enemies[e2];
-              if (Math.hypot(en2.x - bu.x, en2.z - bu.z) < 0.75) { damageEnemy(en2, 1); hitSomething = true; break; }
+              if (Math.hypot(en2.x - bu.x, en2.z - bu.z) < en2.rad + 0.25) { damageEnemy(en2, bu.dmg); hitSomething = true; break; }
             }
             if (hitSomething) break;
           }
           bu.mesh.position.set(bu.x, 1.0, bu.z);
           if (hitSomething || bu.life <= 0) {
-            fx.burst(bu.x, 1.0, bu.z, 0x9fe8ff, 4, 3);
+            fx.burst(bu.x, 1.0, bu.z, hitWall ? 0xffc83d : 0x9fe8ff, 4, 3);
             scene.remove(bu.mesh);
             var bi = bulletMeshes.indexOf(bu.mesh);
             if (bi >= 0) bulletMeshes.splice(bi, 1);
             state.bullets.splice(b, 1);
+          }
+        }
+
+        // 적 탄 (벽에 막힘)
+        for (var eb = state.enemyBullets.length - 1; eb >= 0; eb--) {
+          var ebu = state.enemyBullets[eb];
+          ebu.life -= dt;
+          var moved = false, blocked = false;
+          for (var st = 0; st < 3; st++) {
+            ebu.x += (ebu.vx / 3) * dt;
+            ebu.z += (ebu.vz / 3) * dt;
+            var ec = Math.floor((ebu.x + (COLS / 2) * CS) / CS);
+            var er = Math.floor((ebu.z + (ROWS / 2) * CS) / CS);
+            if (solidAt(ec, er)) { blocked = true; break; }
+            moved = true;
+            if (Math.hypot(state.player.x - ebu.x, state.player.z - ebu.z) < 0.72) {
+              hurtPlayer();
+              blocked = true;
+              break;
+            }
+          }
+          ebu.mesh.position.set(ebu.x, 1.0, ebu.z);
+          if (blocked || ebu.life <= 0) {
+            fx.burst(ebu.x, 1.0, ebu.z, 0xff6ad5, 5, 3);
+            scene.remove(ebu.mesh);
+            var ebi = enemyBulletMeshes.indexOf(ebu.mesh);
+            if (ebi >= 0) enemyBulletMeshes.splice(ebi, 1);
+            state.enemyBullets.splice(eb, 1);
           }
         }
 
@@ -776,7 +1106,6 @@
             explodeBomb(bomb);
           }
         }
-
       }
 
       function poseHero(dt) {
@@ -787,31 +1116,38 @@
         var bob = Math.abs(Math.sin(p.walk)) * 0.12;
         hero.position.y = bob;
         heroShadow.position.set(p.x, 0.02, p.z);
-        // 카메라 (쿼터뷰 추적 · 미로 밖으로 나가지 않게 제한)
+        // 카메라 (플레이어 부드러운 추적 · 미로 밖으로 나가지 않게 제한)
         var halfX = (COLS - 1) / 2 * CS, halfZ = (ROWS - 1) / 2 * CS;
-        var tx = clamp(p.x, -halfX + 5.6, halfX - 5.6);
-        var tz = clamp(p.z + 3.0, -halfZ + 10.5, halfZ - 4.0);
+        // 화면(높이 20, 각도 44°)에 보이는 반경에 맞춰 여유 계산
+        var tx = clamp(p.x, -halfX + 8.5, halfX - 8.5);
+        var tz = clamp(p.z + 3.0, -halfZ + 12.5, halfZ - 6.5);
+        camX += (tx - camX) * Math.min(1, dt * 6);
+        camZ += (tz - camZ) * Math.min(1, dt * 6);
         var shake = state.shake > 0 ? state.shake : 0;
         camera.position.set(
-          tx + Math.sin(state.time * 0.2) * 0.25 + (Math.random() - 0.5) * shake,
-          18.5 + (Math.random() - 0.5) * shake,
-          tz + 10.5
+          camX + (Math.random() - 0.5) * shake * 0.8,
+          26 + (Math.random() - 0.5) * shake * 0.8,
+          camZ + 16.5
         );
-        camera.lookAt(tx, 0.2, tz - 2.0);
+        camera.lookAt(camX, 0.0, camZ - 2.8);
         cyan.position.set(p.x, 8, p.z);
-        if (exitMesh) exitMesh.userData.glow.material.opacity = state.exitOpen ? 0.3 + 0.12 * Math.sin(state.time * 5) : 0.1;
+        if (exitMesh) {
+          exitMesh.userData.glow.material.opacity = state.exitOpen ? 0.3 + 0.12 * Math.sin(state.time * 5) : 0.1;
+          exitMesh.userData.beam.material.opacity = state.exitOpen ? 0.2 + Sin01(state.time * 4) * 0.08 : 0.05;
+        }
         if (keyMesh) {
           keyMesh.rotation.y += dt * 2;
           keyMesh.position.y = Math.sin(state.time * 2.4) * 0.16;
         }
         fx.update(dt);
       }
+      function Sin01(t) { return 0.5 + 0.5 * Math.sin(t); }
 
       function updateHud() {
         scoreEl.textContent = Arcade.fmtNumber(state.score);
         bestEl.textContent = Arcade.fmtNumber(Math.max(storedBest, state.score));
         stageEl.textContent = String(state.stage);
-        heartsEl.textContent = K.heartStr(Math.max(0, state.hearts));
+        heartsEl.textContent = '♥'.repeat(Math.max(0, state.hearts)) + '♡'.repeat(Math.max(0, 3 - state.hearts));
       }
 
       function frame(ts) {
@@ -837,19 +1173,19 @@
       function restart() {
         overlay.classList.remove('show');
         hideBanner();
-        var best = state ? state.best : storedBest;
+        clearDynamic();
         state = newState();
-        state.best = best;
-        fx.clear();
         startStage(1);
       }
 
       function resize() {
-        var w = wrap.clientWidth || 480;
-        var h = Math.round(w * H / W);
+        var w = wrap.clientWidth || 640;
+        var h = wrap.clientHeight || Math.round(w * 10 / 16);
         renderer.setSize(w, h, false);
         canvas.style.width = '100%';
         canvas.style.height = '100%';
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
       }
       var ro = new ResizeObserver(resize);
       ro.observe(wrap);
@@ -857,6 +1193,7 @@
 
       state = newState();
       startStage(1);
+      // __MZ_HOOK_ANCHOR__
       rafId = window.requestAnimationFrame(function (ts) { lastTs = ts; frame(ts); });
 
       return {
