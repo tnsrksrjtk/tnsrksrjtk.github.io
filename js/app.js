@@ -835,15 +835,53 @@
     applyGenreFilter();
   }
 
+  /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
+  var guideAnchor = null;
+  var wideQuery = null;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd)-root(\s|$)/;
+  function gameRootEl() {
+    var mount = $('game-mount');
+    if (!mount) return null;
+    var shell = mount.querySelector('.game-shell') || mount;
+    for (var i = 0; i < shell.children.length; i++) {
+      var el = shell.children[i];
+      if (ROOT_CLASS_RE.test(el.className || '')) return el;
+    }
+    return null;
+  }
+  function placeGuide() {
+    var guideEl = $('game-guide');
+    if (!guideEl) return;
+    if (!guideAnchor) {
+      guideAnchor = { parent: guideEl.parentNode, next: guideEl.nextSibling };
+    }
+    var wide = !!(wideQuery && wideQuery.matches);
+    var rootEl = gameRootEl();
+    if (wide && rootEl && currentId && currentId !== 'home') {
+      if (guideEl.parentNode !== rootEl) rootEl.appendChild(guideEl);
+      guideEl.classList.add('in-panel');
+    } else {
+      if (guideEl.parentNode !== guideAnchor.parent) guideAnchor.parent.insertBefore(guideEl, guideAnchor.next);
+      guideEl.classList.remove('in-panel');
+    }
+  }
+  function restoreGuide() {
+    var guideEl = $('game-guide');
+    if (guideEl && guideAnchor) {
+      if (guideEl.parentNode !== guideAnchor.parent) guideAnchor.parent.insertBefore(guideEl, guideAnchor.next);
+      guideEl.innerHTML = '';
+      guideEl.classList.remove('in-panel');
+    }
+  }
+
   function teardown() {
     if (currentGame && typeof currentGame.destroy === 'function') {
       try { currentGame.destroy(); } catch (e) { if (window.console) console.error(e); }
     }
     currentGame = null;
     var mountEl = $('game-mount');
-    var guideEl = $('game-guide');
+    restoreGuide();
     if (mountEl) mountEl.innerHTML = '';
-    if (guideEl) guideEl.innerHTML = '';
   }
 
   /* ── 큰 화면 / 전체화면 토글 ─────────────────────── */
@@ -929,6 +967,8 @@
         mountEl.innerHTML = '<div class="doc"><h1>게임을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
       }
     }
+    placeGuide();
+    updateFsBtn();
   }
 
   function route() {
@@ -989,6 +1029,11 @@
     var fsBtn = $('btn-fullscreen');
     if (fsBtn) fsBtn.addEventListener('click', function () { toggleFullscreen(); fsBtn.blur(); });
     document.addEventListener('fullscreenchange', updateFsBtn);
+    if (window.matchMedia) {
+      wideQuery = window.matchMedia('(min-width: 860px)');
+      if (wideQuery.addEventListener) wideQuery.addEventListener('change', placeGuide);
+      else if (wideQuery.addListener) wideQuery.addListener(placeGuide);
+    }
     document.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       if (document.fullscreenElement && document.exitFullscreen) {
