@@ -599,6 +599,90 @@
         '<path d="M212 62 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
         '<path d="M22 62 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#c08bff" class="a-pulse"/>' +
       '</svg>',
+    janggi:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<rect x="14" y="10" width="212" height="120" rx="10" fill="#f7dda8" stroke="#a8662a" stroke-width="3"/>' +
+        '<g stroke="#8a5a22" stroke-width="1.4">' +
+          '<path d="M30 30h180M30 58h180M30 86h180M30 114h180M30 30v84M60 30v84M90 30v84M120 30v84M150 30v84M180 30v84M210 30v84"/>' +
+          '<path d="M90 30 L120 58 M120 30 L90 58 M90 86 L120 114 M120 86 L90 114" opacity=".6"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<circle cx="75" cy="58" r="16" fill="#effbf3" stroke="#169155" stroke-width="3"/>' +
+          '<text x="75" y="64" text-anchor="middle" font-size="16" font-weight="900" fill="#0b6a38" font-family="sans-serif">馬</text>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<circle cx="150" cy="58" r="16" fill="#fff1f2" stroke="#cf2f4a" stroke-width="3"/>' +
+          '<text x="150" y="64" text-anchor="middle" font-size="16" font-weight="900" fill="#b11f3a" font-family="sans-serif">包</text>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+          '<circle cx="120" cy="30" r="15" fill="#fff1f2" stroke="#cf2f4a" stroke-width="3"/>' +
+          '<text x="120" y="36" text-anchor="middle" font-size="15" font-weight="900" fill="#b11f3a" font-family="sans-serif">漢</text>' +
+        '</g>' +
+        '<g class="a-pulse">' +
+          '<circle cx="180" cy="86" r="15" fill="#effbf3" stroke="#169155" stroke-width="3"/>' +
+          '<text x="180" y="91" text-anchor="middle" font-size="14" font-weight="900" fill="#0b6a38" font-family="sans-serif">楚</text>' +
+        '</g>' +
+        '<circle cx="75" cy="58" r="20" fill="none" stroke="#ff9f1c" stroke-width="3" class="a-pulse"/>' +
+        '<circle cx="180" cy="114" r="6" fill="rgba(22,145,85,.6)"/>' +
+        '<path d="M212 96 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
+    omok:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<rect x="14" y="10" width="212" height="120" rx="10" fill="#f7dda8" stroke="#a8662a" stroke-width="3"/>' +
+        '<g stroke="#8a5a22" stroke-width="1.4">' +
+          '<path d="M40 28h160M40 56h160M40 84h160M40 112h160M40 28v84M80 28v84M120 28v84M160 28v84M200 28v84"/>' +
+        '</g>' +
+        '<line x1="36" y1="84" x2="204" y2="84" stroke="#ffc83d" stroke-width="7" stroke-linecap="round" opacity=".55" class="a-pulse"/>' +
+        '<g class="a-bob">' +
+          '<circle cx="40" cy="84" r="11" fill="#262b3a" stroke="#0b0e18" stroke-width="1.5"/>' +
+          '<circle cx="80" cy="84" r="11" fill="#262b3a" stroke="#0b0e18" stroke-width="1.5"/>' +
+          '<circle cx="120" cy="84" r="11" fill="#262b3a" stroke="#0b0e18" stroke-width="1.5"/>' +
+          '<circle cx="160" cy="84" r="11" fill="#262b3a" stroke="#0b0e18" stroke-width="1.5"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<circle cx="200" cy="84" r="11" fill="#262b3a" stroke="#0b0e18" stroke-width="1.5"/>' +
+          '<circle cx="200" cy="84" r="3.4" fill="#ff3d63" stroke="#fff" stroke-width="1.2"/>' +
+          '<circle cx="80" cy="56" r="11" fill="#fff" stroke="#8b93a8" stroke-width="1.5"/>' +
+          '<circle cx="160" cy="56" r="11" fill="#fff" stroke="#8b93a8" stroke-width="1.5"/>' +
+          '<circle cx="120" cy="28" r="11" fill="#fff" stroke="#8b93a8" stroke-width="1.5"/>' +
+          '<circle cx="40" cy="112" r="11" fill="#fff" stroke="#8b93a8" stroke-width="1.5"/>' +
+        '</g>' +
+        '<path d="M210 22 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
+    billiards3:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<rect x="10" y="22" width="220" height="100" rx="14" fill="#b9772f" stroke="#6b3d12" stroke-width="3"/>' +
+        '<rect x="22" y="34" width="196" height="76" rx="6" fill="#0f5a37"/>' +
+        '<rect x="28" y="40" width="184" height="64" rx="4" fill="#2ea66a"/>' +
+        '<path d="M74 78 L46 58 L100 48 L196 54 L166 64" fill="none" stroke="#fff5b8" stroke-width="2.5" stroke-dasharray="6 5" class="a-dash"/>' +
+        '<line x1="24" y1="104" x2="58" y2="86" stroke="#e7c183" stroke-width="5" stroke-linecap="round"/>' +
+        '<line x1="30" y1="101" x2="40" y2="95" stroke="#fff" stroke-width="5" stroke-linecap="round"/>' +
+        '<g class="a-bob">' +
+          '<circle cx="74" cy="78" r="10" fill="#fff" stroke="#8994ab" stroke-width="2"/>' +
+          '<circle cx="78" cy="81" r="2" fill="#e8365d"/>' +
+        '</g>' +
+        '<g class="a-bob d2"><circle cx="166" cy="60" r="10" fill="#ffd23d" stroke="#b47a00" stroke-width="2"/></g>' +
+        '<g class="a-bob d3"><circle cx="186" cy="86" r="10" fill="#e8365d" stroke="#7d0b20" stroke-width="2"/></g>' +
+        '<text x="120" y="24" text-anchor="middle" font-size="12" font-weight="900" fill="#fff" font-family="sans-serif">3 CUSHION</text>' +
+        '<path d="M214 96 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
+    billiards4:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<rect x="10" y="22" width="220" height="100" rx="14" fill="#b9772f" stroke="#6b3d12" stroke-width="3"/>' +
+        '<rect x="22" y="34" width="196" height="76" rx="6" fill="#0f5a37"/>' +
+        '<rect x="28" y="40" width="184" height="64" rx="4" fill="#2ea66a"/>' +
+        '<path d="M66 80 L110 60" fill="none" stroke="#fff5b8" stroke-width="2.5" stroke-dasharray="6 5" class="a-dash"/>' +
+        '<line x1="20" y1="110" x2="50" y2="88" stroke="#e7c183" stroke-width="5" stroke-linecap="round"/>' +
+        '<line x1="25" y1="107" x2="34" y2="100" stroke="#fff" stroke-width="5" stroke-linecap="round"/>' +
+        '<g class="a-bob"><circle cx="66" cy="80" r="10" fill="#fff" stroke="#8994ab" stroke-width="2"/><circle cx="70" cy="83" r="2" fill="#e8365d"/></g>' +
+        '<g class="a-bob d2"><circle cx="118" cy="62" r="10" fill="#e8365d" stroke="#7d0b20" stroke-width="2"/></g>' +
+        '<g class="a-bob d3"><circle cx="138" cy="88" r="10" fill="#e8365d" stroke="#7d0b20" stroke-width="2"/></g>' +
+        '<g class="a-bob d2"><circle cx="190" cy="84" r="10" fill="#ffd23d" stroke="#b47a00" stroke-width="2"/></g>' +
+        '<g class="a-pulse">' +
+          '<rect x="158" y="12" width="66" height="22" rx="9" fill="#22c55e" stroke="#fff" stroke-width="2"/>' +
+          '<text x="191" y="28" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" font-family="sans-serif">+10</text>' +
+        '</g>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -630,11 +714,12 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (3개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (20종 · 4개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
-    { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade'] },
-    { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'maze', 'sled', 'brick', 'fishing', 'defender'] },
-    { id: 'puzzle', label: '🧩 전략 · 퍼즐', tab: '🧩 전략·퍼즐', ids: ['tower', 'word', 'spot', 'mines', 'rescue', 'merge'] }
+    { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade', 'maze'] },
+    { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'sled', 'brick', 'fishing', 'defender'] },
+    { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['tower', 'word', 'spot', 'mines', 'rescue', 'merge'] },
+    { id: 'board', label: '🎱 보드 · 당구', tab: '🎱 보드·당구', ids: ['janggi', 'omok', 'billiards3', 'billiards4'] }
   ];
   var activeGenre = 'all';
 
@@ -807,7 +892,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 16종';
+    document.title = '동구 아케이드 — 무료 미니게임 20종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
