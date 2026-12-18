@@ -2363,3 +2363,389 @@ body.game-zoomed .mame-marquee,body.game-zoomed .mame-deck{display:none}
   .b3-spin,.b4-spin{width:80px;height:80px}
   .b3-shoot,.b4-shoot{min-width:150px;flex:1 1 auto}
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   2026-12-19 — 가로 확장 · 꽉 찬 2단 레이아웃 · 게임 방법 우측 패널 · 큰 화면 순수 게임
+   · 업그레이드 5종(낱말퍼즐·블레이드·닌자액션·스카이윙·미로탈출) 와이드 캔버스
+   · PC 2단: 게임판(왼쪽) + 조작/힌트/게임방법(오른쪽) · 여백 최소화
+   · 전체화면(.game-zoomed / :fullscreen): 게임 방법 숨김 → 순수 게임 화면만
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 5종 업그레이드 캔버스 비율 ── */
+.ac-stage-wrap{aspect-ratio:16/9}
+.bl-stage-wrap{aspect-ratio:16/9}
+.mz-stage-wrap{aspect-ratio:16/10}
+.sh-stage-wrap{aspect-ratio:4/3}
+
+/* ── 스카이 윙: 무기 HUD · 필살기 번쩍임 ── */
+.sh-weaponbox{gap:5px}
+.sh-wicon{font-size:16px;line-height:1}
+.sh-wpn{font-weight:900;color:#1c2258;font-size:12.5px;white-space:nowrap}
+.sh-flash{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse at 50% 32%,#ffffff 0%,rgba(255,244,200,.92) 26%,rgba(255,150,60,.42) 56%,rgba(255,90,40,0) 82%)}
+.sh-flash.on{animation:shFlash .62s ease-out}
+@keyframes shFlash{0%{opacity:0}8%{opacity:1}30%{opacity:.7}100%{opacity:0}}
+.sh-banner.weapon{color:#d8f6ff;text-shadow:0 0 18px rgba(80,220,255,.9),0 3px 0 rgba(0,0,0,.4);font-size:18px}
+
+/* ── 미로탈출: 맵 정보 배지 ── */
+.mz-mapinfo{position:absolute;top:8px;right:10px;z-index:4;pointer-events:none;
+  font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:.02em;color:#dff6ff;
+  background:rgba(8,16,40,.72);border:1px solid rgba(125,243,255,.45);border-radius:999px;padding:4px 10px}
+
+/* ── 닌자 액션: 표창 버튼 ── */
+.ac-act.throw{background:linear-gradient(180deg,#dffaff 0%,#8fe5ff 55%,#3f9fe0 100%)}
+
+/* ── 낱말퍼즐: 대형 보드 · 힌트 목록 · 타일 ── */
+.wd-root{max-width:none}
+.wd-cat{font-size:12px;font-weight:800;color:#c8d4ff;background:rgba(255,255,255,.08);border:1px solid rgba(160,190,255,.3);border-radius:999px;padding:3px 10px}
+.wd-boardwrap{width:100%;display:flex;justify-content:center}
+.wd-main{width:100%;display:flex;flex-direction:column;gap:8px;min-width:0}
+.wd-side{width:100%;display:flex;flex-direction:column;gap:8px;min-width:0}
+.wd-board{--cell:48px;--cell-font:24px;
+  display:grid;grid-template-columns:repeat(var(--cols),var(--cell));grid-template-rows:repeat(var(--rows),var(--cell));
+  gap:4px;width:auto;max-width:none;margin:0 auto;padding:8px;
+  background:linear-gradient(180deg,#fff3f7 0%,#ffe9f1 100%);border:2.5px solid #ffc2d8;border-radius:16px;box-shadow:inset 0 2px 0 #fff;box-sizing:border-box}
+.wd-cell{position:relative;aspect-ratio:auto;width:var(--cell);height:var(--cell);min-width:0;padding:0;border-radius:8px;cursor:pointer;
+  display:grid;place-items:center;font-family:var(--sans);font-weight:900;font-size:var(--cell-font);line-height:1;color:#1c2258;
+  background:#e9e6fa;border:2px solid #d6d0f5;transition:transform .08s ease,background .12s ease,border-color .12s ease;-webkit-appearance:none;appearance:none}
+.wd-cell .wd-ch{pointer-events:none}
+.wd-num{position:absolute;left:3px;top:1px;font-size:9px;font-weight:900;color:#8a86c8;line-height:1;pointer-events:none}
+.wd-cell.filled .wd-num{color:#f472b6}
+.wd-cell.empty.insel{background:#ffe1ec;border-color:#f472b6}
+.wd-cell.empty.cursor{outline:3px solid #e8365d;outline-offset:1px}
+.wd-cell.filled.cursor{outline:3px solid #1c2258;outline-offset:1px}
+.wd-cell.good .wd-ch{color:#0b7a4c}
+.wd-cell.locked .wd-ch{color:#b45309}
+.wd-cell.bad .wd-ch{color:#be123c}
+.wd-words{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;align-content:start;min-width:0;
+  background:rgba(255,255,255,.96);border:2px solid #1c2258;border-radius:14px;padding:10px 10px 8px;box-shadow:0 4px 0 rgba(18,24,68,.45);color:#1c2258;max-height:100%;overflow:auto}
+.wd-words-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px;font-weight:900;font-size:13px;color:#1c2258}
+.wd-words-head small{font-weight:800;font-size:10.5px;color:#5f6ba0}
+.wd-across h4,.wd-down h4{margin:0 0 4px;font-size:11.5px;font-weight:900;letter-spacing:.02em;color:#4f5fe8}
+.wd-down h4{color:#c2410c}
+.wd-words ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.wd-worditem{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:8px;cursor:pointer;background:#f3f5ff;border:1.5px solid #d6dcff;min-width:0}
+.wd-worditem:hover{background:#e9edff}
+.wd-worditem.sel{background:#fff3c4;border-color:#f59e0b;box-shadow:0 0 0 1.5px rgba(245,158,11,.35)}
+.wd-worditem.solved{background:#eafff3;border-color:#22c55e}
+.wd-wnum{flex:0 0 auto;width:20px;height:20px;border-radius:50%;background:#1c2258;color:#ffe27a;font-family:var(--mono);font-weight:900;font-size:10.5px;display:grid;place-items:center}
+.wd-worditem.solved .wd-wnum{background:#16a34a;color:#fff}
+.wd-wmeta{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.wd-wmeta b{font-size:11.5px;font-weight:900;color:#1c2258;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wd-wmeta small{font-size:9.5px;font-weight:800;color:#6b74a8;white-space:nowrap}
+.wd-tiles{justify-content:flex-start}
+.wd-tile{width:46px;height:46px;font-size:20px}
+.wd-opts{color:#eef2ff}
+.wd-feedback{text-align:left}
+
+/* ── 모바일: 단일 세로 흐름 (기존과 동일) ── */
+@media (max-width:859px){
+  .wd-root{display:flex;flex-direction:column;gap:8px;max-width:520px;margin:0 auto}
+  .wd-words{grid-template-columns:1fr;max-height:none}
+  .wd-tiles{justify-content:center}
+  .wd-feedback{text-align:center}
+  .mz-mapinfo{font-size:9.5px;padding:3px 7px;top:5px;right:6px}
+}
+
+/* ── PC 2단: 게임판 + 오른쪽 패널(조작 · 힌트 · 게임 방법) 꽉 채우기 ── */
+@media (min-width:860px){
+  /* 페이지·캐비닛 여백 최소화 */
+  body.in-game .page{max-width:1720px;padding:0 12px 12px}
+  body.in-game .game-topbar{padding:6px 0 0}
+  body.in-game .mame-cab{margin-top:6px;padding:8px 10px 10px;border-radius:20px;border-width:3px;box-shadow:0 6px 0 #10174d,0 16px 30px rgba(16,23,77,.4)}
+  body.in-game .mame-marquee{padding:4px 10px;margin-bottom:6px;border-width:2px;box-shadow:inset 0 0 18px rgba(255,180,40,.4),0 2px 0 #10174d}
+  body.in-game .mame-title{font-size:clamp(14px,1.35vw,20px)}
+  body.in-game .mame-sub{font-size:10px}
+  body.in-game .mame-screen{padding:8px 10px 10px;border-width:3px;border-radius:15px}
+  body.in-game .game-head{margin:0 0 6px}
+  body.in-game .game-head h1{font-size:clamp(17px,1.6vw,22px)}
+  body.in-game .game-head .sub{font-size:12px;margin:1px 0 0}
+  body.in-game .hud{gap:5px}
+  body.in-game .pill{padding:3px 9px;min-width:0;box-shadow:0 2px 0 #10174d}
+  body.in-game .pill .val{font-size:15px}
+  body.in-game .pill .lbl{font-size:9px}
+  body.in-game .game-shell{max-width:none}
+
+  /* 공통 2단 그리드 (20종 전부 — 낱말퍼즐 wd-root 포함) */
+  body.in-game :is(.ac-root,.bl-root,.cw-root,.mz-root,.sh-root,.rc-root,.sl-root,.td-root,.ms-root,.rs-root,.sp3-root,.bb-root,.fm-root,.fs-root,.gd-root,.jg-root,.om-root,.b3-root,.b4-root,.wd-root){
+    display:grid;
+    grid-template-columns:minmax(0,1fr) clamp(250px,22vw,340px);
+    grid-template-rows:auto auto auto auto auto auto auto auto;
+    align-content:start;
+    align-items:start;
+    gap:9px 14px;
+    width:100%;
+    max-width:none;
+    margin:0;
+  }
+  body.in-game :is(.ac-root,.bl-root,.cw-root,.mz-root,.sh-root,.rc-root,.sl-root,.td-root,.ms-root,.rs-root,.sp3-root,.bb-root,.fm-root,.fs-root,.gd-root,.jg-root,.om-root,.b3-root,.b4-root,.wd-root) > .result-overlay{
+    grid-column:1 / -1;
+  }
+
+  /* ── 게임판: 뷰포트 높이에 맞춰 최대한 크게 (상단 크롬 축소분 반영: 190px) ── */
+  body.in-game .ac-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.7778))}
+  body.in-game .bl-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.7778))}
+  body.in-game .cw-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.4545))}
+  body.in-game .mz-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.6))}
+  body.in-game .sh-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.3333))}
+  body.in-game .sl-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.75))}
+  body.in-game .rc-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.8))}
+  body.in-game .td-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.7143))}
+  body.in-game .rs-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.623))}
+  body.in-game .ms-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc(100dvh - 190px))}
+  body.in-game .sp3-wrap{grid-column:1;grid-row:1 / span 7;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 2.27))}
+  body.in-game .bb-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.75))}
+  body.in-game .fm-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.75))}
+  body.in-game .fs-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.75))}
+  body.in-game .gd-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.75))}
+  body.in-game .jg-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.8667))}
+  body.in-game .om-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.9333))}
+  body.in-game .b3-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.619))}
+  body.in-game .b4-stage-wrap{grid-column:1;grid-row:1 / span 8;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.619))}
+  body.in-game .sp3-bar{grid-column:2;grid-row:1}
+  body.in-game .sp3-hint{grid-column:2;grid-row:2;max-width:none;text-align:left}
+
+  /* ── 오른쪽 패널: 조작·게이지 (위) ── */
+  body.in-game :is(.ac-controls,.bl-bar,.cw-controls,.mz-controls,.sh-bar,.rc-meter-row,.rc-controls,.sl-controls,.ms-toolbar,.td-toprow,.td-shop,.td-sel,.bb-controls,.fm-controls,.fs-controls,.gd-bar,.jg-controls,.om-controls,.b3-controls,.b4-controls){
+    grid-column:2;
+    max-width:none;
+    width:100%;
+    background:rgba(9,15,45,.55);
+    border:2px solid rgba(140,170,255,.3);
+    border-radius:14px;
+    padding:9px 10px;
+    box-shadow:inset 0 1px 0 rgba(160,200,255,.16);
+  }
+  body.in-game .ac-controls{grid-row:1}
+  body.in-game .bl-bar{grid-row:1}
+  body.in-game .cw-controls{grid-row:1}
+  body.in-game .mz-controls{grid-row:2}
+  body.in-game .sh-bar{grid-row:1}
+  body.in-game .rc-meter-row{grid-row:1}
+  body.in-game .rc-controls{grid-row:2}
+  body.in-game .sl-controls{grid-row:1}
+  body.in-game .ms-toolbar{grid-row:1}
+  body.in-game .td-toprow{grid-row:1}
+  body.in-game .td-shop{grid-row:2;grid-template-columns:1fr}
+  body.in-game .td-sel{grid-row:3}
+  body.in-game .bb-controls{grid-row:1}
+  body.in-game .fm-controls{grid-row:1}
+  body.in-game .fs-controls{grid-row:1}
+  body.in-game .gd-bar{grid-row:1}
+  body.in-game .jg-controls{grid-row:1}
+  body.in-game .om-controls{grid-row:1}
+  body.in-game .b3-controls{grid-row:1}
+  body.in-game .b4-controls{grid-row:1}
+  body.in-game .mz-objective{grid-column:2;grid-row:1;text-align:left;margin:0;padding:8px 10px;
+    background:rgba(9,15,45,.55);border:2px solid rgba(140,170,255,.3);border-radius:14px;font-size:12.5px;
+    box-shadow:inset 0 1px 0 rgba(160,200,255,.16)}
+  body.in-game .rc-meter-row{flex-direction:column;align-items:stretch;gap:6px}
+  body.in-game .rc-meter{flex:0 0 auto}
+  body.in-game .sp3-bar{flex-direction:column;align-items:stretch;gap:8px}
+  body.in-game .sp3-timer{flex:0 0 auto;width:100%}
+  body.in-game .sp3-time{text-align:center;color:#dbe4ff}
+  body.in-game :is(.ac-controls,.cw-controls,.sl-controls,.rc-controls,.mz-controls,.sh-bar,.ms-toolbar,.bb-controls,.fm-controls,.fs-controls,.gd-bar,.jg-controls,.om-controls,.b3-controls,.b4-controls){
+    flex-direction:column;
+    align-items:stretch;
+    gap:7px;
+  }
+  body.in-game :is(.ac-pad,.ac-acts,.cw-controls,.sl-controls,.rc-controls,.ms-toolbar,.sh-bar){justify-content:center}
+  body.in-game .ac-act,body.in-game .rc-boostbtn,body.in-game .sl-jump{width:100%}
+  body.in-game .rc-steer{width:100%;height:50px}
+  body.in-game .mz-actions{flex-direction:column;align-items:stretch}
+  body.in-game .mz-act{width:100%}
+  body.in-game .bb-move,body.in-game .bb-action,body.in-game .fm-move,body.in-game .fm-drop,body.in-game .fs-action,body.in-game .fs-dex-btn,body.in-game .gd-bomb{width:100%}
+  body.in-game .fm-next{width:100%;justify-content:center}
+  body.in-game .gd-move{width:100%}
+  body.in-game .gd-movebtn{flex:1 1 0;width:auto}
+  body.in-game .gd-meta{justify-content:center}
+  body.in-game .pad-dpad{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,44px);align-self:center;width:100%;max-width:178px}
+  body.in-game .bl-bar{justify-content:flex-start;gap:5px}
+  body.in-game .ms-toolbar .btn{flex:1 1 0}
+  body.in-game .ac-acts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  body.in-game .ac-act{padding:10px 8px;min-height:46px;font-size:13px}
+  body.in-game .ac-move{flex:1 1 0;width:auto;height:46px}
+  body.in-game .ac-pad{width:100%}
+  body.in-game :is(.sp3-sum,.sp3-wrap){width:100%}
+
+  /* ── 조작 설명 (오른쪽 아래) ── */
+  body.in-game :is(.ac-hint,.bl-hint,.cw-hint,.mz-hint,.sh-hint,.rc-hint,.sl-hint,.ms-hint,.td-hint,.rs-hint,.bb-hint,.fm-hint,.fs-hint,.gd-hint,.jg-hint,.om-hint,.b3-hint,.b4-hint){
+    grid-column:2;
+    max-width:none;
+    width:100%;
+    text-align:left;
+    font-size:12px;
+    line-height:1.6;
+    color:#dbe4ff;
+    background:rgba(255,255,255,.06);
+    border:1px dashed rgba(160,190,255,.4);
+    border-radius:12px;
+    padding:8px 10px;
+    margin:0;
+  }
+  body.in-game .ac-hint{grid-row:2}
+  body.in-game .bl-hint{grid-row:2}
+  body.in-game .cw-hint{grid-row:2}
+  body.in-game .mz-hint{grid-row:3}
+  body.in-game .sh-hint{grid-row:2}
+  body.in-game .rc-hint{grid-row:3}
+  body.in-game .sl-hint{grid-row:2}
+  body.in-game .ms-hint{grid-row:2}
+  body.in-game .td-hint{grid-row:4}
+  body.in-game .rs-hint{grid-row:1}
+  body.in-game .rs-hint b{color:#ffe27a}
+  body.in-game .bb-hint{grid-row:2}
+  body.in-game .fm-hint{grid-row:2}
+  body.in-game .fs-hint{grid-row:2}
+  body.in-game .gd-hint{grid-row:2}
+  body.in-game .jg-hint{grid-row:2}
+  body.in-game .om-hint{grid-row:2}
+  body.in-game .b3-hint{grid-row:2}
+  body.in-game .b4-hint{grid-row:2}
+
+  /* ── 게임 방법: 오른쪽 패널의 남는 공간(아래)에 촘촘한 카드로 ── */
+  body.in-game :is(.ac-root,.bl-root,.cw-root,.mz-root,.sh-root,.rc-root,.sl-root,.td-root,.ms-root,.rs-root,.sp3-root,.bb-root,.fm-root,.fs-root,.gd-root,.jg-root,.om-root,.b3-root,.b4-root) > #game-guide{
+    grid-column:2;
+    grid-row:5;
+    max-width:none;
+    width:100%;
+    margin:0;
+    padding:10px 12px 9px;
+    background:#fffdf7;
+    border:2px solid #1c2258;
+    border-radius:14px;
+    box-shadow:0 4px 0 rgba(18,24,68,.45);
+    align-self:start;
+    color:#1c2258;
+  }
+  body.in-game #game-guide h2{
+    margin:0 0 5px; padding-bottom:4px; border-bottom:2px solid #ffe27a;
+    font-size:13.5px; font-weight:900; letter-spacing:-.01em; color:#1c2258;
+  }
+  body.in-game #game-guide h2::before{content:"📖 "; }
+  body.in-game #game-guide ul{
+    margin:0; padding-left:15px; color:#33407a;
+    font-size:11.6px; line-height:1.58; font-weight:600;
+  }
+  body.in-game #game-guide li{margin:0 0 3.5px}
+  body.in-game #game-guide li::marker{color:#e8365d}
+  body.in-game #game-guide li strong{color:#1c2258; font-weight:900}
+  body.in-game #game-guide p{margin:5px 0 0; font-size:10.8px; color:#6b74a8; line-height:1.45}
+  body.in-game #game-guide .kbd{font-size:10px; padding:0 4px; border-radius:4px}
+
+  /* ── 낱말퍼즐: 3단 (보드 | 힌트 목록 | 타일·옵션) + 게임 방법 ── */
+  body.in-game .wd-root{
+    grid-template-columns:minmax(0,1fr) minmax(190px,300px) clamp(250px,22vw,330px);
+    grid-template-rows:auto auto;
+    gap:9px 12px;
+  }
+  body.in-game .wd-main{grid-column:1;grid-row:1 / span 2}
+  body.in-game .wd-words{grid-column:2;grid-row:1 / span 2;align-self:stretch;max-height:calc(100dvh - 200px);grid-template-columns:1fr;gap:2px}
+  body.in-game .wd-words ul{gap:4px}
+  body.in-game .wd-worditem{padding:6px 8px}
+  body.in-game .wd-wmeta b{font-size:12.5px}
+  body.in-game .wd-wmeta small{font-size:10.5px}
+  body.in-game .wd-across h4,body.in-game .wd-down h4{margin:5px 0 4px;font-size:12px}
+  body.in-game .wd-side{grid-column:3;grid-row:1}
+  body.in-game .wd-root > #game-guide{grid-column:3;grid-row:2}
+  body.in-game .wd-toprow{gap:6px}
+  body.in-game .wd-btn{padding:6px 10px;font-size:12px}
+  body.in-game .wd-tiles{gap:6px;max-height:none}
+  body.in-game .wd-side .wd-opts{font-size:11.5px;gap:6px;flex-wrap:wrap}
+  body.in-game .wd-option{white-space:nowrap}
+  body.in-game .wd-board{width:auto}
+  body.in-game .wd-hintbar{padding:8px 10px}
+  body.in-game .wd-feedback{min-height:18px;font-size:12px}
+
+  /* ── 타워 디펜스 사이드 상점 가로 정렬 ── */
+  body.in-game .td-shop-btn{flex-direction:row;justify-content:space-between;align-items:center;padding:8px 10px;gap:8px}
+  body.in-game .td-shop-btn .ts-icon{font-size:20px}
+  body.in-game .td-shop-btn .ts-name{flex:1;text-align:left;font-size:14px}
+  body.in-game .td-sel-actions{margin-left:0}
+
+  /* ── 캐비닛·상단바 폭을 2단 그리드에 정확히 맞춘다 ── */
+  body.in-game #game-view{--game-w:9999px}
+  body.in-game #game-view:has(.ac-root){--game-w:calc((100dvh - 190px) * 1.7778 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.bl-root){--game-w:calc((100dvh - 190px) * 1.7778 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.cw-root){--game-w:calc((100dvh - 190px) * 1.4545 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.mz-root){--game-w:calc((100dvh - 190px) * 1.6 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.sh-root){--game-w:calc((100dvh - 190px) * 1.3333 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.sl-root){--game-w:calc((100dvh - 190px) * 0.75 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.rc-root){--game-w:calc((100dvh - 190px) * 0.8 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.td-root){--game-w:calc((100dvh - 190px) * 0.7143 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.rs-root){--game-w:calc((100dvh - 190px) * 0.623 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.ms-root){--game-w:calc((100dvh - 190px) + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.sp3-root){--game-w:calc((100dvh - 190px) * 2.27 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.wd-root){--game-w:9999px}
+  body.in-game #game-view:has(.bb-root){--game-w:calc((100dvh - 190px) * 0.75 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.fm-root){--game-w:calc((100dvh - 190px) * 0.75 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.fs-root){--game-w:calc((100dvh - 190px) * 0.75 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.gd-root){--game-w:calc((100dvh - 190px) * 0.75 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.jg-root){--game-w:calc((100dvh - 190px) * 0.8667 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.om-root){--game-w:calc((100dvh - 190px) * 0.9333 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.b3-root){--game-w:calc((100dvh - 190px) * 1.619 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game #game-view:has(.b4-root){--game-w:calc((100dvh - 190px) * 1.619 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game .game-shell{max-width:min(100%,var(--game-w))}
+  body.in-game .mame-cab{max-width:min(100%,calc(var(--game-w) + 44px));margin-left:auto;margin-right:auto}
+  body.in-game .game-topbar{max-width:min(100%,calc(var(--game-w) + 44px));margin:0 auto}
+  body.in-game .game-guide{max-width:none}
+}
+
+/* ── 큰 화면(전체화면·줌): 게임 방법 숨김 → 순수 게임 화면만 크게 ── */
+#game-view:fullscreen .game-guide,
+body.game-zoomed .game-guide,
+#game-view:fullscreen .how-to,
+body.game-zoomed .how-to,
+#game-view:fullscreen details.game-guide,
+body.game-zoomed details.game-guide{display:none !important}
+
+/* 큰 화면에서는 2단 패널(조작부)도 감추지 않고 게임판만 최대화 + 여백 최소화 */
+#game-view:fullscreen .page,body.game-zoomed .page{padding:0 8px 8px}
+#game-view:fullscreen .game-head,body.game-zoomed .game-head{margin:0 0 5px}
+
+/* 큰 화면에서도 새 비율에 맞춰 게임판이 뷰포트를 꽉 채우게 */
+#game-view:fullscreen .ac-stage-wrap,body.game-zoomed .ac-stage-wrap{max-width:min(100%,calc((100dvh - 120px) * 1.7778))}
+#game-view:fullscreen .bl-stage-wrap,body.game-zoomed .bl-stage-wrap{max-width:min(100%,calc((100dvh - 120px) * 1.7778))}
+#game-view:fullscreen .mz-stage-wrap,body.game-zoomed .mz-stage-wrap{max-width:min(100%,calc((100dvh - 120px) * 1.6))}
+#game-view:fullscreen .sh-stage-wrap,body.game-zoomed .sh-stage-wrap{max-width:min(100%,calc((100dvh - 120px) * 1.3333))}
+#game-view:fullscreen .wd-board,body.game-zoomed .wd-board{max-height:none}
+#game-view:fullscreen .wd-tiles,body.game-zoomed .wd-tiles{max-height:none;overflow:visible}
+#game-view:fullscreen .wd-words,body.game-zoomed .wd-words{max-height:calc(100dvh - 180px)}
+
+@media (min-width:860px){
+  #game-view:fullscreen .mame-cab,body.game-zoomed .mame-cab{max-width:none}
+  #game-view:fullscreen .game-shell,body.game-zoomed .game-shell{max-width:none}
+  #game-view:fullscreen .game-head .sub,body.game-zoomed .game-head .sub{display:none}
+}
+
+/* ── 모바일: 업그레이드 5종 캔버스 비율 유지 · 넘침 없음 · 터치 44px+ ── */
+@media (max-width:680px){
+  body.in-game .ac-stage-wrap{max-width:100%}
+  body.in-game .bl-stage-wrap{max-width:100%}
+  body.in-game .mz-stage-wrap{max-width:100%}
+  body.in-game .sh-stage-wrap{max-width:100%}
+  body.in-game .wd-root{max-width:100%}
+  body.in-game .ac-acts{gap:5px}
+  body.in-game .ac-act{min-height:46px;padding:10px 8px;font-size:12.5px}
+  body.in-game .ac-move{width:56px;height:50px}
+  .sh-bar{gap:6px}
+  .sh-weaponbox{flex:1 1 100%;justify-content:center}
+  .wd-words{width:100%}
+  .wd-worditem{padding:5px 6px}
+  .mz-mapinfo{display:none}
+  #game-view:fullscreen .ac-stage-wrap,body.game-zoomed .ac-stage-wrap{max-width:min(100%,calc((100dvh - 120px) * 1.7778))}
+  #game-view:fullscreen .bl-stage-wrap,body.game-zoomed .bl-stage-wrap{max-width:min(100%,calc((100dvh - 120px) * 1.7778))}
+  #game-view:fullscreen .mz-stage-wrap,body.game-zoomed .mz-stage-wrap{max-width:min(100%,calc((100dvh - 120px) * 1.6))}
+  #game-view:fullscreen .sh-stage-wrap,body.game-zoomed .sh-stage-wrap{max-width:min(100%,calc((100dvh - 120px) * 1.3333))}
+}
+
+/* 모바일 터치 버튼 44px 이상 보장 (스카이 윙 필살기 · 낱말퍼즐 상단 버튼) */
+@media (max-width:859px){
+  .sh-bomb{min-height:46px}
+  .wd-btn{min-height:44px;padding:9px 11px;font-size:12.5px}
+  .wd-tab{min-height:44px}
+  .wd-meaning-btn{min-height:44px;padding:8px 12px}
+  .wd-linkbtn{min-height:44px}
+  .wd-opt select{min-height:44px}
+  .wd-check input{width:22px;height:22px}
+}
