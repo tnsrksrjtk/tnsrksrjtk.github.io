@@ -3403,3 +3403,109 @@ body.in-game .game-shell > .hud.game-hudbar .pill .val{
 .wd-hintbar .wd-feedback.ok{color:#0b7a4c}
 .wd-hintbar .wd-feedback.bad{color:#e11d48}
 .wd-hintbar .wd-feedback.info{color:#c2570c}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   2026-12-19 — ⚽ 게임 22: 동구 프리킥 커브슛 (당점 패드 · 커브 물리 · 수비벽 · 골키퍼)
+   ═══════════════════════════════════════════════════════════════════════ */
+.theme-freekick{background:radial-gradient(circle at 50% 42%, #d9ffe8 0%, #2fbf72 44%, #163f86 100%)}
+
+.fk-root{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.fk-stage-wrap{
+  position:relative;width:100%;max-width:960px;aspect-ratio:960/600;border-radius:14px;overflow:hidden;
+  border:4px solid #0c1240;box-shadow:0 0 0 2px rgba(140,170,255,.35),0 16px 32px rgba(0,0,0,.45);
+  background:#0b1020;touch-action:none;
+}
+.fk-canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+.fk-stage-wrap .ac-banner{top:24%;font-size:clamp(18px,3.2vw,32px);letter-spacing:.03em}
+.fk-stage-wrap .result-overlay{border-radius:12px}
+
+.fk-controls{width:100%;max-width:960px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.fk-spinhead{display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center}
+.fk-lbl{font-size:11px;font-weight:900;color:#c8d4ff;letter-spacing:.03em;font-family:var(--mono)}
+.fk-lbl small{font-weight:700;color:#8fa2da;font-size:10px}
+.fk-spininfo{display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;color:#ffe27a;min-height:32px;line-height:1.4;word-break:keep-all}
+.fk-spinrow{display:flex;justify-content:center}
+.fk-spinwrap{display:flex;flex-direction:column;align-items:center;gap:3px}
+.fk-spin{width:150px;height:150px;display:block;touch-action:none;cursor:pointer;border-radius:50%}
+.fk-spinlegend{font-size:10px;font-weight:700;color:#a9b8ec}
+.fk-powerwrap{display:flex;flex-direction:column;gap:4px}
+.fk-power{width:100%;height:30px;accent-color:#ffc83d;cursor:pointer}
+.fk-btns{display:flex;gap:6px}
+.fk-shoot{flex:2 1 0;min-height:48px;border-radius:12px;font-size:14.5px}
+.fk-reset-spin{flex:1 1 0;min-height:48px;border-radius:12px;font-size:12px;padding:6px 8px}
+.fk-wind{padding:6px 10px;border-radius:10px;background:rgba(24,34,90,.85);border:1.5px solid rgba(125,243,255,.3);
+  font-size:11.5px;font-weight:800;color:#cfe0ff;text-align:center;line-height:1.45}
+.fk-rule{margin:0;padding:6px 10px;border-radius:10px;background:rgba(24,34,90,.85);border:1.5px solid rgba(125,243,255,.3);
+  font-size:11px;font-weight:800;color:#cfe0ff;text-align:left;line-height:1.5;word-break:keep-all}
+.fk-rule b{color:#ffe27a}
+.fk-modes{display:flex;gap:6px}
+.fk-modes .btn{flex:1 1 auto;min-height:44px;font-size:12.5px}
+.fk-hint{margin:0;font-size:12.5px;color:#d5defa;text-align:center;line-height:1.7;max-width:960px}
+.fk-hint b{color:#ffe27a}
+
+/* 게임 중·큰 화면: 게임판이 화면 높이를 넘지 않게 */
+body.in-game .fk-stage-wrap{max-width:min(100%, calc((100dvh - 400px) * 1.6))}
+#game-view:fullscreen .fk-stage-wrap,body.game-zoomed .fk-stage-wrap{max-width:min(100%, calc((100dvh - 250px) * 1.6))}
+@media (max-width:680px){
+  body.in-game .fk-stage-wrap{max-width:min(100%, max(220px, calc((100dvh - 370px) * 1.6)))}
+  #game-view:fullscreen .fk-stage-wrap,body.game-zoomed .fk-stage-wrap{max-width:min(100%, max(220px, calc((100dvh - 360px) * 1.6)))}
+  .fk-spin{width:132px;height:132px}
+  .fk-hint{font-size:11.5px;line-height:1.6}
+  .fk-rule{font-size:10.5px;padding:6px 8px}
+  .fk-wind{font-size:10.5px}
+}
+@media (max-width:859px) and (orientation:landscape){
+  body.in-game .fk-stage-wrap{max-width:100%}
+  body.game-zoomed .fk-stage-wrap,#game-view:fullscreen .fk-stage-wrap{max-width:min(100%, max(220px, calc((100dvh - 150px) * 1.6)))}
+}
+@media (max-width:859px) and (orientation:portrait){
+  body.in-game .fk-stage-wrap{max-width:min(100%, max(240px, calc((100dvh - 390px) * 1.6)))}
+  body.game-zoomed .fk-stage-wrap,#game-view:fullscreen .fk-stage-wrap{max-width:min(100%, max(230px, calc((100dvh - 190px) * 1.6)))}
+}
+
+/* PC (860px+): 게임판 왼쪽 · 당점 패드/조작 오른쪽 2단 */
+@media (min-width:860px){
+  body.in-game .fk-root{
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,22vw,340px);
+    grid-template-rows:auto auto auto auto auto auto;align-content:start;align-items:start;
+    gap:9px 14px;width:100%;max-width:none;margin:0;
+  }
+  body.in-game .fk-stage-wrap{grid-column:1;grid-row:1 / span 6;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.6))}
+  body.in-game .fk-controls{
+    grid-column:2;grid-row:1;width:100%;max-width:none;
+    background:rgba(9,15,45,.55);border:2px solid rgba(140,170,255,.3);border-radius:14px;
+    padding:9px 10px;box-shadow:inset 0 1px 0 rgba(160,200,255,.16);gap:7px;
+  }
+  body.in-game .fk-spin{width:150px;height:150px}
+  body.in-game .fk-shoot{min-height:44px;font-size:13.5px}
+  body.in-game .fk-reset-spin{min-height:44px;font-size:11.5px}
+  body.in-game .fk-modes .btn{min-height:40px;font-size:12px}
+  body.in-game .fk-hint{
+    grid-column:2;grid-row:2;max-width:none;width:100%;text-align:left;font-size:12px;line-height:1.6;
+    color:#dbe4ff;background:rgba(255,255,255,.06);border:1px dashed rgba(160,190,255,.4);
+    border-radius:12px;padding:8px 10px;margin:0;
+  }
+  body.in-game .fk-root > #game-guide.one-line{
+    grid-column:2;grid-row:6;max-width:none;width:100%;margin:0;padding:7px 10px;
+    background:rgba(9,15,45,.55);border:1.5px dashed rgba(160,190,255,.42);border-radius:12px;
+    box-shadow:none;color:#dbe4ff;font-size:11.5px;font-weight:800;line-height:1.5;
+    justify-content:flex-start;text-align:left;
+  }
+  body.in-game #game-view:has(.fk-root){--game-w:calc((100dvh - 190px) * 1.6 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game.game-zoomed .fk-root > #game-guide.one-line,
+  body.in-game #game-view:fullscreen .fk-root > #game-guide.one-line{
+    grid-column:2;grid-row:6;margin:0;padding:5px 9px;font-size:10.5px;justify-content:flex-start;text-align:left;
+  }
+}
+
+/* ── 2026-12-19: 모바일 390px 홈 헤더 가로 넘침 수정 (브랜드+메뉴+사운드 컨트롤이 한 줄에 들어오게 압축) ── */
+@media (max-width:420px){
+  .site-header .inner{padding:0 10px;gap:6px}
+  .brand{font-size:15px;gap:6px}
+  .brand-icon{width:28px;height:28px;font-size:15px;border-radius:8px}
+  .top-nav{gap:0}
+  .top-nav a{padding:6px 6px;font-size:11.5px}
+  .site-header .sound-ctl{padding:2px 5px 2px 3px;gap:3px}
+  .site-header .sound-range{width:30px}
+  .site-header .sound-btn{width:26px;height:26px;font-size:13px}
+}
