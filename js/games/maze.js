@@ -20,6 +20,9 @@
   var STAGE_DIMS = [[21, 15], [23, 17], [25, 17], [25, 19], [27, 19], [27, 21]];
   var AIM_TIME = 0.75;               // 원거리 사수가 조준선을 보여 주는 예고 시간(초)
   var EBULLET_BASE = 2.35;           // 마법탄 기본 속도(플레이어 6.6의 약 1/3 — 천천히 날아와 피할 수 있음)
+  var RESPAWN_MIN = 14, RESPAWN_MAX = 18; // 처치된 적이 다시 부활하기까지 걸리는 시간(초)
+  var RESPAWN_WARN = 2.4;            // 부활 직전 반짝이는 소환 예고가 나타나는 시간(초)
+  var RESPAWN_GAP = 4;               // 부활 칸은 플레이어로부터 맨해튼 4칸 이상 떨어져야 함
 
   var COLS = 21, ROWS = 15;
 
@@ -90,7 +93,7 @@
                 '<button class="btn mz-act" type="button" data-k="bomb">💣 폭탄</button>' +
               '</div>' +
             '</div>' +
-            '<p class="mz-hint">PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span>/<span class="kbd">J</span> 발사 · <span class="kbd">B</span>/<span class="kbd">K</span> 폭탄 · 모바일: D패드 + 버튼 · 사수가 쏘는 느린 마법탄은 걸어서 피하거나 벽 뒤로 숨으세요!</p>' +
+            '<p class="mz-hint">PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span>/<span class="kbd">J</span> 발사 · <span class="kbd">B</span>/<span class="kbd">K</span> 폭탄 · 모바일: D패드 + 버튼 · 사수가 쏘는 느린 마법탄은 걸어서 피하거나 벽 뒤로 숨으세요! · 쓰러뜨린 적은 14~18초 뒤 소환 예고와 함께 안전한 곳에서 다시 부활합니다!</p>' +
           '</div>' +
         '</div>';
 
@@ -254,34 +257,62 @@
         // 출구 앞 칸이 확실히 통로가 되도록 (미로 칸이라 이미 FLOOR)
         grid = g;
 
-        // ── 열쇠: 시작점에서 BFS 최단거리가 가장 먼 통로 칸
-        var dist = new Int32Array(COLS * ROWS); dist.fill(-1);
-        var q = [startR * COLS + startC];
-        dist[startR * COLS + startC] = 0;
-        var farIdx = q[0];
-        while (q.length) {
-          var idx = q.shift();
-          var cc = idx % COLS, rr = (idx - cc) / COLS;
-          if (dist[idx] > dist[farIdx]) farIdx = idx;
-          var dd = [[1, 0], [-1, 0], [0, 1], [0, -1]];
-          for (var k = 0; k < 4; k++) {
-            var nc2 = cc + dd[k][0], nr2 = rr + dd[k][1];
-            if (nc2 < 0 || nr2 < 0 || nc2 >= COLS || nr2 >= ROWS) continue;
-            var ni = nr2 * COLS + nc2;
-            if (dist[ni] !== -1) continue;
-            if (g[ni] === STEEL || g[ni] === BRICK) continue;
-            dist[ni] = dist[idx] + 1;
-            q.push(ni);
+        // ── 열쇠: 출구에서 최단경로·맨해튼 거리 모두 충분히 먼 통로 칸 (시작점 바로 앞도 피함)
+        //    출구 문 앞에 열쇠가 놓이지 않도록, 출구로부터의 BFS 최단거리와 맨해튼 거리를 함께 본다.
+        function bfsField(sc, sr) {
+          var d = new Int32Array(COLS * ROWS); d.fill(-1);
+          var queue = [sr * COLS + sc];
+          d[queue[0]] = 0;
+          for (var qi = 0; qi < queue.length; qi++) {
+            var idx = queue[qi];
+            var cc = idx % COLS, rr = (idx - cc) / COLS;
+            for (var k = 0; k < 4; k++) {
+              var nc2 = cc + (k === 0 ? 1 : k === 1 ? -1 : 0);
+              var nr2 = rr + (k === 2 ? 1 : k === 3 ? -1 : 0);
+              if (nc2 < 0 || nr2 < 0 || nc2 >= COLS || nr2 >= ROWS) continue;
+              var ni = nr2 * COLS + nc2;
+              if (d[ni] !== -1) continue;
+              if (g[ni] === STEEL || g[ni] === BRICK) continue;
+              d[ni] = d[idx] + 1;
+              queue.push(ni);
+            }
+          }
+          return d;
+        }
+        var distStart = bfsField(startC, startR);
+        var distExit = bfsField(exC, exR);
+        var maxExit = 0;
+        for (var ti = 0; ti < g.length; ti++) {
+          if (g[ti] === FLOOR && distExit[ti] > maxExit) maxExit = distExit[ti];
+        }
+        var gapSE = Math.abs(exC - startC) + Math.abs(exR - startR);   // 시작↔출구 맨해튼 거리
+        // 1단계: 출구 경로 65%↑ · 출구 맨해튼 45%↑ · 시작점에서 경로 5칸↑
+        // 조건에 맞는 칸이 없으면 단계적으로 기준을 낮춰 반드시 한 칸을 고른다
+        var passes = [
+          { exitPath: 0.65, exitMan: 0.45, startPath: 5 },
+          { exitPath: 0.5, exitMan: 0.35, startPath: 4 },
+          { exitPath: 0.3, exitMan: 0.25, startPath: 3 },
+          { exitPath: 0, exitMan: 0, startPath: 1 }
+        ];
+        var keyIdx = -1, keyScore = -1;
+        for (var pi = 0; pi < passes.length && keyIdx < 0; pi++) {
+          var ps = passes[pi];
+          var minExitPath = maxExit * ps.exitPath;
+          var minExitMan = Math.max(2, Math.floor(gapSE * ps.exitMan));
+          for (var ki = 0; ki < g.length; ki++) {
+            if (g[ki] !== FLOOR) continue;
+            if (ki === startR * COLS + startC) continue;
+            if (distStart[ki] < ps.startPath || distExit[ki] < 0) continue;
+            var kc = ki % COLS, kr = (ki - kc) / COLS;
+            if (Math.abs(kc - exC) + Math.abs(kr - exR) < minExitMan) continue;
+            if (Math.abs(kc - startC) + Math.abs(kr - startR) < Math.min(ps.startPath, 3)) continue;
+            if (distExit[ki] < minExitPath) continue;
+            var kScore = distExit[ki] + distStart[ki] * 0.4;   // 출구에서 먼 정도 우선, 시작점과도 너무 가깝지 않게
+            if (kScore > keyScore) { keyScore = kScore; keyIdx = ki; }
           }
         }
-        var keyC = farIdx % COLS, keyR = (farIdx - (farIdx % COLS)) / COLS;
-        if (keyC === exC && keyR === exR) {
-          // 출구와 겹치면 그 옆 통로로
-          var alt = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(function (o) {
-            return !gSolid(keyC + o[0], keyR + o[1]) && !(keyC + o[0] === exC && keyR + o[1] === exR);
-          })[0] || [0, 0];
-          keyC += alt[0]; keyR += alt[1];
-        }
+        if (keyIdx < 0) keyIdx = startR * COLS + startC;
+        var keyC = keyIdx % COLS, keyR = (keyIdx - keyC) / COLS;
         return {
           startC: startC, startR: startR, exitC: exC, exitR: exR, keyC: keyC, keyR: keyR,
           exitDir: exitDir, cols: COLS, rows: ROWS
@@ -524,6 +555,7 @@
       var exitMesh = null;
       var keyMesh = null;
       var enemyMeshes = [];
+      var respawnMeshes = [];
       var bombMeshes = [];
       var bulletMeshes = [];
       var enemyBulletMeshes = [];
@@ -535,7 +567,7 @@
           stage: 1, hearts: 3, invuln: 0,
           phase: 'explore', mapInfo: null,
           player: { x: 0, z: 0, dir: { x: 0, z: -1 }, fireCd: 0, bombCd: 0, walk: 0 },
-          enemies: [], bullets: [], enemyBullets: [], bombs: [],
+          enemies: [], bullets: [], enemyBullets: [], bombs: [], respawns: [],
           key: { got: false }, exitOpen: false,
           banner: null, bannerT: 0, clearT: 0, shake: 0
         };
@@ -560,6 +592,8 @@
       function clearDynamic() {
         enemyMeshes.forEach(function (m) { scene.remove(m); });
         enemyMeshes = [];
+        respawnMeshes.forEach(function (m) { scene.remove(m); });
+        respawnMeshes = [];
         bombMeshes.forEach(function (b) { scene.remove(b.mesh); });
         bombMeshes = [];
         bulletMeshes.forEach(function (b) { scene.remove(b); });
@@ -571,8 +605,124 @@
         fx.clear();
         if (state) {
           state.enemies.forEach(function (en) { if (en.aimMesh) { scene.remove(en.aimMesh); en.aimMesh = null; } });
-          state.enemies = []; state.bullets = []; state.enemyBullets = []; state.bombs = [];
+          state.respawns.forEach(function (rs) { if (rs.mesh) { scene.remove(rs.mesh); rs.mesh = null; } });
+          state.enemies = []; state.bullets = []; state.enemyBullets = []; state.bombs = []; state.respawns = [];
         }
+      }
+
+      /* ── 적 정의·소환 · 처치된 적 부활 ───────────────── */
+      var ENEMY_DEFS = {
+        slime: { hp: 2, speed: 1.8, r: 0.55, score: 120, touch: 1, label: '슬라임', color: 0x7dffa8 },
+        charger: { hp: 5, speed: 2.0, charge: 4.0, r: 0.62, score: 230, touch: 1, label: '돌격병', color: 0xffb04a },
+        armored: { hp: 13, speed: 1.25, r: 0.85, score: 480, touch: 1, label: '장갑병', color: 0xd24aff },
+        shooter: { hp: 4, speed: 1.7, r: 0.58, score: 320, touch: 1, label: '마법 사수', color: 0xff8ae8 }
+      };
+
+      function spawnEnemy(kind, c, r) {
+        if (c === undefined || c === null || r === undefined || r === null) return null;
+        if (tileAt(c, r) !== FLOOR) return null;
+        var def = ENEMY_DEFS[kind];
+        if (!def) return null;
+        var m = makeEnemyMesh(kind);
+        m.position.set(cx(c), 0, cz(r));
+        scene.add(m);
+        enemyMeshes.push(m);
+        var n = state.stage;
+        var hpScale = 1 + Math.max(0, n - 1) * 0.12;
+        var hp = Math.ceil(def.hp * hpScale);
+        var en = {
+          kind: kind, mesh: m, c: c, r: r, homeC: c, homeR: r, x: cx(c), z: cz(r),
+          hp: hp, maxHp: hp,
+          speed: def.speed + n * 0.06, charge: def.charge || 0, rad: def.r,
+          score: def.score, t: rand(0, 6), hit: 0, fireCd: 1.0 + rand(0, 1.2),
+          stunned: 0, dirX: 0, dirZ: 0, aimT: 0, aimMesh: null, dead: false
+        };
+        state.enemies.push(en);
+        return en;
+      }
+
+      function cellOfWorld(x, z) {
+        return [Math.floor((x + (COLS / 2) * CS) / CS), Math.floor((z + (ROWS / 2) * CS) / CS)];
+      }
+      /* 부활 칸 조건: 통로 · 플레이어와 안전 거리(맨해튼 4칸↑ & 직선 3.6칸↑) · 다른 적·예약 칸과 안 겹침 */
+      function respawnCellOk(c, r, self) {
+        if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return false;
+        if (tileAt(c, r) !== FLOOR) return false;
+        var p = state.player;
+        var pc = cellOfWorld(p.x, p.z);
+        if (Math.abs(c - pc[0]) + Math.abs(r - pc[1]) < RESPAWN_GAP) return false;
+        var wx = cx(c), wz = cz(r);
+        if (Math.hypot(wx - p.x, wz - p.z) < CS * 3.6) return false;
+        var info = state.mapInfo;
+        if (info && !state.key.got && c === info.keyC && r === info.keyR) return false;
+        for (var i = 0; i < state.enemies.length; i++) {
+          var en = state.enemies[i];
+          if (Math.hypot(en.x - wx, en.z - wz) < CS * 0.95) return false;
+        }
+        for (var j = 0; j < state.respawns.length; j++) {
+          var o = state.respawns[j];
+          if (o === self) continue;
+          var sep = Math.abs(o.c - c) + Math.abs(o.r - r);
+          if (sep < (o.mesh ? 3 : 2)) return false;   // 예고 중인 칸은 3칸, 아직 먼 예약은 같은·바로 옆 칸만 피함
+        }
+        return true;
+      }
+      function findRespawnCell(rs) {
+        // 1) 원래 스폰 지점이 여전히 안전한 통로면 그곳
+        if (respawnCellOk(rs.homeC, rs.homeR, rs)) return [rs.homeC, rs.homeR];
+        // 2) 빈 통로 칸 중 원래 스폰 지점에서 가까운 곳
+        var best = null, bestD = Infinity;
+        for (var t = 0; t < 120; t++) {
+          var c = 1 + Math.floor(Math.random() * (COLS - 2));
+          var r = 1 + Math.floor(Math.random() * (ROWS - 2));
+          if (!respawnCellOk(c, r, rs)) continue;
+          var d = Math.abs(c - rs.homeC) + Math.abs(r - rs.homeR);
+          if (d < bestD) { bestD = d; best = [c, r]; if (d <= 2) break; }
+        }
+        if (best) return best;
+        // 3) 그래도 없으면 전체 칸 중 플레이어에서 가장 먼 통로 칸
+        var pc = cellOfWorld(state.player.x, state.player.z);
+        var far = null, farD = -1;
+        for (var rr = 1; rr < ROWS - 1; rr++) {
+          for (var cc = 1; cc < COLS - 1; cc++) {
+            if (tileAt(cc, rr) !== FLOOR) continue;
+            var dd = Math.abs(cc - pc[0]) + Math.abs(rr - pc[1]);
+            if (dd > farD) { farD = dd; far = [cc, rr]; }
+          }
+        }
+        return far;
+      }
+      function makeRespawnMesh(kind) {
+        var col = (ENEMY_DEFS[kind] || ENEMY_DEFS.slime).color;
+        var g = new THREE.Group();
+        var ringMat = K.mat(col, { basic: true });
+        var ring = new THREE.Mesh(K.geo('mzRespawnRing', function () { return new THREE.TorusGeometry(0.62, 0.07, 6, 20); }), ringMat);
+        ring.rotation.x = Math.PI / 2; ring.position.y = 0.09; g.add(ring);
+        var ring2 = new THREE.Mesh(K.geo('mzRespawnRing2', function () { return new THREE.TorusGeometry(0.36, 0.05, 6, 16); }), ringMat);
+        ring2.rotation.x = Math.PI / 2; ring2.position.y = 0.12; g.add(ring2);
+        var beam = new THREE.Mesh(K.geo('mzRespawnBeam', function () { return new THREE.CylinderGeometry(0.1, 0.52, 5.5, 10, 1, true); }),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false }));
+        beam.position.y = 2.75; g.add(beam);
+        var glowMat = new THREE.SpriteMaterial({
+          map: K.glowTexture('rgba(255,255,255,.95)'), color: col, transparent: true, opacity: 0.8, depthWrite: false
+        });
+        var glow = new THREE.Sprite(glowMat);
+        glow.scale.set(1.6, 1.6, 1); glow.position.y = 0.85; g.add(glow);
+        var sparks = [];
+        for (var i = 0; i < 3; i++) {
+          var sp = new THREE.Sprite(glowMat);
+          sp.scale.set(0.34, 0.34, 1); g.add(sp); sparks.push(sp);
+        }
+        g.userData = { ring: ring, ring2: ring2, beam: beam, glow: glow, sparks: sparks };
+        return g;
+      }
+      function queueRespawn(en) {
+        var homeOk = tileAt(en.homeC, en.homeR) === FLOOR;
+        state.respawns.push({
+          kind: en.kind, homeC: en.homeC, homeR: en.homeR,
+          c: homeOk ? en.homeC : en.c, r: homeOk ? en.homeR : en.r,
+          t: rand(RESPAWN_MIN, RESPAWN_MAX), mesh: null
+        });
       }
 
       function stageAccent(n) {
@@ -678,27 +828,6 @@
           }
           return null;
         }
-        function addEnemyAt(kind, c, r) {
-          if (c === undefined) return;
-          var m = makeEnemyMesh(kind);
-          m.position.set(cx(c), 0, cz(r));
-          scene.add(m);
-          enemyMeshes.push(m);
-          var def = {
-            slime: { hp: 2, speed: 1.8, r: 0.55, score: 120, touch: 1 },
-            charger: { hp: 5, speed: 2.0, charge: 4.0, r: 0.62, score: 230, touch: 1 },
-            armored: { hp: 13, speed: 1.25, r: 0.85, score: 480, touch: 1 },
-            shooter: { hp: 4, speed: 1.7, r: 0.58, score: 320, touch: 1 }
-          }[kind];
-          var hpScale = 1 + Math.max(0, n - 1) * 0.12;
-          state.enemies.push({
-            kind: kind, mesh: m, c: c, r: r, x: cx(c), z: cz(r),
-            hp: Math.ceil(def.hp * hpScale), maxHp: Math.ceil(def.hp * hpScale),
-            speed: def.speed + n * 0.06, charge: def.charge || 0, rad: def.r,
-            score: def.score, t: rand(0, 6), hit: 0, fireCd: 1.0 + rand(0, 1.2),
-            stunned: 0, dirX: 0, dirZ: 0, aimT: 0, aimMesh: null
-          });
-        }
         var occupied = {};
         occupied[info.startC + ',' + info.startR] = 1;
         function place(kind) {
@@ -706,7 +835,7 @@
             var cell = pickFloorCell(5, 3, function (c, r) { return occupied[c + ',' + r] || (c === info.keyC && r === info.keyR); });
             if (!cell) return;
             occupied[cell[0] + ',' + cell[1]] = 1;
-            addEnemyAt(kind, cell[0], cell[1]);
+            spawnEnemy(kind, cell[0], cell[1]);
             return;
           }
         }
@@ -902,6 +1031,7 @@
           var j = state.enemies.indexOf(en);
           if (j >= 0) state.enemies.splice(j, 1);
           if (Math.random() < 0.12 && state.hearts < 3) { /* 가끔 하트 대신 점수 */ state.score += 50; }
+          queueRespawn(en);   // 일정 시간 뒤 안전한 곳에서 다시 부활
         }
       }
 
@@ -1108,6 +1238,70 @@
           if (Math.hypot(p.x - en.x, p.z - en.z) < en.rad + 0.55) hurtPlayer();
         }
         function mx2(e, dx2, dz2, rad) { moveEntity(e, dx2, dz2, rad); }
+
+        // 처치된 적 부활: 예고 이펙트(반짝이는 소환 표식) → 안전한 칸에 소환
+        for (var rsi = state.respawns.length - 1; rsi >= 0; rsi--) {
+          var rs = state.respawns[rsi];
+          rs.t -= dt;
+          if (!rs.mesh && rs.t <= RESPAWN_WARN) {
+            // 예고 시작 시점에 안전한 칸인지 재확인 (그 사이 플레이어가 이동했을 수 있음)
+            if (!respawnCellOk(rs.c, rs.r, rs)) {
+              var rc = findRespawnCell(rs);
+              if (rc) { rs.c = rc[0]; rs.r = rc[1]; }
+            }
+            rs.mesh = makeRespawnMesh(rs.kind);
+            rs.mesh.position.set(cx(rs.c), 0, cz(rs.r));
+            scene.add(rs.mesh);
+            respawnMeshes.push(rs.mesh);
+            SND.play('tick');
+            banner('✨ ' + ENEMY_DEFS[rs.kind].label + ' 부활 예고!', '', 1.4);
+          }
+          if (rs.mesh) {
+            var rud = rs.mesh.userData;
+            var rprog = clamp(1 - Math.max(0, rs.t) / RESPAWN_WARN, 0, 1);
+            rs.mesh.rotation.y += dt * 3.5;
+            rud.ring.scale.setScalar(0.7 + rprog * 0.9 + Math.sin(state.time * 18) * 0.08);
+            rud.ring2.scale.setScalar(1.25 - rprog * 0.55);
+            rud.beam.material.opacity = 0.08 + rprog * 0.24;
+            rud.glow.material.opacity = 0.45 + 0.35 * Math.sin(state.time * 14) * Math.sin(state.time * 14);
+            rud.glow.scale.setScalar(1.1 + rprog * 1.3);
+            for (var sk = 0; sk < rud.sparks.length; sk++) {
+              var ang = state.time * 4.2 + sk * (TAU / 3);
+              var rad = 0.55 + 0.25 * Math.sin(state.time * 6 + sk);
+              rud.sparks[sk].position.set(Math.cos(ang) * rad, 0.7 + Math.sin(state.time * 5 + sk * 2) * 0.45, Math.sin(ang) * rad);
+            }
+            // 플레이어가 예고 칸으로 다가오면 다른 안전한 칸으로 옮긴다
+            if (Math.hypot(state.player.x - cx(rs.c), state.player.z - cz(rs.r)) < CS * 2.8) {
+              var rc2 = findRespawnCell(rs);
+              if (rc2 && (rc2[0] !== rs.c || rc2[1] !== rs.r)) {
+                rs.c = rc2[0]; rs.r = rc2[1];
+                rs.mesh.position.set(cx(rs.c), 0, cz(rs.r));
+              }
+            }
+          }
+          if (rs.t <= 0) {
+            if (rs.mesh) {
+              scene.remove(rs.mesh);
+              var rmi = respawnMeshes.indexOf(rs.mesh);
+              if (rmi >= 0) respawnMeshes.splice(rmi, 1);
+              rs.mesh = null;
+            }
+            // 막상 부활 직전에 플레이어가 바로 옆이면 안전한 칸으로 재배치
+            if (!respawnCellOk(rs.c, rs.r, rs)) {
+              var rc3 = findRespawnCell(rs);
+              if (rc3) { rs.c = rc3[0]; rs.r = rc3[1]; }
+            }
+            var reborn = spawnEnemy(rs.kind, rs.c, rs.r);
+            if (reborn) {
+              var rcol = ENEMY_DEFS[rs.kind].color;
+              fx.burst(cx(rs.c), 0.9, cz(rs.r), rcol, 14, 5);
+              fx.burst(cx(rs.c), 0.6, cz(rs.r), 0xffffff, 8, 4);
+              SND.play('spawn');
+              banner('👾 ' + ENEMY_DEFS[rs.kind].label + ' 부활!', '', 1.4);
+            }
+            state.respawns.splice(rsi, 1);
+          }
+        }
 
         // 플레이어 탄
         for (var b = state.bullets.length - 1; b >= 0; b--) {
