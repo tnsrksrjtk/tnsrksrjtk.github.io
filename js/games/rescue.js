@@ -1,6 +1,11 @@
 /* 동구 아케이드 — 게임 12: '공주를 구하세요!'
    2026-12-19 개편: 낙하 구출 방식 — 공(보석)을 매치해 없애면 위쪽 돌무더기·장애물이
    부서지면서 칸이 점점 아래로 내려가고, 공주가 아래 출구까지 내려와 탈출한다.
+   2026-12-19 2차 개편: 이동 횟수 제한·숫자 타이머 제거 → 실시간 '추격 압박'.
+   위쪽에서 불길·가시 천장(추격자)이 계속 내려와 윗줄을 삼키고, 공주가 있는 줄에 닿으면
+   즉시 GAME OVER. 공주가 아래로 내려갈수록 불길과의 거리가 벌어진다.
+   · 추격자가 가까울수록 공주가 "Hurry up!! 빨리요!" 말풍선을 띄우고 다급하게 손을 흔들며
+     심박(tick) 경고음이 빨라진다.
    · 오리지널 공주 캐릭터·UI(배너·결과 오버레이·HUD)는 그대로 유지. */
 (function () {
   'use strict';
@@ -18,6 +23,20 @@
   var EXIT_Y = BY + SHAFT_H;                    // 472
   var BEST_KEY = 'best_rescue';
   var TAU = Math.PI * 2;
+
+  /* ── 추격자(불길·가시 천장) 상수 ───────────────── */
+  var CHASE_CLIP_TOP = 34;      // 불길은 이 아래로만 그린다 (상단 헤더 보호)
+  var CHASE_START = 48;         // 스테이지 시작 시 불길 앞면 y (보드 위에서 바로 내려옴)
+  var CATCH_OFFSET = 6;         // 불길이 공주 줄 윗선+6px 에 닿으면 잡힘
+  var ROW_BURN_AT = 0.55;       // 불길이 줄 높이의 55%를 넘으면 그 줄을 삼킨다
+  var BUBBLES = [
+    'Hurry up!! 빨리요!',
+    '불이 내려와요!!',
+    '조금만 더!!',
+    'Hurry up!! 어서어서!',
+    '불길이 코앞이에요!!',
+    '서둘러요!!'
+  ];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -39,24 +58,24 @@
   function font(ctx, size, weight) { ctx.font = (weight || 800) + ' ' + size + 'px ' + FONT; }
 
   /* ── 스테이지 (6단계) ─────────────────────────────
-     rubble: [{r,c,hp}] 돌무더기(장애물) · pcol: 공주가 내려올 열 · moves: 도전 횟수 */
+     rubble: [{r,c,hp}] 돌무더기(장애물) · pcol: 공주가 내려올 열 · speed: 추격 불길 속도(px/s) */
   var STAGES = [
-    { name: '돌무더기 길을 뚫어라', hazard: 'rocks', moves: 26, colors: 4, pcol: 3,
+    { name: '돌무더기 길을 뚫어라', hazard: 'rocks', speed: 5.5, colors: 4, pcol: 3,
       rubble: [{ r: 2, c: 3, hp: 1 }, { r: 4, c: 3, hp: 1 }, { r: 1, c: 1, hp: 1 }, { r: 1, c: 6, hp: 1 }, { r: 5, c: 5, hp: 1 }],
       hint: '공주 바로 아래 칸을 맞추면 공주가 한 칸씩 내려와요!' },
-    { name: '무너지는 돌탑', hazard: 'rocks', moves: 25, colors: 4, pcol: 4,
+    { name: '무너지는 돌탑', hazard: 'rocks', speed: 6.1, colors: 4, pcol: 4,
       rubble: [{ r: 1, c: 4, hp: 1 }, { r: 3, c: 4, hp: 2 }, { r: 5, c: 4, hp: 1 }, { r: 2, c: 2, hp: 1 }, { r: 2, c: 6, hp: 1 }, { r: 6, c: 1, hp: 1 }],
       hint: '단단한 돌무더기는 옆·아래 보석을 터뜨려 부수세요!' },
-    { name: '깊은 우물', hazard: 'rocks', moves: 24, colors: 4, pcol: 2,
+    { name: '깊은 우물', hazard: 'rocks', speed: 6.7, colors: 4, pcol: 2,
       rubble: [{ r: 1, c: 2, hp: 2 }, { r: 3, c: 2, hp: 1 }, { r: 4, c: 2, hp: 2 }, { r: 6, c: 2, hp: 1 }, { r: 1, c: 5, hp: 1 }, { r: 3, c: 6, hp: 2 }, { r: 5, c: 4, hp: 1 }],
       hint: '깊은 우물 — 로켓·폭탄 특수 블록을 활용하세요!' },
-    { name: '흔들리는 석굴', hazard: 'rocks', moves: 24, colors: 4, pcol: 5,
+    { name: '흔들리는 석굴', hazard: 'rocks', speed: 7.3, colors: 4, pcol: 5,
       rubble: [{ r: 1, c: 5, hp: 1 }, { r: 2, c: 5, hp: 2 }, { r: 4, c: 5, hp: 1 }, { r: 6, c: 5, hp: 2 }, { r: 1, c: 2, hp: 2 }, { r: 3, c: 3, hp: 1 }, { r: 5, c: 1, hp: 1 }, { r: 4, c: 7, hp: 1 }],
       hint: '석굴의 돌무더기가 길을 막고 있어요 — 아래부터 차근차근!' },
-    { name: '무너진 성벽', hazard: 'rocks', moves: 23, colors: 4, pcol: 3,
+    { name: '무너진 성벽', hazard: 'rocks', speed: 7.9, colors: 4, pcol: 3,
       rubble: [{ r: 1, c: 3, hp: 2 }, { r: 2, c: 3, hp: 1 }, { r: 4, c: 3, hp: 2 }, { r: 5, c: 3, hp: 2 }, { r: 2, c: 1, hp: 1 }, { r: 2, c: 6, hp: 2 }, { r: 4, c: 6, hp: 1 }, { r: 6, c: 6, hp: 2 }, { r: 5, c: 0, hp: 1 }],
       hint: '성벽이 무너져 내려요 — 돌무더기를 부수며 출구를 여세요!' },
-    { name: '마왕의 탑', hazard: 'rocks', moves: 26, colors: 4, pcol: 4,
+    { name: '마왕의 탑', hazard: 'rocks', speed: 8.5, colors: 4, pcol: 4,
       rubble: [{ r: 1, c: 4, hp: 2 }, { r: 2, c: 4, hp: 2 }, { r: 4, c: 4, hp: 3 }, { r: 6, c: 4, hp: 2 }, { r: 7, c: 4, hp: 2 }, { r: 1, c: 1, hp: 2 }, { r: 2, c: 6, hp: 2 }, { r: 4, c: 1, hp: 1 }, { r: 5, c: 6, hp: 2 }],
       hint: '최종 결전! 출구 앞 돌무더기까지 모두 부수고 탈출하세요!' }
   ];
@@ -220,7 +239,7 @@
     emoji: '👸',
     theme: 'puzzle',
     tags: ['퍼즐', '매치3', '구출'],
-    desc: '보석을 매치해 돌무더기를 부수면 칸이 아래로 내려가고, 공주가 아래 출구까지 내려와 탈출하는 낙하 구출 퍼즐! 6단계.',
+    desc: '보석을 매치해 돌무더기를 부수면 칸이 아래로 내려가고, 공주가 아래 출구까지 내려와 탈출하는 낙하 구출 퍼즐! 위에서 불길이 실시간으로 쫓아와요 — 6단계.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return v + '단계'; },
     controls: '보석을 끌거나 눌러 이웃과 교체해 3개 매치 · 방향키 이동 + Space 교체',
@@ -233,11 +252,11 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>👸 공주를 구하세요!</h1>' +
-              '<p class="sub">보석을 매치해 돌무더기를 부수고, 공주를 아래 출구까지 내려보내 탈출시키세요!</p>' +
+              '<p class="sub">위에서 불길이 쫓아와요! 보석을 매치해 길을 뚫고, 불길에 잡히기 전에 공주를 아래 출구로 탈출시키세요!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">스테이지</span><span class="val" id="rs-hud-stage">1 / ' + STAGES.length + '</span></div>' +
-              '<div class="pill"><span class="lbl">남은 이동</span><span class="val" id="rs-hud-moves">0회</span></div>' +
+              '<div class="pill" id="rs-hud-chase-pill"><span class="lbl">추격 거리</span><span class="val" id="rs-hud-chase">0.0칸</span></div>' +
               '<div class="pill"><span class="lbl">구출</span><span class="val" id="rs-hud-progress">0%</span></div>' +
               '<div class="pill"><span class="lbl">최고</span><span class="val" id="rs-hud-best">0단계</span></div>' +
             '</div>' +
@@ -257,7 +276,7 @@
               '</div>' +
             '</div>' +
           '</div>' +
-          '<p class="rs-hint" id="rs-hint">보석을 <b>끌거나 눌러서</b> 3개를 맞추세요 · PC: <b>방향키</b> 이동 + <b>Space</b> 교체 · 공주가 <b>아래 출구</b>까지 내려오면 탈출!</p>' +
+          '<p class="rs-hint" id="rs-hint">보석을 <b>끌거나 눌러서</b> 3개를 맞추세요 · PC: <b>방향키</b> 이동 + <b>Space</b> 교체 · 위에서 내려오는 <b>불길</b>을 피해 공주를 <b>아래 출구</b>까지!</p>' +
           '</div>' +
         '</div>';
 
@@ -274,7 +293,8 @@
       var bannerEl = $('rs-banner');
       var hintEl = $('rs-hint');
       var hudStageEl = $('rs-hud-stage');
-      var hudMovesEl = $('rs-hud-moves');
+      var hudChaseEl = $('rs-hud-chase');
+      var hudChasePill = $('rs-hud-chase-pill');
       var hudProgressEl = $('rs-hud-progress');
       var hudBestEl = $('rs-hud-best');
 
@@ -374,6 +394,7 @@
       function genGemColors(def) {
         for (var r = 0; r < ROWS; r++) {
           for (var c = 0; c < COLS; c++) {
+            if (state && r < state.burnRows) { grid[r][c] = null; continue; }
             var cell = grid[r][c];
             if (!cell) { cell = grid[r][c] = makeGem(0); }
             if (cell.t !== 'gem') continue;
@@ -398,7 +419,15 @@
         state.shake = Math.min(1, state.shake + 0.3);
       }
 
-      /* ── 진행도 · 위험도 ─────────────────────────── */
+      /* ── 진행도 · 추격 거리 ─────────────────────── */
+      function chaseGapRows() {
+        if (!state) return 0;
+        var p = princessPos();
+        if (!p) return 0;
+        var catchY = BY + p.r * CELL + CATCH_OFFSET;
+        return Math.max(0, (catchY - state.chaseY) / CELL);
+      }
+
       function updateProgress() {
         var p = princessPos();
         state.princessRow = p ? p.r : ROWS;
@@ -408,17 +437,31 @@
 
       function dangerLevel() {
         if (!state || state.status === 'clear' || state.status === 'escape') return 0;
-        var byMoves = 1 - Math.max(0, state.moves) / state.totalMoves;
-        var relief = (state.progress / 100) * 0.55;
-        return clamp(byMoves * (1 - relief) + (state.status === 'fail' ? 0.3 : 0), 0, 1);
+        if (state.status === 'caught' || state.status === 'fail') return 1;
+        return clamp(1 - chaseGapRows() / 3.2, 0, 1);
       }
 
       function updateHud() {
         if (!state) return;
         hudStageEl.textContent = state.stage + ' / ' + STAGES.length;
-        hudMovesEl.textContent = Math.max(0, state.moves) + '회';
         hudProgressEl.textContent = Math.round(state.progress) + '%';
         hudBestEl.textContent = Math.max(storedBest, state.stage) + '단계';
+        updateChaseHud(true);
+      }
+
+      function updateChaseHud(force) {
+        if (!state || !hudChaseEl) return;
+        var gap = chaseGapRows();
+        var txt = gap.toFixed(1) + '칸';
+        if (!force && txt === state.chaseHudTxt) return;
+        state.chaseHudTxt = txt;
+        hudChaseEl.textContent = txt;
+        var low = gap < 1.0;
+        var hot = gap < 2.0 && !low;
+        if (hudChaseEl.classList.contains('low') !== low) hudChaseEl.classList.toggle('low', low);
+        var col = low ? '' : (hot ? '#c2570c' : '');
+        if (hudChaseEl.style.color !== col) hudChaseEl.style.color = col;
+        if (hudChasePill && hudChasePill.classList.contains('hot') !== hot) hudChasePill.classList.toggle('hot', hot);
       }
 
       /* ── 스테이지 시작/초기화 ─────────────────── */
@@ -426,12 +469,15 @@
         n = clamp(n, 1, STAGES.length);
         var def = STAGES[n - 1];
         state = {
-          stage: n, def: def,
-          totalMoves: def.moves, moves: def.moves,
+          stage: n, def: def, speed: def.speed || 6,
           colors: def.colors, pcol: def.pcol,
           status: 'playing', escapeT: 0, escapeCol: def.pcol,
           progress: 0, progressShown: 0, princessRow: 0,
           best: storedBest, shake: 0, lastCleared: 0,
+          chaseY: CHASE_START, burnRows: 0, caughtT: 0, caughtFrom: CHASE_START,
+          escapeGap: 0, chaseHudTxt: '',
+          bubble: null, bubbleCd: 0.45, bubbleLast: -1,
+          tickT: 0, tickDub: 0, hudT: 0,
           cursor: { r: 0, c: def.pcol }, kb: false
         };
         grid = [];
@@ -451,7 +497,7 @@
         overlay.classList.remove('show');
         ovNew.hidden = true;
         hideBanner();
-        hintEl.innerHTML = '보석을 <b>끌거나 눌러서</b> 3개를 맞추세요 · PC: <b>방향키</b> 이동 + <b>Space</b> 교체 · 공주가 <b>아래 출구</b>까지 내려오면 탈출!';
+        hintEl.innerHTML = '보석을 <b>끌거나 눌러서</b> 3개를 맞추세요 · PC: <b>방향키</b> 이동 + <b>Space</b> 교체 · 위에서 내려오는 <b>불길</b>을 피해 공주를 <b>아래 출구</b>까지!';
         showBanner(n + '단계 · ' + def.name, 2.1, '');
         updateHud();
       }
@@ -474,14 +520,14 @@
           ovSub.textContent = allClear
             ? '여섯 공주를 모두 출구로 탈출시켰습니다! 당신은 진정한 구출 영웅 💖'
             : state.stage + '단계 · ' + state.def.name + ' — 공주가 출구로 탈출했습니다!';
-          ovBig.textContent = '구출 완료! 남은 이동 ' + Math.max(0, state.moves) + '회';
+          ovBig.textContent = '구출 완료! 🔥 불길과 ' + state.escapeGap.toFixed(1) + '칸 차이';
           btnPrimary.textContent = allClear ? '1단계부터 다시' : '다음 스테이지 →';
           btnSecondary.textContent = allClear ? '마지막 단계 다시' : '다시 하기';
           btnPrimary.onclick = function () { startStage(allClear ? 1 : state.stage + 1); };
           btnSecondary.onclick = function () { startStage(allClear ? STAGES.length : state.stage); };
         } else {
           ovTitle.textContent = 'GAME OVER';
-          ovSub.textContent = '이동 횟수를 다 썼어요 · 공주 구출 ' + state.progress + '%';
+          ovSub.textContent = '불길이 공주를 삼켰어요! · 공주 구출 ' + state.progress + '%';
           ovBig.textContent = state.stage + '단계 도전';
           btnPrimary.textContent = '다시 도전';
           btnSecondary.textContent = '1단계부터';
@@ -664,6 +710,7 @@
             }
           }
           for (r = write; r >= 0; r--) {
+            if (r < state.burnRows) { grid[r][c] = null; continue; }   // 불길이 삼킨 줄은 다시 채우지 않는다
             grid[r][c] = makeGem(randomColor(state.colors));
             grid[r][c].fall = (write - r + 1) * CELL;
             grid[r][c].pop = 0.4;
@@ -680,10 +727,12 @@
           state.status = 'escape';
           state.escapeT = 0;
           state.escapeCol = p.c;
+          state.escapeGap = Math.max(0, (BY + p.r * CELL + CATCH_OFFSET - state.chaseY) / CELL);
           busy = true;
           SND.play('fanfare');
           state.shake = Math.min(1, state.shake + 0.4);
           showBanner('출구로 탈출!', 1.3, 'clear');
+          updateChaseHud(true);
         }
       }
 
@@ -730,14 +779,12 @@
 
       function finishTurn() {
         busy = false;
-        if (destroyed || !state) return;
-        if (state.status === 'escape') return;
-        if (state.moves <= 0 && state.status === 'playing') failStage();
       }
 
       function clearStage() {
         SND.play('win');
         state.status = 'clear';
+        state.bubble = null;
         var isNew = state.stage > storedBest;
         if (isNew) { storedBest = state.stage; Arcade.storage.set(BEST_KEY, storedBest); }
         state.best = storedBest;
@@ -747,13 +794,108 @@
         after(0.75, function () { if (!destroyed) showOverlay('clear', isNew); });
       }
 
-      function failStage() {
-        SND.play('gameover');
-        state.status = 'fail';
+      /* ── 추격자: 줄 삼키기 · 잡힘 ─────────────────── */
+      function burnSpark(r, c) {
+        var p = cellCenter(r, c);
+        for (var i = 0; i < 7; i++) {
+          var a = rand(0, TAU), sp = rand(30, 120);
+          fx.push({
+            kind: 'dot', x: p.x, y: p.y + rand(-CELL * 0.3, CELL * 0.3),
+            vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 70,
+            life: rand(0.3, 0.6), max: 0.6,
+            r: rand(1.6, 3.4),
+            color: i % 3 === 0 ? '#ffd166' : (i % 2 ? '#ff9a3d' : '#ff6a2a')
+          });
+        }
+      }
+
+      function consumeRow(r) {
+        var any = false;
+        for (var c = 0; c < COLS; c++) {
+          var cell = grid[r][c];
+          if (!cell || cell.t === 'princess') continue;
+          if (cell.t === 'gem') burnSpark(r, c);
+          grid[r][c] = null;
+          any = true;
+        }
+        if (any) {
+          SND.play('whoosh');
+          state.shake = Math.min(1, state.shake + 0.22);
+        }
+      }
+
+      function advanceChase(dt) {
+        if (!state || state.status !== 'playing') return;
+        state.chaseY += state.speed * dt;
+        // 불길이 줄을 집어삼킨다 (위에서부터 차례로)
+        while (state.burnRows < ROWS && state.chaseY >= BY + state.burnRows * CELL + CELL * ROW_BURN_AT) {
+          consumeRow(state.burnRows);
+          state.burnRows++;
+        }
+        // 공주가 있는 줄에 닿으면 즉시 잡힘 → GAME OVER
+        var p = princessPos();
+        if (p && state.chaseY >= BY + p.r * CELL + CATCH_OFFSET) catchByFire();
+      }
+
+      function catchByFire() {
+        if (!state || state.status !== 'playing') return;
+        state.status = 'caught';
+        state.caughtT = 0;
+        state.caughtFrom = state.chaseY;
         busy = false;
-        showBanner('GAME OVER', 1.8, 'bad');
+        selected = null; dragStart = null;
         state.shake = 1;
-        after(0.7, function () { if (!destroyed) showOverlay('fail', false); });
+        state.bubble = { text: '꺄아악!!', t: 0, dur: 1.05 };
+        updateChaseHud(true);
+        SND.play('boom');
+        SND.play('hurt');
+        showBanner('🔥 불길에 삼켜졌다!', 1.2, 'bad');
+      }
+
+      function bubbleCooldown(gap) {
+        if (gap < 0.8) return 0.38 + Math.random() * 0.25;
+        if (gap < 1.4) return 0.7 + Math.random() * 0.35;
+        if (gap < 2.2) return 1.25 + Math.random() * 0.5;
+        if (gap < 3.2) return 1.9 + Math.random() * 0.6;
+        return 2.5 + Math.random() * 0.9;
+      }
+
+      function startBubble(gap) {
+        var idx = (Math.random() * BUBBLES.length) | 0;
+        if (idx === state.bubbleLast) idx = (idx + 1) % BUBBLES.length;
+        state.bubbleLast = idx;
+        state.bubble = {
+          text: BUBBLES[idx], t: 0,
+          dur: gap < 1.2 ? 0.95 + Math.random() * 0.2 : 1.1 + Math.random() * 0.25
+        };
+      }
+
+      function updateChaseFx(dt) {
+        var gap = chaseGapRows();
+        // HUD 추격 거리 (0.12초 간격으로만 갱신)
+        state.hudT -= dt;
+        if (state.hudT <= 0) { state.hudT = 0.12; updateChaseHud(false); }
+        // 공주 말풍선: 가까울수록 자주 톡톡
+        if (!state.bubble) {
+          state.bubbleCd -= dt;
+          if (state.bubbleCd <= 0) {
+            startBubble(gap);
+            state.bubbleCd = bubbleCooldown(gap);
+          }
+        }
+        // 심박 경고음 — 가까울수록 빨라진다
+        if (gap < 2.5) {
+          state.tickT -= dt;
+          if (state.tickT <= 0) {
+            state.tickT = gap < 0.8 ? 0.40 : gap < 1.4 ? 0.58 : gap < 2.0 ? 0.85 : 1.25;
+            SND.play('tick');
+            state.tickDub = 0.11;
+          }
+        }
+        if (state.tickDub > 0) {
+          state.tickDub -= dt;
+          if (state.tickDub <= 0) SND.play('tick');
+        }
       }
 
       function trySwap(r1, c1, r2, c2) {
@@ -789,7 +931,6 @@
           }
           // 특수 블록끼리 맞부딪힘 → 발동
           SND.play('special');
-          state.moves--;
           var seeds = {};
           if (spHere) seeds[r2 + ',' + c2] = true;
           if (spThere) seeds[r1 + ',' + c1] = true;
@@ -799,7 +940,6 @@
         }
 
         SND.play('swap');
-        state.moves--;
         var plan = planFromGroups(groups, { r: r2, c: c2 });
         if (spHere) plan.clear[r2 + ',' + c2] = true;
         if (spThere) plan.clear[r1 + ',' + c1] = true;
@@ -814,7 +954,7 @@
         clearTimeout(showHintMsg._t);
         showHintMsg._t = setTimeout(function () {
           if (destroyed || !state) return;
-          hintEl.innerHTML = '보석을 <b>끌거나 눌러서</b> 3개를 맞추세요 · PC: <b>방향키</b> 이동 + <b>Space</b> 교체 · 공주가 <b>아래 출구</b>까지 내려오면 탈출!';
+          hintEl.innerHTML = '보석을 <b>끌거나 눌러서</b> 3개를 맞추세요 · PC: <b>방향키</b> 이동 + <b>Space</b> 교체 · 위에서 내려오는 <b>불길</b>을 피해 공주를 <b>아래 출구</b>까지!';
         }, 1900);
       }
 
@@ -822,31 +962,32 @@
       function drawHeader() {
         ctx.save();
         // 단계 배지
-        font(ctx, 13, 900);
+        font(ctx, 12.5, 900);
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillStyle = 'rgba(255,200,61,.16)';
-        rr(ctx, 14, 12, 150, 26, 13); ctx.fill();
+        rr(ctx, 14, 5, 124, 26, 13); ctx.fill();
         ctx.strokeStyle = 'rgba(255,200,61,.55)'; ctx.lineWidth = 1.4; ctx.stroke();
         ctx.fillStyle = '#ffe27a';
-        ctx.fillText('STAGE ' + state.stage + ' / ' + STAGES.length, 26, 26);
-        // 남은 이동
-        var mvColor = state.moves <= 5 ? '#ff8fa3' : '#ffe27a';
-        ctx.fillStyle = 'rgba(255,255,255,.08)';
-        rr(ctx, W - 132, 12, 118, 26, 13); ctx.fill();
-        ctx.strokeStyle = 'rgba(160,190,255,.4)'; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.fillStyle = mvColor;
+        ctx.fillText('STAGE ' + state.stage + ' / ' + STAGES.length, 25, 18);
+        // 추격 거리 배지 (오른쪽)
+        var gap = chaseGapRows();
+        var chaseCol = gap < 1.0 ? '#ff6b7a' : gap < 2.0 ? '#ffb347' : '#ffe27a';
+        var cp = gap < 1.0 ? (0.65 + 0.35 * Math.sin(T * 10)) : 1;
+        ctx.fillStyle = gap < 1.0
+          ? 'rgba(255,70,50,' + (0.16 + 0.16 * cp).toFixed(2) + ')'
+          : (gap < 2.0 ? 'rgba(255,150,50,.16)' : 'rgba(255,255,255,.08)');
+        rr(ctx, W - 14 - 122, 5, 122, 26, 13); ctx.fill();
+        ctx.strokeStyle = gap < 1.0 ? 'rgba(255,90,110,.75)' : (gap < 2.0 ? 'rgba(255,170,70,.6)' : 'rgba(160,190,255,.4)');
+        ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = chaseCol;
         ctx.textAlign = 'right';
-        ctx.fillText('이동 ' + Math.max(0, state.moves) + '회', W - 26, 26);
-        // 안내 문구
-        ctx.textAlign = 'center';
-        font(ctx, 13, 900);
-        ctx.fillStyle = '#ffe9b0';
-        ctx.fillText('👸 공주를 아래 출구까지 내려보내세요!', W / 2, 56);
-        // 출구까지 남은 칸
+        ctx.fillText('🔥 추격 ' + gap.toFixed(1) + '칸', W - 25, 18);
+        // 가운데: 출구까지 남은 칸
         var left = Math.max(0, (ROWS - 1) - state.princessRow);
-        font(ctx, 11, 800);
+        ctx.textAlign = 'center';
+        font(ctx, 11.5, 800);
         ctx.fillStyle = '#bfaec9';
-        ctx.fillText(left > 0 ? ('출구까지 ' + left + '칸 남음 · 구출 ' + Math.round(state.progress) + '%') : '출구 도착! 탈출 중…', W / 2, 74);
+        ctx.fillText(left > 0 ? ('⬇ 출구까지 ' + left + '칸') : '⬇ 출구 도착!', W / 2, 18);
         ctx.restore();
       }
 
@@ -929,6 +1070,166 @@
         rr(ctx, ex - 32, ey - 20, 64, 20, 10); ctx.fill();
         ctx.fillStyle = '#ffe27a';
         ctx.fillText('⬇ 출구', ex, ey - 9);
+        ctx.restore();
+      }
+
+      /* ── 그리기: 추격자(불길·가시 천장) · 말풍선 ────── */
+      function chaseFrontY(x, cy) {
+        var u = (x - BX) / (COLS * CELL);
+        return cy + Math.sin(u * 19 + T * 3.4) * 3.0 + Math.sin(u * 8.1 - T * 4.6) * 2.0 + Math.sin(u * 41 + T * 6.3) * 1.1;
+      }
+
+      function drawChaser() {
+        if (!state) return;
+        var cy = state.chaseY;
+        if (cy <= CHASE_CLIP_TOP + 1) return;
+        var x0 = BX, w = COLS * CELL, x, i;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x0 - 2, CHASE_CLIP_TOP, w + 4, EXIT_Y + 6 - CHASE_CLIP_TOP);
+        ctx.clip();
+
+        // 1) 용암 몸통 — 위는 검붉은 연기, 아래로 갈수록 타오르는 주황
+        var topY = Math.min(CHASE_CLIP_TOP, cy - 1);
+        var g1 = ctx.createLinearGradient(0, topY, 0, cy);
+        g1.addColorStop(0, 'rgba(14,4,10,.98)');
+        g1.addColorStop(0.35, '#2c0704');
+        g1.addColorStop(0.7, '#7e1505');
+        g1.addColorStop(1, '#e8470b');
+        ctx.fillStyle = g1;
+        ctx.beginPath();
+        ctx.moveTo(x0 - 2, topY);
+        for (x = x0 - 2; x <= x0 + w + 2; x += 4) ctx.lineTo(x, chaseFrontY(x, cy));
+        ctx.lineTo(x0 + w + 2, topY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 2) 앞단의 뜨거운 불턱
+        ctx.beginPath();
+        for (x = x0 - 2; x <= x0 + w + 2; x += 4) {
+          var fy0 = chaseFrontY(x, cy);
+          if (x === x0 - 2) ctx.moveTo(x, fy0 - 26); else ctx.lineTo(x, fy0 - 26);
+        }
+        for (x = x0 + w + 2; x >= x0 - 2; x -= 4) ctx.lineTo(x, chaseFrontY(x, cy) + 2);
+        ctx.closePath();
+        var g2 = ctx.createLinearGradient(0, cy - 28, 0, cy + 2);
+        g2.addColorStop(0, 'rgba(255,90,18,0)');
+        g2.addColorStop(0.5, 'rgba(255,120,24,.6)');
+        g2.addColorStop(1, 'rgba(255,226,120,.98)');
+        ctx.fillStyle = g2; ctx.fill();
+
+        // 3) 위로 넘실대는 불꽃 혀
+        for (i = 0; i < 12; i++) {
+          var tx = x0 + (i + 0.5) * (w / 12) + Math.sin(T * 2 + i * 1.3) * 5;
+          var fh = 16 + Math.sin(T * 7.3 + i * 1.7) * 7 + (i % 3) * 3;
+          var tw = 9;
+          var fby = chaseFrontY(tx, cy) + 1;
+          var tg = ctx.createLinearGradient(0, fby - fh, 0, fby);
+          tg.addColorStop(0, 'rgba(255,205,70,0)');
+          tg.addColorStop(1, 'rgba(255,175,45,.9)');
+          ctx.fillStyle = tg;
+          ctx.beginPath();
+          ctx.moveTo(tx - tw, fby);
+          ctx.quadraticCurveTo(tx - tw * 0.5, fby - fh * 0.6, tx, fby - fh);
+          ctx.quadraticCurveTo(tx + tw * 0.5, fby - fh * 0.55, tx + tw, fby);
+          ctx.closePath(); ctx.fill();
+        }
+
+        // 4) 가시 천장 — 줄마다 박힌 검붉은 쇠가시
+        for (i = 0; i < COLS; i++) {
+          var sx = x0 + (i + 0.5) * CELL;
+          var sy = chaseFrontY(sx, cy) + 1;
+          var sg = ctx.createLinearGradient(0, sy - 18, 0, sy);
+          sg.addColorStop(0, '#1b1024');
+          sg.addColorStop(0.6, '#3c2440');
+          sg.addColorStop(1, '#6b3d55');
+          ctx.fillStyle = sg;
+          ctx.beginPath();
+          ctx.moveTo(sx - 13, sy - 17);
+          ctx.lineTo(sx + 13, sy - 17);
+          ctx.lineTo(sx, sy + 1);
+          ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,180,80,.8)'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(sx - 13, sy - 17); ctx.lineTo(sx, sy + 1); ctx.lineTo(sx + 13, sy - 17);
+          ctx.stroke();
+        }
+
+        // 5) 흩날리는 불티
+        for (i = 0; i < 18; i++) {
+          var ex = x0 + ((i * 53.7 + T * (18 + (i % 4) * 9)) % w);
+          var lf = (T * (0.45 + (i % 5) * 0.09) + i * 0.37) % 1;
+          var ey = cy - 2 - lf * 54;
+          if (ey < CHASE_CLIP_TOP) continue;
+          var ea = (1 - lf) * (0.5 + 0.4 * Math.sin(T * 11 + i * 2.1));
+          if (ea <= 0.02) continue;
+          ctx.fillStyle = 'rgba(255,' + (140 + (i % 3) * 30) + ',60,' + ea.toFixed(2) + ')';
+          ctx.beginPath(); ctx.arc(ex, ey, 1.2 + (i % 3) * 0.7, 0, TAU); ctx.fill();
+        }
+
+        // 6) 위험 신호 — 불길이 코앞일 때 앞단 아래로 붉은 빛이 맥동
+        if (state.status === 'playing') {
+          var gap = chaseGapRows();
+          if (gap < 1.6) {
+            var dp = clamp(1 - gap / 1.6, 0, 1);
+            var pl = 0.6 + 0.4 * Math.sin(T * 12);
+            var dg = ctx.createLinearGradient(0, cy, 0, cy + 34);
+            dg.addColorStop(0, 'rgba(255,70,30,' + (0.34 * dp * pl).toFixed(2) + ')');
+            dg.addColorStop(1, 'rgba(255,70,30,0)');
+            ctx.fillStyle = dg;
+            ctx.fillRect(x0 - 2, cy, w + 4, 34);
+          }
+        }
+        ctx.restore();
+      }
+
+      function drawBubble() {
+        if (!state || !state.bubble) return;
+        var pp = princessPos();
+        if (!pp) return;
+        var b = state.bubble;
+        var k = clamp(b.t / b.dur, 0, 1);
+        var gap = state.status === 'playing' ? chaseGapRows() : 0;
+        var hot = state.status === 'playing' && gap < 0.9;
+        // 통통 튀는 등장 + 사라질 때 펴이드
+        var sc = k < 0.18 ? 0.55 + 0.45 * (k / 0.18) + Math.sin((k / 0.18) * Math.PI) * 0.14 : 1;
+        var alpha = k > 0.82 ? Math.max(0, (1 - k) / 0.18) : Math.min(1, k / 0.07);
+        font(ctx, 12, 900);
+        var tw = ctx.measureText(b.text).width;
+        var bw = tw + 22, bh = 26;
+        var pcx = BX + pp.c * CELL + CELL / 2;
+        var bx = clamp(pcx - bw / 2, BX + 3, BX + COLS * CELL - bw - 3);
+        var cellTop = BY + pp.r * CELL;
+        var rise = Math.sin(Math.min(1, k / 0.35) * Math.PI) * 2.5;
+        var by = cellTop - bh - 9 - rise;
+        if (by < 34) by = 34;
+        var tailX = clamp(pcx, bx + 14, bx + bw - 14);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.translate(tailX, by + bh + 6);
+        ctx.scale(sc, sc);
+        ctx.translate(-tailX, -(by + bh + 6));
+        // 꼬리
+        ctx.fillStyle = hot ? '#ffe1d8' : '#fff6dc';
+        ctx.strokeStyle = hot ? '#ff4d5d' : '#4a2a52';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(tailX - 6, by + bh - 1);
+        ctx.lineTo(tailX + 1, by + bh + 9);
+        ctx.lineTo(tailX + 8, by + bh - 1);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // 말풍선
+        ctx.beginPath();
+        rr(ctx, bx, by, bw, bh, 12);
+        ctx.fill(); ctx.stroke();
+        // 꼬리 이음면 지우기
+        ctx.fillStyle = hot ? '#ffe1d8' : '#fff6dc';
+        ctx.fillRect(tailX - 5, by + bh - 4, 12, 5);
+        // 글씨
+        ctx.fillStyle = hot ? '#a3122a' : '#3a1a3a';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        font(ctx, 12, 900);
+        ctx.fillText(b.text, bx + bw / 2, by + bh / 2 + 0.5);
         ctx.restore();
       }
 
@@ -1147,7 +1448,7 @@
         font(ctx, 9.8, 800);
         ctx.fillStyle = '#9a8bb0';
         ctx.fillText('보석을 맞추면 옆의 돌무더기가 부서지고 칸이 아래로 내려가요', W / 2, 659);
-        ctx.fillText('4개 매치 = 로켓 · 5개 매치 = 다이너마이트 · 교차 = 번개구슬', W / 2, 675);
+        ctx.fillText('위에서 불길이 내려와요 — 공주가 내려갈수록 거리가 벌어져요', W / 2, 675);
         ctx.restore();
       }
 
@@ -1209,6 +1510,7 @@
 
       function drawPrincessAt(x, y, sc, mood, danger, t) {
         danger = danger || 0;
+        var pan = (mood === 'worry' && danger > 0.55);   // 불길이 코앞 — 다급 모드
         ctx.save();
         ctx.translate(x, y);
         ctx.scale(sc, sc);
@@ -1216,7 +1518,7 @@
         var bob = mood === 'cheer' ? Math.abs(Math.sin(t * 7)) * 7 : Math.sin(t * 2.4) * 1.2;
         ctx.save();
         ctx.translate(x, y - bob);
-        if (mood === 'worry') ctx.translate(Math.sin(t * 26) * 0.8, 0);
+        if (mood === 'worry') ctx.translate(Math.sin(t * (pan ? 42 : 26)) * (pan ? 1.6 : 0.8), 0);
 
         // 그림자
         ctx.fillStyle = 'rgba(0,0,0,.32)';
@@ -1328,6 +1630,23 @@
           ctx.fillStyle = '#f9d3b4';
           ctx.beginPath(); ctx.arc(-15.5, -28.5, 3.3, 0, TAU); ctx.fill();
           ctx.beginPath(); ctx.arc(15.5, -28.5, 3.3, 0, TAU); ctx.fill();
+        } else if (pan) {
+          // 다급하게 양손을 흔들며 살려 달라고 외치는 모습
+          var waveP = Math.sin(t * 15) * 4.4;
+          ctx.beginPath(); ctx.moveTo(-12, -45); ctx.lineTo(-21, -63 + waveP); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(12, -45); ctx.lineTo(21, -63 - waveP); ctx.stroke();
+          ctx.fillStyle = '#f9d3b4';
+          ctx.beginPath(); ctx.arc(-21.5, -65 + waveP, 3.6, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.arc(21.5, -65 - waveP, 3.6, 0, TAU); ctx.fill();
+          // 손 흔들림 선
+          ctx.strokeStyle = 'rgba(255,230,200,.65)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.arc(-21.5, -65 + waveP, 6.2, Math.PI * 0.9, Math.PI * 1.5);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(21.5, -65 - waveP, 6.2, Math.PI * 1.5, Math.PI * 2.1);
+          ctx.stroke();
         } else {
           // 겁먹고 두 손을 가슴 앞에 모은 모습
           var jit = Math.sin(t * 20) * 0.6;
@@ -1498,7 +1817,7 @@
       function princessMood() {
         if (!state) return 'worry';
         if (state.status === 'clear' || state.status === 'escape') return 'cheer';
-        if (state.status === 'fail') return 'sad';
+        if (state.status === 'fail' || state.status === 'caught') return 'sad';
         return 'worry';
       }
 
@@ -1539,6 +1858,8 @@
         drawHeader();
         drawShaft();
         drawBoard();
+        drawChaser();
+        drawBubble();
         drawFooter();
 
         // 탈출 성공 반짝임
@@ -1573,12 +1894,33 @@
         if (state) {
           state.progressShown = lerp(state.progressShown, state.progress, Math.min(1, dt * 4.5));
           state.shake = Math.max(0, state.shake - dt * 2.6);
+          if (state.status === 'playing') {
+            advanceChase(dt);              // 불길 하강 · 줄 삼키기 · 공주 잡힘 판정
+          }
+          if (state.status === 'playing') {
+            updateChaseFx(dt);             // 말풍선 · 심박 경고음 · 추격 HUD
+          }
+          if (state.status === 'caught') {
+            state.caughtT += dt;
+            var sk = clamp(state.caughtT / 0.35, 0, 1);
+            state.chaseY = lerp(state.caughtFrom, EXIT_Y + 26, sk * sk);
+            if (state.caughtT >= 0.95) {
+              state.status = 'fail';
+              state.bubble = null;
+              SND.play('gameover');
+              showOverlay('fail', false);
+            }
+          }
           if (state.status === 'escape') {
             state.escapeT += dt;
             if (state.escapeT > 0.95) {
               state.status = 'clear';
               clearStage();
             }
+          }
+          if (state.bubble) {
+            state.bubble.t += dt;
+            if (state.bubble.t > state.bubble.dur) state.bubble = null;
           }
           if (bannerDur > 0) {
             bannerT += dt;
