@@ -3602,3 +3602,97 @@ body.in-game .pp-stage-wrap{max-width:min(100%, calc((100dvh - 400px) * 0.7234))
     grid-column:2;grid-row:6;margin:0;padding:5px 9px;font-size:10.5px;justify-content:flex-start;text-align:left;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   2026-12-19 — 🏀 게임 23: 동구 슬램 덩크 (묵직한 횡스크롤 2on2 코트 농구)
+   ═══════════════════════════════════════════════════════════════════════ */
+.theme-slamdunk{background:radial-gradient(circle at 50% 42%, #fff0c8 0%, #ff9a3d 46%, #2c49c8 100%)}
+
+.sd-root{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.sd-stage-wrap{
+  position:relative;width:100%;max-width:960px;aspect-ratio:960/600;border-radius:14px;overflow:hidden;
+  border:4px solid #0c1240;box-shadow:0 0 0 2px rgba(140,170,255,.35),0 16px 32px rgba(0,0,0,.45);
+  background:#0b1020;touch-action:none;
+}
+.sd-canvas{width:100%;height:100%;display:block;touch-action:none;cursor:default}
+.sd-stage-wrap .ac-banner{top:22%;font-size:clamp(18px,3.2vw,32px);letter-spacing:.03em;text-shadow:0 2px 0 rgba(8,12,40,.92),0 0 14px rgba(8,12,40,.85),0 0 22px rgba(34,227,255,.85)}
+.sd-stage-wrap .ac-banner.sd-slam{top:17%;font-size:clamp(22px,4.2vw,44px);color:#fff3b0;text-shadow:0 0 24px rgba(255,150,30,.95),0 4px 0 rgba(60,20,0,.65);letter-spacing:.05em}
+.sd-stage-wrap .ac-banner.sd-block{color:#d7f6ff;text-shadow:0 2px 0 rgba(4,20,50,.92),0 0 14px rgba(8,20,60,.9),0 0 22px rgba(60,190,255,.95)}
+.sd-stage-wrap .ac-banner.clear{color:#b8ffdf;text-shadow:0 2px 0 rgba(4,30,20,.92),0 0 14px rgba(6,30,24,.9),0 0 22px rgba(52,245,165,.95)}
+.sd-stage-wrap .result-overlay{border-radius:12px}
+
+.sd-controls{width:100%;max-width:960px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.sd-legend{padding:7px 10px;border-radius:10px;background:rgba(24,34,90,.85);border:1.5px solid rgba(125,243,255,.3);
+  font-size:11px;font-weight:800;color:#cfe0ff;line-height:1.55;word-break:keep-all}
+.sd-legend b{color:#ffe27a}
+.sd-legrow{display:block}
+.sd-legrow + .sd-legrow{margin-top:3px}
+.sd-padrow{display:flex;gap:8px;align-items:stretch}
+.sd-dpad{display:grid;grid-template-columns:repeat(2,56px);grid-template-rows:56px;gap:6px;flex:0 0 auto}
+.sd-btns{flex:1 1 auto;display:flex;flex-direction:column;gap:6px;min-width:0}
+.sd-btns-row{display:flex;gap:6px}
+.sd-shoot{min-height:52px;font-size:14.5px;border-radius:12px;width:100%}
+.sd-shoot small{font-size:10.5px;font-weight:800;opacity:.85}
+.sd-sec{flex:1 1 0;min-height:44px;font-size:12.5px;border-radius:12px;padding:4px 6px}
+.sd-hint{margin:0;font-size:12.5px;color:#d5defa;text-align:center;line-height:1.65;max-width:960px}
+.sd-hint b{color:#ffe27a}
+.sd-modes{display:flex;gap:6px}
+.sd-modes .btn{flex:1 1 auto;min-height:42px;font-size:12.5px}
+
+/* 게임 중·큰 화면: 게임판이 화면 높이를 넘지 않게 */
+body.in-game .sd-stage-wrap{max-width:min(100%, calc((100dvh - 410px) * 1.6))}
+#game-view:fullscreen .sd-stage-wrap,body.game-zoomed .sd-stage-wrap{max-width:min(100%, calc((100dvh - 250px) * 1.6))}
+@media (max-width:680px){
+  body.in-game .sd-stage-wrap{max-width:min(100%, max(220px, calc((100dvh - 410px) * 1.6)))}
+  #game-view:fullscreen .sd-stage-wrap,body.game-zoomed .sd-stage-wrap{max-width:min(100%, max(220px, calc((100dvh - 360px) * 1.6)))}
+  .sd-hint{font-size:11.5px;line-height:1.6}
+  .sd-legend{font-size:10.5px;padding:6px 8px}
+  .sd-dpad{grid-template-columns:repeat(2,50px);grid-template-rows:50px;gap:5px}
+  .sd-dpad .pad-btn{font-size:18px;border-radius:12px}
+  .sd-shoot{min-height:48px;font-size:13.5px}
+  .sd-sec{min-height:40px;font-size:11.5px}
+  .sd-modes .btn{min-height:40px;font-size:12px}
+}
+@media (max-width:859px) and (orientation:landscape){
+  body.in-game .sd-stage-wrap{max-width:100%}
+  body.game-zoomed .sd-stage-wrap,#game-view:fullscreen .sd-stage-wrap{max-width:min(100%, max(220px, calc((100dvh - 150px) * 1.6)))}
+}
+@media (max-width:859px) and (orientation:portrait){
+  body.in-game .sd-stage-wrap{max-width:min(100%, max(240px, calc((100dvh - 415px) * 1.6)))}
+  body.game-zoomed .sd-stage-wrap,#game-view:fullscreen .sd-stage-wrap{max-width:min(100%, max(230px, calc((100dvh - 190px) * 1.6)))}
+}
+
+/* PC (860px+): 게임판 왼쪽 · 조작/기술 안내 오른쪽 2단 */
+@media (min-width:860px){
+  body.in-game .sd-root{
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,22vw,340px);
+    grid-template-rows:auto auto auto;align-content:start;align-items:start;
+    gap:9px 14px;width:100%;max-width:none;margin:0;
+  }
+  body.in-game .sd-stage-wrap{grid-column:1;grid-row:1 / span 3;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.6))}
+  body.in-game .sd-controls{
+    grid-column:2;grid-row:1;width:100%;max-width:none;
+    background:rgba(9,15,45,.55);border:2px solid rgba(140,170,255,.3);border-radius:14px;
+    padding:9px 10px;box-shadow:inset 0 1px 0 rgba(160,200,255,.16);gap:7px;
+  }
+  body.in-game .sd-dpad{grid-template-columns:repeat(2,54px);grid-template-rows:54px}
+  body.in-game .sd-shoot{min-height:46px;font-size:13.5px}
+  body.in-game .sd-sec{min-height:40px;font-size:11.5px}
+  body.in-game .sd-modes .btn{min-height:38px;font-size:12px}
+  body.in-game .sd-hint{
+    grid-column:2;grid-row:2;max-width:none;width:100%;text-align:left;font-size:12px;line-height:1.6;
+    color:#dbe4ff;background:rgba(255,255,255,.06);border:1px dashed rgba(160,190,255,.4);
+    border-radius:12px;padding:8px 10px;margin:0;
+  }
+  body.in-game .sd-root > #game-guide.one-line{
+    grid-column:2;grid-row:3;max-width:none;width:100%;margin:0;padding:7px 10px;
+    background:rgba(9,15,45,.55);border:1.5px dashed rgba(160,190,255,.42);border-radius:12px;
+    box-shadow:none;color:#dbe4ff;font-size:11.5px;font-weight:800;line-height:1.5;
+    justify-content:flex-start;text-align:left;
+  }
+  body.in-game #game-view:has(.sd-root){--game-w:calc((100dvh - 190px) * 1.6 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game.game-zoomed .sd-root > #game-guide.one-line,
+  body.in-game #game-view:fullscreen .sd-root > #game-guide.one-line{
+    grid-column:2;grid-row:3;margin:0;padding:5px 9px;font-size:10.5px;justify-content:flex-start;text-align:left;
+  }
+}
