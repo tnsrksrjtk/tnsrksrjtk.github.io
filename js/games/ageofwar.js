@@ -1847,8 +1847,6 @@
         raf = window.requestAnimationFrame(frame);
       }
 
-      /* __AO_HOOK__ */
-
       /* ── 입력 ───────────────────────────────── */
       unitsEl.addEventListener('click', function (e) {
         var b = e.target.closest ? e.target.closest('.ao-unit') : null;
