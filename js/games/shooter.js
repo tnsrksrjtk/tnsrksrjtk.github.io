@@ -102,8 +102,8 @@
       var renderer = K.makeRenderer(canvas, { maxDpr: 1.6 });
       renderer.setSize(480, 640, false);
       var scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x0d2a44);
-      scene.fog = new THREE.Fog(0x1d5b86, 40, 120);
+      scene.background = new THREE.Color(0x102535);
+      scene.fog = new THREE.Fog(0x173649, 40, 120);
 
       var camera = new THREE.PerspectiveCamera(50, W / H, 0.5, 300);
       camera.position.set(0, 30, 18);
@@ -117,13 +117,13 @@
       fill.position.set(16, 12, -20);
       scene.add(fill);
 
-      /* 바다 */
+      /* 바다 — 플레이어·적기·탄·아이템이 도드라지도록 한 톤 차분하게 낮춘 톤 */
       var seaTex = K.canvasTex(256, 256, function (g) {
-        g.fillStyle = '#0c3550'; g.fillRect(0, 0, 256, 256);
-        for (var i = 0; i < 90; i++) {
-          var y = Math.random() * 256, w = 20 + Math.random() * 90;
-          g.strokeStyle = 'rgba(168,224,255,' + (0.06 + Math.random() * 0.12) + ')';
-          g.lineWidth = 1 + Math.random() * 2;
+        g.fillStyle = '#17394f'; g.fillRect(0, 0, 256, 256);
+        for (var i = 0; i < 58; i++) {
+          var y = Math.random() * 256, w = 20 + Math.random() * 80;
+          g.strokeStyle = 'rgba(188,214,228,' + (0.028 + Math.random() * 0.058) + ')';
+          g.lineWidth = 1 + Math.random() * 1.2;
           g.beginPath();
           g.moveTo(Math.random() * 256, y);
           g.quadraticCurveTo(Math.random() * 256, y + 6, Math.random() * 256 + w, y);
@@ -133,7 +133,7 @@
       seaTex.wrapS = seaTex.wrapT = THREE.RepeatWrapping;
       seaTex.repeat.set(6, 8);
       var sea = new THREE.Mesh(new THREE.PlaneGeometry(240, 320),
-        new THREE.MeshStandardMaterial({ map: seaTex, color: 0x62a8ce, roughness: 0.42, metalness: 0.28 }));
+        new THREE.MeshStandardMaterial({ map: seaTex, color: 0x8199aa, roughness: 0.72, metalness: 0.06 }));
       sea.rotation.x = -Math.PI / 2;
       sea.position.set(0, 0, -10);
       scene.add(sea);
@@ -147,31 +147,31 @@
       function makeIsland() {
         var g = new THREE.Group();
         var r = 1.5 + rnd() * 2.2;
-        var base = new THREE.Mesh(K.cylGeo(r, r * 1.3, 1.8, 9), K.mat(0x8f7a52, { flat: true, rough: 1 }));
+        var base = new THREE.Mesh(K.cylGeo(r, r * 1.3, 1.8, 9), K.mat(0x887e6e, { flat: true, rough: 1 }));
         base.position.y = -0.7; g.add(base);
-        var top = new THREE.Mesh(K.cylGeo(r * 0.92, r * 0.95, 0.35, 9), K.mat(0x2f7f43, { flat: true, rough: 0.95 }));
+        var top = new THREE.Mesh(K.cylGeo(r * 0.92, r * 0.95, 0.35, 9), K.mat(0x507a62, { flat: true, rough: 0.95 }));
         top.position.y = 0.18; g.add(top);
         var trees = 2 + Math.floor(rnd() * 3);
         for (var i = 0; i < trees; i++) {
           var th = 0.8 + rnd() * 1.1;
-          var trunk = new THREE.Mesh(K.cylGeo(0.09, 0.12, th, 5), K.mat(0x6b4a2f));
+          var trunk = new THREE.Mesh(K.cylGeo(0.09, 0.12, th, 5), K.mat(0x6a5b4c));
           var a = rnd() * TAU, rr = rnd() * r * 0.6;
           trunk.position.set(Math.cos(a) * rr, 0.2 + th / 2, Math.sin(a) * rr);
           g.add(trunk);
-          var crown = new THREE.Mesh(K.coneGeo(0.5 + rnd() * 0.3, th, 6), K.mat(0x1f6634, { flat: true }));
+          var crown = new THREE.Mesh(K.coneGeo(0.5 + rnd() * 0.3, th, 6), K.mat(0x42705c, { flat: true }));
           crown.position.set(trunk.position.x, 0.2 + th + th * 0.4, trunk.position.z);
           g.add(crown);
         }
         // 산
         if (rnd() > 0.55) {
-          var mt = new THREE.Mesh(K.coneGeo(r * 0.7, r * 1.4, 5), K.mat(0x4a5c4a, { flat: true, rough: 1 }));
+          var mt = new THREE.Mesh(K.coneGeo(r * 0.7, r * 1.4, 5), K.mat(0x5c6864, { flat: true, rough: 1 }));
           mt.position.y = r * 0.6; g.add(mt);
         }
         return g;
       }
 
       function makeCloud() {
-        var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: 0.55, depthWrite: false }));
+        var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: cloudTex, color: 0xdde7ee, transparent: true, opacity: 0.38, depthWrite: false }));
         var sc = 5 + rnd() * 6;
         sp.scale.set(sc, sc * 0.5, 1);
         return sp;
@@ -201,44 +201,44 @@
       var decos = [];
       function makeBoat() {
         var g = new THREE.Group();
-        var hull = new THREE.Mesh(K.boxGeo(1.5, 0.45, 0.7), K.mat(0x7a4a2a, { rough: 0.8 }));
+        var hull = new THREE.Mesh(K.boxGeo(1.5, 0.45, 0.7), K.mat(0x7c5f4a, { rough: 0.8 }));
         g.add(hull);
-        var deck = new THREE.Mesh(K.boxGeo(1.1, 0.12, 0.55), K.mat(0xd9c8a8, { rough: 0.8 }));
+        var deck = new THREE.Mesh(K.boxGeo(1.1, 0.12, 0.55), K.mat(0xc2b6a2, { rough: 0.8 }));
         deck.position.y = 0.26; g.add(deck);
-        var mast = new THREE.Mesh(K.cylGeo(0.05, 0.06, 1.5, 5), K.mat(0x4a3324));
+        var mast = new THREE.Mesh(K.cylGeo(0.05, 0.06, 1.5, 5), K.mat(0x58493c));
         mast.position.y = 1.0; g.add(mast);
-        var sail = new THREE.Mesh(K.boxGeo(0.06, 0.95, 0.62), K.mat(0xfff4d6, { rough: 0.8 }));
+        var sail = new THREE.Mesh(K.boxGeo(0.06, 0.95, 0.62), K.mat(0xd9d4c8, { rough: 0.8 }));
         sail.position.set(0.04, 1.0, 0); g.add(sail);
         return g;
       }
       function makeBuoy() {
         var g = new THREE.Group();
-        var b1 = new THREE.Mesh(K.cylGeo(0.22, 0.32, 0.5, 8), K.mat(0xff4d5d, { rough: 0.5, emissive: 0x5a0c12, emi: 0.4 }));
+        var b1 = new THREE.Mesh(K.cylGeo(0.22, 0.32, 0.5, 8), K.mat(0xb0646c, { rough: 0.5, emissive: 0x3a1218, emi: 0.2 }));
         g.add(b1);
-        var b2 = new THREE.Mesh(K.coneGeo(0.2, 0.55, 8), K.mat(0xffe27a, { basic: true }));
+        var b2 = new THREE.Mesh(K.coneGeo(0.2, 0.55, 8), K.mat(0xc9bd90, { basic: true }));
         b2.position.y = 0.5; g.add(b2);
         return g;
       }
       function makeSpire() {
         var g = new THREE.Group();
         var r = 1.0 + rnd() * 0.8;
-        var rock = new THREE.Mesh(K.coneGeo(r, 3 + rnd() * 3.5, 5), K.mat(0x6a7588, { flat: true, rough: 1 }));
+        var rock = new THREE.Mesh(K.coneGeo(r, 3 + rnd() * 3.5, 5), K.mat(0x6e7887, { flat: true, rough: 1 }));
         rock.position.y = 1.2; g.add(rock);
-        var top = new THREE.Mesh(K.coneGeo(r * 0.5, 1.4, 5), K.mat(0x8f9aad, { flat: true, rough: 0.95 }));
+        var top = new THREE.Mesh(K.coneGeo(r * 0.5, 1.4, 5), K.mat(0x8791a0, { flat: true, rough: 0.95 }));
         top.position.y = 3.4; g.add(top);
         return g;
       }
       function makeLighthouse() {
         var g = new THREE.Group();
-        var isl = new THREE.Mesh(K.cylGeo(2.2, 2.6, 0.9, 9), K.mat(0x3a7a4a, { flat: true, rough: 0.95 }));
+        var isl = new THREE.Mesh(K.cylGeo(2.2, 2.6, 0.9, 9), K.mat(0x527862, { flat: true, rough: 0.95 }));
         isl.position.y = -0.2; g.add(isl);
-        var tower = new THREE.Mesh(K.cylGeo(0.42, 0.62, 2.8, 10), K.mat(0xf4f4f0, { rough: 0.7 }));
+        var tower = new THREE.Mesh(K.cylGeo(0.42, 0.62, 2.8, 10), K.mat(0xd5d8d6, { rough: 0.7 }));
         tower.position.y = 1.6; g.add(tower);
-        var stripe = new THREE.Mesh(K.cylGeo(0.52, 0.58, 0.6, 10), K.mat(0xe8365d, { rough: 0.6 }));
+        var stripe = new THREE.Mesh(K.cylGeo(0.52, 0.58, 0.6, 10), K.mat(0xb0646c, { rough: 0.6 }));
         stripe.position.y = 1.8; g.add(stripe);
-        var lamp = new THREE.Mesh(K.sphereGeo(0.34, 10), K.mat(0xffe27a, { basic: true }));
+        var lamp = new THREE.Mesh(K.sphereGeo(0.34, 10), K.mat(0xd9cf9e, { basic: true }));
         lamp.position.y = 3.2; g.add(lamp);
-        var roof = new THREE.Mesh(K.coneGeo(0.44, 0.5, 8), K.mat(0x3a4458, { rough: 0.7 }));
+        var roof = new THREE.Mesh(K.coneGeo(0.44, 0.5, 8), K.mat(0x46505f, { rough: 0.7 }));
         roof.position.y = 3.6; g.add(roof);
         return g;
       }
@@ -255,7 +255,7 @@
       }
       // 태양 발광 (화면 위쪽 먼 바다)
       var sunSprite = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: K.glowTexture('rgba(255,230,170,.9)'), color: 0xffe9b0, transparent: true, opacity: 0.55,
+        map: K.glowTexture('rgba(255,230,170,.9)'), color: 0xffe9b0, transparent: true, opacity: 0.32,
         blending: THREE.AdditiveBlending, depthWrite: false, fog: false
       }));
       sunSprite.scale.set(26, 18, 1);
@@ -925,43 +925,37 @@
         if (t === 'laser') return [0.16, 0.14, 0.12][lv - 1];
         return [0.13, 0.12, 0.11][lv - 1];
       }
-      function weaponIconTex(kind) {
+      /* ── 파워업 아이템 (밝은 보석 + 글자 배지 + 발광 링) ──
+         적 탄(붉은 탄환)·적기·배경과 한눈에 구분되도록
+         흰 원판에 굵은 글자(T·W·M·L·S·B)를 새긴 배지를 띄우고,
+         아래에 아이템 색 보석을 두고 주위로 선명한 발광 링을 두른다. */
+      var PU_CFG = {
+        twin:    { color: 0x2fe2ff, light: 0xc4f7ff, letter: 'T' },
+        spread:  { color: 0xffcc33, light: 0xfff0a8, letter: 'W' },
+        missile: { color: 0xff8a2e, light: 0xffd3a8, letter: 'M' },
+        laser:   { color: 0xff4fd8, light: 0xffc4f2, letter: 'L' },
+        S:       { color: 0x35ffb0, light: 0xb8ffe3, letter: 'S' },
+        B:       { color: 0xffe14a, light: 0xfff7c2, letter: 'B' }
+      };
+      function puCfg(kind) { return PU_CFG[kind] || PU_CFG.twin; }
+      function powerupBadgeTex(kind) {
+        var cfg = puCfg(kind);
+        var col = '#' + ('000000' + cfg.color.toString(16)).slice(-6);
         var cv = document.createElement('canvas');
-        cv.width = 96; cv.height = 96;
+        cv.width = cv.height = 128;
         var c = cv.getContext('2d');
-        var bg = { twin: '#0d5a7a', spread: '#a86a00', missile: '#a8460c', laser: '#8a1680' }[kind] || '#1c3a5a';
-        var rim = { twin: '#7df3ff', spread: '#ffe27a', missile: '#ffb46a', laser: '#ff8ae8' }[kind] || '#9fe8ff';
-        c.fillStyle = bg; c.beginPath(); c.arc(48, 48, 43, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = rim; c.lineWidth = 6; c.stroke();
-        c.fillStyle = '#ffffff'; c.strokeStyle = '#ffffff';
-        if (kind === 'twin') {
-          c.fillStyle = '#dffcff';
-          c.fillRect(28, 26, 12, 40); c.fillRect(56, 26, 12, 40);
-          c.beginPath(); c.moveTo(34, 20); c.lineTo(42, 8); c.lineTo(42, 26); c.fill();
-          c.beginPath(); c.moveTo(62, 20); c.lineTo(70, 8); c.lineTo(70, 26); c.fill();
-        } else if (kind === 'spread') {
-          c.fillStyle = '#fff3b0';
-          [-0.42, 0, 0.42].forEach(function (a) {
-            c.save(); c.translate(48, 70); c.rotate(a);
-            c.fillRect(-5, -50, 10, 38);
-            c.beginPath(); c.moveTo(-5, -50); c.lineTo(0, -60); c.lineTo(5, -50); c.fill();
-            c.restore();
-          });
-        } else if (kind === 'missile') {
-          c.fillStyle = '#ffe0c0';
-          c.save(); c.translate(48, 48); c.rotate(-Math.PI / 4);
-          c.beginPath(); c.moveTo(0, -34); c.quadraticCurveTo(14, -22, 12, 6); c.lineTo(12, 24); c.lineTo(-12, 24); c.lineTo(-12, 6); c.quadraticCurveTo(-14, -22, 0, -34); c.fill();
-          c.fillStyle = '#ff6a3d'; c.beginPath(); c.moveTo(-12, 24); c.lineTo(-22, 36); c.lineTo(-12, 34); c.fill();
-          c.beginPath(); c.moveTo(12, 24); c.lineTo(22, 36); c.lineTo(12, 34); c.fill();
-          c.beginPath(); c.moveTo(-5, 24); c.lineTo(0, 42); c.lineTo(5, 24); c.fill();
-          c.restore();
-        } else if (kind === 'laser') {
-          c.strokeStyle = '#ffd0f6'; c.lineWidth = 9; c.lineCap = 'round';
-          c.beginPath(); c.moveTo(48, 16); c.lineTo(48, 80); c.stroke();
-          c.strokeStyle = '#ffffff'; c.lineWidth = 3;
-          c.beginPath(); c.moveTo(48, 16); c.lineTo(48, 80); c.stroke();
-          c.beginPath(); c.moveTo(30, 48); c.lineTo(66, 48); c.stroke();
-        }
+        /* 흰 테두리 → 아이템 색 링 → 흰 원판 */
+        c.beginPath(); c.arc(64, 64, 60, 0, Math.PI * 2); c.fillStyle = '#ffffff'; c.fill();
+        c.beginPath(); c.arc(64, 64, 56, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+        c.beginPath(); c.arc(64, 64, 47, 0, Math.PI * 2); c.fillStyle = '#ffffff'; c.fill();
+        c.beginPath(); c.arc(64, 64, 47, 0, Math.PI * 2); c.lineWidth = 5; c.strokeStyle = col; c.stroke();
+        /* 굵은 글자 — 진한 네이비(어떤 배경에서도 또렷) */
+        c.font = '900 66px "Arial Black", Arial, sans-serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.lineWidth = 9; c.lineJoin = 'round'; c.strokeStyle = '#ffffff';
+        c.strokeText(cfg.letter, 64, 69);
+        c.fillStyle = '#0b1b30';
+        c.fillText(cfg.letter, 64, 69);
         var tex = new THREE.CanvasTexture(cv);
         tex.encoding = THREE.sRGBEncoding;
         return tex;
@@ -1254,18 +1248,79 @@
         }
       }
       function eBulletMesh(kind) {
+        var laser = kind === 'laser';
         var m = bulletPool.e.pop();
         if (!m) {
-          m = new THREE.Mesh(K.sphereGeo(0.2, 8), K.mat(0xffd24a, { basic: true }));
+          m = new THREE.Sprite(new THREE.SpriteMaterial({ map: eBulletTexs.shot, transparent: true, depthWrite: false }));
           scene.add(m);
         } else if (m.parent !== scene) {
           scene.add(m);
         }
-        m.material = kind === 'laser' ? K.mat(0xff6ad5, { basic: true }) : K.mat(0xffd24a, { basic: true });
-        m.scale.set(1, 1, kind === 'laser' ? 3.2 : 1);
+        m.material.map = laser ? eBulletTexs.laser : eBulletTexs.shot;
+        m.material.rotation = 0;
+        m.scale.set(laser ? 1.18 : 1.04, laser ? 2.4 : 1.04, 1);
         m.visible = true;
         return m;
       }
+
+      /* 적 탄 — 선명한 붉은/네온 코어 + 흰색 하이라이트의 고대비 탄환.
+         아이템(흰 글자 배지·보석) · 아군 탄(가늘고 푸른 빛줄기) · 배경(차분한 바다)과
+         색·모양이 겹치지 않도록 붉은 둥근 탄과 붉은 레이저로 통일했다. */
+      function eBulletTexture(kind) {
+        var laser = kind === 'laser';
+        var cw = laser ? 96 : 128, ch = laser ? 256 : 128;
+        var cv = document.createElement('canvas');
+        cv.width = cw; cv.height = ch;
+        var g = cv.getContext('2d');
+        if (!laser) {
+          var cx = 64, cy = 64;
+          var gg = g.createRadialGradient(cx, cy, 8, cx, cy, 64);
+          gg.addColorStop(0, 'rgba(255,90,70,0.95)');
+          gg.addColorStop(0.45, 'rgba(255,44,56,0.55)');
+          gg.addColorStop(1, 'rgba(255,30,50,0)');
+          g.fillStyle = gg; g.beginPath(); g.arc(cx, cy, 64, 0, Math.PI * 2); g.fill();
+          /* 진홍 테두리 + 밝은 붉은 몸체 */
+          g.fillStyle = '#8a0a1e'; g.beginPath(); g.arc(cx, cy, 39, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#ff2438'; g.beginPath(); g.arc(cx, cy, 34, 0, Math.PI * 2); g.fill();
+          /* 흰색 위험 링 */
+          g.strokeStyle = '#fff0ea'; g.lineWidth = 4.5; g.beginPath(); g.arc(cx, cy, 28, 0, Math.PI * 2); g.stroke();
+          /* 흰 중심 하이라이트 */
+          var cg = g.createRadialGradient(cx - 5, cy - 6, 1, cx, cy, 21);
+          cg.addColorStop(0, '#ffffff');
+          cg.addColorStop(0.45, '#ffe0d6');
+          cg.addColorStop(0.75, '#ff5a48');
+          cg.addColorStop(1, 'rgba(255,60,50,0)');
+          g.fillStyle = cg; g.beginPath(); g.arc(cx, cy, 21, 0, Math.PI * 2); g.fill();
+        } else {
+          var x = cw / 2;
+          var lg = g.createLinearGradient(0, 0, cw, 0);
+          lg.addColorStop(0, 'rgba(255,40,60,0)');
+          lg.addColorStop(0.2, 'rgba(255,40,60,0.9)');
+          lg.addColorStop(0.5, 'rgba(255,110,90,1)');
+          lg.addColorStop(0.8, 'rgba(255,40,60,0.9)');
+          lg.addColorStop(1, 'rgba(255,40,60,0)');
+          g.fillStyle = lg;
+          g.beginPath();
+          g.moveTo(x, 12);
+          g.quadraticCurveTo(x + 30, 12, x + 30, 62);
+          g.lineTo(x + 30, 196);
+          g.quadraticCurveTo(x + 30, 244, x, 246);
+          g.quadraticCurveTo(x - 30, 244, x - 30, 196);
+          g.lineTo(x - 30, 62);
+          g.quadraticCurveTo(x - 30, 12, x, 12);
+          g.closePath(); g.fill();
+          g.strokeStyle = '#8a0a1e'; g.lineWidth = 5; g.stroke();
+          /* 흰 심선 + 흰 앞머리(캔버스 아래 = 진행 방향) */
+          g.strokeStyle = '#ffffff'; g.lineWidth = 10; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(x, 64); g.lineTo(x, 208); g.stroke();
+          g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x, 208, 17, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#ffe0d6'; g.beginPath(); g.arc(x, 208, 10, 0, Math.PI * 2); g.fill();
+        }
+        var tex = new THREE.CanvasTexture(cv);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+      var eBulletTexs = { shot: eBulletTexture('shot'), laser: eBulletTexture('laser') };
 
       function nearestTarget() {
         var p = state.player;
@@ -1340,11 +1395,12 @@
       }
 
       function eBullet(x, y, ang, speed, kind) {
+        var laser = kind === 'laser';
         var m = eBulletMesh(kind);
-        m.position.set(wx(x), 2.4, wz(y));
+        m.position.set(wx(x), 2.45, wz(y));
         var vx = Math.cos(ang) * speed, vy = Math.sin(ang) * speed;
-        m.rotation.y = -ang + Math.PI / 2;
-        ebullets.push({ mesh: m, x: x, y: y, vx: vx, vy: vy, r: kind === 'laser' ? 8 : 6 });
+        if (laser) m.material.rotation = Math.atan2(vx, vy);
+        ebullets.push({ mesh: m, x: x, y: y, vx: vx, vy: vy, r: laser ? 8 : 6, kind: laser ? 'laser' : 'shot', t: 0 });
       }
 
       function ring(x, y, color) {
@@ -1502,25 +1558,55 @@
       }
 
       /* ── 아이템 (무기 교체·강화 + 실드 + 폭탄) ─────── */
+      var puBadgeTexCache = {};
+      var puRingGeo = K.geo('shPkRing2', function () { return new THREE.TorusGeometry(0.98, 0.085, 8, 32); });
+      var puRing2Geo = K.geo('shPkRing3', function () { return new THREE.TorusGeometry(1.12, 0.048, 6, 32); });
+      var puGemGeo = K.geo('shPkGem', function () { return new THREE.OctahedronGeometry(0.72, 0); });
+      var puCoreGeo = K.geo('shPkCore', function () { return new THREE.OctahedronGeometry(0.42, 0); });
+      var puGlowTex = K.glowTexture('rgba(255,255,255,.95)');
       function makePowerupMesh(kind) {
-        var color = { twin: 0x18b7e8, spread: 0xffb020, missile: 0xff8a3c, laser: 0xff4fd8, S: 0x22c8ff, B: 0xffc83d }[kind] || 0x7df3ff;
-        var tex = weaponIconTex(kind === 'S' ? 'shield' : kind === 'B' ? 'bomb' : kind);
-        var faceM = new THREE.MeshBasicMaterial({ map: tex, transparent: true });
-        var sideM = K.mat(0x16203c, { rough: 0.5, metal: 0.3, emissive: color, emi: 0.25 });
+        var cfg = puCfg(kind);
         var g = new THREE.Group();
-        var box = new THREE.Mesh(K.boxGeo(1.16, 1.16, 1.16), [sideM, sideM, sideM, sideM, faceM, faceM]);
-        g.add(box);
-        var ring = new THREE.Mesh(K.geo('shPkRing', function () { return new THREE.TorusGeometry(0.92, 0.07, 5, 24); }),
-          K.mat(color, { basic: true, opacity: 0.85 }));
+
+        /* 바닥에 누운 보석(팔면체) — 밝은 색 + 자체 발광 */
+        var gem = new THREE.Mesh(puGemGeo, new THREE.MeshStandardMaterial({
+          color: cfg.light, emissive: cfg.color, emissiveIntensity: 0.6,
+          roughness: 0.18, metalness: 0.25, flatShading: true
+        }));
+        gem.scale.set(1.25, 0.72, 1.25);
+        gem.position.y = 0.42;
+        g.add(gem);
+        var core = new THREE.Mesh(puCoreGeo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        core.scale.set(1.25, 0.72, 1.25);
+        core.position.y = 0.42;
+        g.add(core);
+
+        /* 선명한 발광 링 두 겹 — 수평 링 + 기울며 도는 자이로 링 */
+        var ring = new THREE.Mesh(puRingGeo, new THREE.MeshBasicMaterial({ color: cfg.color }));
         ring.rotation.x = Math.PI / 2;
+        ring.position.y = 0.24;
         g.add(ring);
+        var ring2 = new THREE.Mesh(puRing2Geo, new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        ring2.rotation.x = Math.PI / 2;
+        ring2.position.y = 0.24;
+        g.add(ring2);
+
+        /* 글자 배지 — 항상 카메라를 향하는 스프라이트 */
+        if (!puBadgeTexCache[kind]) puBadgeTexCache[kind] = powerupBadgeTex(kind);
+        var badge = new THREE.Sprite(new THREE.SpriteMaterial({ map: puBadgeTexCache[kind], transparent: true, depthWrite: false }));
+        badge.scale.set(1.34, 1.34, 1);
+        badge.position.y = 1.12;
+        g.add(badge);
+
+        /* 부드러운 발광 후광 */
         var glow = new THREE.Sprite(new THREE.SpriteMaterial({
-          map: K.glowTexture('rgba(255,255,255,.95)'), color: color, transparent: true, opacity: 0.75,
+          map: puGlowTex, color: cfg.color, transparent: true, opacity: 0.75,
           blending: THREE.AdditiveBlending, depthWrite: false
         }));
-        glow.scale.set(3.0, 3.0, 1);
+        glow.scale.set(3.3, 3.3, 1);
+        glow.position.y = 0.3;
         g.add(glow);
-        g.userData.ring = ring;
+        g.userData = { gem: gem, ring: ring, ring2: ring2, badge: badge, glow: glow, kind: kind };
         return g;
       }
       function dropPowerup(x, y, kind) {
@@ -1924,9 +2010,17 @@
         var p = state.player;
         for (var i = ebullets.length - 1; i >= 0; i--) {
           var b = ebullets[i];
+          b.t += dt;
           b.x += b.vx * dt;
           b.y += b.vy * dt;
-          b.mesh.position.set(wx(b.x), 2.4, wz(b.y));
+          b.mesh.position.set(wx(b.x), 2.45, wz(b.y));
+          /* 살짝 맥동하는 발광으로 시선을 끈다 */
+          if (b.kind === 'laser') {
+            b.mesh.scale.set(1.18 * (1 + Math.sin(b.t * 20) * 0.05), 2.4, 1);
+          } else {
+            var pk = 1.04 * (1 + Math.sin(b.t * 15) * 0.08);
+            b.mesh.scale.set(pk, pk, 1);
+          }
           if (Math.abs(b.x - p.x) < b.r + 7 && Math.abs(b.y - p.y) < b.r + 8) {
             scene.remove(b.mesh); bulletPool.e.push(b.mesh);
             ebullets.splice(i, 1);
@@ -2020,9 +2114,18 @@
           var u = powerups[i];
           u.t += dt;
           u.y += u.vy * dt;
-          u.mesh.position.set(wx(u.x), 2.6 + Math.sin(u.t * 3) * 0.2, wz(u.y));
-          u.mesh.rotation.y += dt * 2.6;
-          u.mesh.rotation.x += dt * 0.9;
+          var ud = u.mesh.userData;
+          var bob = Math.sin(u.t * 3) * 0.1;
+          u.mesh.position.set(wx(u.x), 2.5 + bob * 0.6, wz(u.y));
+          /* 보석은 팽이처럼 회전, 배지는 살짝 떠서 둥둥, 링은 맥동 */
+          ud.gem.rotation.y = -u.t * 1.9;
+          ud.gem.position.y = 0.42 + bob;
+          ud.ring2.rotation.y = u.t * 2.2;
+          var pulse = 1 + Math.sin(u.t * 5) * 0.08;
+          ud.ring.scale.set(pulse, pulse, pulse);
+          ud.badge.position.y = 1.12 + bob * 1.2;
+          var gs = 3.3 * (1 + Math.sin(u.t * 4.5) * 0.09);
+          ud.glow.scale.set(gs, gs, 1);
           if (Math.abs(u.x - p.x) < 26 && Math.abs(u.y - p.y) < 26) {
             SND.play('pickup');
             applyPowerup(u.kind);
