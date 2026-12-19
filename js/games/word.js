@@ -90,6 +90,14 @@
               '<div class="wd-boardwrap" id="wd-boardwrap">' +
                 '<div class="wd-board" id="wd-board" role="grid" aria-label="낱말 퍼즐 판"></div>' +
               '</div>' +
+            '</div>' +
+            /* (2026-12-19) 글자 타일을 게임판 바로 옆에 붙이고, 힌트 바는 타일 아래로 옮겼다 */
+            '<div class="wd-side">' +
+              '<div class="wd-tabs" role="tablist" aria-label="모드 선택">' +
+                '<button class="wd-tab is-active" type="button" role="tab" aria-selected="true" data-mode="pick" id="wd-tab-pick">글자 고르기</button>' +
+                '<button class="wd-tab" type="button" role="tab" aria-selected="false" data-mode="cho" id="wd-tab-cho">초성 맞히기</button>' +
+              '</div>' +
+              '<div class="wd-tiles" id="wd-tiles" aria-label="글자 타일"></div>' +
               '<div class="wd-hintbar" id="wd-hintbar">' +
                 '<div class="wd-hintrow">' +
                   '<span class="wd-wordinfo" id="wd-wordinfo">낱말을 골라 주세요</span>' +
@@ -98,13 +106,6 @@
                 '<p class="wd-meaningtext" id="wd-meaningtext" hidden></p>' +
                 '<p class="wd-feedback" id="wd-feedback" aria-live="polite"></p>' +
               '</div>' +
-            '</div>' +
-            '<div class="wd-side">' +
-              '<div class="wd-tabs" role="tablist" aria-label="모드 선택">' +
-                '<button class="wd-tab is-active" type="button" role="tab" aria-selected="true" data-mode="pick" id="wd-tab-pick">글자 고르기</button>' +
-                '<button class="wd-tab" type="button" role="tab" aria-selected="false" data-mode="cho" id="wd-tab-cho">초성 맞히기</button>' +
-              '</div>' +
-              '<div class="wd-tiles" id="wd-tiles" aria-label="글자 타일"></div>' +
               '<div class="wd-opts">' +
                 '<label class="wd-opt">난이도' +
                   '<select id="wd-diff" aria-label="난이도">' +
@@ -213,7 +214,7 @@
         }
         state.tiles = shuffle(tiles);
         overlay.classList.remove('show');
-        fbEl.textContent = '빈칸을 누르고 오른쪽 글자 타일을 골라 채워 보세요.';
+        fbEl.textContent = '빈칸을 누르고 옆의 글자 타일을 골라 채워 보세요.';
         fbEl.className = 'wd-feedback';
         render();
       }
@@ -413,21 +414,39 @@
         loadPuzzle(state.level);
       }
 
-      /* ── 보드 크기 계산: 화면(또는 왼쪽 칸)에 꽉 차고 세로로 넘치지 않게 ── */
+      /* ── 보드 크기 계산: 게임판 바로 옆 타일 패널 자리를 뺀 폭에 꽉 차고 세로로 넘치지 않게 ── */
       function layoutBoard() {
         var p = state.puzzle;
         if (!p) return;
-        var w = boardWrap.clientWidth || 520;
         var mobile = window.innerWidth < 860;
+        var wdRootEl = $('wd-root');
+        var w;
+        if (mobile) {
+          w = boardWrap.clientWidth || 334;
+        } else {
+          // PC 2단: 전체 폭에서 바로 옆에 붙는 타일 패널(칸 간격 10px 포함)을 뺀 만큼이 게임판 자리
+          var sideEl = root.querySelector('.wd-side');
+          var sideW = sideEl ? Math.round(sideEl.getBoundingClientRect().width) : 358;
+          var rootW = (wdRootEl && wdRootEl.clientWidth) || 1000;
+          w = Math.max(220, rootW - sideW - 10);
+        }
         var budgetH = mobile ? Math.max(260, window.innerHeight * 0.5) : Math.max(300, window.innerHeight - 345);
-        var gap = 4;
-        var px = Math.floor(Math.min((w - gap * (p.cols - 1)) / p.cols, (budgetH - gap * (p.rows - 1)) / p.rows));
-        px = Math.max(28, Math.min(px, 92));
+        // 게임판 테두리·안쪽 여백·칸 사이 간격을 빼고 칸 한 개 크기를 구한다(가로 넘침 0)
+        var cs = window.getComputedStyle(boardEl);
+        var padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) +
+                   (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0);
+        var padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) +
+                   (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+        var gap = parseFloat(cs.rowGap) || 4;
+        var px = Math.floor(Math.min((w - padX - gap * (p.cols - 1)) / p.cols, (budgetH - padY - gap * (p.rows - 1)) / p.rows));
+        px = Math.max(21, Math.min(px, 92));
         state.cellPx = px;
         boardEl.style.setProperty('--cell', px + 'px');
         boardEl.style.setProperty('--cols', p.cols);
         boardEl.style.setProperty('--rows', p.rows);
         boardEl.style.setProperty('--cell-font', Math.round(px * 0.5) + 'px');
+        // PC: 게임판 열을 실제 게임판 폭으로 고정해 타일 패널이 게임판에 바짝 붙게 한다
+        if (wdRootEl) wdRootEl.style.setProperty('--wd-boardw', Math.round(p.cols * px + gap * (p.cols - 1) + padX) + 'px');
       }
 
       /* ── 화면 그리기 ─────────────────────────── */
