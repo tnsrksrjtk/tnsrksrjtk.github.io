@@ -4,9 +4,9 @@
 GitHub Pages, Netlify, Cloudflare Pages 등 정적 호스팅에 `web-games/` 폴더를 그대로 올리면 바로 운영할 수 있습니다.
 공개 주소: https://tnsrksrjtk.github.io/
 
-## 게임 21종 — 장르별 4개 분류
+## 게임 22종 — 장르별 4개 분류
 
-홈 화면은 아래 4개 장르 섹션으로 나뉘어 있고, 상단 필터 탭(**전체 / ⚔️ 액션·러너 / 🏎️ 슈팅·레이싱·아케이드 / 🧩 퍼즐·두뇌 / 🎱 보드·당구**)으로 한 장르만 골라 볼 수 있습니다.
+홈 화면은 아래 4개 장르 섹션으로 나뉘어 있고, 상단 필터 탭(**전체 / ⚔️ 액션·러너 / 🏎️ 슈팅·레이싱·아케이드 / 🧩 퍼즐·두뇌 / 🎱 보드·당구·스포츠**)으로 한 장르만 골라 볼 수 있습니다.
 
 ### ⚔️ 액션 · 러너 (5종)
 
@@ -40,7 +40,7 @@ GitHub Pages, Netlify, Cloudflare Pages 등 정적 호스팅에 `web-games/` 폴
 | 16 | 👸 공주를 구하세요! | `#/rescue` | `js/games/rescue.js` | 아래 매치-3 보석을 끌거나 탭해서 3개 이상 맞추기, 금테 마개를 터뜨려 돌무더기·용암·뱀·드래곤 등 위기 빼내기 — 6단계 물리 구출 퍼즐 | 최고 단계 |
 | 17 | 🍉 동구 후르츠 머지 | `#/merge` | `js/games/merge.js` | 마우스·화면 드래그·◀▶ 조준, 클릭/Space/떨어뜨리기 낙하 — 체리→딸기→포도→귤→사과→배→복숭아→파인애플→멜론→수박, 콤보 점수 | 최고 점수 |
 
-### 🎱 보드 · 당구 (4종)
+### 🎱 보드 · 당구 · 스포츠 (5종)
 
 | # | 게임 | 경로 | 파일 | 조작 | 기록(localStorage) |
 | --- | --- | --- | --- | --- | --- |
@@ -48,13 +48,14 @@ GitHub Pages, Netlify, Cloudflare Pages 등 정적 호스팅에 `web-games/` 폴
 | 19 | ⚫ 오목 | `#/omok` | `js/games/omok.js` | 15×15 바둑판 클릭/터치 착수(PC 호버 미리보기), AI 난이도 초급·중급·고급, 흑 선공/백 후공, ↩ 한 수 무르기 — 일반룰(5목 이상 승리, 장목 허용, 금수 없음) | 승패 전적 |
 | 20 | 🎱 3구 당구 (3쿠션) | `#/billiards3` | `js/games/billiards3.js` | 당구대 드래그로 조준(예상 진행선), 파워 게이지·당점(밀어치기·끌어치기·좌우 회전)·발사 버튼, PC ←→↑↓+Space — 쿠션 3회 이상 후 두 적구를 맞히면 +1점, 목표 10점, 혼자 도전/AI 대전, 이닝·연속·하이런 | 최고 하이런 |
 | 21 | 🔴 4구 당구 | `#/billiards4` | `js/games/billiards4.js` | 3구와 같은 조준·파워·당점 UI — 빨간 공 2개 모두 맞히면 +10점, 쿠션 보너스 최대 +6, 상대 공(노란 공) 접촉 시 파울 -10점·턴 넘김, 목표 100점, 혼자 도전/AI 대전 | 최단 클리어 이닝 |
+| 22 | ⚽ 동구 프리킥 커브슛 | `#/freekick` | `js/games/freekick.js` | 화면의 공 아래를 뒤로 당겼다 놓아 슛(드래그) · PC ←→ 조준·↑↓ 파워·Space 슛 — **당점 패드로 커브(좌/우)·드라이브(급강하)·로빙(높게)**을 걸고, 수비벽 2~5명(점프)·골키퍼·바람을 피해 골대 구석(탑 코너 보너스)을 노리는 스테이지제 프리킥, 스테이지당 3볼, 최고 점수 저장 | 최고 점수 |
 
 
 - 장르 분류는 `js/app.js`의 `GENRES` 배열에서 관리 (게임 id 순서대로 홈 섹션·필터 탭이 자동 생성)
 - 소리·진동 없음
 - 모든 기록은 서버가 아닌 브라우저 `localStorage`에 `dg_arcade_v1:` 접두사로 저장
 - 홈 카드 썸네일: 게임별 다이나믹 SVG 일러스트 + CSS 애니메이션 (`js/app.js`의 `ART`)
-- 게임은 `js/three.min.js`(r147 로컬) + `js/kit3d.js`(공용 헬퍼) 사용 — 외부 CDN 없음 (장기·오목·당구 4종과 동구 에이지 오브 워는 Canvas 2D)
+- 게임은 `js/three.min.js`(r147 로컬) + `js/kit3d.js`(공용 헬퍼) 사용 — 외부 CDN 없음 (장기·오목·당구 4종·동구 에이지 오브 워·동구 프리킥 커브슛은 Canvas 2D)
 - 게임 화면: MAME 오락실 캐비닛 프레임(마퀴·모니터 베젤·조이스틱/버튼 데크) + `⛶ 큰 화면` 전체화면 토글
 - PC(860px 이상)에서는 **게임판(왼쪽) + 조작·게임 방법(오른쪽) 2단 레이아웃**으로 꽉 차게 보이고, `⛶ 큰 화면` 전체화면에서는 게임 방법을 숨겨 **순수 게임 화면만** 크게 즐깁니다. 모바일에서는 게임 방법이 아래에 놓입니다.
 
@@ -62,7 +63,7 @@ GitHub Pages, Netlify, Cloudflare Pages 등 정적 호스팅에 `web-games/` 폴
 
 ```
 web-games/
-├── index.html            # 홈(장르별 분류 + 필터 탭) + MAME 게임 화면 (해시 라우팅: #/blade, #/action, #/crowd, #/maze, #/shooter, #/racing, #/sled, #/brick, #/fishing, #/defender, #/tower, #/word, #/spot, #/mines, #/rescue, #/merge, #/janggi, #/omok, #/billiards3, #/billiards4, #/ageofwar)
+├── index.html            # 홈(장르별 분류 + 필터 탭) + MAME 게임 화면 (해시 라우팅: #/blade, #/action, #/crowd, #/maze, #/shooter, #/racing, #/sled, #/brick, #/fishing, #/defender, #/tower, #/word, #/spot, #/mines, #/rescue, #/merge, #/janggi, #/omok, #/billiards3, #/billiards4, #/ageofwar, #/freekick)
 ├── privacy.html          # 개인정보처리방침 (광고 심사용 기본 틀)
 ├── contact.html          # 문의하기 (광고 심사용 기본 틀)
 ├── css/style.css         # 공용 스타일 — 밝은 아케이드 테마 + MAME 프레임 + 게임별 스타일
@@ -90,6 +91,7 @@ web-games/
         ├── billiards3.js # 🎱 3구 당구 (3쿠션 물리 엔진 · 당점 · 혼자/AI 대전)
         ├── billiards4.js # 🔴 4구 당구 (빨간 공 2개 +10점 · 쿠션 보너스 · 파울 -10점)
         └── ageofwar.js   # ⚔️ 동구 에이지 오브 워 (6시대 진화 횡스크롤 기지 대전 · 포탑 3종×3칸 · 시대별 필살기)
+        └── freekick.js   # ⚽ 동구 프리킥 커브슛 (당점 패드 · 커브/드라이브/로빙 물리 · 수비벽 · 골키퍼 · 스테이지)
 ```
 
 ## 로컬에서 실행
