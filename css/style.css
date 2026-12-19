@@ -3035,3 +3035,9 @@ body.in-game .site-footer{display:none}
 body.in-game #game-view{position:relative}
 body.in-game.game-zoomed #game-view,
 body.in-game #game-view:fullscreen{position:fixed}
+
+/* ── 모바일: 큰 화면 토글·뒤로가기 버튼도 터치 44px 이상 ── */
+@media (max-width:859px){
+  .fullscreen-btn{min-height:44px;min-width:104px;display:inline-flex;align-items:center;justify-content:center}
+  .back-link{min-height:44px;display:inline-flex;align-items:center}
+}
