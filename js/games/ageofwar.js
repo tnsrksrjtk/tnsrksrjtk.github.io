@@ -746,21 +746,21 @@
         // 2026-12-19 동규 님 요청: 필살기는 적 기지에 피해를 주지 않고(양쪽 기지 모두 무적) 비워 두며,
         // 유닛 타격 범위는 넓히고 데미지는 조금만 낮춘다.
         if (sp.key === 'meteor') {
-          for (i = 0; i < 5; i++) pushStrike(mx(rnd(BX.e - 310, BX.e - 40)), i * 0.24, 'meteor', 80, 152, 0.55, side);
+          for (i = 0; i < 5; i++) pushStrike(mx(rnd(BX.e - 310, BX.e - 40)), i * 0.24, 'meteor', 105, 128, 0.55, side);
         } else if (sp.key === 'arrows') {
           for (i = 0; i < 7; i++) {
             n = 3 + Math.floor(Math.random() * 2);
             for (var j = 0; j < n; j++) {
               x0 = rnd(BX.e - 400, BX.e - 40);
-              pushStrike(mx(x0), 0.15 + i * 0.26 + j * 0.05, 'arrow', 45, 78, 0.32, side);
+              pushStrike(mx(x0), 0.15 + i * 0.26 + j * 0.05, 'arrow', 30, 74, 0.32, side);
             }
           }
         } else if (sp.key === 'barrage') {
-          for (i = 0; i < 6; i++) pushStrike(mx(BX.e - 50 - i * 58), i * 0.22, 'shell', 94, 150, 0.5, side);
+          for (i = 0; i < 6; i++) pushStrike(mx(BX.e - 50 - i * 58), i * 0.22, 'shell', 150, 148, 0.5, side);
         } else if (sp.key === 'bombing') {
-          for (i = 0; i < 9; i++) pushStrike(mx(BX.e - 30 - i * 40 + rnd(-14, 14)), 0.3 + i * 0.18, 'bomb', 87, 142, 0.42, side);
+          for (i = 0; i < 9; i++) pushStrike(mx(BX.e - 30 - i * 40 + rnd(-14, 14)), 0.3 + i * 0.18, 'bomb', 132, 138, 0.42, side);
         } else if (sp.key === 'orbital') {
-          for (i = 0; i < 3; i++) pushStrike(mx(BX.e - 90 - i * 110), 0.25 + i * 0.3, 'orbital', 84, 140, 0.4, side);
+          for (i = 0; i < 3; i++) pushStrike(mx(BX.e - 90 - i * 110), 0.25 + i * 0.3, 'orbital', 264, 134, 0.4, side);
         } else if (sp.key === 'blackhole') {
           // 상대 병사 무리 한가운데에 소용돌이치는 블랙홀을 연다 (기지는 끌지도 않는다)
           var sum = 0, cnt = 0, foeSide = isP ? 'e' : 'p';
