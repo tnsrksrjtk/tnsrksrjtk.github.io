@@ -13,6 +13,10 @@
 
   var FORM_X0 = 44, FORM_DX = 56;
   var FORM_Y0 = 98, FORM_DY = 46;
+  var EB_CAP = 64;
+  var WARN_LEAD = 1.15;
+  var RAID_EDGES = ['L', 'R', 'TR', 'TL', 'L', 'R', 'BR', 'BL'];
+  var RAID_EDGES_EARLY = ['L', 'R', 'TR', 'TL'];
 
   /* 오리지널 픽셀 아트 (2프레임) */
   var SPRITES = {
@@ -30,10 +34,11 @@
     ]
   };
 
+  /* 웨이브가 오를수록 한 방에 안 터지도록 체력 한 단계 상향 (기본 1→2, 2→3) */
   var E_TYPES = {
-    0: { hp: 1, pts: 100, r: 14, px: 3.2, colors: { '1': '#7dff5a', '2': '#ffd43b', '3': '#ffffff' } },
-    1: { hp: 1, pts: 150, r: 14, px: 3.2, colors: { '1': '#58b7ff', '2': '#ff5fa2', '3': '#ffffff' } },
-    2: { hp: 2, pts: 300, r: 19, px: 3.4, colors: { '1': '#ff7a8a', '2': '#c08bff', '3': '#ffffff' } }
+    0: { hp: 2, pts: 100, r: 14, px: 3.2, colors: { '1': '#7dff5a', '2': '#ffd43b', '3': '#ffffff' } },
+    1: { hp: 2, pts: 150, r: 14, px: 3.2, colors: { '1': '#58b7ff', '2': '#ff5fa2', '3': '#ffffff' } },
+    2: { hp: 3, pts: 300, r: 19, px: 3.4, colors: { '1': '#ff7a8a', '2': '#c08bff', '3': '#ffffff' } }
   };
   var BONUS_COLORS = { '1': '#ffe27a', '2': '#ff8fd0', '3': '#ffffff' };
 
@@ -57,6 +62,14 @@
       y: a * p0.y + b * p1.y + c * p2.y + d * p3.y
     };
   }
+  function turnToward(cur, target, maxStep) {
+    var d = target - cur;
+    while (d > Math.PI) d -= Math.PI * 2;
+    while (d < -Math.PI) d += Math.PI * 2;
+    if (d > maxStep) return cur + maxStep;
+    if (d < -maxStep) return cur - maxStep;
+    return target;
+  }
   function heartsText(n) {
     var s = '';
     for (var i = 0; i < n; i++) s += '♥';
@@ -69,17 +82,17 @@
     emoji: '👾',
     theme: 'defender',
     tags: ['슈팅', '아케이드'],
-    desc: '궤적을 그리며 내려오는 외계인 함대를 격추하라! 웨이브 진행과 더블 샷 파워업, 보너스 스테이지까지.',
+    desc: '사방에서 몰려드는 외계인 함대를 360° 자동 조준 사격으로 격추하라! 웨이브 진행과 더블 샷 파워업, 보너스 스테이지까지.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    controls: '←→/AD 이동 · Space 필살기 · 마우스 드래그 (모바일: 버튼/드래그)',
+    controls: '←→/AD 이동 · Space 필살기 · 드래그 이동 · 360° 자동 조준 사격 (모바일: 버튼/드래그)',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
           '<div class="game-head">' +
             '<div>' +
               '<h1>👾 동구 갤럭시 디펜더</h1>' +
-              '<p class="sub">궤적을 그리며 내려오는 외계인 함대를 격추하라!</p>' +
+              '<p class="sub">사방에서 몰려드는 외계인 함대를 360° 자동 조준 사격으로 격추하라!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="gd-score">0</span></div>' +
@@ -109,7 +122,7 @@
                 '<button class="btn gd-movebtn" type="button" id="gd-right" aria-label="오른쪽">▶</button>' +
               '</div>' +
             '</div>' +
-            '<p class="gd-hint">PC: <span class="kbd">←</span><span class="kbd">→</span>/<span class="kbd">AD</span> 이동 · <span class="kbd">Space</span> 필살기 · 드래그 이동 · 모바일: ◀ ▶ 버튼 또는 화면 드래그</p>' +
+            '<p class="gd-hint">PC: <span class="kbd">←</span><span class="kbd">→</span>/<span class="kbd">AD</span> 이동 · <span class="kbd">Space</span> 필살기 · 드래그 이동 · 360° 자동 조준 사격 · 모바일: ◀ ▶ 버튼 또는 화면 드래그</p>' +
           '</div>' +
         '</div>';
 
@@ -165,18 +178,20 @@
       var ebullets = [];
       var powerups = [];
       var particles = [];
+      var warnings = [];
       var queue = [];
       var spawnCursor = 0;
       var elapsed = 0;
-      var diveT = 1.8;
+      var diveT = 1.5;
       var fireT = 0;
+      var formShootT = 1.8;
       var bannerT = 0;
       var newRecord = false;
 
       var player = {
         x: W / 2, y: 586, r: 14,
         lives: 3, power: 1, shield: 0, bombs: 1,
-        invuln: 0
+        invuln: 0, aim: -Math.PI / 2, target: null
       };
       var keys = { left: false, right: false };
       var dragging = false;
@@ -206,6 +221,57 @@
       }
 
       /* ── 웨이브 구성 ──────────────────────────── */
+      function waveHpBonus(n) { return 0; }
+
+      function pickRaidEdge(n, k) {
+        var pool = n >= 2 ? RAID_EDGES : RAID_EDGES_EARLY;
+        return pool[(k + n) % pool.length];
+      }
+
+      /* 측면(L/R)·대각선 위 모서리(TL/TR)·후방 아래 모서리(BL/BR)에서 진입하는 기습 편대 경로 */
+      function makeRaidPlan(edge, n) {
+        var spd = 150 + Math.min(100, n * 6);
+        if (edge === 'L' || edge === 'R') {
+          var y0 = rand(150, 505);
+          var y1 = clamp(y0 + rand(-90, 90), 130, 520);
+          var x0 = edge === 'L' ? -34 : W + 34;
+          var x3 = edge === 'L' ? W + 34 : -34;
+          return {
+            start: { x: x0, y: y0 }, speed: spd,
+            wps: [
+              { x: edge === 'L' ? rand(110, 190) : W - rand(110, 190), y: clamp(y0 + rand(-45, 45), 120, 520) },
+              { x: edge === 'L' ? rand(280, 360) : W - rand(280, 360), y: clamp((y0 + y1) / 2 + rand(-40, 40), 120, 530) },
+              { x: x3, y: y1 }
+            ],
+            warn: { side: edge, x: edge === 'L' ? 26 : W - 26, y: y0, ang: edge === 'L' ? 0 : Math.PI, rear: false }
+          };
+        }
+        if (edge === 'TL' || edge === 'TR') {
+          var l = edge === 'TL' ? 1 : -1;
+          return {
+            start: { x: l > 0 ? -32 : W + 32, y: -32 }, speed: spd,
+            wps: [
+              { x: l > 0 ? rand(110, 190) : W - rand(110, 190), y: rand(160, 250) },
+              { x: l > 0 ? rand(290, 370) : W - rand(290, 370), y: rand(340, 450) },
+              { x: l > 0 ? W + 34 : -34, y: rand(430, 540) }
+            ],
+            warn: { side: edge, x: l > 0 ? 32 : W - 32, y: 34, ang: l > 0 ? Math.PI / 4 : Math.PI * 3 / 4, rear: false }
+          };
+        }
+        // BL / BR — 아래쪽 모서리에서 대각선으로 올라오는 후방 기습
+        var l2 = edge === 'BL' ? 1 : -1;
+        return {
+          start: { x: l2 > 0 ? -26 : W + 26, y: H + 26 }, speed: spd + 12,
+          wps: [
+            { x: l2 > 0 ? rand(80, 140) : W - rand(80, 140), y: rand(482, 518) },
+            { x: l2 > 0 ? rand(180, 260) : W - rand(180, 260), y: rand(360, 430) },
+            { x: l2 > 0 ? rand(290, 370) : W - rand(290, 370), y: rand(200, 280) },
+            { x: l2 > 0 ? W + 34 : -34, y: rand(110, 190) }
+          ],
+          warn: { side: edge, x: l2 > 0 ? 32 : W - 32, y: H - 34, ang: l2 > 0 ? -Math.PI / 4 : -Math.PI * 3 / 4, rear: true }
+        };
+      }
+
       function startWave(n) {
         wave = n;
         bonusStage = (n % 4 === 0);
@@ -214,35 +280,58 @@
         ebullets = [];
         powerups = [];
         particles = [];
+        warnings = [];
         queue = [];
         spawnCursor = 0;
         elapsed = 0;
-        diveT = 1.9;
+        diveT = 1.5;
         fireT = 0;
+        formShootT = 1.8;
         bonusTotal = 0;
         bonusKilled = 0;
 
         if (bonusStage) {
-          for (var i = 0; i < 24; i++) {
-            queue.push({ bonus: true, side: (i % 2 === 0 ? 1 : -1), row: Math.floor(i / 6), col: i % 6, delay: 0.15 + i * 0.09 });
+          for (var i = 0; i < 36; i++) {
+            queue.push({ bonus: true, raid: false, side: (i % 2 === 0 ? 1 : -1), row: Math.floor(i / 6), col: i % 6, delay: 0.15 + i * 0.08, warned: false });
           }
-          bonusTotal = 24;
+          bonusTotal = 36;
           showBanner('BONUS STAGE!', 'clear', 1.5);
           introT = 1.4;
         } else {
-          var rowsN = Math.min(4, 2 + Math.floor((n - 1) / 2));
+          // 편대: 웨이브 1~2는 3줄(24), 3~4는 4줄(32), 5부터 5줄(40)
+          var rowsN = Math.min(5, 3 + Math.floor((n - 1) / 2));
+          var cols = 8;
           var idx = 0;
           for (var r = 0; r < rowsN; r++) {
-            for (var c = 0; c < 8; c++) {
-              var type = (r === rowsN - 1 && n >= 3) ? 2 : (r % 2 === 0 ? 1 : 0);
+            for (var c = 0; c < cols; c++) {
+              var type;
+              if (r === rowsN - 1 && n >= 2) type = 2;
+              else if (r === 0 && n >= 5) type = 2;
+              else type = ((r + c) % 2 === 0) ? 1 : 0;
               queue.push({
-                bonus: false, type: type, row: r, col: c,
-                side: (r % 2 === 0 ? 1 : -1),
-                delay: 0.05 + idx * 0.11
+                bonus: false, raid: false, type: type, row: r, col: c,
+                side: (c < cols / 2 ? 1 : -1),
+                style: (c + r * 2) % 3,
+                delay: 0.65 + idx * 0.13, warned: false
               });
               idx++;
             }
           }
+          // 측면·대각선·후방에서 번갈아 들어오는 기습 편대 (웨이브마다 7~16기)
+          var raidN = Math.min(16, 6 + Math.floor(n * 1.2));
+          var spacing = clamp(13.5 / raidN, 0.85, 2.0);
+          var tRaid = 2.4;
+          for (var k = 0; k < raidN; k++) {
+            var edge = pickRaidEdge(n, k);
+            queue.push({
+              bonus: false, raid: true, edge: edge, plan: makeRaidPlan(edge, n),
+              type: (n >= 3 && k % 5 === 4) ? 2 : (k % 2 === 0 ? 0 : 1),
+              row: 0, col: k % 8, side: 1, warned: false,
+              delay: tRaid
+            });
+            tRaid += spacing * rand(0.85, 1.25);
+          }
+          queue.sort(function (a, b) { return a.delay - b.delay; });
           showBanner('WAVE ' + n, 'boss', 1.2);
           introT = 1.0;
         }
@@ -251,36 +340,68 @@
         updateHud();
       }
 
+      function spawnRaider(spec) {
+        var def = E_TYPES[spec.type];
+        var hp = def.hp + waveHpBonus(wave);
+        var wps = [];
+        for (var i = 0; i < spec.plan.wps.length; i++) wps.push({ x: spec.plan.wps[i].x, y: spec.plan.wps[i].y });
+        enemies.push({
+          bonus: false, raid: true, type: spec.type, hp: hp, maxHp: hp, pts: def.pts + 50, r: def.r,
+          x: spec.plan.start.x, y: spec.plan.start.y,
+          slotX: 0, slotY: 0, col: spec.col, row: 0, side: 1,
+          state: 'raid', t: 0, dur: 0, p0: null, p1: null, p2: null, p3: null,
+          ang: 0, flash: 0, frame: 0, vx: 0, vy: 0,
+          wps: wps, wpIdx: 0, speed: spec.plan.speed,
+          shootT: 0.55 + Math.random() * 0.55
+        });
+      }
+
       function spawnEnemy(spec) {
         if (spec.bonus) {
-          var y0 = 76 + spec.row * 64;
+          var y0 = 66 + spec.row * 50;
           enemies.push({
-            bonus: true, type: 1, hp: 1, pts: 200, r: 14,
+            bonus: true, raid: false, type: 1, hp: 1, pts: 200, r: 14,
             x: spec.side > 0 ? -40 : W + 40, y: y0,
-            baseY: y0 + (spec.col % 2 ? 20 : -8),
-            vx: spec.side * (120 + wave * 4),
+            baseY: y0 + (spec.col % 2 ? 16 : -8),
+            vx: spec.side * (126 + wave * 4),
             phase: spec.col * 0.9 + spec.row * 1.4,
             state: 'bonus', ang: 0, flash: 0, frame: 0, col: spec.col, row: spec.row
           });
           return;
         }
+        if (spec.raid) { spawnRaider(spec); return; }
         var def = E_TYPES[spec.type];
         var slotX = FORM_X0 + spec.col * FORM_DX;
         var slotY = FORM_Y0 + spec.row * FORM_DY;
         var side = spec.side;
-        var p0 = { x: side > 0 ? -46 : W + 46, y: 66 + spec.row * 20 };
-        var p1 = { x: side > 0 ? 115 : W - 115, y: -80 };
-        var p2 = { x: W / 2 + (side > 0 ? -70 : 70), y: 36 + spec.row * 14 };
+        var p0, p1, p2;
+        if (spec.style === 0) {
+          // 좌우 바깥 위쪽에서 큰 호를 그리며 (기존 진입로)
+          p0 = { x: side > 0 ? -46 : W + 46, y: 66 + spec.row * 18 };
+          p1 = { x: side > 0 ? 115 : W - 115, y: -80 };
+          p2 = { x: W / 2 + (side > 0 ? -70 : 70), y: 36 + spec.row * 14 };
+        } else if (spec.style === 1) {
+          // 좌우 측면 중단 높이에서 대각선으로 미끄러지듯 합류
+          p0 = { x: side > 0 ? -44 : W + 44, y: 140 + spec.row * 26 };
+          p1 = { x: side > 0 ? 70 : W - 70, y: 90 + spec.row * 20 };
+          p2 = { x: slotX + (side > 0 ? -56 : 56), y: slotY - 34 };
+        } else {
+          // 위쪽에서 곧장 강하해 합류
+          p0 = { x: slotX + (side > 0 ? -50 : 50), y: -42 };
+          p1 = { x: slotX + (side > 0 ? -22 : 22), y: 8 };
+          p2 = { x: slotX, y: slotY - 58 };
+        }
         var p3 = { x: slotX, y: slotY };
+        var hp = def.hp + waveHpBonus(wave);
         enemies.push({
-          bonus: false, type: spec.type, hp: def.hp + (wave >= 7 ? 1 : 0), maxHp: def.hp + (wave >= 7 ? 1 : 0),
+          bonus: false, raid: false, type: spec.type, hp: hp, maxHp: hp,
           pts: def.pts, r: def.r,
           x: p0.x, y: p0.y, slotX: slotX, slotY: slotY,
           col: spec.col, row: spec.row, side: side,
-          state: 'enter', t: 0, dur: 1.9 + spec.row * 0.12,
+          state: 'enter', t: 0, dur: 1.45 + spec.row * 0.1 + (spec.col % 3) * 0.07,
           p0: p0, p1: p1, p2: p2, p3: p3,
           ang: 0, flash: 0, frame: 0, vx: 0, vy: 0,
-          wps: null, wpIdx: 0, speed: 0, shootT: 0.6
+          wps: null, wpIdx: 0, speed: 0, shootT: 0.5
         });
       }
 
@@ -288,7 +409,7 @@
         e.state = 'dive';
         e.side = Math.random() < 0.5 ? -1 : 1;
         var px = player.x;
-        e.speed = 165 + Math.min(120, wave * 7);
+        e.speed = 185 + Math.min(150, wave * 8);
         e.wps = [
           { x: clamp(e.x + e.side * 70, 20, W - 20), y: e.y + 100 },
           { x: clamp(px + rand(-80, 80), 30, W - 30), y: 420 },
@@ -297,7 +418,7 @@
         ];
         e.wpIdx = 0;
         e.vx = 0; e.vy = e.speed;
-        e.shootT = 0.35 + Math.random() * 0.4;
+        e.shootT = 0.32 + Math.random() * 0.36;
       }
 
       function dropPowerup(x, y) {
@@ -321,6 +442,7 @@
         var idx = enemies.indexOf(e);
         if (idx < 0) return;
         enemies.splice(idx, 1);
+        if (player.target === e) player.target = null;
         if (e.bonus) {
           SND.play('pickup');
           burst(e.x, e.y, '#ffe27a', 9);
@@ -372,7 +494,7 @@
         for (var j = 0; j < list.length; j++) {
           var e = list[j];
           if (e.state === 'enter' && !e.bonus && e.t < 0.2) continue;
-          e.hp -= 3;
+          e.hp -= 6;
           e.flash = 0.15;
           if (e.hp <= 0) killEnemy(e, true);
         }
@@ -384,6 +506,7 @@
       function gameOver() {
         SND.play('gameover');
         phase = 'over';
+        warnings = [];
         if (best === null || best === undefined || score > best) {
           best = score;
           newRecord = true;
@@ -391,7 +514,7 @@
         }
         updateHud();
         ovTitle.textContent = 'GAME OVER';
-        ovSub.textContent = '웨이브 ' + wave + ' 도달 · 외계인 함대를 모두 격추하세요!';
+        ovSub.textContent = '웨이브 ' + wave + ' 도달 · 사방에서 몰려드는 외계인 함대를 모두 격추하세요!';
         ovScore.textContent = Arcade.fmtNumber(score) + '점';
         ovNewRec.hidden = !newRecord;
         retryBtn.textContent = '다시 도전';
@@ -402,6 +525,7 @@
         overlay.classList.remove('show');
         score = 0; newRecord = false;
         player.x = W / 2; player.lives = 3; player.power = 1; player.shield = 0; player.bombs = 1; player.invuln = 1.2;
+        player.aim = -Math.PI / 2; player.target = null;
         keys.left = false; keys.right = false;
         startWave(1);
       }
@@ -427,6 +551,12 @@
           if (pt.life <= 0) particles.splice(i, 1);
         }
 
+        // 경고 마커
+        for (i = warnings.length - 1; i >= 0; i--) {
+          warnings[i].t += dt;
+          if (warnings[i].t >= warnings[i].dur) warnings.splice(i, 1);
+        }
+
         if (phase === 'over') return;
 
         // 플레이어 이동
@@ -436,6 +566,7 @@
         player.x = clamp(player.x, 22, W - 22);
 
         if (phase === 'intro') {
+          player.aim = turnToward(player.aim, -Math.PI / 2, 6 * dt);
           introT -= dt;
           if (introT <= 0) { phase = 'play'; elapsed = 0; }
           return;
@@ -443,6 +574,7 @@
 
         if (phase === 'clear') {
           clearT -= dt;
+          player.aim = turnToward(player.aim, -Math.PI / 2, 6 * dt);
           // 남은 탄 정리
           for (i = ebullets.length - 1; i >= 0; i--) {
             var eb = ebullets[i];
@@ -456,32 +588,84 @@
         // phase === 'play'
         elapsed += dt;
 
+        // 자동 조준: 화면 안에서 가장 가까운(또는 돌격 중인) 적을 겨냥해 기체가 360° 회전
+        var wantAng = -Math.PI / 2;
+        var tgt = null, tgtScore = 1e9;
+        for (i = 0; i < enemies.length; i++) {
+          var ae = enemies[i];
+          if (ae.x < -4 || ae.x > W + 4 || ae.y < -4 || ae.y > H + 4) continue;
+          var adx0 = ae.x - player.x, ady0 = ae.y - player.y;
+          var sc = Math.sqrt(adx0 * adx0 + ady0 * ady0);
+          if (ae.state === 'dive' || ae.state === 'raid') sc -= 46;
+          if (ae.state === 'enter' && ae.t < 0.35) sc += 60;
+          if (sc < tgtScore) { tgtScore = sc; tgt = ae; }
+        }
+        player.target = tgt;
+        if (tgt) {
+          // 이동 중인 적에게는 탄 도달 시간만큼 앞선 요격 지점을 겨냥한다
+          var aimX = tgt.x, aimY = tgt.y;
+          if (tgt.state === 'dive' || tgt.state === 'raid') {
+            for (var li = 0; li < 2; li++) {
+              var ldx = aimX - player.x, ldy = aimY - player.y;
+              var ld = Math.sqrt(ldx * ldx + ldy * ldy) || 1;
+              var lt = ld / 700;
+              aimX = tgt.x + tgt.vx * lt;
+              aimY = tgt.y + tgt.vy * lt;
+            }
+          }
+          wantAng = Math.atan2(aimY - player.y, aimX - player.x);
+        }
+        player.aim = turnToward(player.aim, wantAng, 11 * dt);
+
+        // 기습 편대는 진입 1.15초 전부터 같은 방향 가장자리에 경고 마커를 표시
+        for (var qi = spawnCursor; qi < queue.length; qi++) {
+          var qw = queue[qi];
+          if (qw.delay > elapsed + WARN_LEAD) break;
+          if (qw.raid && !qw.warned) {
+            qw.warned = true;
+            var wm = qw.plan.warn;
+            warnings.push({
+              side: wm.side, x: wm.x, y: wm.y, ang: wm.ang, rear: wm.rear,
+              t: 0, dur: Math.max(0.5, qw.delay - elapsed)
+            });
+          }
+        }
+
         // 스폰 대기열
         while (spawnCursor < queue.length && queue[spawnCursor].delay <= elapsed) {
           spawnEnemy(queue[spawnCursor]);
           spawnCursor++;
         }
-        // 보너스 스테이지 제한 시간(18초)이 지나면 남은 황금 함대는 퇴장
-        if (bonusStage && elapsed > 18 && enemies.length) {
+        // 보너스 스테이지 제한 시간(22초)이 지나면 남은 황금 함대는 퇴장
+        if (bonusStage && elapsed > 22 && enemies.length) {
           for (var bxi = enemies.length - 1; bxi >= 0; bxi--) {
             if (enemies[bxi].bonus) enemies.splice(bxi, 1);
           }
         }
 
-        // 자동 연사
+        // 자동 연사 (기체가 겨냥한 방향으로)
         fireT -= dt;
         if (fireT <= 0) {
           fireT = 0.17;
           SND.play('gun');
+          var pAng = player.aim;
+          var pdx = Math.cos(pAng), pdy = Math.sin(pAng);
+          var pnx = -pdy, pny = pdx;
+          var noseX = player.x + pdx * 20, noseY = player.y + pdy * 20;
+          var addShot = function (offN, spread, speed) {
+            var sa = pAng + spread;
+            var sx = Math.cos(sa), sy = Math.sin(sa);
+            bullets.push({ x: noseX + pnx * offN, y: noseY + pny * offN, vx: sx * speed, vy: sy * speed, dmg: 1 });
+          };
           if (player.power === 1) {
-            bullets.push({ x: player.x, y: player.y - 22, vx: 0, vy: -700, dmg: 1 });
+            addShot(0, 0, 700);
           } else if (player.power === 2) {
-            bullets.push({ x: player.x - 9, y: player.y - 18, vx: 0, vy: -700, dmg: 1 });
-            bullets.push({ x: player.x + 9, y: player.y - 18, vx: 0, vy: -700, dmg: 1 });
+            addShot(-8, 0, 700);
+            addShot(8, 0, 700);
           } else {
-            bullets.push({ x: player.x, y: player.y - 24, vx: 0, vy: -720, dmg: 1 });
-            bullets.push({ x: player.x - 11, y: player.y - 16, vx: -95, vy: -690, dmg: 1 });
-            bullets.push({ x: player.x + 11, y: player.y - 16, vx: 95, vy: -690, dmg: 1 });
+            addShot(0, 0, 720);
+            addShot(-10, -0.14, 690);
+            addShot(10, 0.14, 690);
           }
         }
 
@@ -490,7 +674,7 @@
           var b = bullets[i];
           b.x += b.vx * dt;
           b.y += b.vy * dt;
-          if (b.y < 26 || b.x < -10 || b.x > W + 10) { bullets.splice(i, 1); continue; }
+          if (b.x < -14 || b.x > W + 14 || b.y < -14 || b.y > H + 14) { bullets.splice(i, 1); continue; }
           var hit = false;
           for (j = enemies.length - 1; j >= 0; j--) {
             var en = enemies[j];
@@ -514,8 +698,8 @@
           eb2.x += eb2.vx * dt;
           eb2.y += eb2.vy * dt;
           if (eb2.y > H + 20 || eb2.y < -20 || eb2.x < -20 || eb2.x > W + 20) { ebullets.splice(i, 1); continue; }
-          var pdx = player.x - eb2.x, pdy = (player.y - 4) - eb2.y;
-          if (pdx * pdx + pdy * pdy <= (eb2.r + 12) * (eb2.r + 12)) {
+          var pdx2 = player.x - eb2.x, pdy2 = (player.y - 4) - eb2.y;
+          if (pdx2 * pdx2 + pdy2 * pdy2 <= (eb2.r + 12) * (eb2.r + 12)) {
             ebullets.splice(i, 1);
             hitPlayer();
             if (phase === 'over') return;
@@ -533,7 +717,7 @@
             e.y = e.baseY + Math.sin(time * 2.4 + e.phase) * 36;
             if (e.x < -70 || e.x > W + 70) {
               // 제한 시간 전에는 반대편에서 다시 등장해 여러 번 노릴 수 있다
-              if (elapsed < 13) e.x = e.vx > 0 ? -50 : W + 50;
+              if (elapsed < 17) e.x = e.vx > 0 ? -50 : W + 50;
               else { enemies.splice(i, 1); }
               continue;
             }
@@ -552,7 +736,8 @@
             e.x = e.slotX + Math.sin(time * 1.5 + e.row * 0.7) * 5;
             e.y = e.slotY + Math.sin(time * 2.0 + e.col * 0.5) * 3;
             e.ang = Math.sin(time * 1.5 + e.row * 0.7) * 0.06;
-          } else if (e.state === 'dive' || e.state === 'return') {
+          } else if (e.state === 'dive' || e.state === 'return' || e.state === 'raid') {
+            var gone = false;
             if (e.wps && e.wpIdx < e.wps.length) {
               var wp = e.wps[e.wpIdx];
               var wdx = wp.x - e.x, wdy = wp.y - e.y;
@@ -565,8 +750,10 @@
                     e.x = e.slotX; e.y = -40; e.vx = 0; e.vy = 120;
                     e.ang = 0;
                     e.wps = [{ x: e.slotX, y: e.slotY }]; e.wpIdx = 0;
-                  } else {
+                  } else if (e.state === 'return') {
                     e.state = 'form'; e.x = e.slotX; e.y = e.slotY; e.ang = 0; e.vx = 0; e.vy = 0;
+                  } else {
+                    gone = true; // 기습 편대는 화면 밖으로 빠져나가면 퇴장
                   }
                 }
               } else {
@@ -578,14 +765,26 @@
                 e.ang = Math.atan2(e.vy, e.vx) + Math.PI / 2;
               }
             }
+            if (gone) { enemies.splice(i, 1); continue; }
             if (e.state === 'dive') {
               e.shootT -= dt;
-              if (e.shootT <= 0 && e.y > 50 && e.y < 500 && ebullets.length < 44) {
-                e.shootT = Math.max(0.45, 1.0 - wave * 0.03) + Math.random() * 0.4;
+              if (e.shootT <= 0 && e.y > 40 && e.y < 560 && ebullets.length < EB_CAP) {
+                e.shootT = Math.max(0.4, 0.85 - wave * 0.03) + Math.random() * 0.32;
                 var adx = player.x - e.x, ady = player.y - e.y;
                 var ad = Math.hypot(adx, ady) || 1;
-                var bs = 195 + Math.min(95, wave * 6);
+                var bs = 215 + Math.min(110, wave * 6.5);
                 ebullets.push({ x: e.x, y: e.y + 8, vx: adx / ad * bs, vy: ady / ad * bs, r: 5 });
+              }
+            } else if (e.state === 'raid') {
+              if (e.x > 4 && e.x < W - 4 && e.y > 20 && e.y < H - 26) {
+                e.shootT -= dt;
+                if (e.shootT <= 0 && ebullets.length < EB_CAP) {
+                  e.shootT = Math.max(0.55, 1.1 - wave * 0.03) + Math.random() * 0.4;
+                  var rdx = player.x - e.x, rdy = player.y - e.y;
+                  var rd = Math.hypot(rdx, rdy) || 1;
+                  var rbs = 205 + Math.min(110, wave * 6.5);
+                  ebullets.push({ x: e.x + rdx / rd * 14, y: e.y + rdy / rd * 14, vx: rdx / rd * rbs, vy: rdy / rd * rbs, r: 5 });
+                }
               }
             }
           }
@@ -602,17 +801,37 @@
           }
         }
 
+        // 편대 사격 (웨이브 2부터 가끔 한 발씩 조준 사격)
+        if (!bonusStage && wave >= 2) {
+          formShootT -= dt;
+          if (formShootT <= 0 && ebullets.length < EB_CAP) {
+            formShootT = Math.max(1.25, 3.1 - wave * 0.16) + Math.random() * 0.7;
+            var formers = [];
+            for (i = 0; i < enemies.length; i++) {
+              if (enemies[i].state === 'form') formers.push(enemies[i]);
+            }
+            if (formers.length) {
+              var se = formers[Math.floor(Math.random() * formers.length)];
+              var fdx = player.x - se.x, fdy = player.y - se.y;
+              var fd = Math.hypot(fdx, fdy) || 1;
+              var fbs = 190 + Math.min(110, wave * 6.5);
+              ebullets.push({ x: se.x, y: se.y + 10, vx: fdx / fd * fbs, vy: fdy / fd * fbs, r: 5 });
+              se.flash = 0.08;
+            }
+          }
+        }
+
         // 다이빙 시작
         if (!bonusStage) {
           diveT -= dt;
           if (diveT <= 0) {
-            diveT = Math.max(0.5, 1.5 - wave * 0.07) + Math.random() * 0.5;
+            diveT = Math.max(0.38, 1.2 - wave * 0.06) + Math.random() * 0.4;
             var divers = 0, cands = [];
             for (i = 0; i < enemies.length; i++) {
               if (enemies[i].state === 'dive') divers++;
               else if (enemies[i].state === 'form') cands.push(enemies[i]);
             }
-            if (cands.length && divers < Math.min(5, 1 + Math.floor(wave / 2))) {
+            if (cands.length && divers < Math.min(7, 1 + Math.floor((wave + 1) / 2))) {
               startDive(cands[Math.floor(Math.random() * cands.length)]);
             }
           }
@@ -640,6 +859,7 @@
         if (spawnCursor >= queue.length && enemies.length === 0) {
           phase = 'clear';
           clearT = 1.6;
+          warnings = [];
           var bonusPts = wave * 100;
           SND.play('clear');
           var perfect = bonusStage && bonusKilled >= bonusTotal && bonusTotal > 0;
@@ -672,6 +892,7 @@
         var x = player.x, y = player.y;
         ctx.save();
         ctx.translate(x, y);
+        ctx.rotate(player.aim + Math.PI / 2);
 
         // 불꽃
         var fl = 10 + Math.sin(time * 30) * 4;
@@ -718,16 +939,28 @@
         ctx.strokeStyle = 'rgba(255,255,255,.75)';
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(-16, 10); ctx.lineTo(-7, 6); ctx.moveTo(16, 10); ctx.lineTo(7, 6); ctx.stroke();
+        ctx.restore();
 
         // 실드
         if (player.shield > 0) {
+          ctx.save();
+          ctx.translate(x, y);
           ctx.strokeStyle = 'rgba(125,243,255,' + (0.55 + 0.35 * Math.sin(time * 6)).toFixed(2) + ')';
           ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.stroke();
           ctx.strokeStyle = 'rgba(255,255,255,.35)';
           ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.arc(0, 0, 25, 0, Math.PI * 2); ctx.stroke();
+          ctx.restore();
         }
+
+        // 조준 가이드 점선 (기체가 겨냥 중인 방향)
+        var ax = Math.cos(player.aim), ay = Math.sin(player.aim);
+        ctx.save();
+        ctx.translate(x + ax * 28, y + ay * 28);
+        ctx.rotate(player.aim + Math.PI / 2);
+        ctx.fillStyle = 'rgba(125,243,255,.55)';
+        for (var k = 0; k < 3; k++) ctx.fillRect(-1.5, -k * 9, 3, 4.5);
         ctx.restore();
       }
 
@@ -748,6 +981,62 @@
         ctx.rotate(e.ang);
         drawSprite(map, 0, 0, px, colors, e.flash > 0);
         ctx.restore();
+      }
+
+      function drawTargetLock(e) {
+        if (!e) return;
+        var r = e.r + 11 + Math.sin(time * 10) * 1.5;
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        ctx.rotate(time * 2.4);
+        ctx.strokeStyle = 'rgba(125,243,255,.85)';
+        ctx.lineWidth = 2;
+        for (var k = 0; k < 4; k++) {
+          ctx.beginPath();
+          ctx.arc(0, 0, r, k * Math.PI / 2 + 0.28, k * Math.PI / 2 + Math.PI / 2 - 0.28);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawWarning(w) {
+        var pulse = 0.5 + 0.5 * Math.sin(time * 22);
+        var col = w.rear ? '#ff4d6d' : '#ffd43b';
+        ctx.save();
+        ctx.globalAlpha = 0.5 + 0.5 * pulse;
+        // 가장자리 경고 띠
+        ctx.fillStyle = col;
+        if (w.side === 'L') ctx.fillRect(0, w.y - 34, 7, 68);
+        else if (w.side === 'R') ctx.fillRect(W - 7, w.y - 34, 7, 68);
+        else if (w.side === 'TL') { ctx.fillRect(0, 0, 60, 6); ctx.fillRect(0, 0, 6, 60); }
+        else if (w.side === 'TR') { ctx.fillRect(W - 60, 0, 60, 6); ctx.fillRect(W - 6, 0, 6, 60); }
+        else if (w.side === 'BL') { ctx.fillRect(0, H - 6, 60, 6); ctx.fillRect(0, H - 60, 6, 60); }
+        else if (w.side === 'BR') { ctx.fillRect(W - 60, H - 6, 60, 6); ctx.fillRect(W - 6, H - 60, 6, 60); }
+        // 화살표 + 느낌표 배지
+        ctx.translate(w.x, w.y);
+        ctx.rotate(w.ang);
+        ctx.fillStyle = col;
+        ctx.strokeStyle = '#0c1240';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(16, 0); ctx.lineTo(-4, -11); ctx.lineTo(-4, 11);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(-17, 0, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#0c1240';
+        ctx.font = '900 15px ' + SANS;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('!', -17, 1);
+        ctx.restore();
+
+        if (w.rear) {
+          ctx.save();
+          ctx.globalAlpha = 0.65 + 0.35 * pulse;
+          ctx.fillStyle = '#ff4d6d';
+          ctx.font = '900 12px ' + SANS;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('후방!', w.x + (w.x < W / 2 ? 40 : -40), w.y + (w.y > H / 2 ? 24 : -24));
+          ctx.restore();
+        }
       }
 
       function drawPowerup(pu) {
@@ -804,15 +1093,22 @@
         // 적
         for (i = 0; i < enemies.length; i++) drawEnemy(enemies[i]);
 
+        // 조준 잠금 표시
+        if (phase === 'play' || phase === 'intro') drawTargetLock(player.target);
+
         // 아군 탄
         for (i = 0; i < bullets.length; i++) {
           var b = bullets[i];
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(Math.atan2(b.vy, b.vx) + Math.PI / 2);
           ctx.fillStyle = 'rgba(125,243,255,.35)';
-          ctx.fillRect(b.x - 4, b.y - 8, 8, 20);
+          ctx.fillRect(-4, -10, 8, 20);
           ctx.fillStyle = '#bff7ff';
-          ctx.fillRect(b.x - 2, b.y - 12, 4, 18);
+          ctx.fillRect(-2, -12, 4, 18);
           ctx.fillStyle = '#ffffff';
-          ctx.fillRect(b.x - 1, b.y - 12, 2, 12);
+          ctx.fillRect(-1, -12, 2, 12);
+          ctx.restore();
         }
 
         // 적 탄
@@ -842,6 +1138,9 @@
           ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
         }
         ctx.globalAlpha = 1;
+
+        // 측면·후방 경고 마커
+        for (i = 0; i < warnings.length; i++) drawWarning(warnings[i]);
 
         // 보너스 스테이지 안내
         if (bonusStage && phase === 'play') {
@@ -918,6 +1217,7 @@
       }, { signal: ac.signal });
 
       /* ── 시작 ─────────────────────────────────── */
+      // __GD_HOOK_ANCHOR__
       startWave(1);
       player.invuln = 1.2;
       updateHud();
