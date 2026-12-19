@@ -4,6 +4,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
 
   var W = 1000, H = 560, GY = 478;
   var BX = { p: 116, e: 884 };
@@ -26,7 +27,7 @@
       baseName: '뼈 야영지',
       units: [
         { k: 'club', name: '몽둥이 전사', cost: 50, hp: 130, dmg: 13, range: 36, speed: 56, cd: 0.9, kind: 'melee', art: 'club', icon: '🪵', size: 1 },
-        { k: 'sling', name: '돌팔매 투척병', cost: 80, hp: 80, dmg: 12, range: 185, speed: 46, cd: 1.35, kind: 'ranged', art: 'sling', icon: '🪨', pkind: 'stone', size: 1 },
+        { k: 'sling', name: '돌팔매 투척병', cost: 80, hp: 80, dmg: 12, range: 80, speed: 46, cd: 1.35, kind: 'ranged', art: 'sling', icon: '🪨', pkind: 'stone', size: 1 },
         { k: 'mammoth', name: '매머드 기수', cost: 175, hp: 420, dmg: 34, range: 50, speed: 38, cd: 1.45, kind: 'melee', art: 'mammoth', icon: '🦣', splash: 30, size: 1.24 }
       ],
       turrets: [
@@ -42,7 +43,7 @@
       baseName: '기사 성채',
       units: [
         { k: 'sword', name: '검방패 보병', cost: 70, hp: 210, dmg: 18, range: 38, speed: 58, cd: 0.85, kind: 'melee', art: 'sword', icon: '🛡️', size: 1 },
-        { k: 'archer', name: '장궁수', cost: 100, hp: 110, dmg: 16, range: 235, speed: 50, cd: 1.45, kind: 'ranged', art: 'archer', icon: '🏹', pkind: 'arrow', size: 1 },
+        { k: 'archer', name: '장궁수', cost: 100, hp: 110, dmg: 16, range: 95, speed: 50, cd: 1.45, kind: 'ranged', art: 'archer', icon: '🏹', pkind: 'arrow', size: 1 },
         { k: 'knight', name: '중장 기병', cost: 230, hp: 560, dmg: 40, range: 50, speed: 64, cd: 1.3, kind: 'melee', art: 'knight', icon: '🐎', splash: 18, size: 1.13 }
       ],
       turrets: [
@@ -57,9 +58,9 @@
       base: 2500, need: 760,
       baseName: '화약 요새',
       units: [
-        { k: 'musket', name: '머스킷 총병', cost: 110, hp: 250, dmg: 26, range: 215, speed: 52, cd: 1.5, kind: 'ranged', art: 'musket', icon: '💂', pkind: 'bullet', size: 1 },
-        { k: 'grenadier', name: '척탄병', cost: 150, hp: 220, dmg: 30, range: 240, speed: 48, cd: 1.9, kind: 'ranged', art: 'grenadier', icon: '💣', pkind: 'grenade', splash: 42, size: 1 },
-        { k: 'cannon', name: '야포 · 기갑', cost: 280, hp: 620, dmg: 62, range: 330, speed: 34, cd: 2.5, kind: 'ranged', art: 'cannon', icon: '💥', pkind: 'shell', splash: 60, size: 1.14 }
+        { k: 'musket', name: '머스킷 총병', cost: 110, hp: 250, dmg: 26, range: 105, speed: 52, cd: 1.5, kind: 'ranged', art: 'musket', icon: '💂', pkind: 'bullet', size: 1 },
+        { k: 'grenadier', name: '척탄병', cost: 150, hp: 220, dmg: 30, range: 118, speed: 48, cd: 1.9, kind: 'ranged', art: 'grenadier', icon: '💣', pkind: 'grenade', splash: 42, size: 1 },
+        { k: 'cannon', name: '야포 · 기갑', cost: 280, hp: 620, dmg: 62, range: 130, speed: 34, cd: 2.5, kind: 'ranged', art: 'cannon', icon: '💥', pkind: 'shell', splash: 60, size: 1.14 }
       ],
       turrets: [
         { k: 'rapid', name: '개틀링 머스킷탑', dmg: 20, range: 282, cd: 0.3, pkind: 'bullet' },
@@ -73,9 +74,9 @@
       base: 3300, need: 1150,
       baseName: '밀리터리 기지',
       units: [
-        { k: 'rifle', name: '돌격소총병', cost: 135, hp: 320, dmg: 22, range: 210, speed: 56, cd: 0.55, kind: 'ranged', art: 'rifle', icon: '🪖', pkind: 'bullet', size: 1 },
-        { k: 'bazooka', name: '바주카 · 저격병', cost: 185, hp: 260, dmg: 70, range: 350, speed: 46, cd: 1.9, kind: 'ranged', art: 'bazooka', icon: '🚀', pkind: 'rocket', splash: 45, size: 1 },
-        { k: 'tank', name: '전차', cost: 340, hp: 1150, dmg: 85, range: 310, speed: 38, cd: 2.1, kind: 'ranged', art: 'tank', icon: '🛞', pkind: 'shell', splash: 70, size: 1.24 }
+        { k: 'rifle', name: '돌격소총병', cost: 135, hp: 320, dmg: 22, range: 110, speed: 56, cd: 0.55, kind: 'ranged', art: 'rifle', icon: '🪖', pkind: 'bullet', size: 1 },
+        { k: 'bazooka', name: '바주카 · 저격병', cost: 185, hp: 260, dmg: 70, range: 142, speed: 46, cd: 1.9, kind: 'ranged', art: 'bazooka', icon: '🚀', pkind: 'rocket', splash: 45, size: 1 },
+        { k: 'tank', name: '전차', cost: 340, hp: 1150, dmg: 85, range: 132, speed: 38, cd: 2.1, kind: 'ranged', art: 'tank', icon: '🛞', pkind: 'shell', splash: 70, size: 1.24 }
       ],
       turrets: [
         { k: 'rapid', name: '기관포 포탑', dmg: 24, range: 302, cd: 0.2, pkind: 'bullet' },
@@ -89,9 +90,9 @@
       base: 4200, need: 1900,
       baseName: '사이버 요새',
       units: [
-        { k: 'laser', name: '레이저 병사', cost: 165, hp: 400, dmg: 30, range: 240, speed: 58, cd: 0.5, kind: 'ranged', art: 'laser', icon: '🔫', pkind: 'laser', size: 1 },
-        { k: 'mech', name: '메카 슈트', cost: 230, hp: 680, dmg: 52, range: 265, speed: 50, cd: 1.1, kind: 'ranged', art: 'mech', icon: '🤖', pkind: 'plasma', splash: 30, size: 1.08 },
-        { k: 'colossus', name: '플라즈마 거신', cost: 430, hp: 1800, dmg: 140, range: 340, speed: 36, cd: 2.2, kind: 'ranged', art: 'colossus', icon: '👾', pkind: 'plasma', splash: 90, size: 1.45 }
+        { k: 'laser', name: '레이저 병사', cost: 165, hp: 400, dmg: 30, range: 118, speed: 58, cd: 0.5, kind: 'ranged', art: 'laser', icon: '🔫', pkind: 'laser', size: 1 },
+        { k: 'mech', name: '메카 슈트', cost: 230, hp: 680, dmg: 52, range: 130, speed: 50, cd: 1.1, kind: 'ranged', art: 'mech', icon: '🤖', pkind: 'plasma', splash: 30, size: 1.08 },
+        { k: 'colossus', name: '플라즈마 거신', cost: 430, hp: 1800, dmg: 140, range: 148, speed: 36, cd: 2.2, kind: 'ranged', art: 'colossus', icon: '👾', pkind: 'plasma', splash: 90, size: 1.45 }
       ],
       turrets: [
         { k: 'rapid', name: '펄스 레이저탑', dmg: 32, range: 318, cd: 0.18, pkind: 'laser' },
@@ -106,8 +107,8 @@
       baseName: '은하 정거장 코어',
       units: [
         { k: 'saber', name: '광선검 성기사', cost: 250, hp: 1000, dmg: 92, range: 42, speed: 66, cd: 0.72, kind: 'melee', art: 'saber', icon: '🗡️', splash: 22, size: 1 },
-        { k: 'starsniper', name: '성간 저격병', cost: 320, hp: 650, dmg: 155, range: 430, speed: 52, cd: 1.35, kind: 'ranged', art: 'starsniper', icon: '🔭', pkind: 'pulse', size: 1 },
-        { k: 'cruiser', name: '미니 우주전함', cost: 580, hp: 2600, dmg: 180, range: 390, speed: 42, cd: 1.7, kind: 'ranged', art: 'cruiser', icon: '🚀', pkind: 'turbo', splash: 75, size: 1.5 }
+        { k: 'starsniper', name: '성간 저격병', cost: 320, hp: 650, dmg: 155, range: 158, speed: 52, cd: 1.35, kind: 'ranged', art: 'starsniper', icon: '🔭', pkind: 'pulse', size: 1 },
+        { k: 'cruiser', name: '미니 우주전함', cost: 580, hp: 2600, dmg: 180, range: 162, speed: 42, cd: 1.7, kind: 'ranged', art: 'cruiser', icon: '🚀', pkind: 'turbo', splash: 75, size: 1.5 }
       ],
       turrets: [
         { k: 'rapid', name: '광자 속사포', dmg: 46, range: 332, cd: 0.16, pkind: 'laser' },
@@ -118,10 +119,14 @@
     }
   ];
 
+  /* 2026-12-19 난이도 재조정: 고급은 골드·생산·진화·포탑·필살기를 대폭 강화, 초급·중급도 전반적으로 살짝 상향.
+     gold=적 골드 수입 배율 · spawn=유닛 생산 간격(작을수록 빠름) · evoMul=진화 필요 XP 배율(작을수록 빠름) · evoWait=진화 대기 초
+     stat=적 유닛 능력치 배율 · baseMul=적 기지 체력 배율 · turMul=적 포탑 건설 주기 배율(작을수록 자주 지음)
+     spCd=적 필살기 쿨타임 배율 · wave=몰아치기 주기(초) · burst=몰아치기 병력 수 · turChance=포탑 건설 확률 · spMin=필살기 사용 최소 아군 수 */
   var DIFFS = {
-    easy: { label: '초급', gold: 0.78, spawn: 2.6, evoMul: 1.45, evoWait: 6.0, stat: 0.9, baseMul: 0.92, turMul: 2.4 },
-    mid: { label: '중급', gold: 1.08, spawn: 1.75, evoMul: 1.0, evoWait: 2.2, stat: 1.06, baseMul: 1.0, turMul: 1.0 },
-    hard: { label: '고급', gold: 1.45, spawn: 1.22, evoMul: 0.76, evoWait: 0.5, stat: 1.2, baseMul: 1.12, turMul: 0.5 }
+    easy: { label: '초급', gold: 0.86, spawn: 2.35, evoMul: 1.32, evoWait: 5.0, stat: 0.92, baseMul: 0.94, turMul: 2.1, spCd: 1.65, wave: 46, burst: 2, turChance: 0.62, spMin: 4 },
+    mid: { label: '중급', gold: 1.22, spawn: 1.55, evoMul: 0.9, evoWait: 1.6, stat: 1.08, baseMul: 1.02, turMul: 0.85, spCd: 1.18, wave: 31, burst: 3, turChance: 0.76, spMin: 2 },
+    hard: { label: '고급', gold: 1.9, spawn: 0.95, evoMul: 0.58, evoWait: 0.2, stat: 1.26, baseMul: 1.16, turMul: 0.3, spCd: 0.8, wave: 20, burst: 5, turChance: 0.9, spMin: 2 }
   };
 
   var SLOT_COST = [150, 210, 270];
@@ -207,20 +212,7 @@
       if (v === null || v === undefined) return '-';
       return '최단 ' + Arcade.fmtTime(v);
     },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li><strong>왼쪽이 내 기지, 오른쪽이 적 기지</strong>입니다. 유닛을 뽑아 보내 <strong>적 기지 체력을 0</strong>으로 만들면 승리! 내 기지가 먼저 무너지면 패배예요.</li>' +
-        '<li><strong>골드</strong>는 시간이 지나면 저절로 차오르고, <strong>적 유닛을 처치</strong>하면 보너스 골드를 받습니다. 골드로 유닛 3종을 생산하세요.</li>' +
-        '<li><strong>XP(경험치)</strong>도 적을 잡으면 쌓입니다. XP가 가득 차면 <strong>⬆️ 시대 진화(E)</strong> 버튼이 켜져요. 진화하면 기지가 커지고 <strong>유닛 3종·포탑·필살기가 전부 새 시대 무기</strong>로 바뀝니다.</li>' +
-        '<li><strong>6개 시대</strong>: 원시(몽둥이·돌팔매·매머드) → 중세(검방패·장궁·중장기병) → 근대(머스킷·척탄병·야포) → 현대(소총·바주카·전차) → 미래(레이저·메카·플라즈마 거신) → 우주·은하(광선검 성기사·성간 저격병·미니 우주전함).</li>' +
-        '<li><strong>포탑(4)</strong>: 기지 위 3칸 슬롯에 시대별 방어 포탑 3종(⚡속사형 · 💥중화력 폭발형 · 🎯특수/장거리형)을 설치합니다. 각 포탑은 사거리 안의 적을 자동 사격하고, 한 번 더 누르면 업그레이드(최대 3레벨)·철거할 수 있어요.</li>' +
-        '<li><strong>필살기(Space/Q)</strong>: 쿨타임이 차면 시대별 광역 공격 — 운석 낙하 → 불화살 비 → 함포 일제 포격 → 융단폭격 → 궤도 레이저 → 블랙홀! 필살기는 <strong>적 병사에게만</strong> 피해를 주고 기지는 깎지 않습니다.</li>' +
-        '<li><strong>적 AI도 진화</strong>합니다. 시간이 지나면 병력을 뽑고 포탑을 세우며 시대를 올리니, 진화 타이밍을 놓치지 마세요. 난이도는 <strong>초급·중급·고급</strong>에서 고르세요.</li>' +
-        '<li>PC 단축키: <span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> 유닛 생산 · <span class="kbd">4</span> 포탑 · <span class="kbd">Space</span>/<span class="kbd">Q</span> 필살기 · <span class="kbd">E</span> 시대 진화.</li>' +
-      '</ul>' +
-      '<p>최단 클리어 기록과 승리 횟수는 서버가 아닌 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '1·2·3 유닛 생산 · 4 포탑 · Space/Q 필살기 · E 시대 진화 (모바일: 버튼)',
     mount: function (root) {
       var unitRows = ERAS[0].units;
       root.innerHTML =
@@ -328,8 +320,8 @@
         var d = DIFFS[diff];
         st = {
           gold: 130, xp: 0, era: 0, goldE: 120, aiXp: 0, eraE: 0,
-          time: 0, spCd: 10, aiSpCd: 22, over: false, win: null,
-          aiTimer: 4.2, aiTurT: 22, aiEvoT: 0, aiWaveT: 18, evoFlash: 0,
+          time: 0, spCd: 10, aiSpCd: 22 * d.spCd, over: false, win: null,
+          aiTimer: d.spawn * 2.4, aiTurT: 10 + d.turMul * 12, aiEvoT: 0, aiWaveT: Math.min(18, d.wave * 0.6), evoFlash: 0,
           killsP: 0, killsE: 0, dmgDealt: 0
         };
         units = []; projs = []; fx = []; floats = []; strikes = [];
@@ -475,6 +467,7 @@
         if (countSide('p') >= LIMIT) { flashBanner('😵 유닛이 가득 찼어요!', 1.2); return false; }
         if (st.gold < def.cost) { flashBanner('💰 골드가 부족해요', 1.0); return false; }
         st.gold -= def.cost;
+        SND.play('spawn');
         spawnUnit('p', def, st.era);
         fx.push({ kind: 'spawn', x: SPAWN.p, y: GY - 20, t: 0, life: 0.45, side: 'p', size: def.size || 1 });
         updateHud();
@@ -550,6 +543,8 @@
       }
 
       function doAttack(u, tgt, atBase) {
+        var SNDK = u.kind === 'melee' ? 'slash' : (u.pkind === 'bullet' ? 'gun' : u.pkind === 'laser' ? 'laser' : u.pkind === 'plasma' ? 'plasma' : u.pkind === 'pulse' || u.pkind === 'turbo' ? 'laser' : u.pkind === 'rocket' ? 'missile' : u.pkind === 'arrow' || u.pkind === 'bolt' ? 'arrow' : u.pkind === 'grenade' ? 'cannon' : u.pkind === 'stone' ? 'whoosh' : 'cannon');
+        if (u.side === 'p') SND.play(SNDK);
         var dir = u.side === 'p' ? 1 : -1;
         u.atk = 1;
         if (u.kind === 'melee') {
@@ -640,6 +635,7 @@
       /* ── 시대 진화 ───────────────────────────── */
       function evolve() {
         if (!st || st.over || st.era >= MAX_ERA) return false;
+        SND.play('evolve');
         var need = ERAS[st.era].need;
         if (st.xp < need) { flashBanner('⚡ XP가 아직 부족해요 (' + Math.floor(st.xp) + '/' + need + ')', 1.3); return false; }
         var prev = ERAS[st.era].base;
@@ -661,6 +657,7 @@
 
       function evolveEnemy() {
         if (st.eraE >= MAX_ERA) return;
+        SND.play('alert');
         var prev = ERAS[st.eraE].base;
         st.eraE++;
         st.aiXp = 0;
@@ -684,7 +681,8 @@
         var eraI = isP ? st.era : st.eraE;
         var sp = ERAS[eraI].special;
         if (isP) { st.spCd = sp.cd; st.evoFlash = 0.5; }
-        else st.aiSpCd = sp.cd * (diff === 'easy' ? 1.8 : diff === 'mid' ? 1.3 : 1.05);
+        else st.aiSpCd = sp.cd * DIFFS[diff].spCd;
+        SND.play(sp.key === 'blackhole' ? 'blackhole' : sp.key === 'arrows' ? 'arrow' : sp.key === 'meteor' ? 'special' : 'cannon');   // 필살기!
         var mx = function (x) { return isP ? x : W - x; };
         var i, n, x0;
         if (sp.key === 'meteor') {
@@ -787,6 +785,7 @@
         if (t && t.lv >= TURRET_MAX) { flashBanner('🔧 포탑이 최고 레벨이에요', 1.0); return false; }
         if (st.gold < cost) { flashBanner('💰 골드가 부족해요 (필요 ' + cost + ')', 1.1); return false; }
         st.gold -= cost;
+        SND.play(t ? 'upgrade' : 'build');
         if (t) t.lv++;
         else tur.p[i] = { lv: 1, cd: 0.4, ang: 0 };
         fx.push({ kind: 'spawn', x: BX.p + slotOffset(i), y: GY - 130, t: 0, life: 0.4, side: 'p' });
@@ -889,6 +888,7 @@
       }
 
       function impact(p, hit) {
+        if (p.side === 'p') SND.play(p.splash ? 'explosion' : (p.kind === 'laser' || p.kind === 'plasma' || p.kind === 'pulse' || p.kind === 'turbo' ? 'hit' : 'hit'));
         var foe = p.side === 'p' ? 'e' : 'p';
         if (hit === 'base') {
           damageBase(foe, p.dmg * 1.0, p.side, p.x);
@@ -925,7 +925,7 @@
         st.aiSpCd = Math.max(0, st.aiSpCd - dt);
         if (st.aiSpCd <= 0) {
           var pCount = countSide('p');
-          if (pCount >= (diff === 'easy' ? 4 : 2)) castSpecialSide('e');
+          if (pCount >= d.spMin) castSpecialSide('e');
           else st.aiSpCd = 2.6;
         }
 
@@ -963,7 +963,7 @@
         // 웨이브: 일정 시간마다 몰아서 병력을 내보내 전선을 밀어붙인다
         st.aiWaveT -= dt;
         if (st.aiWaveT <= 0) {
-          var burst = diff === 'easy' ? 2 : diff === 'mid' ? 3 : 4;
+          var burst = d.burst;
           for (var bi = 0; bi < burst; bi++) {
             var bl = ERAS[st.eraE].units.filter(function (u) { return u.cost <= st.goldE; });
             if (!bl.length || countSide('e') >= LIMIT) break;
@@ -973,7 +973,7 @@
             spawnUnit('e', pickU, st.eraE);
             fx.push({ kind: 'spawn', x: SPAWN.e, y: GY - 20, t: 0, life: 0.4, side: 'e', size: pickU.size || 1 });
           }
-          st.aiWaveT = (diff === 'easy' ? 52 : diff === 'mid' ? 36 : 27) * rnd(0.85, 1.2);
+          st.aiWaveT = d.wave * rnd(0.85, 1.2);
         }
 
         // 포탑 건설
@@ -983,7 +983,7 @@
           var empty = tur.e.indexOf(null);
           if (empty >= 0) {
             var cost = SLOT_COST[empty];
-            if (st.goldE > cost * 1.9 && Math.random() < 0.72) {
+            if (st.goldE > cost * 1.6 && Math.random() < d.turChance) {
               st.goldE -= cost;
               tur.e[empty] = { lv: 1, cd: 0.6, ang: 0 };
             }
@@ -992,7 +992,7 @@
               var tt = tur.e[k];
               if (tt && tt.lv < TURRET_MAX) {
                 var uc = 140 * tt.lv + 60;
-                if (st.goldE > uc * 2.2) { st.goldE -= uc; tt.lv++; break; }
+                if (st.goldE > uc * 1.9) { st.goldE -= uc; tt.lv++; break; }
               }
             }
           }
@@ -1001,6 +1001,7 @@
 
       /* ── 승패 ───────────────────────────────── */
       function endGame(win) {
+        SND.play(win ? 'win' : 'lose');
         if (!st || st.over) return;
         st.over = true;
         st.win = win;
