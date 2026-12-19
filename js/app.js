@@ -994,6 +994,55 @@
         '<path d="M20 112 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
         '<path d="M226 40 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#fff5b8" class="a-pulse"/>' +
       '</svg>',
+    onecard:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="ocFelt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2bb07a"/><stop offset="1" stop-color="#073a2a"/></linearGradient>' +
+          '<linearGradient id="ocPaper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e7ecf6"/></linearGradient>' +
+          '<linearGradient id="ocRain" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe9f4"/><stop offset=".4" stop-color="#fff3c4"/><stop offset=".7" stop-color="#d9fff1"/><stop offset="1" stop-color="#dbe4ff"/></linearGradient>' +
+        '</defs>' +
+        '<rect x="4" y="4" width="232" height="132" rx="12" fill="url(#ocFelt)"/>' +
+        '<ellipse cx="120" cy="80" rx="104" ry="54" fill="rgba(0,0,0,.16)"/>' +
+        '<ellipse cx="120" cy="78" rx="94" ry="48" fill="none" stroke="rgba(255,214,107,.35)" stroke-width="2"/>' +
+        /* ♥7 (뒤, 왼쪽) */
+        '<g transform="rotate(-18 56 84)">' +
+          '<rect x="30" y="42" width="52" height="76" rx="7" fill="url(#ocPaper)" stroke="#1c2438" stroke-width="2"/>' +
+          '<text x="36" y="60" font-size="15" font-weight="900" fill="#d61c3c" font-family="sans-serif">7</text>' +
+          '<text x="37" y="74" font-size="11" font-weight="900" fill="#d61c3c" font-family="sans-serif">♥</text>' +
+          '<text x="56" y="86" text-anchor="middle" font-size="24" font-weight="900" fill="#d61c3c" font-family="sans-serif">♥</text>' +
+          '<rect x="34" y="100" width="44" height="12" rx="6" fill="#5b21b6"/>' +
+          '<text x="56" y="109" text-anchor="middle" font-size="8" font-weight="900" fill="#fff" font-family="sans-serif">무늬변경</text>' +
+        '</g>' +
+        /* ♠A (가운데) */
+        '<g transform="rotate(2 122 70)">' +
+          '<rect x="93" y="28" width="58" height="86" rx="8" fill="url(#ocPaper)" stroke="#c99a14" stroke-width="2.6"/>' +
+          '<text x="99" y="48" font-size="18" font-weight="900" fill="#161f38" font-family="sans-serif">A</text>' +
+          '<text x="100" y="62" font-size="12" font-weight="900" fill="#161f38" font-family="sans-serif">♠</text>' +
+          '<text x="122" y="74" text-anchor="middle" font-size="30" font-weight="900" fill="#161f38" font-family="sans-serif">♠</text>' +
+          '<rect x="97" y="94" width="50" height="14" rx="7" fill="#ffcf3d" stroke="#fff" stroke-width="1.2"/>' +
+          '<text x="122" y="104" text-anchor="middle" font-size="9.5" font-weight="900" fill="#3a1a04" font-family="sans-serif">♠A +5</text>' +
+        '</g>' +
+        /* 컬러 조커 (오른쪽) */
+        '<g transform="rotate(19 186 90)">' +
+          '<rect x="160" y="50" width="52" height="76" rx="7" fill="url(#ocRain)" stroke="#b8860b" stroke-width="2.2"/>' +
+          '<text x="187" y="78" text-anchor="middle" font-size="24">🃏</text>' +
+          '<text x="186" y="94" text-anchor="middle" font-size="8" font-weight="900" fill="#0f1830" font-family="sans-serif">컬러 조커</text>' +
+          '<rect x="164" y="104" width="44" height="12" rx="6" fill="#6d28d9"/>' +
+          '<text x="186" y="113" text-anchor="middle" font-size="8" font-weight="900" fill="#fff" font-family="sans-serif">+7 공격</text>' +
+        '</g>' +
+        /* 📢 원카드! 배지 */
+        '<g class="a-pulse">' +
+          '<rect x="12" y="12" width="86" height="26" rx="11" fill="#ffd23d" stroke="#fff" stroke-width="2.2"/>' +
+          '<text x="55" y="29.5" text-anchor="middle" font-size="13.5" font-weight="900" fill="#3a1a04" font-family="sans-serif">📢 원카드!</text>' +
+        '</g>' +
+        /* 공격 +2 배지 → ♠A 카드 리본으로 대체 (상단 배지와 겹침 방지) */
+        '<g class="a-bob">' +
+          '<rect x="86" y="112" width="64" height="22" rx="10" fill="#d61c3c" stroke="#ffd24d" stroke-width="1.8"/>' +
+          '<text x="118" y="127" text-anchor="middle" font-size="11" font-weight="900" fill="#fff" font-family="sans-serif">⚠ 공격 +5</text>' +
+        '</g>' +
+        '<path d="M20 112 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+        '<path d="M226 42 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#fff5b8" class="a-pulse"/>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -1128,12 +1177,12 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (27종 · 4개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (28종 · 4개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
     { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade', 'maze', 'ageofwar'] },
     { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'sled', 'brick', 'fishing', 'defender'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['tower', 'word', 'spot', 'mines', 'rescue', 'merge'] },
-    { id: 'board', label: '🎱 보드 · 당구 · 스포츠', tab: '🎱 보드·당구·스포츠', ids: ['janggi', 'omok', 'billiards3', 'billiards4', 'freekick', 'homerun', 'pingpong', 'slamdunk', 'pitching', 'matgo' ] }
+    { id: 'board', label: '🎱 보드 · 당구 · 스포츠', tab: '🎱 보드·당구·스포츠', ids: ['janggi', 'omok', 'billiards3', 'billiards4', 'freekick', 'homerun', 'pingpong', 'slamdunk', 'pitching', 'matgo', 'onecard' ] }
   ];
   var activeGenre = 'all';
 
@@ -1252,7 +1301,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
@@ -1391,7 +1440,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 27종';
+    document.title = '동구 아케이드 — 무료 미니게임 28종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
