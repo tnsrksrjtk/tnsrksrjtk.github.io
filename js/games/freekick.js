@@ -21,7 +21,7 @@
   var MAX_PULL = 200;                     // 슬링샷 최대 당김 거리(px)
   var WALL_H = 66;                        // 수비벽 기본 키(px)
   var SAVE_W = 42, SAVE_H = 102;          // 골키퍼 선방 범위(가로·세로 — 커진 골키퍼에 맞춤)
-  var KEEPER_SCALE = 0.96;                // 골키퍼 몸집(기존 0.72 → 약 1.33배, 골대 높이의 ~73%)
+  var KEEPER_SCALE = 1.02;                // 골키퍼 몸집(기존 0.72 → 화면 키 약 103px, 기존 81px의 1.27배 · 골대 높이의 ~78%)
   var DT = 1 / 120;                       // 물리 고정 스텝
   var BALLS_PER_STAGE = 3;                // 스테이지당 남은 볼
   var BEST_KEY = 'best_freekick';
