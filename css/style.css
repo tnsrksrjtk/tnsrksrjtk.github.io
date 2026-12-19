@@ -3956,3 +3956,22 @@ body.in-game .sd-stage-wrap{max-width:min(100%, calc((100dvh - 410px) * 1.6))}
   .game-shell > .hud.game-hudbar .pill .lbl,
   body.in-game .game-shell > .hud.game-hudbar .pill .lbl{font-size:12.5px}
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   2026-12-19 — 🎨 홈 카드 '지금 플레이 →' 버튼 하단 일렬 정렬 +
+   글씨 확대·진하게(선명한 고딕) / 자산 버전 쿼리 (?v=20261219d)
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* 1) 카드 안 제목·설명 줄 수와 상관없이 버튼을 카드 맨 아래 같은 높이에 고정 */
+.game-card{display:flex;flex-direction:column}
+.game-body{display:flex;flex-direction:column;flex:1 1 auto}
+.game-desc{flex:1 1 auto}
+.game-cta{
+  margin-top:auto;
+  font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  font-size:15px;font-weight:900;letter-spacing:.01em;line-height:1.2;
+  padding:8px 10px;white-space:nowrap;
+}
+@media (max-width:680px){
+  .game-cta{font-size:14px;padding:7px 5px}
+}
