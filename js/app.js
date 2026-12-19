@@ -858,6 +858,56 @@
         '<g class="a-bob d3"><circle cx="152" cy="59" r="8.5" fill="#fff" stroke="#ffb84d" stroke-width="2"/><path d="M145 57 q7 6 14 -3" fill="none" stroke="#ffb84d" stroke-width="1.8" stroke-linecap="round"/></g>' +
         '<path d="M214 100 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
       '</svg>',
+    slamdunk:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="sdFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8dca6"/><stop offset="1" stop-color="#cf8f48"/></linearGradient>' +
+        '</defs>' +
+        '<rect x="0" y="100" width="240" height="40" fill="url(#sdFloor)"/>' +
+        '<path d="M0 100 H240" stroke="#fff" stroke-width="2" opacity=".55"/>' +
+        '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
+          '<line x1="12" y1="22" x2="42" y2="22" class="a-dash"/>' +
+          '<line x1="200" y1="16" x2="230" y2="16" class="a-dash d2"/>' +
+        '</g>' +
+        /* 골대 기둥 + 백보드 + 림 + 네트 */
+        '<rect x="218" y="28" width="7" height="78" rx="3" fill="#3c486c" stroke="#fff" stroke-width="1.6"/>' +
+        '<rect x="196" y="24" width="12" height="48" rx="3" fill="#f4f8ff" stroke="#ff4d5e" stroke-width="3"/>' +
+        '<path d="M168 52 H200" stroke="#ff7b1c" stroke-width="6" stroke-linecap="round"/>' +
+        '<g stroke="rgba(255,255,255,.92)" stroke-width="1.6" fill="none" class="a-bob">' +
+          '<path d="M170 55 L174 84 M180 55 L180 86 M190 55 L186 84 M198 55 L194 84 M172 67 H196 M175 77 H192"/>' +
+        '</g>' +
+        /* 수비수(빨강) 블록 점프 */
+        '<g class="a-bob d2">' +
+          '<rect x="60" y="64" width="24" height="27" rx="8" fill="#ff4a5c" stroke="#fff" stroke-width="2"/>' +
+          '<circle cx="72" cy="53" r="10" fill="#eec196" stroke="#fff" stroke-width="2"/>' +
+          '<path d="M63 50 a10 10 0 0 1 19 0 z" fill="#3b1f14"/>' +
+          '<rect x="62" y="86" width="9" height="20" rx="4" fill="#bf2a3c"/>' +
+          '<rect x="77" y="86" width="9" height="20" rx="4" fill="#bf2a3c"/>' +
+          '<path d="M82 68 L93 40" stroke="#eec196" stroke-width="7" stroke-linecap="round"/>' +
+          '<circle cx="94" cy="38" r="5" fill="#eec196" stroke="#fff" stroke-width="1.2"/>' +
+        '</g>' +
+        /* 덩커(파랑) 슬램 덩크 */
+        '<g class="a-bob">' +
+          '<rect x="120" y="50" width="27" height="31" rx="9" fill="#2f6bff" stroke="#fff" stroke-width="2" transform="rotate(16 133 65)"/>' +
+          '<circle cx="143" cy="43" r="11" fill="#f6cfa4" stroke="#fff" stroke-width="2"/>' +
+          '<path d="M134 39 a11 11 0 0 1 20 0 z" fill="#241a12"/>' +
+          '<rect x="135" y="34" width="17" height="4.5" rx="2.2" fill="#ffe27a"/>' +
+          '<path d="M124 82 L112 108 M141 82 L153 104" stroke="#1b3fb4" stroke-width="10" stroke-linecap="round"/>' +
+          '<path d="M152 50 L174 31" stroke="#f6cfa4" stroke-width="8" stroke-linecap="round"/>' +
+          '<g class="a-pulse">' +
+            '<circle cx="179" cy="27" r="12" fill="#ff9436" stroke="#3a1a04" stroke-width="2"/>' +
+            '<path d="M168 27 H190 M179 16 V38 M172 20 Q179 27 172 34 M186 20 Q179 27 186 34" stroke="#3a1a04" stroke-width="1.4" fill="none"/>' +
+          '</g>' +
+        '</g>' +
+        '<g stroke="#ffe27a" stroke-width="3" stroke-linecap="round" class="a-dash">' +
+          '<path d="M84 104 H116"/><path d="M70 112 H104"/>' +
+        '</g>' +
+        '<g class="a-pulse">' +
+          '<rect x="18" y="10" width="88" height="24" rx="10" fill="#ffc83d" stroke="#fff" stroke-width="2.2"/>' +
+          '<text x="62" y="27" text-anchor="middle" font-size="13.5" font-weight="900" fill="#3a1a04" font-family="sans-serif">SLAM DUNK!</text>' +
+        '</g>' +
+        '<path d="M208 108 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -992,12 +1042,12 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (24종 · 4개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (25종 · 4개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
     { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade', 'maze', 'ageofwar'] },
     { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'sled', 'brick', 'fishing', 'defender'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['tower', 'word', 'spot', 'mines', 'rescue', 'merge'] },
-    { id: 'board', label: '🎱 보드 · 당구 · 스포츠', tab: '🎱 보드·당구·스포츠', ids: ['janggi', 'omok', 'billiards3', 'billiards4', 'freekick', 'homerun', 'pingpong'] }
+    { id: 'board', label: '🎱 보드 · 당구 · 스포츠', tab: '🎱 보드·당구·스포츠', ids: ['janggi', 'omok', 'billiards3', 'billiards4', 'freekick', 'homerun', 'pingpong', 'slamdunk' ] }
   ];
   var activeGenre = 'all';
 
@@ -1116,7 +1166,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
@@ -1255,7 +1305,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 24종';
+    document.title = '동구 아케이드 — 무료 미니게임 25종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
