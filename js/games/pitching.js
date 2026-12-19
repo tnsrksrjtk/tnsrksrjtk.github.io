@@ -10,21 +10,32 @@
      투수 손(릴리스) 위치에서 먼 홈플레이트를 바라보는 1인치·어깨너머 원근 시점 —
      손 앞에서 콤팩트한 스트라이크 존과 타점 원, 꺾여 날아가는 궤적선이 선명하게 보인다 */
   var W = 960, H = 600;
-  var ZONE = { x0: 430, x1: 530, y0: 138, y1: 268 };   // 스트라이크 존(포수 쪽 평면) — 100×130 콤팩트
-  var ZCX = 480, ZCY = 203;
+  var ZONE = { x0: 443, x1: 517, y0: 148, y1: 244 };   // 스트라이크 존(포수 쪽 평면) — 74×96 콤팩트
+  var ZCX = 480, ZCY = 196;
   var REL = { x: 480, y: 486 };                         // 투수 손 릴리스 지점 (시선 시작점 — 화면 아래 중앙)
   var WINDUP_T = 0.34;                                  // 와인드업 시간(초)
   var MAX_PULL = 170;                                   // 슬링샷 최대 당김(px)
   var MAX_PULL_CSS = 105;                               // 모바일·PC 공통 손가락/마우스 당김 기준(css px)
   var DT = 1 / 120;                                     // 물리 고정 스텝
   var BEST_KEY = 'best_pitching';
-  var CORNER = 16;                                      // 코너 존 두께(px)
+  var CORNER = 12;                                      // 코너 존 두께(px)
   var MAX_OUTS = 3, MAX_RUNS = 3;
-  var AIM_LIM = { x0: ZONE.x0 - 26, x1: ZONE.x1 + 26, y0: ZONE.y0 - 14, y1: ZONE.y1 + 24 };
-  var BALL_R0 = 14, BALL_R1 = 4.6;
+  var AIM_LIM = { x0: ZONE.x0 - 20, x1: ZONE.x1 + 20, y0: ZONE.y0 - 10, y1: ZONE.y1 + 18 };
+  var BALL_R0 = 13, BALL_R1 = 4.2;
+  /* ── 제구·스피드 왕복 게이지 ──
+     바늘이 좌우로 왔다 갔다 하다가 중앙 기준선(스윗스팟)에 딱 맞을 때 누르면 100% 제구·풀스피드,
+     기준선에서 멀수록 구속이 떨어지고 제구가 흔들리다가(실투) 한가운데 몰리거나 존 밖으로 빠진다 */
+  var GAUGE = {
+    SWEEP_T: 0.95,       // 좌→우 한 번 스윙 시간(초) — 스테이지가 오를수록 조금씩 짧아진다
+    PERFECT: 0.075,      // |p| ≤ PERFECT → 완벽 제구
+    GOOD: 0.28,          // 약간 빗나감 — 구속·제구 살짝 흔들림
+    WILD: 0.58,          // |p| ≥ WILD → 실투(가운데 몰림 또는 존 밖 폭투/볼)
+    MAX_DEV: 15          // 흔들림 구간에서 좌우로 밀리는 최대 px
+  };
   var TEAM_COLORS = ['#2f5fd0', '#d7263d', '#169155', '#7a3fd0', '#c2570c', '#0e7490'];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
+  function lerp(a, b, k) { return a + (b - a) * k; }
   function rnd(n) { var x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); }
   function rr(c, x, y, w, h, r) {
     r = Math.min(r, w / 2, h / 2);
@@ -160,13 +171,13 @@
     var def = PITCHES[type];
     var sx = spin.x, sy = spin.y;
     var wl = wind ? (wind.lvl || 0) * (wind.dir || 0) : 0;
-    var bx = sx * 64 + wl * 6.4;
+    var bx = sx * 48 + wl * 4.8;
     var vert = 0;
-    if (sy > 0) vert += sy * 87; else vert += (-sy) * 29;
-    if (sx > 0) vert += sx * 24.5; else if (sx < 0) vert += (-sx) * 42.5;
-    var by = -12 + vert;                      // 기본 포심 직구: 살짝 뜨는 −12px
-    bx = clamp(bx, -86, 86);
-    by = clamp(by, -28, 98);
+    if (sy > 0) vert += sy * 65; else vert += (-sy) * 21.5;
+    if (sx > 0) vert += sx * 18.5; else if (sx < 0) vert += (-sx) * 32;
+    var by = -9 + vert;                       // 기본 포심 직구: 살짝 뜨는 −9px
+    bx = clamp(bx, -64, 64);
+    by = clamp(by, -21, 73);
     var pw = clamp(power, 20, 100);
     var T = def.baseT * (1.45 - 0.45 * (pw / 100));
     var kmh = Math.round(def.baseKmh * (0.78 + 0.22 * (pw / 100)));
@@ -184,8 +195,8 @@
   /* 포수 미트가 따라가는 위치 (원근에 맞춰 축소된 범위) */
   function catcherMittPos(fx, fy) {
     return {
-      x: clamp(480 + (fx - 480) * 0.62, ZONE.x0 + 8, ZONE.x1 - 8),
-      y: clamp(282 + (fy - 282) * 0.62, ZONE.y0 + 36, ZONE.y1 + 8)
+      x: clamp(480 + (fx - 480) * 0.62, ZONE.x0 + 6, ZONE.x1 - 6),
+      y: clamp(252 + (fy - ZCY) * 0.42, ZONE.y0 + 30, ZONE.y1 + 14)
     };
   }
   /* 와인드업 중 투수 손(공) 위치 — 손이 뒤로 돌았다가 앞으로 나온다 */
@@ -283,11 +294,11 @@
     var inZone = outDist <= 0.5;
     var edge = inZone ? Math.min(fx - ZONE.x0, ZONE.x1 - fx, fy - ZONE.y0, ZONE.y1 - fy) : 0;
     var corner = inZone && edge <= CORNER;
-    var centerFrac = clamp((edge - CORNER) / 36, 0, 1);
+    var centerFrac = clamp((edge - CORNER) / 26, 0, 1);
     // 타자가 속는 정도(타이밍·구질 읽기)
     var D = 0;
     D += ({ fastball: 0, slider: 0.20, curve: 0.32, fork: 0.36, changeup: 0.42 })[m.type] || 0;
-    D += Math.min(0.22, (Math.abs(m.bx) + Math.max(0, m.by)) / 270);
+    D += Math.min(0.22, (Math.abs(m.bx) + Math.max(0, m.by)) / 190);
     D += (inZone ? (1 - centerFrac) : 1) * 0.14;
     if (m.type === 'fastball') D -= centerFrac * 0.22;
     D = clamp(D, 0, 1);
@@ -299,14 +310,14 @@
       if (count.strikes === 2) pSwing += 0.08;
       pSwing = clamp(pSwing, 0.30, 0.98);
     } else {
-      distNorm = Math.min(1.6, outDist / 33);
+      distNorm = Math.min(1.6, outDist / 24);
       pSwing = (1 - batter.eye) * (count.strikes === 2 ? 0.62 : 0.20) * Math.exp(-1.6 * distNorm);
       if (count.strikes === 0) pSwing += batter.firstSwing * 0.3 * Math.exp(-1.4 * distNorm);
       pSwing = clamp(pSwing, 0, 0.55);
     }
     var base = {
       final: { x: fx, y: fy }, inZone: inZone, outDist: outDist, edge: edge, corner: corner,
-      centerFrac: centerFrac, deception: D, pSwing: pSwing
+      centerFrac: centerFrac, deception: D, pSwing: pSwing, wild: m.wild || null, gaugeErr: m.gaugeErr, gaugeGrade: m.gaugeGrade || null
     };
     if (rng() >= pSwing) {
       base.swing = false;
@@ -318,7 +329,7 @@
     if (inZone) {
       pContact = clamp(0.90 - 0.62 * D - 0.22 * batter.contact, 0.10, 0.93);
     } else {
-      distNorm = Math.min(1.5, outDist / 33);
+      distNorm = Math.min(1.5, outDist / 24);
       pContact = clamp(0.42 - 0.24 * D - 0.16 * distNorm - 0.10 * batter.contact, 0.04, 0.42);
     }
     base.pContact = pContact;
@@ -328,14 +339,15 @@
     if (inZone) {
       solid = 0.02 + 0.30 * centerFrac * (0.6 + batter.power) + 0.20 * batter.power - 0.55 * D +
         (m.type === 'fastball' ? 0.10 : 0) + (m.kmh >= 140 ? 0.05 : 0);
+      if (m.wild === 'middle') solid += 0.14;   // 실투! 가운데 몰리면 장타·홈런 확률이 확 올라간다
     } else {
       solid = 0.10 * batter.power - 0.20 * D;
     }
-    solid = clamp(solid, 0, 0.85);
+    solid = clamp(solid, 0, 0.90);
     base.solid = solid;
     if (rng() < solid) {
       var hrP = clamp(0.10 + 0.45 * batter.power + 0.15 * centerFrac - 0.25 * D +
-        (m.kmh >= 140 ? 0.05 : 0) - (inZone ? 0 : 0.25), 0.02, 0.85);
+        (m.kmh >= 140 ? 0.05 : 0) - (inZone ? 0 : 0.25) + (m.wild === 'middle' ? 0.16 : 0), 0.02, 0.90);
       base.hrP = hrP;
       base.outcome = rng() < hrP ? 'homerun' : 'hit';
       base.hard = true;
@@ -376,6 +388,8 @@
       '.pt-power{width:100%;height:30px;accent-color:#ffc83d;cursor:pointer}',
       '.pt-btns{display:flex;gap:6px}',
       '.pt-shoot{flex:2 1 0;min-height:48px;border-radius:12px;font-size:14.5px}',
+      '.pt-shoot.gauge-on{background:linear-gradient(180deg,#ffe27a,#ff9f1c)!important;color:#3a1c00!important;box-shadow:0 0 0 3px rgba(255,226,122,.6),0 4px 0 #9a5600!important;animation:ptGaugePulse .42s ease-in-out infinite alternate}',
+      '@keyframes ptGaugePulse{from{transform:scale(1)}to{transform:scale(1.04)}}',
       '.pt-reset-spin{flex:1 1 0;min-height:48px;border-radius:12px;font-size:12px;padding:6px 8px}',
       '.pt-scout{padding:7px 10px;border-radius:10px;background:rgba(24,34,90,.85);border:1.5px solid rgba(125,243,255,.3);font-size:11.5px;font-weight:800;color:#cfe0ff;text-align:left;line-height:1.5;word-break:keep-all}',
       '.pt-scout b{color:#ffb15a}',
@@ -435,10 +449,10 @@
     emoji: '🥎',
     theme: 'pitching',
     tags: ['야구', '스포츠', '투수'],
-    desc: '당점 패드로 포심·슬라이더·커브·포크볼·체인지업을 고르고, 스트라이크 존을 클릭해 코스를 조준한 뒤 공을 뒤로 당겼다 놓아 투구! 코너 변화구로 헛스윙·루킹 삼진을 잡으세요.',
+    desc: '당점 패드로 포심·슬라이더·커브·포크볼·체인지업을 고르고, 스트라이크 존을 클릭해 조준한 뒤 공을 당겨 놓아 제구·스피드 게이지 시작! 중앙 기준선에 맞춰 멈추면 완벽 제구, 벗어나면 실투! 코너 변화구로 헛스윙·루킹 삼진을 잡으세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return v === null || v === undefined ? '-' : Arcade.fmtNumber(v) + '점'; },
-    controls: '스트라이크 존 클릭·드래그로 코스 조준 · 공을 뒤로 당겼다 놓아 투구 · ←→↑↓ 조준 · W/S 파워 · Space 투구 · 당점 패드로 구종',
+    controls: '스트라이크 존 클릭·드래그로 코스 조준 · 공을 당겨 놓거나 톡 탭 → 제구·스피드 게이지 · 중앙 기준선에 맞춰 Space·클릭으로 확정 · ←→↑↓ 조준 · W/S 파워 · 당점 패드로 구종',
 
     mount: function (root) {
       injectStyle();
@@ -447,7 +461,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>🥎 동구 마구 스트라이크</h1>' +
-              '<p class="sub">당점 패드로 구종을 고르고 스트라이크 존을 조준해, 뒤로 당겼다 놓아 삼진을 잡으세요!</p>' +
+              '<p class="sub">구종과 코스를 고르고, 제구·스피드 게이지를 중앙에 맞춰 완벽 제구로 삼진을 잡으세요!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="pt-score">0</span></div>' +
@@ -494,7 +508,7 @@
               '<p class="pt-rule" id="pt-rule"></p>' +
               '<div class="pt-modes"><button class="btn" type="button" id="pt-new">🔄 새 게임</button></div>' +
             '</div>' +
-            '<p class="pt-hint"><b>스트라이크 존을 클릭·드래그</b>해 코스를 조준하고, 화면 아래 <b>공을 뒤로 당겼다 놓으면 투구!</b> 오른쪽 <b>당점 패드</b>로 <b>포심·슬라이더·커브·포크볼·체인지업</b>을 고르세요. 가운데 직구는 맞아 나가니, <b>코너를 찌르는 변화구와 완급 조절</b>로 헛스윙·루킹 삼진을 잡으세요!</p>' +
+            '<p class="pt-hint"><b>스트라이크 존을 클릭·드래그</b>해 코스를 조준하고, 화면 아래 <b>공을 당겨 놓거나 톡 탭</b>하면 <b>제구·스피드 게이지</b>가 나타나요. 바늘이 <b>중앙 기준선</b>에 왔을 때 <b>Space·클릭·탭</b>으로 멈추면 완벽 제구! 벗어날수록 구속이 떨어지고 <b>실투(가운데 몰림·존 밖)</b>가 나요. 오른쪽 <b>당점 패드</b>로 <b>포심·슬라이더·커브·포크볼·체인지업</b>을 고르세요!</p>' +
           '</div>' +
         '</div>';
 
@@ -554,7 +568,8 @@
         trail: [], confetti: [], pops: [],
         shake: 0, catchFlash: 0, umpCall: 0,
         resultTimer: 0, pendingAction: null,
-        lastResult: null
+        lastResult: null,
+        gauge: null
       };
       S.bestBefore = S.best;
       S.batter = makeBatter(1, 1, Math.random);
@@ -633,16 +648,16 @@
           c.lineTo(xb0, H); c.lineTo(xa0, H); c.closePath(); c.fill();
         }
         // 홈플레이트 주변 흙 원 (더 먼 곳 — 작고 납작하게)
-        var dg = c.createRadialGradient(480, 332, 8, 480, 344, 170);
+        var dg = c.createRadialGradient(480, 322, 6, 480, 332, 132);
         dg.addColorStop(0, '#cf9257'); dg.addColorStop(0.7, '#bd7c44'); dg.addColorStop(1, '#a2683a');
         c.fillStyle = dg;
-        c.beginPath(); c.ellipse(480, 338, 164, 80, 0, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = 'rgba(90,50,18,.45)'; c.lineWidth = 2.2;
-        c.beginPath(); c.ellipse(480, 338, 164, 80, 0, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.ellipse(480, 326, 126, 60, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(90,50,18,.45)'; c.lineWidth = 2;
+        c.beginPath(); c.ellipse(480, 326, 126, 60, 0, 0, Math.PI * 2); c.stroke();
         // 파울 라인 (홈 → 카메라 쪽 좌우로 거대하게 벌어지는 사선 — 먼 거리감)
         c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 4; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(462, 362); c.lineTo(66, 600); c.stroke();
-        c.beginPath(); c.moveTo(498, 362); c.lineTo(894, 600); c.stroke();
+        c.beginPath(); c.moveTo(472, 333); c.lineTo(104, 600); c.stroke();
+        c.beginPath(); c.moveTo(488, 333); c.lineTo(856, 600); c.stroke();
         // 마운드 흙 (바로 아래 카메라 발밑 — 화면 아래쪽 가장자리만)
         var mg = c.createRadialGradient(480, 590, 40, 480, 600, 300);
         mg.addColorStop(0, '#d39a60'); mg.addColorStop(0.75, '#bd7e46'); mg.addColorStop(1, '#9c6234');
@@ -658,145 +673,200 @@
         bgCanvas = cv;
       }
 
-      /* ── 배경 위 지면 마크: 타자 박스·홈 플레이트 (먼 곳, 작게) ── */
+      /* ── 인체 도우미: 원통형으로 좁아지는 팔다리(캡슐) ── */
+      function ptTaper(c, x1, y1, x2, y2, r1, r2, fill) {
+        var dx = x2 - x1, dy = y2 - y1, L = Math.sqrt(dx * dx + dy * dy);
+        var steps = Math.max(2, Math.min(12, Math.ceil(L / Math.max(1, Math.min(r1, r2) * 0.85))));
+        c.fillStyle = fill;
+        for (var i = 0; i <= steps; i++) {
+          var t = i / steps;
+          c.beginPath(); c.arc(x1 + dx * t, y1 + dy * t, r1 + (r2 - r1) * t, 0, Math.PI * 2); c.fill();
+        }
+      }
+
+      /* ── 배경 위 지면 마크: 타자 박스·홈 플레이트 (더 멀고 아담하게) ── */
       function drawHomeMarks(c) {
         c.save();
-        c.strokeStyle = 'rgba(255,255,255,.62)'; c.lineWidth = 2.2;
+        c.strokeStyle = 'rgba(255,255,255,.62)'; c.lineWidth = 1.8;
         // 우타자 박스 / 좌타자 박스 (원근 사다리꼴)
-        c.beginPath(); c.moveTo(541, 336); c.lineTo(584, 333); c.lineTo(588, 383); c.lineTo(538, 387); c.closePath(); c.stroke();
-        c.beginPath(); c.moveTo(419, 336); c.lineTo(376, 333); c.lineTo(372, 383); c.lineTo(422, 387); c.closePath(); c.stroke();
+        c.beginPath(); c.moveTo(526, 306); c.lineTo(562, 303); c.lineTo(565, 343); c.lineTo(524, 346); c.closePath(); c.stroke();
+        c.beginPath(); c.moveTo(434, 306); c.lineTo(398, 303); c.lineTo(395, 343); c.lineTo(436, 346); c.closePath(); c.stroke();
         // 홈 플레이트 (오각형)
-        c.fillStyle = '#ffffff'; c.strokeStyle = '#1c2258'; c.lineWidth = 1.9;
+        c.fillStyle = '#ffffff'; c.strokeStyle = '#1c2258'; c.lineWidth = 1.6;
         c.beginPath();
-        c.moveTo(466, 350); c.lineTo(494, 350); c.lineTo(494, 358); c.lineTo(480, 366); c.lineTo(466, 358);
+        c.moveTo(468.5, 320); c.lineTo(491.5, 320); c.lineTo(491.5, 326); c.lineTo(480, 333); c.lineTo(468.5, 326);
         c.closePath(); c.fill(); c.stroke();
         c.restore();
       }
 
-      /* ── 심판 (포수 뒤 — 마스크·제스처) ── */
+      /* ── 심판 (포수 뒤 — 마스크·스트라이크 제스처) ── */
       function drawUmpire(c) {
-        var bob = Math.sin(S.time * 1.8) * 0.6;
+        var bob = Math.sin(S.time * 1.8) * 0.5;
         var call = S.umpCall || 0;
+        var ux = 451;
         c.save();
+        c.lineCap = 'round'; c.lineJoin = 'round';
         // 몸통 (남색 셔츠 + 가슴 보호대)
-        c.fillStyle = '#1b2350';
-        rr(c, 426, 287 + bob, 36, 52, 10); c.fill();
-        c.strokeStyle = '#0b1030'; c.lineWidth = 1.7; c.stroke();
-        c.fillStyle = '#2a3676';
-        rr(c, 431, 294 + bob, 26, 30, 6); c.fill();
+        c.fillStyle = '#1c2658';
+        c.beginPath();
+        c.moveTo(ux - 10.5, 314 + bob);
+        c.quadraticCurveTo(ux - 11.5, 285 + bob, ux - 13, 271 + bob);
+        c.quadraticCurveTo(ux - 13.6, 263 + bob, ux - 6.5, 261 + bob);
+        c.lineTo(ux + 6.5, 261 + bob);
+        c.quadraticCurveTo(ux + 13.6, 263 + bob, ux + 13, 271 + bob);
+        c.quadraticCurveTo(ux + 11.5, 285 + bob, ux + 10.5, 314 + bob);
+        c.closePath(); c.fill();
+        c.strokeStyle = '#0b1030'; c.lineWidth = 1.3; c.stroke();
+        // 가슴 보호대
+        c.fillStyle = '#2b3878';
+        rr(c, ux - 8, 272 + bob, 16, 23, 4.5); c.fill();
+        // 소매 파이핑
+        c.strokeStyle = '#8fa8ff'; c.lineWidth = 1.1;
+        c.beginPath(); c.moveTo(ux - 12, 281 + bob); c.lineTo(ux + 12, 281 + bob); c.stroke();
         // 칼라
         c.fillStyle = '#e8edff';
-        c.beginPath(); c.moveTo(439, 287 + bob); c.lineTo(449, 287 + bob); c.lineTo(444, 298 + bob); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(ux - 4, 261 + bob); c.lineTo(ux + 0.5, 261 + bob); c.lineTo(ux - 2, 269 + bob); c.closePath(); c.fill();
         // 볼 주머니 (허리)
-        c.fillStyle = '#10163a';
-        rr(c, 429, 326 + bob, 10, 9, 3); c.fill();
-        // 팔 (스트라이크 콜 제스처: 포수 왼쪽으로 오른팔을 높이 뻗는다 — 포수 몸에 가리지 않게 왼쪽 바깥으로)
-        c.strokeStyle = '#1b2350'; c.lineWidth = 7.6; c.lineCap = 'round';
-        var ax = 429, ay = 300 + bob;
-        var gx = ax - 4 - call * 22, gy = ay + 25 - call * 36;
-        c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax - 5 - call * 8, ay + 12 - call * 10); c.lineTo(gx, gy); c.stroke();
-        // 소매 파이핑
-        c.strokeStyle = '#8fa8ff'; c.lineWidth = 1.6;
-        c.beginPath(); c.moveTo(ax - 4 - call * 6, ay + 9 - call * 8); c.lineTo(ax - 6 - call * 8, ay + 8 - call * 9); c.stroke();
-        // 손(주먹)
+        c.fillStyle = '#10163a'; rr(c, ux - 10.5, 303 + bob, 6, 7, 2.2); c.fill();
+        // 팔 (스트라이크 콜 제스처: 포수 왼쪽으로 팔을 높이 뻗는다)
+        var ax = ux - 11, ay = 273 + bob;
+        var gx = ax - 3 - call * 15, gy = ay + 17 - call * 24;
+        c.strokeStyle = '#1c2658'; c.lineWidth = 5.2;
+        c.beginPath(); c.moveTo(ax, ay); c.lineTo(ax - 4 - call * 5, ay + 8 - call * 7); c.lineTo(gx, gy); c.stroke();
+        c.strokeStyle = '#8fa8ff'; c.lineWidth = 1.1;
+        c.beginPath(); c.moveTo(ax - 3 - call * 4, ay + 6 - call * 5); c.lineTo(ax - 5 - call * 5, ay + 5 - call * 6); c.stroke();
         c.fillStyle = '#e8b88a';
-        c.beginPath(); c.arc(gx, gy, 4.4, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#0b1030'; c.lineWidth = 1.3; c.stroke();
+        c.beginPath(); c.arc(gx, gy, 3.1, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#0b1030'; c.lineWidth = 1; c.stroke();
         // 머리 + 모자 + 마스크
+        var hy = 253 + bob;
         c.fillStyle = '#e8b88a';
-        c.beginPath(); c.arc(445, 273 + bob, 11.5, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#0b1030'; c.lineWidth = 1.7; c.stroke();
-        c.fillStyle = '#12203a';
-        c.beginPath(); c.arc(445, 269 + bob, 12.4, Math.PI, Math.PI * 2); c.fill();
-        c.beginPath(); c.ellipse(445, 268 + bob, 14.2, 3.2, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(ux, hy, 8.2, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#0b1030'; c.lineWidth = 1.2; c.stroke();
+        c.fillStyle = '#13204a';
+        c.beginPath(); c.arc(ux, hy - 2.2, 8.8, Math.PI, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(ux, hy - 2.4, 10.2, 2.3, 0, 0, Math.PI * 2); c.fill();
         // 마스크 철망
-        c.strokeStyle = 'rgba(220,230,255,.85)'; c.lineWidth = 1.3;
+        c.strokeStyle = 'rgba(220,230,255,.85)'; c.lineWidth = 0.95;
         c.beginPath();
-        c.moveTo(436, 274 + bob); c.lineTo(454, 274 + bob);
-        c.moveTo(437, 279 + bob); c.lineTo(453, 279 + bob);
-        c.moveTo(440, 268 + bob); c.lineTo(440, 283 + bob);
-        c.moveTo(445, 268 + bob); c.lineTo(445, 283 + bob);
-        c.moveTo(450, 268 + bob); c.lineTo(450, 283 + bob);
+        c.moveTo(ux - 5.8, hy + 0.6); c.lineTo(ux + 5.8, hy + 0.6);
+        c.moveTo(ux - 6.2, hy + 4); c.lineTo(ux + 6.2, hy + 4);
+        c.moveTo(ux - 3.2, hy - 3); c.lineTo(ux - 3.2, hy + 8.2);
+        c.moveTo(ux, hy - 3); c.lineTo(ux, hy + 8.2);
+        c.moveTo(ux + 3.2, hy - 3); c.lineTo(ux + 3.2, hy + 8.2);
         c.stroke();
         // 마스크 테두리
-        c.strokeStyle = '#c9d4ff'; c.lineWidth = 1.7;
-        rr(c, 434, 267 + bob, 22, 17, 5.5); c.stroke();
+        c.strokeStyle = '#c9d4ff'; c.lineWidth = 1.3;
+        rr(c, ux - 7.4, hy - 3.2, 14.8, 12.6, 4.2); c.stroke();
         c.restore();
       }
 
-      /* ── 포수 (미트가 예상 도착점을 따라간다) ── */
+      /* ── 포수 (미트가 예상 도착점을 따라간다) — 진짜 포수 비율·장비 ── */
       function drawCatcher(c) {
-        var bob = Math.sin(S.time * 2.2) * 0.7;
+        var bob = Math.sin(S.time * 2.2) * 0.6;
         var fx, fy;
-        if (S.pitch && S.phase !== 'aim') { fx = S.pitch.res.final.x; fy = S.pitch.res.final.y; }
+        if (S.pitch && S.pitch.res && S.phase !== 'aim' && S.phase !== 'gauge') { fx = S.pitch.res.final.x; fy = S.pitch.res.final.y; }
         else {
           var pm = pitchModel(S.spin, S.power, S.wind);
           fx = S.aim.x + pm.bx; fy = S.aim.y + pm.by;
         }
         var mp = catcherMittPos(fx, fy);
         var mx = mp.x, my = mp.y;
+        var cx = 480;
         c.save();
-        c.lineWidth = 1.8; c.strokeStyle = '#0c1240';
-        // 무릎·정강이 보호대
-        c.fillStyle = '#1f3fa8';
-        rr(c, 440, 325, 23, 40, 7); c.fill(); c.stroke();
-        rr(c, 497, 325, 23, 40, 7); c.fill(); c.stroke();
-        c.fillStyle = '#d7263d';
-        rr(c, 438, 328, 26, 15, 5); c.fill(); c.stroke();
-        rr(c, 496, 328, 26, 15, 5); c.fill(); c.stroke();
-        // 몸통 보호대
-        c.fillStyle = '#eef1f8';
-        rr(c, 455, 284 + bob, 50, 44, 9); c.fill(); c.stroke();
-        c.fillStyle = '#d7263d';
-        rr(c, 461, 290 + bob, 38, 31, 6); c.fill();
-        c.strokeStyle = 'rgba(255,255,255,.82)'; c.lineWidth = 1.4;
-        c.beginPath(); c.moveTo(480, 291 + bob); c.lineTo(480, 320 + bob); c.stroke();
-        c.beginPath(); c.moveTo(464, 302 + bob); c.lineTo(496, 302 + bob); c.stroke();
-        c.strokeStyle = '#0c1240'; c.lineWidth = 1.8;
-        // 머리 + 헬멧 + 마스크
-        c.fillStyle = '#f0c8a0';
-        c.beginPath(); c.arc(480, 267 + bob, 11.5, 0, Math.PI * 2); c.fill(); c.stroke();
-        c.fillStyle = '#1f3fa8';
-        c.beginPath(); c.arc(480, 263 + bob, 12.8, Math.PI, Math.PI * 2); c.fill();
-        c.beginPath(); c.ellipse(480, 262 + bob, 14.6, 3, 0, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#12203a';
-        c.beginPath(); c.arc(475.5, 269 + bob, 1.6, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.arc(484.5, 269 + bob, 1.6, 0, Math.PI * 2); c.fill();
-        // 마스크 철망
-        c.strokeStyle = '#12203a'; c.lineWidth = 1.3;
+        c.lineCap = 'round'; c.lineJoin = 'round';
+
+        /* ── 무릎·정강이 보호대 (양쪽) ── */
+        for (var sd = -1; sd <= 1; sd += 2) {
+          var lx = cx + sd * 13.5;
+          ptTaper(c, lx, 292 + bob, lx + sd * 2, 311, 6.2, 5.4, '#eef1f8');
+          ptTaper(c, lx + sd * 2, 309, lx + sd * 1, 330, 5.2, 4.4, '#1f3fa8');
+          c.strokeStyle = 'rgba(8,14,44,.55)'; c.lineWidth = 1.1;
+          c.beginPath(); c.moveTo(lx + sd * 3, 314); c.lineTo(lx + sd * 2, 329); c.stroke();
+          c.fillStyle = '#d7263d';
+          rr(c, lx - 5 + sd * 2, 307, 10, 7.5, 3); c.fill();
+          c.strokeStyle = '#0c1240'; c.lineWidth = 1.1; c.stroke();
+          c.fillStyle = '#161e4c';
+          c.beginPath(); c.ellipse(lx - sd * 2.5, 334, 6.4, 2.6, 0, 0, Math.PI * 2); c.fill();
+        }
+
+        /* ── 몸통: 흰 유니폼 + 빨간 가슴 프로텍터 ── */
+        ptTaper(c, cx, 277 + bob, cx, 293 + bob, 15.5, 14.5, '#eef1f8');
+        c.fillStyle = 'rgba(40,52,110,.18)';
+        rr(c, cx + 4, 277 + bob, 10, 16, 4); c.fill();
+        for (var sd2 = -1; sd2 <= 1; sd2 += 2) {
+          ptTaper(c, cx + sd2 * 11, 276 + bob, cx + sd2 * 16, 286 + bob, 6.4, 5.6, '#eef1f8');
+          c.fillStyle = '#d7263d';
+          rr(c, cx + sd2 * 15 - 4.5, 273 + bob, 9, 8, 3.5); c.fill();
+        }
+        // 가슴 프로텍터
+        var tg = c.createLinearGradient(cx - 14, 270, cx + 14, 302);
+        tg.addColorStop(0, '#e03b50'); tg.addColorStop(1, '#a82336');
+        c.fillStyle = tg;
+        rr(c, cx - 12.5, 271 + bob, 25, 30, 7); c.fill();
+        c.strokeStyle = '#0c1240'; c.lineWidth = 1.3; c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(cx, 273 + bob); c.lineTo(cx, 299 + bob); c.stroke();
+        c.beginPath(); c.moveTo(cx - 10, 281 + bob); c.lineTo(cx + 10, 281 + bob); c.stroke();
+        c.beginPath(); c.moveTo(cx - 10, 290 + bob); c.lineTo(cx + 10, 290 + bob); c.stroke();
+        c.strokeStyle = '#8c1c2e'; c.lineWidth = 2.4;
+        c.beginPath(); c.moveTo(cx - 11, 273 + bob); c.lineTo(cx - 15, 275 + bob); c.stroke();
+        c.beginPath(); c.moveTo(cx + 11, 273 + bob); c.lineTo(cx + 15, 275 + bob); c.stroke();
+
+        /* ── 머리 + 헬멧 + 마스크 ── */
+        var hy = 257 + bob;
+        c.fillStyle = '#eab584';
+        c.beginPath(); c.arc(cx, hy, 7.2, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(20,26,60,.45)'; c.lineWidth = 1.1; c.stroke();
+        c.fillStyle = '#1c2444';
+        c.beginPath(); c.arc(cx - 2.6, hy + 0.6, 0.95, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(cx + 2.6, hy + 0.6, 0.95, 0, Math.PI * 2); c.fill();
+        var hgd = c.createLinearGradient(cx - 8, hy - 10, cx + 5, hy + 2);
+        hgd.addColorStop(0, '#3a63e0'); hgd.addColorStop(1, '#16296f');
+        c.fillStyle = hgd;
+        c.beginPath(); c.arc(cx, hy - 1.4, 8.6, Math.PI * 0.98, Math.PI * 2.02); c.fill();
+        c.fillStyle = '#12205a';
+        c.beginPath(); c.ellipse(cx, hy - 2.2, 10.4, 2.3, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.35)';
+        c.beginPath(); c.ellipse(cx - 2.6, hy - 6.4, 3.2, 1.1, -0.4, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#16296f';
+        c.beginPath(); c.ellipse(cx - 8.4, hy + 1, 2.6, 4.2, 0.1, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(cx + 8.4, hy + 1, 2.6, 4.2, -0.1, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(220,230,255,.9)'; c.lineWidth = 0.9;
         c.beginPath();
-        c.moveTo(470, 273 + bob); c.lineTo(490, 273 + bob);
-        c.moveTo(471, 277 + bob); c.lineTo(489, 277 + bob);
-        c.moveTo(480, 263 + bob); c.lineTo(480, 280 + bob);
-        c.moveTo(475, 265 + bob); c.lineTo(475, 280 + bob);
-        c.moveTo(485, 265 + bob); c.lineTo(485, 280 + bob);
+        c.moveTo(cx - 5.6, hy + 0.4); c.lineTo(cx + 5.6, hy + 0.4);
+        c.moveTo(cx - 6, hy + 3.6); c.lineTo(cx + 6, hy + 3.6);
+        c.moveTo(cx - 2.8, hy - 2.6); c.lineTo(cx - 2.8, hy + 7);
+        c.moveTo(cx, hy - 2.6); c.lineTo(cx, hy + 7);
+        c.moveTo(cx + 2.8, hy - 2.6); c.lineTo(cx + 2.8, hy + 7);
         c.stroke();
-        c.strokeStyle = '#c9d4ff'; c.lineWidth = 1.5;
-        rr(c, 468, 262 + bob, 24, 17, 5.5); c.stroke();
-        // 포수 미트 팔
-        c.strokeStyle = '#1f3fa8'; c.lineWidth = 7; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(516, 309 + bob); c.lineTo(mx + 5, my + 3); c.stroke();
-        // 미트 (예상 도착점 추적)
-        c.fillStyle = '#9a632f'; c.strokeStyle = '#5c3a18'; c.lineWidth = 1.9;
-        c.beginPath(); c.ellipse(mx, my, 12, 10.6, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.strokeStyle = '#c9d4ff'; c.lineWidth = 1.2;
+        rr(c, cx - 7, hy - 2.6, 14, 11, 3.6); c.stroke();
+
+        /* ── 포수 미트 팔 (오른쪽 어깨 → 미트) ── */
+        ptTaper(c, cx + 15, 283 + bob, mx + 5, my + 3, 3.6, 2.8, '#1f3fa8');
+        ptTaper(c, cx + 19, 285 + bob, mx + 4, my + 3, 1.8, 1.4, 'rgba(8,14,44,.4)');
+        var mg = c.createRadialGradient(mx - 3, my - 3, 1, mx, my, 11);
+        mg.addColorStop(0, '#c98548'); mg.addColorStop(1, '#6d3d16');
+        c.fillStyle = mg; c.strokeStyle = '#3f2208'; c.lineWidth = 1.4;
+        c.beginPath(); c.ellipse(mx, my, 8.6, 7.6, -0.15, 0, Math.PI * 2); c.fill(); c.stroke();
         c.fillStyle = '#5c3a18';
-        c.beginPath(); c.ellipse(mx, my, 6.7, 5.6, 0, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = 'rgba(255,220,170,.75)'; c.lineWidth = 1.3;
-        c.beginPath(); c.arc(mx, my - 1.3, 9, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
-        // 캐치 플래시
+        c.beginPath(); c.ellipse(mx, my + 0.4, 4.4, 3.8, -0.15, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(255,220,170,.8)'; c.lineWidth = 1.1;
+        c.beginPath(); c.arc(mx, my - 0.8, 6.4, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
         if (S.catchFlash > 0) {
-          c.strokeStyle = 'rgba(255,226,122,' + S.catchFlash.toFixed(2) + ')'; c.lineWidth = 2.8;
-          c.beginPath(); c.arc(mx, my, 11.5 + (1 - S.catchFlash) * 14, 0, Math.PI * 2); c.stroke();
+          c.strokeStyle = 'rgba(255,226,122,' + S.catchFlash.toFixed(2) + ')'; c.lineWidth = 2.2;
+          c.beginPath(); c.arc(mx, my, 8.4 + (1 - S.catchFlash) * 12, 0, Math.PI * 2); c.stroke();
         }
         c.restore();
       }
 
-      /* ── 타자 (우타 · 헬멧·유니폼·스탠스·스윙) ── */
+      /* ── 타자 (좌타 · 오른쪽 타석 · 헬멧·유니폼·스탠스·스윙) — 7.5등신 비율 ── */
       function drawBatter(c) {
         var b = S.batter || { num: 1 };
         var jersey = TEAM_COLORS[(S.stage - 1) % TEAM_COLORS.length];
-        var bx = 586;
-        var idle = Math.sin(S.time * 2.2) * 0.8;
+        var bx = 553;
+        var idle = Math.sin(S.time * 2.2) * 0.6;
         var ang = -1.05, p = 0;
         if (S.swing && S.swing.active) {
           p = clamp(S.swing.t / S.swing.dur, 0, 1);
@@ -804,80 +874,91 @@
           ang = -1.05 + (-3.55 + 1.05) * e;
         }
         c.save();
-        // 그림자
-        c.fillStyle = 'rgba(0,0,0,.24)';
-        c.beginPath(); c.ellipse(bx, 377, 28, 5.8, 0, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#1c2258'; c.lineWidth = 1.7;
-        // 발 (클리트)
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        /* 그림자 */
+        c.fillStyle = 'rgba(0,0,0,.22)';
+        c.beginPath(); c.ellipse(bx + 1, 349, 15, 3.4, 0, 0, Math.PI * 2); c.fill();
+
+        /* ── 클리트 ── */
         c.fillStyle = '#1c2258';
-        rr(c, bx - 19.5, 367.5, 18, 9.7, 4.4); c.fill();
-        rr(c, bx + 1.5, 367.5, 18, 9.7, 4.4); c.fill();
+        rr(c, bx - 10, 342, 9.5, 6, 2.6); c.fill();
+        rr(c, bx + 0.5, 342, 9.5, 6, 2.6); c.fill();
         c.fillStyle = '#eef1ff';
-        c.fillRect(bx - 17, 369, 12.5, 1.6); c.fillRect(bx + 4, 369, 12.5, 1.6);
-        // 다리 (흰 바지 + 핀스트라이프)
-        c.fillStyle = '#eef1f8';
-        rr(c, bx - 17, 334, 14, 37, 5.3); c.fill(); c.stroke();
-        rr(c, bx + 3.5, 334, 14, 37, 5.3); c.fill(); c.stroke();
-        c.strokeStyle = 'rgba(216,45,64,.55)'; c.lineWidth = 1;
-        c.beginPath(); c.moveTo(bx - 12.5, 336); c.lineTo(bx - 12.5, 369); c.stroke();
-        c.beginPath(); c.moveTo(bx + 8, 336); c.lineTo(bx + 8, 369); c.stroke();
-        c.strokeStyle = '#1c2258'; c.lineWidth = 1.7;
-        // 몸통 (팀 유니폼 + 윗단추·등번호)
-        c.fillStyle = jersey;
-        rr(c, bx - 16, 275 + idle * 0.35, 33.5, 63, 9); c.fill(); c.stroke();
-        c.fillStyle = '#1c2258'; rr(c, bx - 16, 329, 33.5, 7, 3.5); c.fill();
-        c.fillStyle = 'rgba(255,255,255,.85)';
-        rr(c, bx - 11.5, 279 + idle * 0.35, 3, 49, 1.6); c.fill();
-        c.fillStyle = '#ffffff'; c.font = '900 12.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.fillRect(bx - 8.6, 343.4, 6.4, 1.1); c.fillRect(bx + 1.8, 343.4, 6.4, 1.1);
+
+        /* ── 다리 (흰 바지 + 핀스트라이프 + 파란 양말) ── */
+        ptTaper(c, bx - 3, 315, bx - 4.6, 331, 4.4, 3.5, '#e9ecf5');
+        ptTaper(c, bx - 4.6, 331, bx - 5, 342, 3.3, 2.5, '#e2e6f1');
+        ptTaper(c, bx - 5, 336, bx - 5, 343, 2.2, 2.0, '#22378f');
+        ptTaper(c, bx - 3, 316, bx - 4.6, 331, 1.0, 0.9, 'rgba(206,36,56,.5)');
+        ptTaper(c, bx + 3, 315, bx + 4.2, 331, 4.6, 3.6, '#faf9f5');
+        ptTaper(c, bx + 4.2, 331, bx + 4.6, 342, 3.4, 2.5, '#f2f2ee');
+        ptTaper(c, bx + 4.6, 336, bx + 4.6, 343, 2.2, 2.0, '#22378f');
+        ptTaper(c, bx + 3, 316, bx + 4.2, 331, 1.1, 0.9, 'rgba(206,36,56,.55)');
+        c.fillStyle = 'rgba(20,26,60,.14)';
+        c.beginPath(); c.ellipse(bx - 4.6, 331, 2.8, 2, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(bx + 4.2, 331, 2.9, 2, 0, 0, Math.PI * 2); c.fill();
+
+        /* ── 몸통: 저지 (팀 컬러 + 음영 + 벨트 + 등번호) ── */
+        var jg = c.createLinearGradient(bx - 7, 0, bx + 7, 0);
+        jg.addColorStop(0, '#18245e'); jg.addColorStop(0.5, jersey); jg.addColorStop(1, '#121c4c');
+        c.fillStyle = jg;
+        c.beginPath();
+        c.moveTo(bx - 6.5, 282 + idle * 0.3);
+        c.quadraticCurveTo(bx - 7.5, 296 + idle * 0.3, bx - 6, 314);
+        c.lineTo(bx + 6, 314);
+        c.quadraticCurveTo(bx + 7.5, 296 + idle * 0.3, bx + 6.5, 282 + idle * 0.3);
+        c.closePath(); c.fill();
+        c.strokeStyle = '#1c2258'; c.lineWidth = 1.1; c.stroke();
+        c.fillStyle = 'rgba(255,255,255,.20)';
+        rr(c, bx - 5, 284 + idle * 0.3, 3.2, 26, 1.5); c.fill();
+        c.fillStyle = '#1c2258'; rr(c, bx - 6, 313, 12.4, 3.2, 1.2); c.fill();
+        c.fillStyle = '#ffd24d'; c.fillRect(bx - 0.8, 313.2, 2, 2.6);
+        c.fillStyle = '#ffffff'; c.font = '900 6.8px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(String(b.num % 100), bx + 3.5, 303 + idle * 0.35);
-        // 머리 + 헬멧 (귀덮개 · 챙이 왼쪽 = 플레이트 방향)
+        c.fillText(String(b.num % 100), bx + 0.2, 298 + idle * 0.3);
+
+        /* ── 머리 + 헬멧 (귀덮개 · 챙이 왼쪽 = 플레이트 방향) ── */
+        var hy = 269 + idle * 0.4;
+        ptTaper(c, bx + 1.5, hy + 5, bx + 1.5, hy + 12, 2.6, 2.8, '#e0ae7e');
         c.fillStyle = '#f4c9a0';
-        c.beginPath(); c.arc(bx - 7, 262.5 + idle * 0.45, 9.7, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#1c2258'; c.lineWidth = 1.7; c.stroke();
-        var hg = c.createLinearGradient(bx - 18, 248, bx + 4, 266);
-        hg.addColorStop(0, '#3a63e0'); hg.addColorStop(1, '#17318c');
-        c.fillStyle = hg;
-        c.beginPath(); c.arc(bx - 5.5, 257.5 + idle * 0.45, 11.4, Math.PI * 0.94, Math.PI * 2.06); c.fill();
-        c.beginPath(); c.ellipse(bx - 14.5, 263 + idle * 0.45, 4, 6.4, 0.1, 0, Math.PI * 2); c.fill();   // 귀덮개
-        c.fillStyle = '#16296f';
-        c.beginPath(); c.ellipse(bx - 20, 257.5 + idle * 0.45, 8.4, 3, -0.1, 0, Math.PI * 2); c.fill();   // 챙
-        c.fillStyle = 'rgba(255,255,255,.38)';
-        c.beginPath(); c.ellipse(bx - 9, 251 + idle * 0.45, 4, 1.6, -0.4, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(bx - 1.4, hy, 5.2, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(20,26,60,.4)'; c.lineWidth = 1; c.stroke();
         c.fillStyle = '#12203a';
-        c.beginPath(); c.arc(bx - 13.5, 263.5 + idle * 0.45, 1.4, 0, Math.PI * 2); c.fill();
-        // 스윙 아크 잔상
+        c.beginPath(); c.arc(bx - 4.2, hy + 0.6, 0.9, 0, Math.PI * 2); c.fill();
+        var hg = c.createLinearGradient(bx - 8, hy - 8, bx + 4, hy + 2);
+        hg.addColorStop(0, '#3f66e4'); hg.addColorStop(1, '#17318c');
+        c.fillStyle = hg;
+        c.beginPath(); c.arc(bx - 0.8, hy - 1.6, 6.4, Math.PI * 0.94, Math.PI * 2.06); c.fill();
+        c.beginPath(); c.ellipse(bx - 5.4, hy + 1.4, 2.3, 3.7, 0.12, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#16296f';
+        c.beginPath(); c.ellipse(bx - 9.6, hy - 1.6, 4.8, 1.7, -0.08, 0, Math.PI * 2); c.fill();
+        c.fillStyle = 'rgba(255,255,255,.38)';
+        c.beginPath(); c.ellipse(bx - 2.4, hy - 5.2, 2.4, 0.9, -0.4, 0, Math.PI * 2); c.fill();
+
+        /* ── 스윙 아크 잔상 ── */
         if (S.swing && S.swing.active && p < 1) {
-          c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 3.5; c.lineCap = 'round';
-          c.beginPath();
-          c.arc(bx - 2, 297, 58, ang - 0.5, ang + 0.08);
-          c.stroke();
-          c.strokeStyle = 'rgba(255,240,170,.32)'; c.lineWidth = 8.8;
-          c.beginPath();
-          c.arc(bx - 2, 297, 54.5, ang - 0.7, ang);
-          c.stroke();
+          c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 2.4; c.lineCap = 'round';
+          c.beginPath(); c.arc(bx - 1, 293, 27, ang - 0.5, ang + 0.08); c.stroke();
+          c.strokeStyle = 'rgba(255,240,170,.3)'; c.lineWidth = 6;
+          c.beginPath(); c.arc(bx - 1, 293, 25.4, ang - 0.7, ang); c.stroke();
         }
-        // 팔 + 배트
-        var px = bx - 3.5, py = 297 + idle * 0.35;
-        var hl = 61.6;
+        /* ── 팔 + 배트 ── */
+        var px = bx - 1.5, py = 293 + idle * 0.3;
+        var hl = 30;
         var tx = px + Math.cos(ang) * hl, ty = py + Math.sin(ang) * hl;
-        c.strokeStyle = jersey; c.lineWidth = 7.5; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(bx - 2, 283); c.lineTo(px + 2, py); c.stroke();
-        c.strokeStyle = '#f4c9a0'; c.lineWidth = 4.8;
-        c.beginPath(); c.moveTo(px + 2, py); c.lineTo(px - 3.5, py + 4.4); c.stroke();
-        // 배트 손잡이
-        c.strokeStyle = '#22284e'; c.lineWidth = 3.9; c.lineCap = 'round';
+        ptTaper(c, bx + 3, 285, px + 2, py, 3.6, 2.6, jersey);
+        ptTaper(c, bx + 5, 285, px + 3.2, py, 1.5, 1.2, 'rgba(20,26,60,.3)');
+        c.fillStyle = '#f4f1ea'; c.strokeStyle = '#1c2258'; c.lineWidth = 0.9;
+        c.beginPath(); c.arc(px, py, 2.5, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.strokeStyle = '#22284e'; c.lineWidth = 2.0; c.lineCap = 'round';
         c.beginPath(); c.moveTo(px, py); c.lineTo(px + Math.cos(ang) * hl * 0.34, py + Math.sin(ang) * hl * 0.34); c.stroke();
-        // 배럴 (나무)
         var batG = c.createLinearGradient(px, py, tx, ty);
         batG.addColorStop(0, '#d9a35a'); batG.addColorStop(0.6, '#eec27a'); batG.addColorStop(1, '#c98a44');
-        c.strokeStyle = batG; c.lineWidth = 6.7;
+        c.strokeStyle = batG; c.lineWidth = 3.6;
         c.beginPath();
-        c.moveTo(px + Math.cos(ang) * hl * 0.6, py + Math.sin(ang) * hl * 0.6);
+        c.moveTo(px + Math.cos(ang) * hl * 0.58, py + Math.sin(ang) * hl * 0.58);
         c.lineTo(tx, ty); c.stroke();
-        // 타격 장갑
-        c.fillStyle = '#ffffff'; c.strokeStyle = '#1c2258'; c.lineWidth = 1.3;
-        c.beginPath(); c.arc(px, py, 4.8, 0, Math.PI * 2); c.fill(); c.stroke();
         c.restore();
       }
 
@@ -902,6 +983,7 @@
           tilt = 0.035;
         }
         c.save();
+        c.lineCap = 'round'; c.lineJoin = 'round';
         // 마운드 위 그림자
         c.fillStyle = 'rgba(0,0,0,.24)';
         c.beginPath(); c.ellipse(cx + 4, 592, 128, 24, 0, 0, Math.PI * 2); c.fill();
@@ -910,37 +992,55 @@
         var gSh = { x: 480 + 66 - 58 + rockDx, y: 508 + rockDy + bob * 0.4 };
         var gEl = { x: 398 + rockDx * 0.5, y: 530 + gLift * 0.4 + bob * 0.3 };
         var glX = 336 + rockDx * 0.2, glY = 518 + gLift + bob * 0.4;
-        c.strokeStyle = '#1c2a6e'; c.lineWidth = 23; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(gSh.x, gSh.y); c.lineTo(gEl.x, gEl.y); c.stroke();
-        c.strokeStyle = '#e8b88a'; c.lineWidth = 13;
-        c.beginPath(); c.moveTo(gEl.x, gEl.y); c.lineTo(glX, glY - 8); c.stroke();
-        // 글러브
-        var glG = c.createRadialGradient(glX - 6, glY - 8, 3, glX, glY, 32);
-        glG.addColorStop(0, '#c17a3c'); glG.addColorStop(1, '#6d3d16');
+        // 소매 (남색 + 어깨 하이라이트 + 소매 끝 파이핑)
+        ptTaper(c, gSh.x, gSh.y, gEl.x, gEl.y, 11.5, 10, '#1c2a6e');
+        ptTaper(c, gSh.x - 3, gSh.y - 5, lerp(gSh.x, gEl.x, 0.8), lerp(gSh.y, gEl.y, 0.8) - 5, 4.0, 3.4, 'rgba(120,150,240,.28)');
+        ptTaper(c, gSh.x + 2, gSh.y + 5, gEl.x + 2, gEl.y + 5, 4.2, 3.8, 'rgba(8,12,44,.4)');
+        c.strokeStyle = '#ffd24d'; c.lineWidth = 3.4;
+        c.beginPath(); c.moveTo(gEl.x + (gSh.x - gEl.x) * 0.08, gEl.y + (gSh.y - gEl.y) * 0.08);
+        c.lineTo(gEl.x + (gSh.x - gEl.x) * 0.2, gEl.y + (gSh.y - gEl.y) * 0.2); c.stroke();
+        // 팔뚝 (피부 + 근육 음영) + 손목 보호대
+        ptTaper(c, gEl.x, gEl.y, glX, glY - 8, 6.8, 5.6, '#e8b88a');
+        ptTaper(c, gEl.x + 2, gEl.y + 3, glX + 2, glY - 5, 2.6, 2.2, 'rgba(140,78,36,.35)');
+        ptTaper(c, lerp(gEl.x, glX, 0.86), lerp(gEl.y, glY - 8, 0.86), lerp(gEl.x, glX, 0.98), lerp(gEl.y, glY - 8, 0.98), 6.4, 6.0, '#e8edff');
+        // 글러브 (가죽 미트 · 웰팅 · 손가락 칸)
+        var glG = c.createRadialGradient(glX - 8, glY - 10, 3, glX, glY, 34);
+        glG.addColorStop(0, '#cf8a4a'); glG.addColorStop(0.6, '#a5682f'); glG.addColorStop(1, '#6d3d16');
         c.fillStyle = glG;
         c.beginPath(); c.ellipse(glX - 2, glY, 23, 27, -0.15, 0, Math.PI * 2); c.fill();
         c.strokeStyle = '#3f2208'; c.lineWidth = 2.6; c.stroke();
-        c.strokeStyle = 'rgba(255,222,168,.75)'; c.lineWidth = 2;
+        c.strokeStyle = 'rgba(255,222,168,.78)'; c.lineWidth = 2;
         c.beginPath(); c.arc(glX - 2, glY + 2, 14, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
         c.beginPath(); c.moveTo(glX - 8, glY - 20); c.lineTo(glX + 6, glY - 24); c.lineTo(glX + 14, glY - 12); c.stroke();
+        c.beginPath(); c.moveTo(glX - 12, glY - 8); c.quadraticCurveTo(glX - 2, glY - 4, glX + 10, glY - 10); c.stroke();
         c.fillStyle = '#4a280c';
         c.beginPath(); c.ellipse(glX - 2, glY + 4, 11, 12, 0, 0, Math.PI * 2); c.fill();
+        // 글러브 손가락 칸 이음선
+        c.strokeStyle = 'rgba(63,34,8,.6)'; c.lineWidth = 1.8;
+        c.beginPath(); c.moveTo(glX - 14, glY + 8); c.lineTo(glX - 4, glY + 16); c.stroke();
+        c.beginPath(); c.moveTo(glX - 6, glY + 13); c.lineTo(glX + 4, glY + 18); c.stroke();
+
         /* ── 몸통 (등 뒤: 어깨·등번호·벨트·바지) — 화면 오른쪽 아래로 ── */
         c.save();
         c.translate(cx + rockDx, 482 + rockDy + bob * 0.5);
         c.rotate(tilt);
-        // 바지 (허리 아래)
-        c.fillStyle = '#dfe6ff';
+        // 바지 (허리 아래 — 명암·주름)
+        var pg = c.createLinearGradient(-52, 0, 52, 0);
+        pg.addColorStop(0, '#c9d2ec'); pg.addColorStop(0.45, '#eef1fb'); pg.addColorStop(1, '#c2cbe8');
+        c.fillStyle = pg;
         rr(c, -52, 106, 104, 70, 16); c.fill();
         c.strokeStyle = 'rgba(20,28,80,.4)'; c.lineWidth = 2; c.stroke();
-        c.strokeStyle = 'rgba(20,28,80,.35)'; c.lineWidth = 3;
+        c.strokeStyle = 'rgba(20,28,80,.32)'; c.lineWidth = 3;
         c.beginPath(); c.moveTo(0, 112); c.lineTo(0, 170); c.stroke();
+        c.strokeStyle = 'rgba(20,28,80,.16)'; c.lineWidth = 2.4;
+        c.beginPath(); c.moveTo(-30, 118); c.quadraticCurveTo(-26, 144, -30, 170); c.stroke();
+        c.beginPath(); c.moveTo(30, 118); c.quadraticCurveTo(26, 144, 30, 170); c.stroke();
         c.strokeStyle = '#1c2a6e'; c.lineWidth = 5;
         c.beginPath(); c.moveTo(-44, 110); c.lineTo(-48, 172); c.stroke();
         c.beginPath(); c.moveTo(44, 110); c.lineTo(48, 172); c.stroke();
         // 저지 (남색 + 노란 파이핑 + 핀스트라이프)
         var jg = c.createLinearGradient(-66, 0, 66, 0);
-        jg.addColorStop(0, '#182462'); jg.addColorStop(0.5, '#273a8e'); jg.addColorStop(1, '#182462');
+        jg.addColorStop(0, '#141f56'); jg.addColorStop(0.42, '#2a3f98'); jg.addColorStop(0.62, '#3148a8'); jg.addColorStop(1, '#131c50');
         c.fillStyle = jg;
         c.beginPath();
         c.moveTo(-64, 44); c.quadraticCurveTo(-62, 4, -24, -2);
@@ -951,8 +1051,17 @@
         // 핀스트라이프
         c.save();
         c.beginPath(); c.moveTo(-64, 44); c.quadraticCurveTo(-62, 4, -24, -2); c.quadraticCurveTo(0, -10, 24, -2); c.quadraticCurveTo(62, 4, 64, 44); c.lineTo(54, 112); c.lineTo(-54, 112); c.closePath(); c.clip();
-        c.strokeStyle = 'rgba(220,232,255,.16)'; c.lineWidth = 2;
+        c.strokeStyle = 'rgba(220,232,255,.18)'; c.lineWidth = 2;
         for (var v = -5; v <= 5; v++) { c.beginPath(); c.moveTo(v * 13, -12); c.lineTo(v * 11, 114); c.stroke(); }
+        // 옆구리 음영 · 등 중앙 광
+        c.fillStyle = 'rgba(8,12,44,.28)';
+        c.beginPath(); c.moveTo(-64, 44); c.lineTo(-64, 112); c.lineTo(-40, 112); c.quadraticCurveTo(-48, 60, -40, 6); c.closePath(); c.fill();
+        c.fillStyle = 'rgba(140,170,255,.16)';
+        c.beginPath(); c.moveTo(-6, -8); c.lineTo(16, -4); c.quadraticCurveTo(30, 50, 26, 110); c.lineTo(2, 110); c.quadraticCurveTo(6, 50, -6, -8); c.closePath(); c.fill();
+        // 겨드랑이 주름
+        c.strokeStyle = 'rgba(8,12,44,.35)'; c.lineWidth = 2.2;
+        c.beginPath(); c.moveTo(-44, 26); c.quadraticCurveTo(-36, 52, -42, 78); c.stroke();
+        c.beginPath(); c.moveTo(44, 26); c.quadraticCurveTo(36, 52, 42, 78); c.stroke();
         c.restore();
         // 어깨 파이핑
         c.strokeStyle = '#ffd24d'; c.lineWidth = 3.4;
@@ -974,20 +1083,25 @@
         c.fillRect(-54, 100, 108, 11);
         c.fillStyle = '#ffd24d';
         c.fillRect(-5, 102, 10, 7);
-        // 벨트 고리
         c.fillStyle = '#dfe6ff';
         c.fillRect(-34, 100, 4, 11); c.fillRect(30, 100, 4, 11);
         c.restore();
 
         /* ── 머리(뒤통수) + 모자 ── */
         var hx = cx + rockDx * 1.1, hy = 440 + rockDy * 0.8 + bob;
-        // 목덜미
+        // 목덜미 (명암)
         c.fillStyle = '#e8b88a';
         rr(c, hx - 19, hy + 20, 38, 24, 10); c.fill();
-        c.strokeStyle = 'rgba(20,26,60,.35)'; c.lineWidth = 1.8; c.stroke();
+        c.fillStyle = 'rgba(140,78,36,.28)';
+        rr(c, hx + 2, hy + 21, 16, 22, 8); c.fill();
+        c.strokeStyle = 'rgba(20,26,60,.35)'; c.lineWidth = 1.8;
+        rr(c, hx - 19, hy + 20, 38, 24, 10); c.stroke();
+        // 머리카락 (모자 아래 삐져나온 머리)
+        c.fillStyle = '#241c14';
+        c.beginPath(); c.ellipse(hx, hy + 20, 20, 5.5, 0, 0, Math.PI * 2); c.fill();
         // 모자 뒤통수 (패널 · 뒷조절 스트랩 · 위 버튼)
         var cg = c.createRadialGradient(hx - 8, hy - 12, 4, hx, hy, 32);
-        cg.addColorStop(0, '#3a63e0'); cg.addColorStop(1, '#16296f');
+        cg.addColorStop(0, '#3c66ea'); cg.addColorStop(0.55, '#2544b0'); cg.addColorStop(1, '#141f60');
         c.fillStyle = cg;
         c.beginPath(); c.arc(hx, hy, 27, 0, Math.PI * 2); c.fill();
         c.strokeStyle = '#0c1240'; c.lineWidth = 2.4; c.stroke();
@@ -995,15 +1109,26 @@
         c.strokeStyle = 'rgba(10,16,64,.55)'; c.lineWidth = 1.8;
         c.beginPath(); c.moveTo(hx, hy - 26); c.quadraticCurveTo(hx - 10, hy, hx - 4, hy + 26); c.stroke();
         c.beginPath(); c.moveTo(hx, hy - 26); c.quadraticCurveTo(hx + 10, hy, hx + 4, hy + 26); c.stroke();
+        // 통풍 구멍
+        c.fillStyle = 'rgba(8,12,44,.6)';
+        for (var vh = 0; vh < 3; vh++) {
+          for (var vv = 0; vv < 2; vv++) {
+            c.beginPath(); c.ellipse(hx - 4 + vh * 4, hy - 8 + vv * 5, 1.1, 1.6, 0, 0, Math.PI * 2); c.fill();
+          }
+        }
         // 챙 끝이 좌우로 살짝 보인다 (앞쪽으로 낮게)
         c.fillStyle = '#12205a';
         c.beginPath(); c.ellipse(hx - 25, hy - 4, 8, 4.2, -0.35, 0, Math.PI * 2); c.fill();
         c.beginPath(); c.ellipse(hx + 25, hy - 4, 8, 4.2, 0.35, 0, Math.PI * 2); c.fill();
-        // 뒷조절 스트랩
+        // 뒷조절 스트랩 + 버클
         c.fillStyle = '#12203a';
         rr(c, hx - 13, hy + 6, 26, 8, 4); c.fill();
         c.fillStyle = '#ffd24d';
         c.beginPath(); c.arc(hx, hy - 24, 3.2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#c9d4ff'; c.fillRect(hx - 3, hy + 8, 6, 4);
+        // 광택
+        c.fillStyle = 'rgba(150,185,255,.30)';
+        c.beginPath(); c.ellipse(hx - 10, hy - 15, 10, 4.4, -0.5, 0, Math.PI * 2); c.fill();
         // 귀
         c.fillStyle = '#e8b88a';
         c.beginPath(); c.ellipse(hx - 27, hy + 8, 4.2, 7, 0.1, 0, Math.PI * 2); c.fill();
@@ -1029,19 +1154,29 @@
         var emx = (shX + handX) / 2, emy = (shY + handY) / 2;
         var ex = emx + 20, ey = emy + 10;
         if (phase === 'windup' && w > 0.2 && w < 0.75) { ex = emx + 32; ey = emy - 6; }
-        c.strokeStyle = '#22327e'; c.lineWidth = 26; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(shX, shY); c.lineTo(ex, ey); c.stroke();
-        c.strokeStyle = '#e8b88a'; c.lineWidth = 16;
-        c.beginPath(); c.moveTo(ex, ey); c.lineTo(handX, handY); c.stroke();
-        c.strokeStyle = 'rgba(20,26,60,.35)'; c.lineWidth = 2;
-        c.beginPath(); c.moveTo(ex, ey); c.lineTo(handX, handY); c.stroke();
+        // 소매 (남색 + 명암)
+        ptTaper(c, shX, shY, ex, ey, 13.5, 11.6, '#22327e');
+        ptTaper(c, shX - 2, shY - 4, ex + 1, ey - 4, 4.6, 3.8, 'rgba(120,150,240,.30)');
+        ptTaper(c, shX + 2, shY + 5, ex + 2, ey + 5, 4.6, 4.0, 'rgba(8,12,44,.4)');
         // 소매 파이핑
         c.strokeStyle = '#ffd24d'; c.lineWidth = 4;
-        c.beginPath(); c.moveTo(ex + (shX - ex) * 0.2, ey + (shY - ey) * 0.2); c.stroke();
-        // 손 (공을 쥔 손)
+        c.beginPath(); c.moveTo(ex + (shX - ex) * 0.14, ey + (shY - ey) * 0.14);
+        c.lineTo(ex + (shX - ex) * 0.26, ey + (shY - ey) * 0.26); c.stroke();
+        // 팔뚝 (피부 + 근육 명암 + 손목 밴드)
+        ptTaper(c, ex, ey, handX, handY, 8.2, 6.6, '#e8b88a');
+        ptTaper(c, ex - 1.5, ey + 2, handX - 1.5, handY + 2, 3.0, 2.4, 'rgba(140,78,36,.32)');
+        ptTaper(c, ex - 3, ey - 3, handX - 3, handY - 3, 2.0, 1.6, 'rgba(255,232,200,.5)');
+        ptTaper(c, lerp(ex, handX, 0.84), lerp(ey, handY, 0.84), lerp(ex, handX, 0.95), lerp(ey, handY, 0.95), 7.0, 6.6, '#e8edff');
+        // 손 (공을 쥔 손 — 손가락 마디)
         c.fillStyle = '#e8b88a';
         c.beginPath(); c.arc(handX, handY, 12, 0, Math.PI * 2); c.fill();
         c.strokeStyle = 'rgba(20,26,60,.45)'; c.lineWidth = 2; c.stroke();
+        if (phase === 'aim' || phase === 'gauge' || phase === 'windup') {
+          // 공 위로 감긴 손가락 두 마디
+          c.strokeStyle = 'rgba(120,64,30,.55)'; c.lineWidth = 2.2;
+          c.beginPath(); c.arc(handX - 2, handY - 2, 11, Math.PI * 1.05, Math.PI * 1.55); c.stroke();
+          c.beginPath(); c.arc(handX - 2, handY - 2, 7, Math.PI * 1.05, Math.PI * 1.55); c.stroke();
+        }
         c.restore();
       }
 
@@ -1053,7 +1188,7 @@
         c.fillRect(ZONE.x0, ZONE.y0, ZONE.x1 - ZONE.x0, ZONE.y1 - ZONE.y0);
         // 바깥 테두리
         c.strokeStyle = 'rgba(255,255,255,' + (S.phase === 'aim' ? 0.92 : 0.6) + ')';
-        c.lineWidth = 2.2;
+        c.lineWidth = 2.0;
         c.strokeRect(ZONE.x0, ZONE.y0, ZONE.x1 - ZONE.x0, ZONE.y1 - ZONE.y0);
         // 3×3 격자
         c.strokeStyle = 'rgba(255,255,255,.3)'; c.lineWidth = 1.1;
@@ -1065,10 +1200,10 @@
           c.beginPath(); c.moveTo(ZONE.x0, gy); c.lineTo(ZONE.x1, gy); c.stroke();
         }
         // 코너 타깃 (금색 ㄱ자)
-        if (S.phase === 'aim') {
+        if (S.phase === 'aim' || S.phase === 'gauge') {
           c.strokeStyle = 'rgba(255,214,90,' + (0.55 + 0.4 * pulse) + ')';
-          c.lineWidth = 2.6; c.lineCap = 'round';
-          var L = 11, cs = [[ZONE.x0 + 2, ZONE.y0 + 2, 1, 1], [ZONE.x1 - 2, ZONE.y0 + 2, -1, 1], [ZONE.x0 + 2, ZONE.y1 - 2, 1, -1], [ZONE.x1 - 2, ZONE.y1 - 2, -1, -1]];
+          c.lineWidth = 2.2; c.lineCap = 'round';
+          var L = 8, cs = [[ZONE.x0 + 2, ZONE.y0 + 2, 1, 1], [ZONE.x1 - 2, ZONE.y0 + 2, -1, 1], [ZONE.x0 + 2, ZONE.y1 - 2, 1, -1], [ZONE.x1 - 2, ZONE.y1 - 2, -1, -1]];
           for (i = 0; i < cs.length; i++) {
             var qq = cs[i];
             c.beginPath();
@@ -1149,80 +1284,156 @@
 
       /* ── 조준 UI (조준점·마구 궤적선·콤팩트 예상 도착점·파워 게이지) ── */
       function drawAim(c) {
-        if (S.phase !== 'aim' || S.over) return;
-        var m = pitchModel(S.spin, S.power, S.wind);
+        if ((S.phase !== 'aim' && S.phase !== 'gauge') || S.over) return;
+        var m = (S.phase === 'gauge' && S.pitch) ? S.pitch : pitchModel(S.spin, S.power, S.wind);
         var fx = S.aim.x + m.bx, fy = S.aim.y + m.by;
         var dxOut = Math.max(0, ZONE.x0 - fx, fx - ZONE.x1);
         var dyOut = Math.max(0, ZONE.y0 - fy, fy - ZONE.y1);
         var outDist = Math.sqrt(dxOut * dxOut + dyOut * dyOut);
         var inZone = outDist <= 0.5;
-        var col = m.color;
         c.save();
-        // 마구 궤적선 — 손에서 홈플레이트까지 꺾여 날아가는 길을 선명하게 (글로우 + 색선 + 흐르는 점선 + 화살촉)
-        drawPitchCurve(c, m, S.aim, 1, true, 0);
+        // 마구 궤적선 — 손에서 홈플레이트까지 꺾여 날아가는 길 (글로우 + 색선 + 흐르는 점선 + 화살촉)
+        drawPitchCurve(c, m, S.aim, S.phase === 'gauge' ? 0.65 : 1, true, 0);
         // 예상 도착점 마커 (콤팩트)
         var okCol = inZone ? '#7dffa8' : '#ff8a5a';
         var edgeIn = inZone ? Math.min(fx - ZONE.x0, ZONE.x1 - fx, fy - ZONE.y0, ZONE.y1 - fy) : 0;
         var corner = inZone && edgeIn <= CORNER;
         if (corner) okCol = '#ffd24d';
-        var pr = 6.0 + Math.sin(S.time * 5) * 0.8;
-        c.strokeStyle = okCol; c.lineWidth = 2.0;
+        var pr = 4.4 + Math.sin(S.time * 5) * 0.6;
+        c.strokeStyle = okCol; c.lineWidth = 1.8;
         c.beginPath(); c.arc(fx, fy, pr, 0, Math.PI * 2); c.stroke();
         c.fillStyle = okCol;
-        c.beginPath(); c.arc(fx, fy, 2.2, 0, Math.PI * 2); c.fill();
-        c.font = '900 9px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.beginPath(); c.arc(fx, fy, 1.8, 0, Math.PI * 2); c.fill();
+        c.font = '900 8px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
         c.textAlign = 'center'; c.textBaseline = 'middle';
         var tag = !inZone ? '볼!' : (corner ? '코너!' : '스트라이크');
-        var tw = c.measureText(tag).width + 11;
-        var tyy = fy - 18; if (tyy < ZONE.y0 - 16) tyy = fy + 18;
+        var tw = c.measureText(tag).width + 9;
+        var tyy = fy - 14; if (tyy < ZONE.y0 - 13) tyy = fy + 15;
         c.fillStyle = 'rgba(8,14,44,.82)';
-        rr(c, fx - tw / 2, tyy - 8.5, tw, 17, 8.5); c.fill();
-        c.strokeStyle = okCol; c.lineWidth = 1.3; c.stroke();
+        rr(c, fx - tw / 2, tyy - 7.5, tw, 15, 7.5); c.fill();
+        c.strokeStyle = okCol; c.lineWidth = 1.2; c.stroke();
         c.fillStyle = okCol; c.fillText(tag, fx, tyy + 0.5);
         // 조준점 (십자선 원 — 콤팩트)
         var ax = S.aim.x, ay = S.aim.y;
-        c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 1.9;
-        c.beginPath(); c.arc(ax, ay, 8.6, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.95)'; c.lineWidth = 1.7;
+        c.beginPath(); c.arc(ax, ay, 6.4, 0, Math.PI * 2); c.stroke();
         c.beginPath();
-        c.moveTo(ax - 14, ay); c.lineTo(ax - 5.2, ay); c.moveTo(ax + 5.2, ay); c.lineTo(ax + 14, ay);
-        c.moveTo(ax, ay - 14); c.lineTo(ax, ay - 5.2); c.moveTo(ax, ay + 5.2); c.lineTo(ax, ay + 14);
+        c.moveTo(ax - 10.5, ay); c.lineTo(ax - 4, ay); c.moveTo(ax + 4, ay); c.lineTo(ax + 10.5, ay);
+        c.moveTo(ax, ay - 10.5); c.lineTo(ax, ay - 4); c.moveTo(ax, ay + 4); c.lineTo(ax, ay + 10.5);
         c.stroke();
         c.fillStyle = 'rgba(255,255,255,.95)';
-        c.beginPath(); c.arc(ax, ay, 1.8, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(ax, ay, 1.5, 0, Math.PI * 2); c.fill();
         // 슬링샷 당기는 선
         if (drag && drag.pulling) {
-          c.setLineDash([6, 5]);
-          c.strokeStyle = 'rgba(255,226,122,.9)'; c.lineWidth = 3;
+          c.setLineDash([5, 4]);
+          c.strokeStyle = 'rgba(255,226,122,.9)'; c.lineWidth = 2.6;
           c.beginPath(); c.moveTo(REL.x, REL.y); c.lineTo(drag.x, drag.y); c.stroke();
           c.setLineDash([]);
-          c.fillStyle = 'rgba(255,226,122,.25)'; c.strokeStyle = '#ffe27a'; c.lineWidth = 2.4;
-          c.beginPath(); c.arc(drag.x, drag.y, 9, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = 'rgba(255,226,122,.25)'; c.strokeStyle = '#ffe27a'; c.lineWidth = 2.2;
+          c.beginPath(); c.arc(drag.x, drag.y, 8, 0, Math.PI * 2); c.fill(); c.stroke();
         }
-        // 파워 게이지
-        var gw = 240, gh = 13, gx0 = (W - gw) / 2, gy0 = H - 52;
-        c.fillStyle = 'rgba(10,16,40,.82)';
-        rr(c, gx0 - 14, gy0 - 10, gw + 28, gh + 40, 12); c.fill();
-        c.strokeStyle = 'rgba(255,226,122,.9)'; c.lineWidth = 2; c.stroke();
-        c.fillStyle = 'rgba(255,255,255,.18)';
-        rr(c, gx0, gy0, gw, gh, 6.5); c.fill();
-        var pg = c.createLinearGradient(gx0, 0, gx0 + gw, 0);
-        pg.addColorStop(0, '#58c7ff'); pg.addColorStop(0.55, '#7dffa8'); pg.addColorStop(1, '#ffd24d');
-        c.fillStyle = pg;
-        rr(c, gx0, gy0, Math.max(8, gw * S.power / 100), gh, 6.5); c.fill();
-        c.fillStyle = '#ffffff';
-        c.font = '900 12px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        if (S.phase === 'aim') {
+          // 파워 게이지
+          var gw = 240, gh = 13, gx0 = (W - gw) / 2, gy0 = H - 52;
+          c.fillStyle = 'rgba(10,16,40,.82)';
+          rr(c, gx0 - 14, gy0 - 10, gw + 28, gh + 40, 12); c.fill();
+          c.strokeStyle = 'rgba(255,226,122,.9)'; c.lineWidth = 2; c.stroke();
+          c.fillStyle = 'rgba(255,255,255,.18)';
+          rr(c, gx0, gy0, gw, gh, 6.5); c.fill();
+          var pg = c.createLinearGradient(gx0, 0, gx0 + gw, 0);
+          pg.addColorStop(0, '#58c7ff'); pg.addColorStop(0.55, '#7dffa8'); pg.addColorStop(1, '#ffd24d');
+          c.fillStyle = pg;
+          rr(c, gx0, gy0, Math.max(8, gw * S.power / 100), gh, 6.5); c.fill();
+          c.fillStyle = '#ffffff';
+          c.font = '900 12px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+          c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText((drag && drag.pulling ? '놓으면 게이지 시작!  ' : '') + m.name + ' · 파워 ' + S.power + '% · ' + m.kmh + 'km/h', W / 2, gy0 + gh + 15);
+          // 공 안내 칩 (조준 중에만 — 존 위쪽 잔디에 띄운다)
+          if (!drag || !drag.pulling) {
+            var hint = '🧤 공을 당겨 놓거나 톡 탭 → 제구 게이지!';
+            c.font = '900 10.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+            var hw = c.measureText(hint).width + 20;
+            c.fillStyle = 'rgba(8,14,44,.76)';
+            rr(c, W / 2 - hw / 2, 104, hw, 20, 10); c.fill();
+            c.strokeStyle = 'rgba(255,226,122,.55)'; c.lineWidth = 1.2; c.stroke();
+            c.fillStyle = '#ffe27a'; c.fillText(hint, W / 2, 114.5);
+          }
+        }
+        c.restore();
+      }
+
+      /* ── 제구·스피드 왕복 게이지 (바늘이 좌우로 왕복 — 중앙 기준선에 맞춰 누르면 완벽 제구) ── */
+      function drawGauge(c) {
+        if (S.over) return;
+        var p = gaugePos();
+        var gx0 = 282, gw = 396, gy0 = 392, gh = 24;
+        var cx = gx0 + gw / 2;
+        var xFor = function (q) { return cx + q * (gw / 2 - 10); };
+        c.save();
+        /* 패널 */
+        c.fillStyle = 'rgba(8,14,44,.90)';
+        rr(c, gx0 - 18, gy0 - 46, gw + 36, gh + 80, 16); c.fill();
+        c.strokeStyle = 'rgba(255,226,122,.9)'; c.lineWidth = 2.2; c.stroke();
+        /* 제목 · 현재 상태 */
+        c.font = '900 15px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText((drag && drag.pulling ? '놓으면 투구!  ' : '') + m.name + ' · 파워 ' + S.power + '% · ' + m.kmh + 'km/h', W / 2, gy0 + gh + 15);
-        // 공 안내 칩 (조준 중에만 — 존 위쪽 잔디에 띄운다)
-        if (!drag || !drag.pulling) {
-          var hint = '🧤 공을 아래로 뒤로 당겼다 놓기';
-          c.font = '900 11.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
-          var hw = c.measureText(hint).width + 22;
-          c.fillStyle = 'rgba(8,14,44,.76)';
-          rr(c, W / 2 - hw / 2, 112, hw, 22, 11); c.fill();
-          c.strokeStyle = 'rgba(255,226,122,.55)'; c.lineWidth = 1.3; c.stroke();
-          c.fillStyle = '#ffe27a'; c.fillText(hint, W / 2, 123.5);
+        c.fillStyle = '#ffe27a';
+        c.fillText('⚡ 스피드 · 제구 게이지 — 중앙 기준선에 맞춰 Space / 클릭!', cx, gy0 - 31);
+        var gradeNow = gaugeGrade(p);
+        var status = gradeNow === 'perfect' ? '지금! 완벽 제구 구간!' : (gradeNow === 'good' ? '양호' : (gradeNow === 'shake' ? '흔들림 주의' : '실투 위험!'));
+        c.font = '900 12.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.fillStyle = gradeNow === 'perfect' ? '#9fffc4' : (gradeNow === 'good' ? '#ffe27a' : '#ff9a8a');
+        c.fillText(status, cx, gy0 - 13);
+        /* 트랙 */
+        c.fillStyle = 'rgba(255,255,255,.14)';
+        rr(c, gx0, gy0, gw, gh, gh / 2); c.fill();
+        c.save();
+        rr(c, gx0, gy0, gw, gh, gh / 2); c.clip();
+        /* 실투 구간 (양 끝) */
+        c.fillStyle = 'rgba(255,80,96,.55)';
+        c.fillRect(gx0, gy0, xFor(-GAUGE.WILD) - gx0, gh);
+        c.fillRect(xFor(GAUGE.WILD), gy0, gx0 + gw - xFor(GAUGE.WILD), gh);
+        /* 굿 구간 */
+        c.fillStyle = 'rgba(255,206,80,.45)';
+        c.fillRect(xFor(-GAUGE.GOOD), gy0, xFor(GAUGE.GOOD) - xFor(-GAUGE.GOOD), gh);
+        /* 완벽 구간 (스윗스팟) */
+        var sg = c.createLinearGradient(0, gy0, 0, gy0 + gh);
+        sg.addColorStop(0, 'rgba(170,255,205,.95)'); sg.addColorStop(1, 'rgba(60,235,150,.95)');
+        c.fillStyle = sg;
+        c.fillRect(xFor(-GAUGE.PERFECT), gy0, xFor(GAUGE.PERFECT) - xFor(-GAUGE.PERFECT), gh);
+        /* 구분 눈금 */
+        c.strokeStyle = 'rgba(8,14,44,.5)'; c.lineWidth = 1.5;
+        for (var i = 1; i < 10; i++) {
+          var tx = gx0 + gw * i / 10;
+          c.beginPath(); c.moveTo(tx, gy0 + (i === 5 ? 0 : gh * 0.3)); c.lineTo(tx, gy0 + gh - (i === 5 ? 0 : gh * 0.3)); c.stroke();
         }
+        c.restore();
+        /* 중앙 기준선 (초록/노란 스윗스팟 선) */
+        var pulse = 0.5 + 0.5 * Math.sin(S.time * 9);
+        c.save();
+        c.shadowColor = 'rgba(160,255,190,.95)'; c.shadowBlur = 8 + pulse * 6;
+        c.strokeStyle = '#f2ffb8'; c.lineWidth = 3.6; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(cx, gy0 - 8); c.lineTo(cx, gy0 + gh + 8); c.stroke();
+        c.restore();
+        /* 라벨 */
+        c.font = '900 10px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.textAlign = 'left'; c.fillStyle = '#ff9aa6';
+        c.fillText('실투', gx0 + 4, gy0 + gh + 14);
+        c.textAlign = 'right';
+        c.fillText('실투', gx0 + gw - 4, gy0 + gh + 14);
+        c.textAlign = 'center'; c.fillStyle = '#9fffc4';
+        c.fillText('완벽 제구', cx, gy0 + gh + 14);
+        /* 바늘 */
+        var nx = xFor(p);
+        c.save();
+        c.shadowColor = 'rgba(255,238,150,.95)'; c.shadowBlur = 10;
+        c.fillStyle = '#fff7c9';
+        rr(c, nx - 2.6, gy0 - 7, 5.2, gh + 14, 2.6); c.fill();
+        c.restore();
+        c.fillStyle = '#ffe27a';
+        c.strokeStyle = 'rgba(8,14,44,.8)'; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(nx, gy0 - 4); c.lineTo(nx - 6, gy0 - 14); c.lineTo(nx + 6, gy0 - 14); c.closePath();
+        c.fill(); c.stroke();
         c.restore();
       }
 
@@ -1373,6 +1584,7 @@
         drawZone(c);
         if (S.phase === 'aim') drawAim(c);
         else drawPathFx(c);
+        if (S.phase === 'gauge') { drawAim(c); drawGauge(c); }
         drawTrailAndBall(c);
         drawCountBox(c);
         drawWindChip(c);
@@ -1471,9 +1683,13 @@
       function updateSpinUi() {
         spinInfoEl.textContent = spinInfoText(S.spin);
       }
-      function updatePitchChip() {
-        var m = pitchModel(S.spin, S.power, S.wind);
-        pitchChipEl.innerHTML = '<span style="color:' + m.color + '">●</span> ' + m.name + ' · ' + m.kmh + 'km/h · ' + breakText(m);
+      function updatePitchChip(mOverride) {
+        var m = mOverride || pitchModel(S.spin, S.power, S.wind);
+        var extra = '';
+        if (m.wild === 'middle') extra = ' · <span style="color:#ff6b7a">실투(몰림)</span>';
+        else if (m.wild === 'outside') extra = ' · <span style="color:#ff8a5a">실투(존 밖)</span>';
+        else if (m.gaugeGrade === 'perfect') extra = ' · <span style="color:#7dffa8">완벽 제구</span>';
+        pitchChipEl.innerHTML = '<span style="color:' + m.color + '">●</span> ' + m.name + ' · ' + m.kmh + 'km/h · ' + breakText(m) + extra;
       }
       function updateScoutUi() {
         var b = S.batter;
@@ -1548,9 +1764,10 @@
         }
         S.wind = { dir: wd, lvl: wl };
         S.phase = 'aim'; S.t = 0;
-        S.pitch = null; S.swing.active = false; S.swing.done = false; S.swing.t = 0;
+        S.pitch = null; S.gauge = null; S.swing.active = false; S.swing.done = false; S.swing.t = 0;
         S.pendingAction = null; S.resultTimer = 0; S.lastResult = null;
         S.pops = []; S.confetti = []; S.shake = 0; S.catchFlash = 0;
+        if (shootBtn) { shootBtn.innerHTML = '⚾ 투구! <span class="kbd">Space</span>'; shootBtn.classList.remove('gauge-on'); }
         resetBallToHand();
         updateHud(); updateScoutUi(); updateWindUi(); updateRuleUi(); updatePitchChip();
       }
@@ -1582,21 +1799,146 @@
       }
       S.totalK = 0;
 
-      /* ── 투구 ──────────────────────────────────────────────────── */
+      /* ── 제구·스피드 왕복 게이지 ─────────────────────────────── */
+      function gaugePos() {
+        var sweep = Math.max(0.62, GAUGE.SWEEP_T - 0.045 * ((S.stage || 1) - 1));
+        var t = Math.max(0, S.t || 0);
+        var cyc = t / sweep;
+        var k = cyc % 2;
+        return k < 1 ? -1 + 2 * k : 1 - 2 * (k - 1);
+      }
+      function gaugeGrade(p) {
+        var e = Math.abs(p);
+        if (e <= GAUGE.PERFECT) return 'perfect';
+        if (e <= GAUGE.GOOD) return 'good';
+        if (e < GAUGE.WILD) return 'shake';
+        return 'wild';
+      }
+      /* 게이지 오차(p: -1..+1) → 구속·제구 보정 결과 (순수 함수) */
+      function applyGauge(p, aim, m, rnd) {
+        rnd = rnd || Math.random;
+        var e = Math.abs(p);
+        var grade = gaugeGrade(p);
+        var out = {
+          p: p, err: e, grade: grade, kmhMul: 1, speedMul: 1, dx: 0, dy: 0,
+          wild: null, absFinal: null, msg: '', sub: ''
+        };
+        if (grade === 'perfect') {
+          out.msg = '🎯 완벽 제구!'; out.sub = '100% 제구 · 풀스피드';
+          return out;
+        }
+        if (grade === 'good') {
+          var k1 = clamp((e - GAUGE.PERFECT) / (GAUGE.WILD - GAUGE.PERFECT), 0, 1);
+          out.kmhMul = 1 - 0.07 * k1;
+          out.speedMul = 1 + 0.06 * k1;
+          out.dx = p * 9 * k1;
+          out.dy = 3 * k1;
+          out.msg = '제구 성공'; out.sub = '살짝 흔들렸지만 괜찮아요';
+          return out;
+        }
+        if (grade === 'shake') {
+          var k2 = clamp((e - GAUGE.PERFECT) / (GAUGE.WILD - GAUGE.PERFECT), 0, 1);
+          out.kmhMul = 1 - 0.14 * k2;
+          out.speedMul = 1 + 0.14 * k2;
+          out.dx = p * GAUGE.MAX_DEV * k2;
+          out.dy = 6 * k2;
+          out.msg = '⚠️ 제구 흔들림!'; out.sub = '구속도 떨어졌어요';
+          return out;
+        }
+        /* 실투: 오차가 아주 크다 */
+        out.speedMul = 1 + 0.30;
+        if (rnd() < 0.5) {
+          out.wild = 'middle';
+          out.kmhMul = 0.80 + 0.06 * rnd();
+          out.absFinal = {
+            x: ZCX + (rnd() - 0.5) * (ZONE.x1 - ZONE.x0) * 0.30,
+            y: ZCY - 4 + (rnd() - 0.5) * (ZONE.y1 - ZONE.y0) * 0.26
+          };
+          out.msg = '⚠️ 실투! 가운데 몰림!'; out.sub = '한가운데로 몰렸어요 — 장타 위험!';
+        } else {
+          out.wild = 'outside';
+          out.kmhMul = 0.78 + 0.06 * rnd();
+          var side = Math.floor(rnd() * 3);
+          var dist = 10 + rnd() * 16;
+          var zw = ZONE.x1 - ZONE.x0, zh = ZONE.y1 - ZONE.y0;
+          if (side === 0) out.absFinal = { x: ZONE.x0 - dist, y: ZONE.y0 + rnd() * zh };
+          else if (side === 1) out.absFinal = { x: ZONE.x1 + dist, y: ZONE.y0 + rnd() * zh };
+          else out.absFinal = { x: ZONE.x0 + rnd() * zw, y: ZONE.y1 + dist };
+          out.msg = '⚠️ 제구 흔들림!'; out.sub = '공이 존 밖으로 크게 빠졌어요!';
+        }
+        return out;
+      }
+
+      /* ── 투구 시작: 조준 완료 → 게이지 등장(바늘 왕복 시작) ── */
       function shoot() {
         if (S.phase !== 'aim' || S.over) return;
         var m = pitchModel(S.spin, S.power, S.wind);
         m.aim = { x: S.aim.x, y: S.aim.y };
-        m.res = judgePitch(m, m.aim, { balls: S.balls, strikes: S.strikes }, S.batter, Math.random);
+        m.baseKmh = m.kmh; m.baseT = m.T;
         S.pitch = m;
-        S.phase = 'windup'; S.t = 0;
+        S.gauge = { pAtLock: null, grade: null, wild: null };
+        S.phase = 'gauge'; S.t = 0;
         S.swing = { active: false, done: false, t: 0, dur: 0.26 };
         S.trail = [];
         S.ballAnim = null;
         S.ball.q = S.padQ.slice();
         drag = null;
         hideBanner();
-        updateHud(); updatePitchChip();
+        shootBtn.innerHTML = '⏱ 지금! <span class="kbd">Space</span>';
+        shootBtn.classList.add('gauge-on');
+        updateHud();
+        SND.play('ui');
+        draw();
+      }
+      var startGauge = shoot;
+
+      /* ── 게이지 멈춤: 바늘 위치로 제구·구속을 확정하고 와인드업 시작 ── */
+      function lockGauge() {
+        if (S.phase !== 'gauge' || S.over || !S.pitch) return;
+        var p = gaugePos();
+        var m = S.pitch;
+        var g = applyGauge(p, S.aim, m, Math.random);
+        var fx0 = S.aim.x + m.bx, fy0 = S.aim.y + m.by;
+        var fx = fx0 + g.dx, fy = fy0 + g.dy;
+        if (g.absFinal) { fx = g.absFinal.x; fy = g.absFinal.y; }
+        /* 최종 도착점에 맞도록 aim을 보정(변화구의 휘어짐은 그대로 유지) */
+        m.aim = {
+          x: clamp(fx - m.bx, ZONE.x0 - 46, ZONE.x1 + 46),
+          y: clamp(fy - m.by, ZONE.y0 - 26, ZONE.y1 + 44)
+        };
+        m.kmh = Math.max(96, Math.round(m.baseKmh * g.kmhMul));
+        m.T = m.baseT * g.speedMul;
+        m.wild = g.wild;
+        m.gaugeErr = p;
+        m.gaugeGrade = g.grade;
+        m.res = judgePitch(m, m.aim, { balls: S.balls, strikes: S.strikes }, S.batter, Math.random);
+        S.gauge.pAtLock = p;
+        S.gauge.grade = g.grade;
+        S.gauge.wild = g.wild;
+        S.phase = 'windup'; S.t = 0;
+        shootBtn.innerHTML = '⚾ 투구! <span class="kbd">Space</span>';
+        shootBtn.classList.remove('gauge-on');
+        /* 게이지 피드백 */
+        if (g.grade === 'perfect') {
+          showBanner('🎯 완벽 제구!', 'clear', 850);
+          addPop(clamp(fx, 110, W - 110), Math.max(70, fy - 28), '🎯 완벽 제구!', '#7dffa8', 19);
+          SND.play('correct');
+        } else if (g.grade === 'good') {
+          addPop(clamp(fx, 110, W - 110), Math.max(70, fy - 28), '제구 성공', '#cde7ff', 15);
+        } else if (g.grade === 'shake') {
+          showBanner('⚠️ 제구 흔들림!', 'boss', 900);
+          addPop(clamp(fx, 110, W - 110), Math.max(70, fy - 28), '⚠️ 흔들림!', '#ffb15a', 17);
+          SND.play('bounce');
+        } else if (g.wild === 'middle') {
+          showBanner('⚠️ 실투! 가운데 몰림!', 'boss', 1100);
+          addPop(ZCX, ZONE.y0 - 20, '⚠️ 실투! 가운데 몰림!', '#ff6b7a', 18);
+          SND.play('wrong');
+        } else {
+          showBanner('⚠️ 제구 흔들림! 존 밖으로!', 'boss', 1100);
+          addPop(clamp(fx, 120, W - 120), Math.max(60, Math.min(fy, 300)), '⚠️ 실투! 존 밖!', '#ff8a5a', 17);
+          SND.play('wrong');
+        }
+        updateHud();
         SND.play('whoosh');
         draw();
       }
@@ -1766,10 +2108,10 @@
             endGame();
           } else if (act === 'nextPitch' || act === 'nextBatter') {
             if (act === 'nextBatter') newBatter();
-            S.phase = 'aim'; S.t = 0; S.pitch = null; S.ballAnim = null; S.trail = [];
+            S.phase = 'aim'; S.t = 0; S.pitch = null; S.gauge = null; S.ballAnim = null; S.trail = [];
             S.swing.active = false; S.swing.done = false; S.swing.t = 0;
             resetBallToHand();
-            updateHud();
+            updateHud(); updatePitchChip();
             draw();
           }
         }
@@ -1817,7 +2159,11 @@
           if (S.t >= WINDUP_T) {
             S.phase = 'flight'; S.t = 0;
             S.acc = 0;
+            updatePitchChip(S.pitch);
           }
+        } else if (S.phase === 'gauge') {
+          S.t += dt;
+          acc = 0;
         } else if (S.phase === 'flight' && S.pitch) {
           S.t += dt;
           var m = S.pitch;
@@ -1864,7 +2210,14 @@
         S.aim.y = clamp(y, AIM_LIM.y0, AIM_LIM.y1);
       }
       canvas.addEventListener('pointerdown', function (e) {
-        if (S.phase !== 'aim' || S.over) return;
+        if (S.over) return;
+        if (S.phase === 'gauge') {
+          // 게이지 중 클릭·터치 → 그 자리에서 바늘 고정
+          e.preventDefault();
+          lockGauge();
+          return;
+        }
+        if (S.phase !== 'aim') return;
         e.preventDefault();
         var p = canvasPoint(e); if (!p) return;
         try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
@@ -1874,7 +2227,7 @@
           clampAim(p.x, p.y);
           SND.play('select');
         } else {
-          // 공·아래쪽 → 뒤로 당겨 파워
+          // 공·아래쪽 → 뒤로 당겨 파워(놓으면 게이지 시작), 그냥 톡 탭해도 게이지 시작
           drag = { id: e.pointerId, mode: 'pull', x: p.x, y: p.y, sx: p.x, sy: p.y, cx0: e.clientX, cy0: e.clientY, pulling: false, pull: 0 };
         }
         draw();
@@ -1901,7 +2254,7 @@
       canvas.addEventListener('pointerup', function (e) {
         if (!drag || drag.id !== e.pointerId) return;
         var d = drag; drag = null;
-        if (S.phase === 'aim' && !S.over && d.mode === 'pull' && d.pulling && d.pull > 20) shoot();
+        if (S.phase === 'aim' && !S.over && d.mode === 'pull') shoot();   // 당겨 놓기·톡 탭 → 제구 게이지 시작
         else draw();
       }, { signal: ac.signal });
       canvas.addEventListener('pointercancel', function (e) {
@@ -1947,7 +2300,10 @@
         updatePitchChip(); draw();
       }, { signal: ac.signal });
 
-      shootBtn.addEventListener('click', function () { shoot(); shootBtn.blur(); }, { signal: ac.signal });
+      shootBtn.addEventListener('click', function () {
+        if (S.phase === 'gauge') lockGauge(); else shoot();
+        shootBtn.blur();
+      }, { signal: ac.signal });
       resetSpinBtn.addEventListener('click', function () {
         S.spin.x = 0; S.spin.y = 0;
         updateSpinUi(); updatePitchChip(); drawSpinPad(); draw();
@@ -1958,6 +2314,10 @@
 
       window.addEventListener('keydown', function (e) {
         if (!document.body.contains(canvas)) return;
+        if (S.phase === 'gauge' && !S.over) {
+          if (e.key === ' ' || e.key === 'Enter') { lockGauge(); e.preventDefault(); }
+          return;
+        }
         if (S.phase === 'aim' && !S.over) {
           var step = e.shiftKey ? 3 : 9;
           if (e.key === 'ArrowLeft') { clampAim(S.aim.x - step, S.aim.y); e.preventDefault(); draw(); }
