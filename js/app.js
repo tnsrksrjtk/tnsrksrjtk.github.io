@@ -2,10 +2,10 @@
 (function () {
   'use strict';
 
-  /* ── 정적 자산 버전 (index.html의 ?v=20261219d와 같은 값) ──
+  /* ── 정적 자산 버전 (index.html의 ?v=20261220b와 같은 값) ──
      게임 스크립트를 동적으로 불러올 때도 같은 버전 쿼리를 붙여
      브라우저 옛 JS 캐시 때문에 이전 버전이 실행되는 일을 막는다. */
-  var ASSET_VER = '20261219d';
+  var ASSET_VER = '20261220b';
   function versionedAsset(url) {
     if (!url || !/\.(js|css)(\?|$)/i.test(url)) return url;
     if (/([?&])v=/.test(url)) return url;
@@ -1064,6 +1064,53 @@
         '<path d="M20 112 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
         '<path d="M226 42 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#fff5b8" class="a-pulse"/>' +
       '</svg>',
+    fortress:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="ftSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa8f0"/><stop offset="1" stop-color="#c2eaff"/></linearGradient>' +
+          '<linearGradient id="ftHill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fe07a"/><stop offset="1" stop-color="#3f8a3a"/></linearGradient>' +
+        '</defs>' +
+        '<rect width="240" height="140" rx="10" fill="url(#ftSky)"/>' +
+        '<circle cx="202" cy="27" r="14" fill="#fff3a8"/>' +
+        '<g fill="#fff" opacity=".85"><ellipse cx="44" cy="26" rx="16" ry="7"/><ellipse cx="56" cy="22" rx="11" ry="6"/><ellipse cx="150" cy="17" rx="13" ry="5.5"/></g>' +
+        '<path d="M0 104 Q60 70 120 96 T240 90 V140 H0 Z" fill="url(#ftHill)"/>' +
+        '<path d="M0 116 Q70 96 130 112 T240 108 V140 H0 Z" fill="#6b4426" opacity=".85"/>' +
+        '<path d="M62 82 Q116 16 176 80" fill="none" stroke="#fff8c8" stroke-width="2.4" stroke-dasharray="5 5" stroke-linecap="round" class="a-dash"/>' +
+        '<g class="a-bob">' +
+          '<ellipse cx="48" cy="107" rx="19" ry="4" fill="rgba(0,0,0,.25)"/>' +
+          '<rect x="57" y="75" width="21" height="9" rx="4.5" fill="#2c7a2a" stroke="#1b2238" stroke-width="1.8" transform="rotate(-38 58 80)"/>' +
+          '<circle cx="37" cy="98" r="6.5" fill="#1b2238"/><circle cx="59" cy="98" r="6.5" fill="#1b2238"/>' +
+          '<circle cx="37" cy="98" r="2.4" fill="#a5e88f"/><circle cx="59" cy="98" r="2.4" fill="#a5e88f"/>' +
+          '<circle cx="48" cy="86" r="16" fill="#58c24a" stroke="#1b2238" stroke-width="2.4"/>' +
+          '<path d="M33 80 a16 16 0 0 1 30 0 z" fill="#2c7a2a" stroke="#1b2238" stroke-width="1.8"/>' +
+          '<circle cx="42" cy="87" r="5.6" fill="#fff" stroke="#1b2238" stroke-width="1.4"/><circle cx="55" cy="87" r="5.6" fill="#fff" stroke="#1b2238" stroke-width="1.4"/>' +
+          '<circle cx="44" cy="86" r="2.6" fill="#1b2238"/><circle cx="57" cy="86" r="2.6" fill="#1b2238"/>' +
+          '<path d="M45 96 q4 4 8 0" stroke="#1b2238" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<ellipse cx="194" cy="107" rx="20" ry="4" fill="rgba(0,0,0,.25)"/>' +
+          '<rect x="144" y="74" width="21" height="11" rx="5" fill="#9e2424" stroke="#1b2238" stroke-width="1.8" transform="rotate(214 164 80)"/>' +
+          '<circle cx="183" cy="98" r="7" fill="#1b2238"/><circle cx="205" cy="98" r="7" fill="#1b2238"/>' +
+          '<circle cx="183" cy="98" r="2.6" fill="#ffb3ad"/><circle cx="205" cy="98" r="2.6" fill="#ffb3ad"/>' +
+          '<circle cx="194" cy="86" r="17" fill="#ef5350" stroke="#1b2238" stroke-width="2.4"/>' +
+          '<path d="M178 80 a17 17 0 0 1 32 0" fill="none" stroke="#9e2424" stroke-width="5" stroke-linecap="round"/>' +
+          '<circle cx="187" cy="87" r="5.8" fill="#fff" stroke="#1b2238" stroke-width="1.4"/><circle cx="201" cy="87" r="5.8" fill="#fff" stroke="#1b2238" stroke-width="1.4"/>' +
+          '<circle cx="185" cy="87" r="2.6" fill="#1b2238"/><circle cx="199" cy="87" r="2.6" fill="#1b2238"/>' +
+          '<path d="M191 96 q4 4 8 0" stroke="#1b2238" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+        '</g>' +
+        '<g class="a-pulse">' +
+          '<circle cx="116" cy="44" r="7" fill="#1f2937" stroke="#0b1020" stroke-width="2"/>' +
+          '<circle cx="116" cy="44" r="3.4" fill="#ef4444"/>' +
+          '<path d="M110 38 l-5 -5" stroke="#fde047" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<circle cx="104" cy="32" r="2.6" fill="#fde047"/>' +
+        '</g>' +
+        '<g class="a-zoom">' +
+          '<circle cx="152" cy="94" r="14" fill="#ffcf66" opacity=".85"/>' +
+          '<circle cx="152" cy="94" r="8" fill="#fff3b0"/>' +
+          '<circle cx="143" cy="84" r="3.4" fill="#ff9f1c"/><circle cx="162" cy="83" r="3" fill="#ff9f1c"/><circle cx="164" cy="99" r="2.6" fill="#ff7b3a"/>' +
+        '</g>' +
+        '<path d="M214 42 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -1201,13 +1248,13 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (28종 · 5개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (29종 · 5개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
     { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'maze', 'crowd', 'shooter', 'defender'] },
     { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['freekick', 'homerun', 'pitching', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
     { id: 'board', label: '♟️ 보드 · 카드', tab: '♟️ 보드·카드', ids: ['janggi', 'omok', 'matgo', 'onecard'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'merge'] },
-    { id: 'strategy', label: '🏰 전략 · 아케이드', tab: '🏰 전략·아케이드', ids: ['tower', 'ageofwar', 'racing', 'sled', 'brick', 'fishing'] }
+    { id: 'strategy', label: '🏰 전략 · 아케이드', tab: '🏰 전략·아케이드', ids: ['tower', 'ageofwar', 'racing', 'sled', 'brick', 'fishing', 'fortress' ] }
   ];
   var activeGenre = 'all';
 
@@ -1326,7 +1373,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc|ft)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
@@ -1465,7 +1512,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 28종';
+    document.title = '동구 아케이드 — 무료 미니게임 29종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
