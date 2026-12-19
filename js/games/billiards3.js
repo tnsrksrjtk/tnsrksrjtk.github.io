@@ -4,12 +4,15 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
 
   var W = 680, H = 420;
   var L = 42, T = 52, R = 638, B = 368;
   var RAD = 11.5;
   var DT = 0.004;
-  var TARGET = 10;
+  var DEFAULT_TARGET = 100;       // 2026-12-19: 목표 점수제 (100~1000점 선택)
+  var SCORE_STEP = 10;           // 성공 1회 = 10점
+  var TARGET_OPTIONS = [100, 150, 200, 250, 300, 500, 1000];
   var BEST_KEY = 'best_billiards3';
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -17,11 +20,18 @@
   /* ── 물리 엔진 (공-공 원-원 탄성 충돌 · 쿠션 반사 · 마찰 · 스핀) ── */
   function cushionEvent(b, nx, ny, ev, idx) {
     if (idx !== 0) return;
+    if (!ev.silent && (Math.abs(b.vx) + Math.abs(b.vy)) > 50) SND.play('cushion');
     ev.cushions++;
-    if (b.spinX) {
-      if (nx !== 0) b.vy += b.spinX * 0.34 * Math.abs(b.vx) * (nx > 0 ? -1 : 1);
-      else b.vx += b.spinX * 0.34 * Math.abs(b.vy) * (ny > 0 ? 1 : -1);
-      b.spinX *= 0.75;
+    // 좌/우 회전(English): 쿠션에서 나가는 방향을 '공의 진행 방향 기준' 좌/우로 꺾는다.
+    //  · spinX>0(우회전) → 진행 방향 기준 오른쪽으로, spinX<0(좌회전) → 왼쪽으로 (화면 y가 아래이므로 +각도=시계방향)
+    if (Math.abs(b.spinX) > 0.02) {
+      var spd = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+      if (spd > 1) {
+        var ang2 = Math.atan2(b.vy, b.vx) + b.spinX * 0.62;
+        b.vx = Math.cos(ang2) * spd;
+        b.vy = Math.sin(ang2) * spd;
+      }
+      b.spinX *= 0.82;
     }
   }
 
@@ -82,10 +92,16 @@
         a.vx -= imp * nx; a.vy -= imp * ny;
         c.vx += imp * nx; c.vy += imp * ny;
         ballHit(bs, i, j, ev);
-        if (cueIdx >= 0 && preSp > 90 && bs[0].spinY) {
+        if (!ev.silent && rvn > 70) SND.play('clack');   // 공끼리 딱!
+        // 2026-12-19: 상단 당점=밀어치기(Follow) / 하단 당점=끌어치기(Draw)
+        //  · 충돌 순간 속도의 비율로 앞/뒤로 확실히 밀어 주고, 남은 회전은 조금만 남겨 재충돌 시 이중 적용을 막는다.
+        if (cueIdx >= 0 && preSp > 60 && Math.abs(bs[0].spinY) > 0.02) {
           var ux = preVx / preSp, uy = preVy / preSp;
-          bs[0].vx += ux * bs[0].spinY * 190;
-          bs[0].vy += uy * bs[0].spinY * 190;
+          var mag = preSp * bs[0].spinY * 0.5;
+          bs[0].vx += ux * mag; bs[0].vy += uy * mag;
+          var nsp = Math.sqrt(bs[0].vx * bs[0].vx + bs[0].vy * bs[0].vy);
+          if (nsp > preSp) { bs[0].vx *= preSp / nsp; bs[0].vy *= preSp / nsp; }
+          bs[0].spinY *= 0.2;
         }
         if (cueIdx >= 0) { bs[0].spinY *= 0.45; bs[0].spinX *= 0.7; }
       }
@@ -111,19 +127,7 @@
       if (v === null || v === undefined) return '-';
       return '하이런 ' + Arcade.fmtNumber(v);
     },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li><strong>3쿠션(3구 당구)</strong> 규칙입니다. 흰 공(내 공)으로 <strong>노란 공과 빨간 공을 모두 맞히기 전에 쿠션에 3회 이상</strong> 닿으면 1점!</li>' +
-        '<li>화면을 <strong>누르거나 드래그</strong>해 큐 방향을 조준합니다. 점선은 예상 진행선(쿠션 1~2회 반사 포함)이에요.</li>' +
-        '<li>오른쪽(모바일 아래) <strong>파워 게이지</strong>로 세기를 정하고 <strong>발사</strong> 버튼(PC <span class="kbd">Space</span>)으로 샷!</li>' +
-        '<li><strong>당점</strong>은 작은 공 모양을 끌거나 눌러 정합니다. 위(밀어치기)는 맞힌 뒤 공이 앞으로, 아래(끌어치기)는 뒤로 돌아오고, 좌우 회전은 쿠션 반사 각도를 바꿔요.</li>' +
-        '<li><strong>혼자 도전</strong>: 목표 10점, 매 샷이 1이닝. <strong>AI 대전</strong>: 목표 10점, 점수를 내면 계속 치고 실패하면 턴이 넘어갑니다(둘 다 흰 공으로 침).</li>' +
-        '<li>득점하면 <strong>연속(런)</strong>이 이어지고, 최다 연속 득점이 <strong>하이런</strong>으로 저장됩니다.</li>' +
-        '<li>PC 키보드: <span class="kbd">←</span><span class="kbd">→</span> 조준 · <span class="kbd">↑</span><span class="kbd">↓</span> 파워 · <span class="kbd">Space</span> 발사.</li>' +
-      '</ul>' +
-      '<p>하이런 최고 기록은 서버가 아닌 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '화면을 뒤로 당겼다 놓아 샷(드래그) · ←→ 조준 · ↑↓ 파워 · Space 발사 · 당점 패드',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
@@ -166,13 +170,30 @@
                 '<button class="btn primary b3-shoot" type="button" id="b3-shoot">🎯 발사</button>' +
                 '<button class="btn b3-reset-spin" type="button" id="b3-spincenter">가운데</button>' +
               '</div>' +
+              '<div class="b3-modes b3-diffrow" id="b3-diff">' +
+                '<span class="b3-lbl">AI 난이도</span>' +
+                '<button class="btn b3-dif" type="button" data-diff="easy">초급</button>' +
+                '<button class="btn b3-dif is-active" type="button" data-diff="mid">중급</button>' +
+                '<button class="btn b3-dif" type="button" data-diff="hard">고급</button>' +
+              '</div>' +
+              '<div class="b3-modes b3-targetrow" id="b3-targets">' +
+                '<span class="b3-lbl">목표 점수</span>' +
+                '<button class="btn b3-tg is-active" type="button" data-tg="100">100</button>' +
+                '<button class="btn b3-tg" type="button" data-tg="150">150</button>' +
+                '<button class="btn b3-tg" type="button" data-tg="200">200</button>' +
+                '<button class="btn b3-tg" type="button" data-tg="250">250</button>' +
+                '<button class="btn b3-tg" type="button" data-tg="300">300</button>' +
+                '<button class="btn b3-tg" type="button" data-tg="500">500</button>' +
+                '<button class="btn b3-tg" type="button" data-tg="1000">1000</button>' +
+              '</div>' +
+              '<p class="b3-rule" id="b3-rule">목표 100점 · 마무리는 쿠션을 동반해야 승리!</p>' +
               '<div class="b3-modes" id="b3-modes">' +
                 '<button class="btn b3-opt is-active" type="button" data-mode="solo">혼자 도전</button>' +
                 '<button class="btn b3-opt" type="button" data-mode="ai">AI 대전</button>' +
                 '<button class="btn" type="button" id="b3-new">🔄 새 게임</button>' +
               '</div>' +
             '</div>' +
-            '<p class="b3-hint">화면을 <b>누르거나 드래그</b>해 조준 → 파워·당점 조절 → <b>발사</b> · 목표 <b>10점</b> · 쿠션 3회 이상 후 두 적구를 맞히면 +1점!</p>' +
+            '<p class="b3-hint">화면을 <b>누르거나 드래그</b>해 조준 → 파워·당점 조절 → <b>발사</b> · 쿠션 3회 이상 후 두 적구를 맞히면 +1점!</p>' +
           '</div>' +
         '</div>';
 
@@ -198,9 +219,14 @@
       var spinInfoEl = $('b3-spininfo');
       var modesEl = $('b3-modes');
       var newBtn = $('b3-new');
+      var diffEl = $('b3-diff');
+      var targetsEl = $('b3-targets');
+      var ruleEl = $('b3-rule');
 
       var balls = [];
       var mode = 'solo';
+      var targetScore = DEFAULT_TARGET;   // 목표 점수 (선택)
+      var aiDiff = 'mid';                 // AI 난이도: easy | mid | hard
       var phase = 'aim'; // aim | rolling | ai | over
       var turn = 'player';
       var scoreP = 0, scoreA = 0, innings = 1, run = 0, highRun = 0;
@@ -209,6 +235,7 @@
       var power = 65;
       var spin = { x: 0, y: 0 };
       var shot = null;
+      var drag = null;   // 2026-12-19: 마우스/터치로 큐대를 뒤로 당겼다 놓아 치는 드래그 샷
       var over = false;
       var acc = 0;
       var lastTs = 0;
@@ -240,7 +267,7 @@
         var speed = 240 + pw * 10;
         bs[0].vx = Math.cos(angle) * speed;
         bs[0].vy = Math.sin(angle) * speed;
-        var ev = { cushions: 0, hitY: false, hitR: false, secondCushions: -1, scored: false };
+        var ev = { cushions: 0, hitY: false, hitR: false, secondCushions: -1, scored: false, silent: true };
         var t = 0;
         while (t < 9) {
           physicsStep(bs, DT, ev);
@@ -252,25 +279,46 @@
       }
 
       function chooseAIShot() {
-        var scoring = [], near = null, nearQ = -1;
-        for (var deg = 0; deg < 360; deg += 6) {
+        var cfg = aiDiff === 'easy' ? { step: 14, powers: [45, 65, 85], noise: 0.055, sloppy: 0.32 }
+                : aiDiff === 'hard' ? { step: 4, powers: [55, 70, 85, 100], noise: 0.002, sloppy: 0 }
+                : { step: 6, powers: [50, 75, 100], noise: 0.024, sloppy: 0.05 };
+        if (Math.random() < cfg.sloppy) {
+          // 초급: 가끔 엉뚱한 샷을 친다
+          return { angle: Math.random() * Math.PI * 2, power: 45 + Math.random() * 45 };
+        }
+        function quality(ev) {
+          if (ev.scored) return 100 + Math.min(ev.cushions, 6) * 2;
+          return (ev.hitY ? 3 : 0) + (ev.hitR ? 3 : 0) + Math.min(ev.cushions, 5) * 0.6;
+        }
+        var pool = [], best = null;
+        for (var deg = 0; deg < 360; deg += cfg.step) {
           var ang = deg * Math.PI / 180;
-          for (var pi = 0; pi < 3; pi++) {
-            var pw = 50 + pi * 25;
+          for (var pi = 0; pi < cfg.powers.length; pi++) {
+            var pw = cfg.powers[pi];
             var ev = simulateShot(ang, pw);
-            if (ev.scored) scoring.push({ angle: ang, power: pw });
-            else {
-              var q = (ev.hitY ? 2 : 0) + (ev.hitR ? 2 : 0) + Math.min(ev.cushions, 4) * 0.3;
-              if (q > nearQ) { nearQ = q; near = { angle: ang, power: pw }; }
-            }
+            var q = quality(ev);
+            var cand = { angle: ang, power: pw, q: q, good: !!ev.scored };
+            if (cand.good) pool.push(cand);
+            if (!best || q > best.q) best = cand;
           }
         }
-        if (scoring.length) {
-          var pick = scoring[Math.floor(Math.random() * scoring.length)];
-          return { angle: pick.angle + (Math.random() - 0.5) * 0.02, power: pick.power };
+        var pick = null;
+        if (pool.length) {
+          pool.sort(function (a, b) { return b.q - a.q; });
+          pick = aiDiff === 'hard' ? pool[0]
+               : aiDiff === 'easy' ? pool[Math.floor(Math.random() * pool.length)]
+               : pool[Math.floor(Math.random() * Math.max(1, Math.min(3, pool.length)))];
+          if (aiDiff === 'hard' && pool.length > 1) {
+            // 고급: 조준이 조금 흔들려도 성공하는 안전한 샷(품질 상위 25%)을 고른다
+            var topN = Math.max(1, Math.floor(pool.length * 0.25));
+            pick = pool[Math.floor(Math.random() * topN)];
+          }
+        } else if (best) {
+          pick = best;
         }
-        if (near) return { angle: near.angle + (Math.random() - 0.5) * 0.03, power: near.power };
-        return { angle: Math.random() * Math.PI * 2, power: 60 };
+        if (!pick) return { angle: Math.random() * Math.PI * 2, power: 60 };
+        return { angle: pick.angle + (Math.random() - 0.5) * cfg.noise,
+                 power: clamp(pick.power + Math.round((Math.random() - 0.5) * (aiDiff === 'easy' ? 16 : 6)), 25, 100) };
       }
 
       /* ── 그리기 ─────────────────────────────── */
@@ -320,6 +368,30 @@
         c.fillStyle = 'rgba(255,255,255,.5)'; c.fill();
       }
 
+      /* 수구 위 당점 표시 — 당점 패드와 '같은 방향'으로 보이도록 조준(진행) 방향 기준으로 그린다.
+         · spin.y>0(상단·밀어치기) → 공의 앞쪽, spin.y<0(하단·끌어치기) → 뒤쪽
+         · spin.x>0(우회전) → 진행 방향 기준 오른쪽, spin.x<0(좌회전) → 왼쪽 */
+      function drawSpinDotOnBall(c, b, ang) {
+        var th = (typeof ang === 'number' && isFinite(ang)) ? ang : 0;
+        var fx = Math.cos(th), fy = Math.sin(th);      // 진행 방향
+        var rx = -Math.sin(th), ry = Math.cos(th);     // 진행 방향 기준 오른쪽
+        var R = RAD * 0.6;
+        var dx = fx * (spin.y * R) + rx * (spin.x * R);
+        var dy = fy * (spin.y * R) + ry * (spin.x * R);
+        var px = b.x + dx, py = b.y + dy;
+        c.save();
+        // 진행(앞) 방향 표시 — 상단 당점이 '앞쪽'임을 한눈에 알 수 있게
+        c.strokeStyle = 'rgba(70,90,140,.45)'; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(b.x, b.y); c.lineTo(b.x + fx * RAD * 0.92, b.y + fy * RAD * 0.92); c.stroke();
+        // 중심 → 당점 방향 안내선
+        c.strokeStyle = 'rgba(232,54,93,.35)'; c.lineWidth = 1;
+        c.beginPath(); c.moveTo(b.x, b.y); c.lineTo(px, py); c.stroke();
+        c.beginPath(); c.arc(px, py, 2.7, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(232,54,93,.95)'; c.fill();
+        c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,255,255,.95)'; c.stroke();
+        c.restore();
+      }
+
       function drawBall(b) {
         var c = ctx;
         c.beginPath(); c.ellipse(b.x + 2, b.y + 4, RAD, RAD * 0.9, 0, 0, Math.PI * 2);
@@ -333,10 +405,7 @@
         c.lineWidth = 1.2;
         c.strokeStyle = b.id === 'cue' ? '#8994ab' : (b.id === 'yellow' ? '#b47a00' : '#7d0b20');
         c.stroke();
-        if (b.id === 'cue') {
-          c.beginPath(); c.arc(b.x + 4, b.y + 3, 2.2, 0, Math.PI * 2);
-          c.fillStyle = 'rgba(232,54,93,.85)'; c.fill();
-        }
+        if (b.id === 'cue') drawSpinDotOnBall(c, b, aimAngle);
       }
 
       function predict(angle) {
@@ -393,8 +462,8 @@
           c.beginPath(); c.arc(pr.hit.x, pr.hit.y, RAD, 0, Math.PI * 2);
           c.strokeStyle = 'rgba(255,248,200,.9)'; c.lineWidth = 2; c.stroke();
         }
-        // 큐 스틱
-        var back = 34 + power * 0.22;
+        // 큐 스틱 — 당긴 거리(파워)에 비례해 뒤로 후퇴한다
+        var back = 24 + power * 0.55;
         var bx = cue.x - Math.cos(aimAngle) * back, by = cue.y - Math.sin(aimAngle) * back;
         var ex = cue.x - Math.cos(aimAngle) * (back + 130), ey = cue.y - Math.sin(aimAngle) * (back + 130);
         c.lineCap = 'round';
@@ -404,6 +473,28 @@
         c.beginPath(); c.moveTo(bx, by); c.lineTo(ex, ey); c.stroke();
         c.lineWidth = 4; c.strokeStyle = '#f5f8ff';
         c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - Math.cos(aimAngle) * 6, by - Math.sin(aimAngle) * 6); c.stroke();
+
+        // 파워 게이지 (드래그한 거리 · 슬라이더와 동기화)
+        var gw = 220, gh = 16, gx = (W - gw) / 2, gy = H - 54;
+        c.fillStyle = 'rgba(10,16,40,.78)';
+        c.beginPath();
+        if (c.roundRect) c.roundRect(gx - 12, gy - 8, gw + 24, gh + 34, 12); else c.rect(gx - 12, gy - 8, gw + 24, gh + 34);
+        c.fill();
+        c.strokeStyle = 'rgba(255,226,122,.9)'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = 'rgba(255,255,255,.18)';
+        c.beginPath();
+        if (c.roundRect) c.roundRect(gx, gy, gw, gh, 8); else c.rect(gx, gy, gw, gh);
+        c.fill();
+        var pg = c.createLinearGradient(gx, 0, gx + gw, 0);
+        pg.addColorStop(0, '#4be08a'); pg.addColorStop(0.55, '#ffe27a'); pg.addColorStop(1, '#ff4d6d');
+        c.fillStyle = pg;
+        c.beginPath();
+        if (c.roundRect) c.roundRect(gx, gy, Math.max(8, gw * power / 100), gh, 8); else c.rect(gx, gy, gw * power / 100, gh);
+        c.fill();
+        c.fillStyle = '#ffffff';
+        c.font = '900 12px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText((drag && drag.pulling ? '놓으면 샷!  파워 ' : '파워 ') + power + '%', W / 2, gy + gh + 9);
         c.restore();
       }
 
@@ -412,10 +503,10 @@
         drawAim();
         for (var i = 0; i < balls.length; i++) drawBall(balls[i]);
         if (phase === 'aim' && turn === 'player' && !over) {
-          // 당점 표시 (흰 공 위 작은 점)
+          // 당점 표시 (흰 공 위 작은 점) — 당점 패드와 같은 좌표계(오른쪽 +x · 위쪽 +y)
           var cue = balls[0];
           ctx.save();
-          ctx.beginPath(); ctx.arc(cue.x - spin.x * 7, cue.y + spin.y * 7, 2.6, 0, Math.PI * 2);
+          ctx.beginPath(); ctx.arc(cue.x + spin.x * 7, cue.y - spin.y * 7, 2.6, 0, Math.PI * 2);
           ctx.fillStyle = 'rgba(255,90,120,.9)'; ctx.fill();
           ctx.restore();
         }
@@ -431,22 +522,46 @@
         sctx.beginPath(); sctx.moveTo(46, 12); sctx.lineTo(46, 80); sctx.moveTo(12, 46); sctx.lineTo(80, 46);
         sctx.strokeStyle = 'rgba(28,34,88,.22)'; sctx.lineWidth = 1.2; sctx.stroke();
         var dx = 46 + spin.x * 30, dy = 46 - spin.y * 30;
-        sctx.beginPath(); sctx.arc(dx, dy, 7, 0, Math.PI * 2);
+        // 당점 강도(중심에서 떨어진 정도)를 점 크기로도 보여 준다
+        var mag = Math.min(1, Math.sqrt(spin.x * spin.x + spin.y * spin.y));
+        sctx.beginPath(); sctx.arc(dx, dy, 5.4 + mag * 3.6, 0, Math.PI * 2);
         sctx.fillStyle = '#e8365d'; sctx.fill();
         sctx.lineWidth = 2; sctx.strokeStyle = '#fff'; sctx.stroke();
+        // 당점 위치 안내 (위=밀기 · 아래=끌기 · 좌/우=회전) — 공 위에 그려 항상 보이게
+        sctx.save();
+        sctx.font = '900 8.5px system-ui, "Apple SD Gothic Neo", sans-serif';
+        sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
+        sctx.fillStyle = 'rgba(60,100,215,.72)'; sctx.fillText('밀기', 46, 16);
+        sctx.fillStyle = 'rgba(90,80,140,.7)'; sctx.fillText('끌기', 46, 76);
+        sctx.fillStyle = 'rgba(120,95,40,.7)';
+        sctx.fillText('좌', 16, 46);
+        sctx.fillText('우', 76, 46);
+        sctx.restore();
       }
 
       function updateSpinLabel() {
-        var parts = [];
-        if (spin.y > 0.22) parts.push('밀어치기(상단)');
-        else if (spin.y < -0.22) parts.push('끌어치기(하단)');
-        if (spin.x < -0.22) parts.push('좌회전');
-        else if (spin.x > 0.22) parts.push('우회전');
-        spinInfoEl.textContent = parts.length ? parts.join(' · ') : '무회전 (가운데)';
+        var parts = [], tips = [];
+        var my = Math.abs(spin.y), mx = Math.abs(spin.x);
+        if (spin.y > 0.22) { parts.push('밀어치기(상단)'); tips.push('적구를 맞힌 뒤 앞으로 밀려 나갑니다'); }
+        else if (spin.y < -0.22) { parts.push('끌어치기(하단)'); tips.push('적구를 맞힌 뒤 수구가 뒤로 끌려옵니다'); }
+        if (spin.x < -0.22) { parts.push('좌회전'); tips.push('쿠션에서 왼쪽으로 꺾입니다'); }
+        else if (spin.x > 0.22) { parts.push('우회전'); tips.push('쿠션에서 오른쪽으로 꺾입니다'); }
+        if (!parts.length) { spinInfoEl.textContent = '무회전 (가운데)'; return; }
+        spinInfoEl.textContent = parts.join(' · ') + ' (강도 ' + Math.round(Math.max(my, mx) * 100) + '%) — ' + tips.join(' · ');
+      }
+
+      function updateRuleLine() {
+        if (!ruleEl) return;
+        var finishZone = scoreP >= targetScore - SCORE_STEP;
+        ruleEl.innerHTML = '목표 <b>' + targetScore + '점</b> · 성공 1회 +' + SCORE_STEP + '점 · ' +
+          (finishZone
+            ? '<b class="b3-finish">🏁 마무리 구간! 마지막 득점은 반드시 쿠션을 동반해야 승리!</b>'
+            : '마무리 샷은 쿠션 필수');
       }
 
       function updateHud() {
-        scoreEl.textContent = scoreP + '/' + TARGET;
+        updateRuleLine();
+        scoreEl.textContent = scoreP + '/' + targetScore;
         aiScoreEl.textContent = mode === 'ai' ? String(scoreA) : '-';
         innEl.textContent = String(innings);
         highEl.textContent = String(highRun);
@@ -469,6 +584,8 @@
         cue.vx = Math.cos(angle) * speed;
         cue.vy = Math.sin(angle) * speed;
         cue.spinX = sx; cue.spinY = sy;
+        drag = null;
+        SND.play('shot');   // 큐 샷
         phase = 'rolling';
         acc = 0;
         updateHud();
@@ -480,12 +597,14 @@
       }
 
       function endGame() {
+        var won0 = mode === 'solo' ? true : scoreP > scoreA;
+        SND.play(won0 ? 'win' : 'lose');
         over = true;
         phase = 'over';
         var won = mode === 'solo' ? true : scoreP > scoreA;
         var sub = '이닝 ' + innings + ' · 하이런 ' + highRun;
         if (mode === 'ai') sub += ' · AI ' + scoreA + '점';
-        ovTitle.textContent = mode === 'solo' ? '🎉 목표 달성! ' + TARGET + '점' : (won ? '🎉 승리! ' + scoreP + ' : ' + scoreA : '😢 패배 ' + scoreP + ' : ' + scoreA);
+        ovTitle.textContent = mode === 'solo' ? '🎉 목표 달성! ' + targetScore + '점 (쿠션 마무리)' : (won ? '🎉 승리! ' + scoreP + ' : ' + scoreA : '😢 패배 ' + scoreP + ' : ' + scoreA);
         ovSub.textContent = sub;
         newRecEl.hidden = highRun <= bestBefore;
         newRecEl.textContent = '🏆 새 하이런 ' + highRun + '!';
@@ -495,20 +614,36 @@
       function finishRoll() {
         for (var i = 0; i < balls.length; i++) { balls[i].vx = 0; balls[i].vy = 0; balls[i].spinX = 0; balls[i].spinY = 0; }
         var scored = shot && shot.scored;
+        var scoreNow = turn === 'player' ? scoreP : scoreA;
+        // 마무리(목표 도달) 샷은 쿠션을 동반해야 인정된다
+        var isFinishShot = scored && (scoreNow + SCORE_STEP >= targetScore);
+        var finishOk = !isFinishShot || ((shot && shot.cushions) || 0) >= 1;
+        if (scored && isFinishShot && !finishOk) {
+          SND.play('wrong');
+          showBanner('🏁 마무리 실패! 쿠션 없이 끝낼 수 없어요', 'boss', 1400);
+          if (turn === 'player') run = 0;
+          if (mode === 'solo') { innings++; phase = 'aim'; updateHud(); }
+          else if (turn === 'player') { turn = 'ai'; updateHud(); scheduleAI(850); }
+          else { turn = 'player'; innings++; phase = 'aim'; updateHud(); }
+          draw();
+          return;
+        }
         if (scored) {
           if (turn === 'player') {
-            scoreP++;
+            scoreP += SCORE_STEP;
             run++;
             if (run > highRun) {
               highRun = run;
               if (highRun > best) { best = highRun; Arcade.storage.set(BEST_KEY, best); }
             }
           } else {
-            scoreA++;
+            scoreA += SCORE_STEP;
           }
-          showBanner('+1점!' + (turn === 'player' && run >= 2 ? ' ' + run + '연속' : ''), 'clear', 950);
+          SND.play('score');   // 득점!
+          showBanner('+' + SCORE_STEP + '점!' + (turn === 'player' && run >= 2 ? ' ' + run + '연속' : '') +
+            (isFinishShot ? ' 🏁 쿠션 마무리!' : ''), 'clear', 950);
           updateHud();
-          if (scoreP >= TARGET || scoreA >= TARGET) { endGame(); return; }
+          if (scoreP >= targetScore || scoreA >= targetScore) { endGame(); return; }
           if (turn === 'ai') scheduleAI(700);
           else { phase = 'aim'; }
         } else {
@@ -586,27 +721,70 @@
         aimAngle = Math.atan2(dy, dx);
       }
 
+      function aimFromPoint(p, force) {
+        var cue = balls[0];
+        var dx = p.x - cue.x, dy = p.y - cue.y;
+        if (!force && dx * dx + dy * dy < 80) return false;
+        aimAngle = Math.atan2(dy, dx);
+        return true;
+      }
+      function syncPowerUI() {
+        powerEl.value = String(power);
+        powValEl.textContent = power + '%';
+      }
+
       canvas.addEventListener('pointerdown', function (e) {
         if (phase !== 'aim' || over || turn !== 'player') return;
         e.preventDefault();
-        aimFromEvent(e);
+        var p = canvasPoint(e); if (!p) return;
+        aimFromPoint(p, false);
+        drag = { id: e.pointerId, sx: p.x, sy: p.y, pulling: false, pull: 0 };
         try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        draw();
       }, { signal: ac.signal });
       canvas.addEventListener('pointermove', function (e) {
-        if (e.pointerType === 'mouse' && e.buttons === 0) return;
         if (phase !== 'aim' || over || turn !== 'player') return;
-        e.preventDefault();
-        aimFromEvent(e);
+        var p = canvasPoint(e); if (!p) return;
+        if (drag && drag.id === e.pointerId) {
+          e.preventDefault();
+          // 조준 반대 방향(뒤쪽)으로 당긴 거리 → 큐대 후퇴 · 파워
+          var ux = Math.cos(aimAngle), uy = Math.sin(aimAngle);
+          var pull = -((p.x - drag.sx) * ux + (p.y - drag.sy) * uy);
+          if (pull > 3 || drag.pulling) {
+            drag.pulling = true;
+            drag.pull = Math.max(0, pull);
+            power = clamp(Math.round((10 + drag.pull * 0.42) / 5) * 5, 10, 100);
+            syncPowerUI();
+            draw();
+          } else if (aimFromPoint(p, false)) {
+            draw();
+          }
+        } else if (e.pointerType === 'mouse' && e.buttons === 0) {
+          if (aimFromPoint(p, false)) draw();
+        }
       }, { signal: ac.signal });
-      canvas.addEventListener('pointerup', function (e) { e.preventDefault(); }, { signal: ac.signal });
+      canvas.addEventListener('pointerup', function (e) {
+        e.preventDefault();
+        if (!drag || drag.id !== e.pointerId) return;
+        var d = drag;
+        drag = null;
+        if (d.pulling && d.pull > 10) shootPlayer();
+        draw();
+      }, { signal: ac.signal });
+      canvas.addEventListener('pointercancel', function (e) {
+        if (drag && drag.id === e.pointerId) { drag = null; draw(); }
+      }, { signal: ac.signal });
       canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); }, { signal: ac.signal });
 
       function spinFromEvent(e) {
         var rect = spinCanvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
-        var x = (e.clientX - rect.left) * (92 / rect.width);
-        var y = (e.clientY - rect.top) * (92 / rect.height);
-        var sx = (x - 46) / 30, sy = -(y - 46) / 30;
+        // 캔버스 내부 좌표(92×92)로 정확히 변환 — 표시 크기가 달라져도 클릭 위치와 빨간 점이 일치한다
+        var CW = spinCanvas.width || 92, CHh = spinCanvas.height || 92;
+        var x = (e.clientX - rect.left) * (CW / rect.width);
+        var y = (e.clientY - rect.top) * (CHh / rect.height);
+        var radX = 30 * CW / 92, radY = 30 * CHh / 92;
+        var sx = (x - CW / 2) / radX, sy = -(y - CHh / 2) / radY;
         var m = Math.sqrt(sx * sx + sy * sy);
         if (m > 1) { sx /= m; sy /= m; }
         spin.x = clamp(sx, -1, 1); spin.y = clamp(sy, -1, 1);
@@ -619,6 +797,7 @@
       }, { signal: ac.signal });
       spinCanvas.addEventListener('pointermove', function (e) {
         if (e.buttons === 0 && e.pointerType === 'mouse') return;
+        if (!(e.buttons && e.pointerType === 'mouse') && e.pointerId === undefined) return;
         e.preventDefault(); spinFromEvent(e);
       }, { signal: ac.signal });
 
@@ -641,6 +820,32 @@
         if (!b) return;
         mode = b.getAttribute('data-mode');
         Array.prototype.forEach.call(modesEl.querySelectorAll('.b3-opt'), function (x) {
+          var on = x === b;
+          x.classList.toggle('is-active', on);
+          x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        newGame();
+        if (b.blur) b.blur();
+      }, { signal: ac.signal });
+
+      diffEl.addEventListener('click', function (e) {
+        var b = e.target.closest('.b3-dif');
+        if (!b) return;
+        aiDiff = b.getAttribute('data-diff');
+        Array.prototype.forEach.call(diffEl.querySelectorAll('.b3-dif'), function (x) {
+          var on = x === b;
+          x.classList.toggle('is-active', on);
+          x.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        newGame();
+        if (b.blur) b.blur();
+      }, { signal: ac.signal });
+
+      targetsEl.addEventListener('click', function (e) {
+        var b = e.target.closest('.b3-tg');
+        if (!b) return;
+        targetScore = Number(b.getAttribute('data-tg')) || DEFAULT_TARGET;
+        Array.prototype.forEach.call(targetsEl.querySelectorAll('.b3-tg'), function (x) {
           var on = x === b;
           x.classList.toggle('is-active', on);
           x.setAttribute('aria-pressed', on ? 'true' : 'false');
