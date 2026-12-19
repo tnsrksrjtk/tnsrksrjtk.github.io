@@ -3935,3 +3935,24 @@ body.in-game .sd-stage-wrap{max-width:min(100%, calc((100dvh - 410px) * 1.6))}
   body.in-game #game-view .jg-actions .btn{font-size:11.5px;padding:7px 5px}
   body.in-game #game-view .wd-root{grid-template-columns:var(--wd-boardw,max-content) clamp(240px,17vw,280px) !important}
 }
+
+/* ── 2026-12-19 보정: HUD 숫자·라벨을 한 줄 바에서 더 큼직하고 선명하게 ── */
+@media (min-width:860px){
+  .game-shell > .hud.game-hudbar .pill .lbl,
+  body.in-game .game-shell > .hud.game-hudbar .pill .lbl{
+    font-size:12px;font-weight:900;letter-spacing:0;color:#44507f;
+  }
+  .game-shell > .hud.game-hudbar .pill .val,
+  body.in-game .game-shell > .hud.game-hudbar .pill .val{
+    font-size:22px;font-weight:900;line-height:1.1;
+  }
+  body.in-game .game-shell > .hud.game-hudbar .pill .val.ac-hearts{font-size:19px;letter-spacing:.02em}
+  body.in-game .game-shell > .hud.game-hudbar .hud-extra .rc-mini,
+  body.in-game .game-shell > .hud.game-hudbar .hud-extra .cw-mini{font-size:12px;padding:3px 10px}
+}
+@media (min-width:1500px){
+  .game-shell > .hud.game-hudbar .pill .val,
+  body.in-game .game-shell > .hud.game-hudbar .pill .val{font-size:23px}
+  .game-shell > .hud.game-hudbar .pill .lbl,
+  body.in-game .game-shell > .hud.game-hudbar .pill .lbl{font-size:12.5px}
+}
