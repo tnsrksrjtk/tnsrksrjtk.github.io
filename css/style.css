@@ -3509,3 +3509,96 @@ body.in-game .fk-stage-wrap{max-width:min(100%, calc((100dvh - 400px) * 1.6))}
   .site-header .sound-range{width:30px}
   .site-header .sound-btn{width:26px;height:26px;font-size:13px}
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   2026-12-19 — 🏓 동구 스매시 탁구 (스핀·드라이브·강스매시 AI 랠리)
+   ═══════════════════════════════════════════════════════════════════════ */
+.theme-pingpong{background:radial-gradient(circle at 50% 42%, #e2f8ff 0%, #2f8fe0 44%, #0f3f86 100%)}
+
+.pp-root{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}
+.pp-stage-wrap{
+  position:relative;width:100%;max-width:680px;aspect-ratio:680/940;border-radius:14px;overflow:hidden;
+  border:4px solid #0c1240;box-shadow:0 0 0 2px rgba(140,170,255,.35),0 16px 32px rgba(0,0,0,.45);
+  background:#0b3a22;touch-action:none;
+}
+.pp-canvas{width:100%;height:100%;display:block;touch-action:none;cursor:ew-resize}
+.pp-stage-wrap .ac-banner{top:22%;font-size:clamp(18px,3.2vw,32px);letter-spacing:.03em}
+.pp-stage-wrap .result-overlay{border-radius:12px}
+
+.pp-controls{width:100%;max-width:680px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.pp-diffhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pp-lbl{font-size:11px;font-weight:900;color:#c8d4ff;letter-spacing:.03em;font-family:var(--mono)}
+.pp-diffinfo{font-size:11px;font-weight:800;color:#ffe27a;text-align:right}
+.pp-diff{display:flex;gap:6px}
+.pp-diff .btn{flex:1 1 0;min-height:44px;font-size:13px}
+.pp-dif.is-active{
+  background:linear-gradient(180deg,#ffe88f 0%,#ffc83d 48%,#ff9f1c 100%);
+  border-color:#fff0c0;color:#1c1226;box-shadow:0 4px 0 #9a5600,inset 0 1px 0 rgba(255,255,255,.6);
+}
+.pp-pad{display:flex;gap:6px}
+.pp-move{flex:1 1 0;min-height:48px;border-radius:12px;font-size:17px;padding:6px 8px}
+.pp-smash{flex:2.2 1 0;min-height:48px;border-radius:12px;font-size:14px}
+.pp-rule{
+  margin:0;padding:7px 10px;border-radius:10px;background:rgba(24,34,90,.85);border:1.5px solid rgba(125,243,255,.3);
+  font-size:11px;font-weight:800;color:#cfe0ff;text-align:left;line-height:1.55;word-break:keep-all;
+}
+.pp-rule b{color:#ffe27a}
+.pp-modes{display:flex;gap:6px}
+.pp-modes .btn{flex:1 1 auto;min-height:44px;font-size:12.5px}
+.pp-hint{margin:0;font-size:12.5px;color:#d5defa;text-align:center;line-height:1.7;max-width:680px}
+.pp-hint b{color:#ffe27a}
+
+/* 게임 중·큰 화면: 게임판이 화면 높이를 넘지 않게 */
+body.in-game .pp-stage-wrap{max-width:min(100%, calc((100dvh - 400px) * 0.7234))}
+#game-view:fullscreen .pp-stage-wrap,body.game-zoomed .pp-stage-wrap{max-width:min(100%, calc((100dvh - 250px) * 0.7234))}
+@media (max-width:680px){
+  body.in-game .pp-stage-wrap{max-width:min(100%, max(220px, calc((100dvh - 370px) * 0.7234)))}
+  #game-view:fullscreen .pp-stage-wrap,body.game-zoomed .pp-stage-wrap{max-width:min(100%, max(220px, calc((100dvh - 360px) * 0.7234)))}
+  .pp-hint{font-size:11.5px;line-height:1.6}
+  .pp-rule{font-size:10.5px;padding:6px 8px}
+  .pp-move{min-height:46px}
+  .pp-smash{min-height:46px;font-size:13px}
+}
+@media (max-width:859px) and (orientation:landscape){
+  body.in-game .pp-stage-wrap{max-width:100%}
+  body.game-zoomed .pp-stage-wrap,#game-view:fullscreen .pp-stage-wrap{max-width:min(100%, max(220px, calc((100dvh - 150px) * 0.7234)))}
+}
+@media (max-width:859px) and (orientation:portrait){
+  body.in-game .pp-stage-wrap{max-width:min(100%, max(240px, calc((100dvh - 390px) * 0.7234)))}
+  body.game-zoomed .pp-stage-wrap,#game-view:fullscreen .pp-stage-wrap{max-width:min(100%, max(230px, calc((100dvh - 190px) * 0.7234)))}
+}
+
+/* PC (860px+): 게임판 왼쪽 · 난이도/조작 오른쪽 2단 */
+@media (min-width:860px){
+  body.in-game .pp-root{
+    display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,22vw,340px);
+    grid-template-rows:auto auto auto auto auto auto;align-content:start;align-items:start;
+    gap:9px 14px;width:100%;max-width:none;margin:0;
+  }
+  body.in-game .pp-stage-wrap{grid-column:1;grid-row:1 / span 6;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 0.7234))}
+  body.in-game .pp-controls{
+    grid-column:2;grid-row:1;width:100%;max-width:none;
+    background:rgba(9,15,45,.55);border:2px solid rgba(140,170,255,.3);border-radius:14px;
+    padding:9px 10px;box-shadow:inset 0 1px 0 rgba(160,200,255,.16);gap:8px;
+  }
+  body.in-game .pp-diff .btn{min-height:40px;font-size:12.5px}
+  body.in-game .pp-move{min-height:44px}
+  body.in-game .pp-smash{min-height:44px;font-size:13px}
+  body.in-game .pp-modes .btn{min-height:40px;font-size:12px}
+  body.in-game .pp-hint{
+    grid-column:2;grid-row:2;max-width:none;width:100%;text-align:left;font-size:12px;line-height:1.6;
+    color:#dbe4ff;background:rgba(255,255,255,.06);border:1px dashed rgba(160,190,255,.4);
+    border-radius:12px;padding:8px 10px;margin:0;
+  }
+  body.in-game .pp-root > #game-guide.one-line{
+    grid-column:2;grid-row:6;max-width:none;width:100%;margin:0;padding:7px 10px;
+    background:rgba(9,15,45,.55);border:1.5px dashed rgba(160,190,255,.42);border-radius:12px;
+    box-shadow:none;color:#dbe4ff;font-size:11.5px;font-weight:800;line-height:1.5;
+    justify-content:flex-start;text-align:left;
+  }
+  body.in-game #game-view:has(.pp-root){--game-w:calc((100dvh - 190px) * 0.7234 + clamp(250px,22vw,340px) + 14px)}
+  body.in-game.game-zoomed .pp-root > #game-guide.one-line,
+  body.in-game #game-view:fullscreen .pp-root > #game-guide.one-line{
+    grid-column:2;grid-row:6;margin:0;padding:5px 9px;font-size:10.5px;justify-content:flex-start;text-align:left;
+  }
+}
