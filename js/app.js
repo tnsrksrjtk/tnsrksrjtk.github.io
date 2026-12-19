@@ -2,10 +2,10 @@
 (function () {
   'use strict';
 
-  /* ── 정적 자산 버전 (index.html의 ?v=20261220b와 같은 값) ──
+  /* ── 정적 자산 버전 (index.html의 ?v=20261220c와 같은 값) ──
      게임 스크립트를 동적으로 불러올 때도 같은 버전 쿼리를 붙여
      브라우저 옛 JS 캐시 때문에 이전 버전이 실행되는 일을 막는다. */
-  var ASSET_VER = '20261220b';
+  var ASSET_VER = '20261220c';
   function versionedAsset(url) {
     if (!url || !/\.(js|css)(\?|$)/i.test(url)) return url;
     if (/([?&])v=/.test(url)) return url;
@@ -1111,6 +1111,45 @@
         '</g>' +
         '<path d="M214 42 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
       '</svg>',
+    zombieroad:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="zrSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1030"/><stop offset=".55" stop-color="#2b2060"/><stop offset="1" stop-color="#6a2f52"/></linearGradient>' +
+          '<linearGradient id="zrGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3c3450"/><stop offset="1" stop-color="#120d1c"/></linearGradient>' +
+          '<linearGradient id="zrCar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd27a"/><stop offset=".45" stop-color="#ff9a2e"/><stop offset="1" stop-color="#a8480c"/></linearGradient>' +
+          '<radialGradient id="zrMoon" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#eaf2ff"/><stop offset=".7" stop-color="#bcd0f5"/><stop offset="1" stop-color="#8aa6e0" stop-opacity="0"/></radialGradient>' +
+        '</defs>' +
+        '<rect x="3" y="3" width="234" height="134" rx="13" fill="url(#zrSky)"/>' +
+        '<circle cx="196" cy="34" r="26" fill="url(#zrMoon)" opacity=".55"/>' +
+        '<circle cx="196" cy="34" r="15" fill="#e8f0ff"/>' +
+        '<circle cx="191" cy="30" r="3.5" fill="#c4d0ea"/><circle cx="202" cy="38" r="4.5" fill="#c4d0ea"/>' +
+        '<path d="M3 96 V76 h14 v-12 h10 v20 h12 v-26 h14 v16 h10 v-20 h16 v24 h14 v-14 h12 v8 h14 v-22 h16 v18 h12 v-10 h14 v20 h14 v-16 h12 v12 h16 v22 Z" fill="#0c1434"/>' +
+        '<g fill="#ffcf6a" opacity=".75"><rect x="32" y="70" width="3" height="3"/><rect x="58" y="58" width="3" height="3"/><rect x="63" y="66" width="3" height="3"/><rect x="112" y="60" width="3" height="3"/><rect x="146" y="68" width="3" height="3"/><rect x="176" y="62" width="3" height="3"/></g>' +
+        '<path d="M3 104 Q40 78 80 96 T160 92 T237 100 V137 H3 Z" fill="#141a3a"/>' +
+        '<path d="M3 112 Q60 100 120 108 T237 104 V137 H3 Z" fill="url(#zrGround)"/>' +
+        '<path d="M3 113 Q60 101 120 109 T237 105" fill="none" stroke="#8b93b8" stroke-width="2" opacity=".7"/>' +
+        '<g fill="#4f7a33" class="a-bob d2"><circle cx="150" cy="92" r="5"/><rect x="146" y="96" width="8" height="14" rx="3"/><path d="M146 100 l-8 4 M154 100 l8 2" stroke="#4f7a33" stroke-width="3" stroke-linecap="round"/></g>' +
+        '<g fill="#6fa347" class="a-bob d3"><circle cx="172" cy="90" r="6"/><rect x="167" y="95" width="10" height="17" rx="3"/><path d="M167 99 l-9 3 M177 99 l9 1" stroke="#6fa347" stroke-width="3.4" stroke-linecap="round"/><circle cx="170.5" cy="89" r="1.2" fill="#ff4646"/><circle cx="174" cy="89" r="1.2" fill="#ff4646"/></g>' +
+        '<g class="a-flame"><path d="M62 106 L30 100 L62 94 Z" fill="#5ac8ff" opacity=".9"/><path d="M58 104 L40 100 L58 96 Z" fill="#fff3b0"/></g>' +
+        '<g class="a-flame"><path d="M64 104 L38 113 L64 100 Z" fill="#ff8a2e" opacity=".85"/></g>' +
+        '<g class="a-bob">' +
+          '<rect x="56" y="66" width="66" height="34" rx="4" fill="url(#zrCar)" stroke="#fff" stroke-width="2"/>' +
+          '<path d="M70 68 v30 M86 68 v30 M102 68 v30" stroke="rgba(0,0,0,.28)" stroke-width="2"/>' +
+          '<rect x="62" y="72" width="54" height="5" rx="2.5" fill="rgba(255,255,255,.35)"/>' +
+          '<path d="M122 100 V78 l8 -12 h22 l12 14 4 20 Z" fill="#e2323d" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M136 80 h14 l8 10 h-22 z" fill="#9fdcf5" stroke="#fff" stroke-width="1.2"/>' +
+          '<rect x="160" y="92" width="8" height="5" rx="2" fill="#fff3b0"/>' +
+          '<rect x="84" y="56" width="26" height="9" rx="3" fill="#2a3145" stroke="#fff" stroke-width="1.4"/>' +
+          '<rect x="106" y="58" width="32" height="4" rx="2" fill="#b8c2d6"/>' +
+          '<rect x="108" y="62" width="30" height="3" rx="1.5" fill="#8b96ac"/>' +
+          '<g class="a-pulse"><circle cx="140" cy="60" r="6" fill="#fff3b0"/><path d="M140 60 l15 -6 M140 60 l16 0 M140 60 l14 7" stroke="#ffbe45" stroke-width="3" stroke-linecap="round"/></g>' +
+          '<g><circle cx="76" cy="103" r="12" fill="#15161f" stroke="#fff" stroke-width="2"/><circle cx="76" cy="103" r="6" fill="#aab4c8"/><circle cx="76" cy="103" r="2.4" fill="#1c2133"/></g>' +
+          '<g><circle cx="150" cy="103" r="12" fill="#15161f" stroke="#fff" stroke-width="2"/><circle cx="150" cy="103" r="6" fill="#aab4c8"/><circle cx="150" cy="103" r="2.4" fill="#1c2133"/></g>' +
+        '</g>' +
+        '<g class="a-bob d2"><circle cx="204" cy="92" r="7" fill="#7aae4c" stroke="#fff" stroke-width="1.6"/><rect x="197" y="98" width="14" height="18" rx="4" fill="#a23a3a" stroke="#fff" stroke-width="1.6"/><path d="M198 102 l-8 3 M210 102 l7 0" stroke="#7aae4c" stroke-width="4" stroke-linecap="round"/><circle cx="202" cy="91" r="1.6" fill="#ffcf3d"/><circle cx="206.5" cy="91" r="1.6" fill="#ffcf3d"/></g>' +
+        '<g class="a-pulse"><rect x="176" y="12" width="56" height="20" rx="8" fill="#16a866" stroke="#fff" stroke-width="2"/><text x="204" y="26" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fff" font-family="sans-serif">SAFE ZONE</text></g>' +
+        '<path d="M20 112 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -1248,13 +1287,13 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (29종 · 5개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (30종 · 5개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
     { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'maze', 'crowd', 'shooter', 'defender'] },
     { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['freekick', 'homerun', 'pitching', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
     { id: 'board', label: '♟️ 보드 · 카드', tab: '♟️ 보드·카드', ids: ['janggi', 'omok', 'matgo', 'onecard'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'merge'] },
-    { id: 'strategy', label: '🏰 전략 · 아케이드', tab: '🏰 전략·아케이드', ids: ['tower', 'ageofwar', 'racing', 'sled', 'brick', 'fishing', 'fortress' ] }
+    { id: 'strategy', label: '🏰 전략 · 아케이드', tab: '🏰 전략·아케이드', ids: ['tower', 'ageofwar', 'racing', 'sled', 'brick', 'fishing', 'fortress' , 'zombieroad'] }
   ];
   var activeGenre = 'all';
 
@@ -1373,7 +1412,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc|ft)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc|ft|zr)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
@@ -1512,7 +1551,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 29종';
+    document.title = '동구 아케이드 — 무료 미니게임 30종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
