@@ -130,17 +130,10 @@
       cyan.position.set(0, 12, 0);
       scene.add(cyan);
 
-      /* 바닥 (밝은 크림색 통로 타일 — 어두운 벽과 명도·색상 대비를 최대로) */
+      /* 바닥 (옅고 차분한 크림색 통로 — 줄눈·무늬 없이 아주 옅은 톤 차이만) */
       var floorTex = K.canvasTex(128, 128, function (g) {
-        g.fillStyle = '#fff4d6'; g.fillRect(0, 0, 128, 128);
-        g.fillStyle = '#ffe7b3'; g.fillRect(8, 8, 112, 112);
-        // 타일 테두리(어두운 줄눈) — 통로 한 칸 한 칸이 또렷하게
-        g.strokeStyle = '#9a6b2e'; g.lineWidth = 8; g.strokeRect(4, 4, 120, 120);
-        g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.strokeRect(12, 12, 104, 104);
-        // 가운데 마름모 장식
-        g.fillStyle = '#f2c25a';
-        g.beginPath(); g.moveTo(64, 42); g.lineTo(86, 64); g.lineTo(64, 86); g.lineTo(42, 64); g.closePath(); g.fill();
-        g.strokeStyle = '#a5773a'; g.lineWidth = 3; g.stroke();
+        g.fillStyle = '#f7f2e5'; g.fillRect(0, 0, 128, 128);
+        g.fillStyle = '#f2ecd9'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
       });
       floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
       var floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
@@ -152,8 +145,7 @@
       voidPlane.position.y = -0.35;
       scene.add(voidPlane);
       var apronTex = K.canvasTex(64, 64, function (g) {
-        g.fillStyle = '#1b2334'; g.fillRect(0, 0, 64, 64);
-        g.strokeStyle = 'rgba(120,150,200,.10)'; g.lineWidth = 1.5; g.strokeRect(0, 0, 64, 64);
+        g.fillStyle = '#182032'; g.fillRect(0, 0, 64, 64);
       });
       apronTex.wrapS = apronTex.wrapT = THREE.RepeatWrapping;
       var apron = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
@@ -301,38 +293,11 @@
       function buildWalls() {
         while (wallsGroup.children.length) wallsGroup.remove(wallsGroup.children[0]);
         wallMeshes = [];
-        // 벽: 어두운 남보라 몸체 + 선명한 파랑/주황 상단 + 검은 외곽선 판 → 밝은 크림 통로와 한눈에 구분
-        var steelBodyTex = K.canvasTex(64, 64, function (g) {
-          g.fillStyle = '#141b45'; g.fillRect(0, 0, 64, 64);
-          g.strokeStyle = 'rgba(110,150,255,.32)'; g.lineWidth = 3; g.strokeRect(2, 2, 60, 60);
-          g.fillStyle = 'rgba(90,130,255,.20)'; g.fillRect(0, 28, 64, 8);
-          g.fillStyle = 'rgba(160,190,255,.35)'; g.fillRect(28, 4, 8, 56);
-        });
-        steelBodyTex.wrapS = steelBodyTex.wrapT = THREE.RepeatWrapping;
-        var brickBodyTex = K.canvasTex(64, 64, function (g) {
-          g.fillStyle = '#3d1708'; g.fillRect(0, 0, 64, 64);
-          g.fillStyle = '#9a431c';
-          for (var ry = 0; ry < 4; ry++) {
-            var off = (ry % 2) ? -16 : 0;
-            for (var bx = off; bx < 64; bx += 32) g.fillRect(bx + 2, ry * 16 + 2, 28, 12);
-          }
-        });
-        brickBodyTex.wrapS = brickBodyTex.wrapT = THREE.RepeatWrapping;
-        // 벽돌벽 윗면: 밝은 주황 벽돌 무늬 → 밋밋한 크림 통로와는 색·무늬가 다름
-        var brickCapTex = K.canvasTex(64, 64, function (g) {
-          g.fillStyle = '#9c3d12'; g.fillRect(0, 0, 64, 64);
-          g.fillStyle = '#ff9a3a';
-          for (var cy = 0; cy < 4; cy++) {
-            var co = (cy % 2) ? -16 : 0;
-            for (var cx2 = co; cx2 < 64; cx2 += 32) g.fillRect(cx2 + 2, cy * 16 + 2, 28, 12);
-          }
-        });
-        brickCapTex.wrapS = brickCapTex.wrapT = THREE.RepeatWrapping;
-        var brickM = new THREE.MeshStandardMaterial({ map: brickBodyTex, roughness: 0.9 });
-        var brickCap = new THREE.MeshStandardMaterial({ map: brickCapTex, roughness: 0.55, emissive: 0x6b2c00, emissiveIntensity: 0.55 });
-        var steelM = new THREE.MeshStandardMaterial({ map: steelBodyTex, roughness: 0.55, metalness: 0.35 });
-        var steelCap = K.mat(0x4f80ff, { rough: 0.4, metal: 0.2, emissive: 0x1a3fd6, emi: 0.6 });
-        var outlineM = K.mat(0x05070f, { basic: true });
+        // 벽: 매끈한 색면 + 은은한 입체 음영 (무늬·굵은 외곽선 없이 차분하게, 밝은 통로와 대비는 유지)
+        var brickM = K.mat(0x7a3712, { rough: 0.85, emissive: 0x2e1204, emi: 0.35 });
+        var brickCap = K.mat(0xe0731f, { rough: 0.55, emissive: 0x5a2600, emi: 0.35 });
+        var steelM = K.mat(0x232e6b, { rough: 0.6, metal: 0.15, emissive: 0x0c143a, emi: 0.3 });
+        var steelCap = K.mat(0x5580f5, { rough: 0.5, metal: 0.1, emissive: 0x1a3cc0, emi: 0.4 });
 
         var bricks = [], steels = [];
         for (var r = 0; r < ROWS; r++) {
@@ -345,28 +310,23 @@
         var m4 = new THREE.Matrix4();
         function makeInstanced(list, h, bodyM, capM, isBrick) {
           var n = Math.max(1, list.length);
-          var body = new THREE.InstancedMesh(K.boxGeo(CS, h, CS), bodyM, n);
-          // 검은 외곽선 판: 벽 윗면 둘레를 두르는 어두운 테두리 → 실루엣이 또렷
-          var rim = new THREE.InstancedMesh(K.boxGeo(CS * 1.04, 0.12, CS * 1.04), outlineM, n);
-          var cap = new THREE.InstancedMesh(K.boxGeo(CS * 0.82, 0.16, CS * 0.82), capM, n);
+          var body = new THREE.InstancedMesh(K.boxGeo(CS * 0.98, h, CS * 0.98), bodyM, n);
+          // 윗면은 살짝 들어간 밝은 판 → 진한 테두리 선 없이 부드러운 입체감
+          var cap = new THREE.InstancedMesh(K.boxGeo(CS * 0.86, 0.14, CS * 0.86), capM, n);
           body.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-          rim.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           cap.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           for (var i = 0; i < list.length; i++) {
             var px = cx(list[i][0]), pz = cz(list[i][1]);
             m4.makeTranslation(px, h / 2, pz); body.setMatrixAt(i, m4);
-            m4.makeTranslation(px, h + 0.05, pz); rim.setMatrixAt(i, m4);
-            m4.makeTranslation(px, h + 0.17, pz); cap.setMatrixAt(i, m4);
+            m4.makeTranslation(px, h + 0.01, pz); cap.setMatrixAt(i, m4);
             wallMeshes.push({ c: list[i][0], r: list[i][1], type: isBrick ? BRICK : STEEL, idx: i, brick: isBrick });
           }
-          if (!list.length) { m4.makeScale(0, 0, 0); body.setMatrixAt(0, m4); rim.setMatrixAt(0, m4); cap.setMatrixAt(0, m4); }
+          if (!list.length) { m4.makeScale(0, 0, 0); body.setMatrixAt(0, m4); cap.setMatrixAt(0, m4); }
           body.instanceMatrix.needsUpdate = true;
-          rim.instanceMatrix.needsUpdate = true;
           cap.instanceMatrix.needsUpdate = true;
           wallsGroup.add(body);
-          wallsGroup.add(rim);
           wallsGroup.add(cap);
-          return { body: body, rim: rim, cap: cap };
+          return { body: body, cap: cap };
         }
         inst = {
           brick: makeInstanced(bricks, 1.55, brickM, brickCap, true),
@@ -381,10 +341,8 @@
           if (w.c === c && w.r === r) {
             var group = w.brick ? inst.brick : inst.steel;
             group.body.setMatrixAt(w.idx, hideM4);
-            group.rim.setMatrixAt(w.idx, hideM4);
             group.cap.setMatrixAt(w.idx, hideM4);
             group.body.instanceMatrix.needsUpdate = true;
-            group.rim.instanceMatrix.needsUpdate = true;
             group.cap.instanceMatrix.needsUpdate = true;
             wallMeshes.splice(i, 1);
             break;
