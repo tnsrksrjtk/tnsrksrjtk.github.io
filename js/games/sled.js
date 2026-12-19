@@ -4,6 +4,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
   var THREE = window.THREE;
   var K = window.Kit3D;
 
@@ -24,18 +25,7 @@
     desc: '입체 눈밭을 달리는 강아지 썰매! 아담해진 강아지와 함께 장애물을 피하고 뼈다귀·선물을 모으세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li>눈밭 트랙을 강아지 썰매가 질주합니다. <strong>◀ ▶</strong>로 좌우 이동, <strong>⬆ 점프</strong>로 바위·눈덩이를 넘으세요.</li>' +
-        '<li>강아지와 썰매를 <strong>아담하게 줄여</strong> 앞길이 시원하게 보입니다. 멀리 있는 장애물과 아이템을 미리 확인하세요.</li>' +
-        '<li><strong>나무(🌲)</strong>는 높아서 뛰어넘을 수 없어요 — 좌우로 피해야 합니다. <strong>바위·눈덩이</strong>는 점프로 넘을 수 있어요.</li>' +
-        '<li>🦴 뼈다귀(+100점), 🎁 선물(+300점)을 모으며 목표 거리에 도달하면 <strong>STAGE CLEAR!</strong> 다음 스테이지는 더 빠르고 눈보라가 거세집니다.</li>' +
-        '<li>장애물에 부딪히면 하트가 하나 줄어요. 하트 3개가 모두 사라지면 게임 오버, 클리어할 때마다 하트 1개를 회복합니다.</li>' +
-        '<li>PC: <span class="kbd">←→</span>/<span class="kbd">AD</span> 이동 · <span class="kbd">↑</span>/<span class="kbd">W</span>/<span class="kbd">Space</span> 점프. 모바일: ◀ ▶ · ⬆ 점프 버튼.</li>' +
-      '</ul>' +
-      '<p>점수는 최고 기록으로 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '←→/AD 이동 · ↑/W/Space 점프 (모바일: 버튼 또는 드래그)',
     mount: function (root) {
       if (!THREE || !K) {
         root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
@@ -458,6 +448,7 @@
 
       function hitObstacle(o) {
         if (state.invuln > 0) return;
+        SND.play('crash');
         o.hit = true;
         state.hearts--;
         state.invuln = 1.3;
@@ -471,6 +462,7 @@
       function worldPos(x, z) { return { x: x, z: z }; }
 
       function gameOver(reason) {
+        SND.play('gameover');
         state.status = 'over';
         var isNew = state.score > state.best;
         if (isNew) { state.best = state.score; storedBest = state.score; Arcade.storage.set(BEST_KEY, state.score); }
@@ -482,6 +474,7 @@
       }
 
       function stageClear() {
+        SND.play('clear');
         state.status = 'clear';
         state.clearT = 0;
         var bonus = 400 * state.stage;
@@ -492,7 +485,9 @@
       function jump() {
         if (state.status !== 'playing') return;
         if (state.dogY <= 0.01) {
-          state.vy = 8.4;
+          SND.play('jump');
+          // 2026-12-19: 점프 높이·체공력 상향 (기존 8.4 / 중력 24 → 11.4 / 중력 20)
+          state.vy = 11.4;
           state.jumping = true;
           fx.burst(state.dogX, 0.1, -0.4, 0xffffff, 8, 3, { gravity: 4 });
         }
@@ -554,7 +549,7 @@
 
         // 점프
         if (st.dogY > 0 || st.vy > 0) {
-          st.vy -= 24 * dt;
+          st.vy -= 20 * dt;
           st.dogY = Math.max(0, st.dogY + st.vy * dt);
           if (st.dogY === 0) st.vy = 0;
         }
@@ -585,7 +580,8 @@
           o.z += st.speed * dt;
           o.mesh.position.z = o.z;
           if (!o.hit && Math.abs(o.x - st.dogX) < o.r + 0.42 && Math.abs(o.z + 0.6) < 1.5) {
-            if (o.kind === 'tree' || st.dogY < 1.15) hitObstacle(o);
+            // 나무도 충분히 높이 뛰면(개 2.4↑) 시원하게 넘어간다
+            if (o.kind === 'tree' ? st.dogY < 2.4 : st.dogY < 1.15) hitObstacle(o);
           }
           if (o.z > 6) { scene.remove(o.mesh); obstacles.splice(i, 1); }
         }
@@ -601,6 +597,7 @@
           it.mesh.userData.halo.rotation.z += dt * 2.4;
           if (Math.abs(it.x - st.dogX) < 1.1 && Math.abs(it.z + 0.4) < 1.5) {
             var gain = it.kind === 'bone' ? 100 : 300;
+            SND.play('pickup');
             st.score += gain;
             banner(it.kind === 'bone' ? '🦴 +100' : '🎁 +300', 'pick', 0.7);
             fx.burst(it.x, 0.8, it.z, it.kind === 'bone' ? 0xfff4dc : 0xffc83d, 10, 4);

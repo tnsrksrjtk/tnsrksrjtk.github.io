@@ -4,6 +4,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
   var THREE = window.THREE;
   var K = window.Kit3D;
 
@@ -27,18 +28,7 @@
     desc: '넓어진 바다와 섬 위를 나는 전투기! 트윈·스프레드·유도 미사일·관통 플라즈마로 무기가 바뀌고, 거대 폭탄 미사일 필살기로 적진을 쓸어버리세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li>전투기는 <strong>자동으로 연사</strong>합니다. 넓어진 바다 위 적기 편대를 뚫고 보스를 격추하세요.</li>' +
-        '<li><strong>무기 아이템</strong>을 먹으면 무기가 바뀌고 강화됩니다(각 최대 3단계): <strong>2연발(Twin)</strong> · <strong>3연발/확산(Spread)</strong> · <strong>유도 미사일(Missile)</strong> · <strong>관통 플라즈마(Laser)</strong>. 같은 무기를 또 먹으면 단계가 올라가요!</li>' +
-        '<li><strong>🛡 실드</strong>는 공격을 한 번 막아 주고, <strong>💥 폭탄</strong> 아이템은 필살기를 늘려 줍니다.</li>' +
-        '<li><strong>필살기(폭탄)</strong>: 기체 앞에서 <strong>거대 폭탄 미사일</strong>이 앞으로 날아가 적진 한가운데서 <strong>거대 폭발</strong>을 일으키며 적과 탄막을 쓸어버립니다!</li>' +
-        '<li>스테이지는 <strong>2개 웨이브</strong> 뒤 <strong>보스전</strong>으로 이어집니다. 보스 체력 바를 0으로 만들면 <strong>STAGE CLEAR</strong>!</li>' +
-        '<li>PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span> 필살기. 모바일: 화면을 드래그해 이동하고 필살기 버튼을 누르세요.</li>' +
-      '</ul>' +
-      '<p>점수는 최고 기록으로 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '←↑↓→/WASD 이동 · Space 필살기 (모바일: 화면 드래그 + 버튼)',
     mount: function (root) {
       if (!THREE || !K) {
         root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
@@ -768,6 +758,7 @@
       function firePlayer() {
         var p = state.player;
         var type = state.weapon, lv = state.weaponLv;
+        SND.play(type === 'missile' ? 'missile' : type === 'laser' ? 'laser' : 'gun');
         var i, a;
         if (type === 'twin') {
           var offs = lv === 1 ? [-11, 11] : lv === 2 ? [-17, -6, 6, 17] : [-22, -14, -6, 6, 14, 22];
@@ -845,6 +836,7 @@
         setTimeout(function () { if (e.mesh && !e.dead) e.mesh.userData.glow.material = K.mat(0xffb03d, { basic: true }); }, 60);
         if (e.hp <= 0 && !e.dead) {
           e.dead = true;
+          SND.play('explosion');
           popScore(e.x, e.y, e.score);
           boom(e.x, e.y, 1.0);
           scene.remove(e.mesh);
@@ -861,6 +853,7 @@
         b.hit = 0.08;
         bossFill.style.width = Math.max(0, (b.hp / b.maxHp) * 100) + '%';
         if (b.hp <= 0) {
+          SND.play('boom');
           b.dead = true;
           state.score += 1500 * state.stage;
           for (var i = 0; i < 6; i++) {
@@ -884,6 +877,7 @@
           updateHud(true);
           return;
         }
+        SND.play('hurt');
         state.lives--;
         state.invuln = 1.6;
         boom(p.x, p.y, 1.4);
@@ -892,6 +886,7 @@
       }
 
       function gameOver() {
+        SND.play('gameover');
         state.status = 'over';
         var isNew = state.score > state.best;
         if (isNew) { state.best = state.score; storedBest = state.score; Arcade.storage.set(BEST_KEY, state.score); }
@@ -904,6 +899,7 @@
       }
 
       function stageClear() {
+        SND.play('clear');
         state.phase = 'clear';
         state.clearT = 0;
         state.queue.length = 0;
@@ -1040,6 +1036,7 @@
         var st = state;
         if (st.status !== 'playing' || st.bombs <= 0 || st.bombFlight) return;
         st.bombs--;
+        SND.play('special');
         st.invuln = Math.max(st.invuln, 2.2);
         var p = st.player;
         var mesh = makeBigMissile();
@@ -1472,6 +1469,7 @@
           u.mesh.rotation.y += dt * 2.6;
           u.mesh.rotation.x += dt * 0.9;
           if (Math.abs(u.x - p.x) < 26 && Math.abs(u.y - p.y) < 26) {
+            SND.play('pickup');
             applyPowerup(u.kind);
             scene.remove(u.mesh);
             powerups.splice(i, 1);

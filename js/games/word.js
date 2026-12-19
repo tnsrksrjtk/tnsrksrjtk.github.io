@@ -6,6 +6,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
 
   var BEST_KEY = 'best_word';
   var CHO = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
@@ -59,18 +60,7 @@
     desc: '가로세로로 교차하는 낱말과 사자성어를 글자 타일로 완성하는 퍼즐! 9×9 대형 보드에서 스테이지마다 10~12개 낱말을 풀어 보세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return 'Lv.' + v; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li><strong>9×9 ~ 11×11 대형 보드</strong>에 가로·세로로 교차하는 낱말이 <strong>10~12개</strong> 숨어 있어요. 모든 낱말을 완성하면 다음 스테이지!</li>' +
-        '<li>칸을 누르면 그 칸이 속한 낱말이 강조되고 아래 힌트 바에 정보가 나옵니다. 같은 칸을 다시 누르면 <strong>가로↔세로</strong>가 바뀌어요.</li>' +
-        '<li>오른쪽 <strong>힌트 목록</strong>에서 낱말을 눌러 바로 고를 수도 있어요(번호·방향·종류·글자 수 표시).</li>' +
-        '<li><strong>글자 고르기</strong> 탭은 아래 노란 글자 타일을 눌러 빈칸을 채우고, <strong>초성 맞히기</strong> 탭은 빈칸마다 초성(ㄱ·ㄴ·ㄷ…) 힌트를 보여 줘요.</li>' +
-        '<li><strong>뜻 보기</strong>는 스테이지마다 무료 횟수 안에서 낱말의 뜻을, <strong>글자 열기</strong>는 3번까지 정답 글자 한 칸을 열어 줘요. 틀린 글자는 빨갛게 표시되고, 누르면 되돌아옵니다.</li>' +
-        '<li>난이도(쉬움·보통·어려움)에 따라 방해 타일과 무료 뜻 보기 횟수가 달라지고, <strong>매번 새 판</strong>을 켜면 다른 스테이지가 나옵니다.</li>' +
-      '</ul>' +
-      '<p>최고 레벨은 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '칸을 눌러 낱말 선택 · 타일을 눌러 글자 채우기 · 같은 칸을 다시 누르면 가로↔세로',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
@@ -127,11 +117,6 @@
                 '<button class="wd-linkbtn" type="button" id="wd-fromstart">레벨 처음부터</button>' +
               '</div>' +
             '</div>' +
-            '<div class="wd-words" id="wd-words" aria-label="힌트 목록">' +
-              '<div class="wd-words-head"><span>📋 힌트 목록</span><small id="wd-words-sub">가로 · 세로</small></div>' +
-              '<div class="wd-across"><h4>가로 ➡</h4><ul id="wd-across"></ul></div>' +
-              '<div class="wd-down"><h4>세로 ⬇</h4><ul id="wd-down"></ul></div>' +
-            '</div>' +
             '<div class="result-overlay wd-overlay" id="wd-overlay" role="dialog" aria-label="레벨 클리어">' +
               '<h3 id="wd-ovtitle">LEVEL CLEAR!</h3>' +
               '<p id="wd-ovsub"></p>' +
@@ -147,7 +132,7 @@
       var revealBtn = $('wd-reveal'), revealNEl = $('wd-revealn');
       var diffSel = $('wd-diff'), newBoardChk = $('wd-newboard');
       var overlay = $('wd-overlay'), ovSub = $('wd-ovsub'), ovScore = $('wd-ovscore');
-      var acrossEl = $('wd-across'), downEl = $('wd-down'), wordsSub = $('wd-words-sub');
+      // (2026-12-19) 긴 힌트 목록 제거 — 고른 낱말의 힌트는 힌트 바(#wd-wordinfo)에 짧게만 보여 준다.
 
       var state = {
         level: 1,
@@ -264,6 +249,7 @@
         return newly;
       }
       function pickNextWord(fromIdx) {
+        SND.play('select');
         var n = state.words.length;
         for (var i = 1; i <= n; i++) {
           var idx = ((fromIdx + i) % n + n) % n;
@@ -326,12 +312,14 @@
           target = firstEmptyCell(wi);
         }
         if (!target) { setFeedback('모든 칸이 채워졌어요!', 'info'); return; }
+        SND.play(tile.ch === state.grid[target] ? 'place' : 'drop');
         state.filled[target] = { ch: tile.ch, tileId: tile.id, locked: false };
         tile.used = true;
         var bad = tile.ch !== state.grid[target];
         var newly = refreshSolved();
         var hasWrongComplete = state.words.some(function (w, i) { return !w.solved && isWordComplete(i); });
         if (newly.length) {
+          SND.play('correct');
           var names = newly.map(function (i) { return state.words[i].w; }).join(' · ');
           var lastW = state.words[newly[newly.length - 1]];
           setFeedback('정답! ' + names + ' — ' + lastW.k, 'ok');
@@ -344,6 +332,7 @@
           state.selectedWord = nxt;
           state.selectedCell = firstEmptyCell(nxt);
         } else if (hasWrongComplete) {
+          SND.play('wrong');
           setFeedback('틀린 글자가 있어요. 빨간 칸을 눌러 고쳐 보세요.', 'bad');
           state.selectedCell = null;
         } else {
@@ -355,6 +344,7 @@
       }
 
       function levelClear() {
+        SND.play('clear');
         state.status = 'clear';
         if (state.level > storedBest) {
           storedBest = state.level;
@@ -368,7 +358,8 @@
 
       function revealLetter() {
         if (state.status !== 'playing') return;
-        if (state.revealed <= 0) { setFeedback('글자 열기 횟수를 다 썼어요.', 'bad'); return; }
+        if (state.revealed <= 0) { setFeedback('글자 열기 횟수를 다 썼어요.', 'bad'); SND.play('wrong'); return; }
+        SND.play('pickup');
         var wi = state.selectedWord;
         var target = (state.selectedCell && state.words[wi].cells.indexOf(state.selectedCell) !== -1 && !state.filled[state.selectedCell]) ? state.selectedCell : firstEmptyCell(wi);
         if (!target) {
@@ -537,21 +528,7 @@
           tilesEl.appendChild(b);
         });
 
-        // 힌트 목록
-        acrossEl.innerHTML = '';
-        downEl.innerHTML = '';
-        var acN = 0, dnN = 0;
-        state.words.slice().sort(function (a, b) { return a.num - b.num; }).forEach(function (w) {
-          var li = document.createElement('li');
-          li.className = 'wd-worditem' + (w.solved ? ' solved' : '') + (state.words[state.selectedWord] === w ? ' sel' : '');
-          li.setAttribute('data-wi', String(w.idx));
-          li.innerHTML = '<span class="wd-wnum">' + w.num + '</span>' +
-            '<span class="wd-wmeta"><b>' + (w.solved ? w.w : (w.d === 'A' ? '가로' : '세로') + ' ' + w.w.length + '글자') + '</b><small>' + w.k + (w.solved ? ' · ' + w.w.length + '글자 ✔' : '') + '</small></span>';
-          li.addEventListener('click', function () { selectWord(w.idx); });
-          if (w.d === 'A') { acrossEl.appendChild(li); acN++; } else { downEl.appendChild(li); dnN++; }
-        });
-        wordsSub.textContent = '가로 ' + acN + ' · 세로 ' + dnN + ' · ' + state.words.length + '개 낱말';
-
+        // 힌트 목록은 없앴다 — 고른 낱말의 힌트는 위 힌트 바(#wd-wordinfo)에만 짧게 표시한다.
         // 보드 스크롤로 선택 칸 보이게
         var cur = boardEl.querySelector('.cursor');
         if (cur && cur.scrollIntoView) {

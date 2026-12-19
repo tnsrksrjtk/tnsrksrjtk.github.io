@@ -5,6 +5,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
   var THREE = window.THREE;
   var K = window.Kit3D;
   var BEST_KEY = 'best_spot';
@@ -610,18 +611,7 @@
     desc: '좌우(모바일은 위아래)의 입체 디오라마 두 장면을 비교해 미묘하게 다른 곳 6곳을 찾아내는 입체 관찰 퍼즐!',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li>화면에 나란히(모바일은 위아래로) 놓인 <strong>두 개의 디오라마</strong>에서 <strong>서로 다른 곳 6곳</strong>을 찾아 클릭/터치하세요. 어느 쪽 장면을 눌러도 됩니다.</li>' +
-        '<li>차이는 대부분 <strong>미묘한 차이</strong>입니다 — 작은 소품 하나가 빠졌거나, 비슷한 톤의 색이 바뀌었거나, 방향·기울기·크기가 살짝 다른 곳을 꼼꼼히 비교해 보세요.</li>' +
-        '<li>화면을 좌우로 <strong>드래그하면 두 장면의 시점이 함께 살짝 회전</strong>해 가려진 곳도 볼 수 있어요.</li>' +
-        '<li>다 찾으면 <strong>STAGE CLEAR!</strong> 스테이지가 오를수록 새 장면(항구와 등대 · 우주 기지 · 성채와 깃발 · 겨울 눈마을)이 나오고 제한 시간이 줄어듭니다.</li>' +
-        '<li><strong>💡 힌트</strong>를 누르면 못 찾은 곳 하나를 노란 원으로 반짝 보여 주는 대신 시간이 6초 줄어요(스테이지마다 3번).</li>' +
-        '<li>아닌 곳을 누르면 <strong>시간 −4초 · 하트 −1</strong>! 하트 3개가 모두 없어지거나 제한 시간이 끝나면 게임 오버입니다.</li>' +
-      '</ul>' +
-      '<p>찾은 곳마다 +200점, 스테이지 클리어 보너스와 남은 시간 보너스가 더해집니다. 최고 점수는 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '두 장면을 좌우로 드래그해 함께 회전 · 다른 곳 6곳을 클릭/터치',
     mount: function (root) {
       if (!THREE || !K) {
         root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
@@ -774,6 +764,7 @@
       }
 
       function gameOver(reason) {
+        SND.play('gameover');
         state.status = 'over';
         var isNew = state.score > state.best;
         if (isNew) { state.best = state.score; storedBest = state.score; Arcade.storage.set(BEST_KEY, storedBest); }
@@ -788,6 +779,7 @@
       }
 
       function stageClear() {
+        SND.play('clear');
         state.status = 'clear';
         state.clearT = 0;
         var bonus = 500 * state.stage + Math.round(state.timeLeft) * 10;
@@ -826,6 +818,7 @@
 
       function markFound(d) {
         if (found[d.id]) return;
+        SND.play('correct');
         found[d.id] = true;
         state.foundCount++;
         state.score += 200;
@@ -838,6 +831,7 @@
 
       function wrongClick() {
         if (state.status !== 'playing') return;
+        SND.play('wrong');
         state.timeLeft = Math.max(0, state.timeLeft - 4);
         state.hearts--;
         wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake');
@@ -853,7 +847,8 @@
       }
       function useHint() {
         if (state.status !== 'playing') return;
-        if (state.hints <= 0) { setFb('힌트를 모두 썼어요.', 'bad'); return; }
+        if (state.hints <= 0) { setFb('힌트를 모두 썼어요.', 'bad'); SND.play('wrong'); return; }
+        SND.play('pickup');
         var diffs = built.A.diffs;
         var pick = null;
         for (var i = 0; i < diffs.length; i++) { if (!found[i]) { pick = diffs[i]; break; } }
@@ -872,13 +867,23 @@
         updateHud();
       }
 
-      /* ── 레이아웃 ─────────────────────────────── */
+      /* ── 레이아웃: 2026-12-19 — 세로로 훨씬 크게, 남는 공간 없이 화면을 채운다 ── */
       function layoutNow() {
         var W = Math.max(200, wrap.clientWidth || 480);
         var desktop = window.innerWidth >= 680;
+        var vh = window.innerHeight || 800;
+        // 2026-12-19: 실제 캔버스 위쪽 여백(헤더·HUD·큰 화면 모드 차이)을 재서 남는 세로 공간을 가득 채운다
+        var topOff = 0;
+        try { topOff = wrap.getBoundingClientRect().top; } catch (e) { topOff = 0; }
+        if (!topOff || topOff < 0) topOff = desktop ? 250 : 226;
+        var availH = Math.max(240, vh - topOff - 16);
         var H;
-        if (desktop) H = Math.round(clamp(W * 0.44, 230, 420));
-        else H = Math.round(clamp(W * 1.02, 250, 470));
+        if (desktop) {
+          // 반쪽 그림이 세로로 큼직한 비율(가로:세로 ≈ 1 : 1.2~1.5)이 되도록 높이를 키운다
+          H = Math.round(clamp(Math.min(availH, (W / 2) * 1.55), 320, 1100));
+        } else {
+          H = Math.round(clamp(Math.min(availH, W * 1.9), 340, 1100));
+        }
         layout.w = W; layout.h = H; layout.desktop = desktop;
         renderer.setSize(W, H, false);
         canvas.style.width = '100%';
@@ -899,14 +904,20 @@
       }
 
       /* ── 렌더 ─────────────────────────────────── */
+      var BASE_ASPECT = 1.15;   // 예전 반쪽 비율 — 세로가 길어지면 그만큼 카메라를 뒤로 물린다
       function updateCameras() {
         var conf = STAGES[(state.stage - 1) % STAGES.length];
         var sway = Math.sin(state.time * 0.35) * 0.045;
         var ang = camAng + sway;
-        var r = conf.cam[2];
+        var hw = layout.desktop ? layout.w / 2 : layout.w;
+        var hh = layout.desktop ? layout.h : layout.h / 2;
+        var aspect = hh > 0 ? hw / hh : 1;
+        var fit = aspect < BASE_ASPECT ? clamp(Math.pow(BASE_ASPECT / aspect, 0.85), 1, 1.85) : 1;
+        var r = conf.cam[2] * fit;
         var cx = Math.sin(ang) * r, cz = Math.cos(ang) * r;
+        var cy = conf.cam[1] + (fit - 1) * 1.7;
         [ { c: camA, s: sceneA }, { c: camB, s: sceneB } ].forEach(function (o) {
-          o.c.position.set(cx, conf.cam[1], cz);
+          o.c.position.set(cx, cy, cz);
           o.c.lookAt(conf.look[0], conf.look[1], conf.look[2]);
         });
       }
@@ -1025,6 +1036,7 @@
       window.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && state.status === 'clear') { startStage(state.stage + 1); }
       }, { signal: ac.signal });
+      if (Arcade.setEscGuard) Arcade.setEscGuard(function () { return !!(state && state.status === 'clear'); });
 
       var ro = new ResizeObserver(function () { layoutDirty = true; });
       ro.observe(wrap);
@@ -1096,6 +1108,7 @@
       return {
         destroy: function () {
           destroyed = true;
+          if (Arcade.setEscGuard) Arcade.setEscGuard(null);
           if (rafId) window.cancelAnimationFrame(rafId);
           try { ro.disconnect(); } catch (e) {}
           try { ac.abort(); } catch (e) {}

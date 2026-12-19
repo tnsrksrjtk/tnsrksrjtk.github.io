@@ -4,6 +4,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
   var THREE = window.THREE;
   var K = window.Kit3D;
 
@@ -52,19 +53,7 @@
     desc: '입체 도로를 질주하는 레이싱! 좌우 조향과 부스트로 트래픽을 뚫고 체크포인트를 통과하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li>스포츠카가 <strong>자동으로 달립니다</strong>. <strong>◀ ▶</strong>로 차선을 바꿔 상대 차량과 트럭을 피하세요.</li>' +
-        '<li><strong>⛽ 연료</strong>는 계속 줄어듭니다. 도로 위 빨간 주유통을 먹으면 연료와 시간이 회복됩니다.</li>' +
-        '<li><strong>⚡ 부스트</strong>는 파란 실린더를 먹으면 게이지가 차오르고, 버튼을 누르면 터보! 차체가 기울고 배기 불꽃이 터집니다.</li>' +
-        '<li><strong>❤️ 회복</strong> 하트 아이템을 먹으면 잃은 하트를 하나 회복합니다(하트가 가득이면 보너스 점수).</li>' +
-        '<li><strong>체크포인트</strong>를 통과하면 시간이 늘어납니다. 제한 시간 안에 목표 거리에 도달하면 <strong>STAGE CLEAR</strong>!</li>' +
-        '<li>스테이지마다 <strong>낮 → 석양 → 밤 네온</strong>으로 도로 분위기가 바뀌고 트래픽이 늘어납니다.</li>' +
-        '<li>PC: <span class="kbd">←</span><span class="kbd">→</span> 조향 · <span class="kbd">↑</span> 부스트 · <span class="kbd">↓</span> 브레이크. 모바일: 아래 버튼 또는 화면 드래그.</li>' +
-      '</ul>' +
-      '<p>점수는 최고 기록으로 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '←→ 조향 · ↑/Space 부스트 · ↓ 브레이크 (모바일: 버튼 또는 드래그)',
     mount: function (root) {
       if (!THREE || !K) {
         root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
@@ -703,6 +692,7 @@
       }
 
       function gameOver(reason) {
+        SND.play('gameover');
         state.status = 'over';
         var isNew = state.score > state.best;
         if (isNew) { state.best = state.score; storedBest = state.score; Arcade.storage.set(BEST_KEY, state.score); }
@@ -714,6 +704,7 @@
       }
 
       function stageClear() {
+        SND.play('clear');
         state.status = 'clear';
         state.clearT = 0;
         var bonus = 800 * state.stage;
@@ -724,6 +715,7 @@
 
       function crash() {
         if (state.crashCd > 0) return;
+        SND.play('crash');
         state.crashCd = 1.0;
         state.hearts--;
         state.timeLeft = Math.max(0.2, state.timeLeft - 2);
@@ -786,7 +778,9 @@
         st.carX = clamp(st.carX + st.steer * lateral * dt, -ROAD_W / 2 + 1.3, ROAD_W / 2 - 1.3);
 
         // 속도
+        var wasBoost = st.boosting;
         st.boosting = !!keys.boost && st.boost > 1 && !keys.brake;
+        if (st.boosting && !wasBoost) SND.play('boost');
         st.braking = !!keys.brake;
         var base = 40 + st.stage * 3.2;
         if (st.braking) st.targetSpeed = base * 0.6;
@@ -846,6 +840,7 @@
           pu.mesh.userData.ring.rotation.z += dt * 3;
           if (pu.mesh.userData.label) pu.mesh.userData.label.position.y = 3.15 + Math.sin(pu.t * 4) * 0.09;
           if (Math.abs(pu.x - st.carX) < 1.8 && Math.abs(pu.z) < 2.6) {
+            SND.play('pickup');
             if (pu.kind === 'fuel') {
               st.fuel = Math.min(100, st.fuel + 45);
               st.timeLeft += 4;

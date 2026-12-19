@@ -1,9 +1,12 @@
-/* 동구 아케이드 — 게임 15: 동구 월척 낚시 (와이드 바다 · 5단계 선박 · 아이템 상점 · 물고기 도감 22종) */
+/* 동구 아케이드 — 게임 15: 동구 월척 낚시
+   2026-12-19 2차 개편: 어망 제거 · 묵직해진 상점 가격 · 물고기를 직접 끌어오는 릴링 손맛 ·
+   스테이지별 장소(강/호수 → 연안/부두 → 먼 바다 → 심해/빙하) · 대왕 고래(혹등고래·범고래) 전설 어종 추가 */
 (function () {
   'use strict';
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
 
   var W = 960, H = 600;
   var WATER_Y = 205;
@@ -15,70 +18,80 @@
   var TAU = Math.PI * 2;
 
   var RARITY = {
-    common: { label: '일반', color: '#34c76a', ink: '#0b8a4c', weight: 58, zone: 0.30,  speed: 0.95 },
-    rare:   { label: '희귀', color: '#35a8ef', ink: '#0b6fb8', weight: 27, zone: 0.24,  speed: 1.22 },
-    epic:   { label: '영웅', color: '#9a6bff', ink: '#6a34c9', weight: 11, zone: 0.19,  speed: 1.50 },
-    legend: { label: '전설', color: '#ffc83d', ink: '#b5600a', weight: 4,  zone: 0.145, speed: 1.80 }
+    common: { label: '일반', color: '#34c76a', ink: '#0b8a4c', weight: 58, speed: 0.95 },
+    rare:   { label: '희귀', color: '#35a8ef', ink: '#0b6fb8', weight: 27, speed: 1.22 },
+    epic:   { label: '영웅', color: '#9a6bff', ink: '#6a34c9', weight: 11, speed: 1.50 },
+    legend: { label: '전설', color: '#ffc83d', ink: '#b5600a', weight: 4,  speed: 1.80 }
   };
+  var RARITY_RANK = { common: 0, rare: 1, epic: 2, legend: 3 };
 
-  /* depth: 1 얕은 바다 · 2 중간 수심 · 3 깊은 바다 · 4 심해 */
-  var FISH = [
-    { id: 'minnow',    name: '피라미',       emoji: '🐟', rarity: 'common', pts: 40,   min: 8,   max: 16,  depth: 1 },
-    { id: 'carp',      name: '붕어',         emoji: '🐠', rarity: 'common', pts: 60,   min: 12,  max: 30,  depth: 1 },
-    { id: 'catfish',   name: '메기',         emoji: '🐟', rarity: 'common', pts: 85,   min: 25,  max: 55,  depth: 1 },
-    { id: 'mackerel',  name: '고등어',       emoji: '🐟', rarity: 'common', pts: 90,   min: 20,  max: 40,  depth: 1 },
-    { id: 'bass',      name: '배스',         emoji: '🐠', rarity: 'rare',   pts: 160,  min: 25,  max: 50,  depth: 1 },
-    { id: 'trout',     name: '송어',         emoji: '🐟', rarity: 'rare',   pts: 200,  min: 28,  max: 62,  depth: 1 },
-    { id: 'mandarin',  name: '쏘가리',       emoji: '🐡', rarity: 'rare',   pts: 240,  min: 22,  max: 48,  depth: 1 },
-    { id: 'seabream',  name: '참돔',         emoji: '🐠', rarity: 'rare',   pts: 300,  min: 30,  max: 55,  depth: 2 },
-    { id: 'spanish',   name: '삼치',         emoji: '🐟', rarity: 'rare',   pts: 340,  min: 40,  max: 85,  depth: 2 },
-    { id: 'eel',       name: '민물장어',     emoji: '🐍', rarity: 'epic',   pts: 420,  min: 50,  max: 95,  depth: 1 },
-    { id: 'salmon',    name: '연어',         emoji: '🐟', rarity: 'epic',   pts: 480,  min: 55,  max: 100, depth: 2 },
-    { id: 'sturgeon',  name: '철갑상어',     emoji: '🐋', rarity: 'epic',   pts: 600,  min: 80,  max: 150, depth: 2 },
-    { id: 'ray',       name: '가오리',       emoji: '🐠', rarity: 'epic',   pts: 720,  min: 60,  max: 140, depth: 2 },
-    { id: 'octopus',   name: '대왕 문어',    emoji: '🐙', rarity: 'epic',   pts: 820,  min: 70,  max: 160, depth: 3 },
-    { id: 'tuna',      name: '참치',         emoji: '🐟', rarity: 'epic',   pts: 950,  min: 110, max: 220, depth: 2 },
-    { id: 'blueshark', name: '청상아리',     emoji: '🦈', rarity: 'epic',   pts: 1100, min: 130, max: 260, depth: 2, shark: true },
-    { id: 'giantcarp', name: '월척 잉어',    emoji: '🐠', rarity: 'legend', pts: 1000, min: 70,  max: 115, depth: 1 },
-    { id: 'goldcarp',  name: '황금 잉어',    emoji: '✨', rarity: 'legend', pts: 1400, min: 60,  max: 95,  depth: 1 },
-    { id: 'catking',   name: '메기 대왕',    emoji: '🐋', rarity: 'legend', pts: 1800, min: 120, max: 210, depth: 1 },
-    { id: 'greatwhite', name: '백상아리',    emoji: '🦈', rarity: 'legend', pts: 2400, min: 200, max: 450, depth: 3, shark: true },
-    { id: 'giantsquid', name: '대왕 오징어', emoji: '🦑', rarity: 'legend', pts: 2800, min: 180, max: 380, depth: 4 },
-    { id: 'abyss',     name: '전설의 심해어', emoji: '🐉', rarity: 'legend', pts: 4200, min: 300, max: 600, depth: 4 }
+  /* ── 스테이지 (배의 도달 수심에 따라 장소가 바뀐다) ─────────────
+     1 강/호수 → 2 연안/부두 → 3 먼 바다 → 4 심해/빙하 */
+  var STAGES = [
+    { id: 'river', num: 1, name: '강 · 호수',   strMul: 1.00, speedMul: 1.00 },
+    { id: 'coast', num: 2, name: '연안 · 부두', strMul: 1.08, speedMul: 1.08 },
+    { id: 'sea',   num: 3, name: '먼 바다',     strMul: 1.18, speedMul: 1.18 },
+    { id: 'deep',  num: 4, name: '심해 · 빙하', strMul: 1.30, speedMul: 1.30 }
   ];
 
-  /* 5단계 선박: depth(닿는 수심) · zoneMul(입질 구간) · gaugeSpeed(낮을수록 느림) · bonus(점수 배율) */
+  /* str: 물고기가 버티는 힘(릴링 저항) · depth: 등장 스테이지 */
+  var FISH = [
+    { id: 'minnow',    name: '피라미',       emoji: '🐟', rarity: 'common', pts: 40,   min: 8,   max: 16,  depth: 1, str: 0.50 },
+    { id: 'carp',      name: '붕어',         emoji: '🐠', rarity: 'common', pts: 60,   min: 12,  max: 30,  depth: 1, str: 0.58 },
+    { id: 'catfish',   name: '메기',         emoji: '🐟', rarity: 'common', pts: 85,   min: 25,  max: 55,  depth: 1, str: 0.66 },
+    { id: 'mackerel',  name: '고등어',       emoji: '🐟', rarity: 'common', pts: 90,   min: 20,  max: 40,  depth: 1, str: 0.62 },
+    { id: 'bass',      name: '배스',         emoji: '🐠', rarity: 'rare',   pts: 160,  min: 25,  max: 50,  depth: 1, str: 0.86 },
+    { id: 'trout',     name: '송어',         emoji: '🐟', rarity: 'rare',   pts: 200,  min: 28,  max: 62,  depth: 1, str: 0.90 },
+    { id: 'mandarin',  name: '쏘가리',       emoji: '🐡', rarity: 'rare',   pts: 240,  min: 22,  max: 48,  depth: 1, str: 0.94 },
+    { id: 'seabream',  name: '참돔',         emoji: '🐠', rarity: 'rare',   pts: 300,  min: 30,  max: 55,  depth: 2, str: 0.98 },
+    { id: 'spanish',   name: '삼치',         emoji: '🐟', rarity: 'rare',   pts: 340,  min: 40,  max: 85,  depth: 2, str: 1.02 },
+    { id: 'eel',       name: '민물장어',     emoji: '🐍', rarity: 'epic',   pts: 420,  min: 50,  max: 95,  depth: 1, str: 1.18 },
+    { id: 'salmon',    name: '연어',         emoji: '🐟', rarity: 'epic',   pts: 480,  min: 55,  max: 100, depth: 2, str: 1.22 },
+    { id: 'sturgeon',  name: '철갑상어',     emoji: '🐋', rarity: 'epic',   pts: 600,  min: 80,  max: 150, depth: 2, str: 1.32 },
+    { id: 'ray',       name: '가오리',       emoji: '🐠', rarity: 'epic',   pts: 720,  min: 60,  max: 140, depth: 2, str: 1.36 },
+    { id: 'octopus',   name: '대왕 문어',    emoji: '🐙', rarity: 'epic',   pts: 820,  min: 70,  max: 160, depth: 3, str: 1.42 },
+    { id: 'tuna',      name: '참치',         emoji: '🐟', rarity: 'epic',   pts: 950,  min: 110, max: 220, depth: 2, str: 1.50 },
+    { id: 'blueshark', name: '청상아리',     emoji: '🦈', rarity: 'epic',   pts: 1100, min: 130, max: 260, depth: 2, str: 1.62, shark: true },
+    { id: 'giantcarp', name: '월척 잉어',    emoji: '🐠', rarity: 'legend', pts: 1000, min: 70,  max: 115, depth: 1, str: 1.62 },
+    { id: 'goldcarp',  name: '황금 잉어',    emoji: '✨', rarity: 'legend', pts: 1400, min: 60,  max: 95,  depth: 1, str: 1.68 },
+    { id: 'catking',   name: '메기 대왕',    emoji: '🐋', rarity: 'legend', pts: 1800, min: 120, max: 210, depth: 1, str: 1.86 },
+    { id: 'greatwhite', name: '백상아리',    emoji: '🦈', rarity: 'legend', pts: 2400, min: 200, max: 450, depth: 3, str: 2.08, shark: true },
+    { id: 'giantsquid', name: '대왕 오징어', emoji: '🦑', rarity: 'legend', pts: 2800, min: 180, max: 380, depth: 4, str: 2.02 },
+    { id: 'abyss',     name: '전설의 심해어', emoji: '🐉', rarity: 'legend', pts: 4200, min: 300, max: 600, depth: 4, str: 2.20 },
+    { id: 'orca',      name: '범고래',       emoji: '🐋', rarity: 'legend', pts: 5000, min: 480, max: 800, depth: 4, str: 2.50, whale: true },
+    { id: 'humpback',  name: '혹등고래',     emoji: '🐳', rarity: 'legend', pts: 5600, min: 1100, max: 1700, depth: 4, str: 2.62, whale: true }
+  ];
+
+  /* 5단계 선박 — cost를 묵직하게 올려 하나씩 모아 업그레이드하는 재미를 강화 */
   var BOATS = [
-    { id: 'ferry',   name: '나루배', icon: '🛶', cost: 0,   depth: 1, zoneMul: 1.00, gaugeSpeed: 1.00, bonus: 1.00,
-      desc: '기본 나무 배 · 얕은 바다', heroX: 108, deckY: 192, rodTip: { x: 198, y: 150 } },
-    { id: 'motor',   name: '통통배', icon: '🚤', cost: 25,  depth: 2, zoneMul: 1.08, gaugeSpeed: 0.95, bonus: 1.12,
-      desc: '빠른 모터보트 · 중간 수심 개방 (상어 · 참치)', heroX: 108, deckY: 187, rodTip: { x: 206, y: 142 } },
-    { id: 'liner',   name: '여객선', icon: '⛴️', cost: 70,  depth: 2, zoneMul: 1.18, gaugeSpeed: 0.90, bonus: 1.28,
-      desc: '2층 여객선 · 입질 구간이 넓어짐', heroX: 118, deckY: 164, rodTip: { x: 224, y: 118 } },
-    { id: 'warship', name: '전투함', icon: '🚢', cost: 150, depth: 3, zoneMul: 1.28, gaugeSpeed: 0.84, bonus: 1.50,
-      desc: '현대 전투함 · 깊은 바다 개방 (백상아리 · 대왕 문어)', heroX: 112, deckY: 170, rodTip: { x: 218, y: 126 } },
-    { id: 'sub',     name: '잠수함', icon: '🌊', cost: 320, depth: 4, zoneMul: 1.40, gaugeSpeed: 0.78, bonus: 1.80,
-      desc: '수면 아래 잠수 · 심해 탐험 (대왕 오징어 · 전설의 심해어)', heroX: 148, deckY: 165, rodTip: { x: 246, y: 128 } }
+    { id: 'ferry',   name: '나루배', icon: '🛶', cost: 0,    depth: 1, gearMul: 1.00, bonus: 1.00,
+      desc: '기본 나무 배 · 1스테이지 강·호수', heroX: 108, deckY: 192, rodTip: { x: 198, y: 150 } },
+    { id: 'motor',   name: '통통배', icon: '🚤', cost: 120,  depth: 2, gearMul: 1.10, bonus: 1.12,
+      desc: '빠른 모터보트 · 2스테이지 연안·부두 개방', heroX: 108, deckY: 187, rodTip: { x: 206, y: 142 } },
+    { id: 'liner',   name: '여객선', icon: '⛴️', cost: 320,  depth: 2, gearMul: 1.22, bonus: 1.30,
+      desc: '2층 여객선 · 장비 성능이 크게 좋아져요', heroX: 118, deckY: 164, rodTip: { x: 224, y: 118 } },
+    { id: 'warship', name: '전투함', icon: '🚢', cost: 820,  depth: 3, gearMul: 1.38, bonus: 1.55,
+      desc: '현대 전투함 · 3스테이지 먼 바다 개방 (백상아리)', heroX: 112, deckY: 170, rodTip: { x: 218, y: 126 } },
+    { id: 'sub',     name: '잠수함', icon: '🌊', cost: 1900, depth: 4, gearMul: 1.56, bonus: 1.85,
+      desc: '수면 아래 잠수 · 4스테이지 심해·빙하 (대왕 오징어 · 고래)', heroX: 148, deckY: 165, rodTip: { x: 246, y: 128 } }
   ];
 
   var ITEMS = [
-    { id: 'rod',    name: '강화 낚싯대', icon: '🎣', maxLv: 3, costs: [10, 18, 28], desc: '입질 구간이 단계마다 +8% 넓어져요' },
-    { id: 'reel',   name: '전동 릴',     icon: '⚙️', maxLv: 3, costs: [14, 24, 36], desc: '게이지 속도가 단계마다 -7% 느려져요' },
-    { id: 'bait',   name: '황금 미끼',   icon: '✨', maxLv: 1, costs: [22],           desc: '희귀 이상 어종 확률이 1.8배 올라가요' },
-    { id: 'sonar',  name: '어군 탐지기', icon: '📡', maxLv: 1, costs: [18],           desc: '입질 대기 -45% · 다음 어종을 미리 알려줘요' },
-    { id: 'magnet', name: '자석 미끼',   icon: '🧲', maxLv: 1, costs: [30],           desc: '20% 확률로 물고기 한 마리를 더 끌어올려요' },
-    { id: 'net',    name: '대형 어망',   icon: '🕸️', maxLv: 0, costs: [20],           desc: '충전 3회 · 버튼 / N 키로 타이밍 없이 즉시 포획' }
+    { id: 'rod',    name: '강화 낚싯대', icon: '🎣', maxLv: 3, costs: [45, 130, 300],  desc: '릴링 파워 +0.30 · 장력 한계 +12% (단계마다)' },
+    { id: 'reel',   name: '전동 릴',     icon: '⚙️', maxLv: 3, costs: [55, 150, 340],  desc: '릴 감기 속도 +26% · 장력 회복 +18% (단계마다)' },
+    { id: 'bait',   name: '황금 미끼',   icon: '✨', maxLv: 1, costs: [160],           desc: '희귀 이상 어종 확률이 1.8배 올라가요' },
+    { id: 'sonar',  name: '어군 탐지기', icon: '📡', maxLv: 1, costs: [90],            desc: '입질 대기 -45% · 다음 어종을 미리 알려줘요' },
+    { id: 'magnet', name: '자석 미끼',   icon: '🧲', maxLv: 1, costs: [220],           desc: '20% 확률로 물고기 한 마리를 더 끌어올려요' }
   ];
   var ITEM_MAP = {};
-  for (var ii = 0; ii < ITEMS.length; ii++) ITEM_MAP[ITEMS[0 + ii].id] = ITEMS[ii];
+  for (var ii = 0; ii < ITEMS.length; ii++) ITEM_MAP[ITEMS[ii].id] = ITEMS[ii];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rand(a, b) { return a + Math.random() * (b - a); }
   function lerp(a, b, k) { return a + (b - a) * k; }
   function rr(ctx, x, y, w, h, r) {
     var q = Math.min(r, w / 2, h / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + q, y);
+    ctx.beginPath(); ctx.moveTo(x + q, y);
     ctx.arcTo(x + w, y, x + w, y + h, q);
     ctx.arcTo(x + w, y + h, x, y + h, q);
     ctx.arcTo(x, y + h, x, y, q);
@@ -88,7 +101,7 @@
 
   /* ── 저장(상점 지갑 · 보유 선박 · 아이템) ───────── */
   function defaultSave() {
-    return { coins: 0, boat: 0, owned: ['ferry'], items: { rod: 0, reel: 0, bait: 0, sonar: 0, magnet: 0, net: 0 }, netCharges: 0 };
+    return { coins: 0, boat: 0, owned: ['ferry'], items: { rod: 0, reel: 0, bait: 0, sonar: 0, magnet: 0 } };
   }
   function loadSave() {
     var raw = Arcade.storage.get(SHOP_KEY, null);
@@ -105,10 +118,9 @@
       for (var k = 0; k < ITEMS.length; k++) {
         var it = ITEMS[k];
         var lv = Math.floor(Number(raw.items[it.id]) || 0);
-        if (it.maxLv > 0) s.items[it.id] = clamp(lv, 0, it.maxLv);
+        s.items[it.id] = clamp(lv, 0, it.maxLv);
       }
     }
-    if (typeof raw.netCharges === 'number' && raw.netCharges > 0) s.netCharges = Math.min(99, Math.floor(raw.netCharges));
     if (s.owned.indexOf(BOATS[s.boat].id) === -1) s.boat = 0;
     return s;
   }
@@ -119,20 +131,10 @@
     emoji: '🎣',
     theme: 'fishing',
     tags: ['타이밍', '낚시', '상점'],
-    desc: '넓어진 바다에서 물고기를 잡아 코인을 모으고, 나루배 → 통통배 → 여객선 → 전투함 → 잠수함으로 갈아타며 상어와 전설의 심해어에 도전하세요!',
+    desc: '강·호수 → 연안 → 먼 바다 → 심해·빙하! 물고기를 직접 끌어올리는 릴링 손맛과 5단계 선박 · 대왕 고래 전설 어종에 도전하세요!',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li><strong>던지기</strong>(<span class="kbd">Space</span>·버튼·화면 탭)로 찌를 넓은 바다에 던지고, <strong>입질!</strong>이 오면 움직이는 표시가 초록 구간 안에 있을 때 <strong>당기기</strong>로 누르세요!</li>' +
-        '<li>구간 한가운데면 <strong>PERFECT</strong> 1.5배. 물고기는 <strong>점수</strong>와 <strong>🪙 코인</strong>을 주고, 물고기 도감(22종)에 기록돼요.</li>' +
-        '<li><strong>🏪 상점</strong>에서 코인으로 <strong>선박 5단계</strong>(나루배 → 통통배 → 여객선 → 전투함 → 잠수함)와 <strong>낚시 아이템</strong>(강화 낚싯대 · 전동 릴 · 황금 미끼 · 어군 탐지기 · 자석 미끼 · 대형 어망)을 사세요.</li>' +
-        '<li>배가 좋아지면 <strong>더 깊은 수심</strong>에 닿아 청상아리·참치·백상아리·대왕 오징어·전설의 심해어가 나타나고, 입질 구간·점수 배율도 올라가요. 잠수함은 수면 아래로 잠수해 심해를 탐험해요!</li>' +
-        '<li><strong>🕸️ 대형 어망</strong>은 충전을 쓰면 타이밍 없이 즉시 물고기를 잡아요. <strong>📖 도감</strong>에서 잡은 최대 크기와 횟수를 볼 수 있어요.</li>' +
-        '<li>PC: <span class="kbd">Space</span>/<span class="kbd">Enter</span> 던지기·당기기 · <span class="kbd">N</span> 어망 · 화면 클릭. 모바일: 큰 버튼 또는 화면 탭.</li>' +
-      '</ul>' +
-      '<p>점수와 도감은 서버가 아닌 내 브라우저에만 저장돼요(상점 지갑·보유 배·아이템 포함).</p>',
+    controls: 'Space·버튼: 던지기 → 입질에 챔질 → 누르고 있으면 릴 감기 · 놓으면 장력 회복 · 화면 탭 가능',
 
     mount: function (root) {
       root.innerHTML =
@@ -140,13 +142,13 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>🎣 동구 월척 낚시</h1>' +
-              '<p class="sub">넓은 바다 · 5단계 선박 · 상어와 심해어를 노려라!</p>' +
+              '<p class="sub">강·호수 → 연안 → 먼 바다 → 심해·빙하! 릴링으로 물고기를 직접 끌어올려라!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="fs-score">0</span></div>' +
               '<div class="pill"><span class="lbl">코인</span><span class="val" id="fs-coins">0</span></div>' +
               '<div class="pill"><span class="lbl">최고</span><span class="val" id="fs-best">-</span></div>' +
-              '<div class="pill"><span class="lbl">도감</span><span class="val" id="fs-dexcount">0/22</span></div>' +
+              '<div class="pill"><span class="lbl">도감</span><span class="val" id="fs-dexcount">0/24</span></div>' +
             '</div>' +
           '</div>' +
           '<div class="fs-root">' +
@@ -160,7 +162,7 @@
               '</div>' +
               '<div class="fs-dex fs-shop" id="fs-shop" hidden>' +
                 '<div class="fs-dex-head"><h3>🏪 바다 상점</h3><span class="fs-shop-coins">보유 코인 <b id="fs-shop-coins">0</b> 🪙</span><button class="btn fs-dex-close" type="button" id="fs-shop-close">닫기 ✕</button></div>' +
-                '<p class="fs-dex-sub">물고기를 잡아 모은 코인으로 배를 업그레이드하고 낚시 아이템을 사세요.</p>' +
+                '<p class="fs-dex-sub">물고기를 잡아 모은 코인으로 배를 업그레이드하고 낚시 아이템을 사세요. 비싼 배·도구일수록 강한 물고기를 버텨 끌어올릴 수 있어요.</p>' +
                 '<h4 class="fs-shop-h">🚢 선박 (5단계) <small id="fs-shop-boatnow"></small></h4>' +
                 '<div class="fs-shop-boats" id="fs-shop-boats"></div>' +
                 '<h4 class="fs-shop-h">🎒 낚시 아이템</h4>' +
@@ -169,11 +171,10 @@
             '</div>' +
             '<div class="fs-controls">' +
               '<button class="btn primary fs-action" type="button" id="fs-action">🎣 던지기</button>' +
-              '<button class="btn fs-net-btn" type="button" id="fs-net">🕸️ 어망 (0)</button>' +
               '<button class="btn fs-shop-btn" type="button" id="fs-shop-open">🏪 상점</button>' +
               '<button class="btn fs-dex-btn" type="button" id="fs-dex-open">📖 도감</button>' +
             '</div>' +
-            '<p class="fs-hint">PC: <span class="kbd">Space</span> 던지기·당기기 · <span class="kbd">N</span> 어망 · 화면 클릭 · 모바일: 큰 버튼 또는 화면 탭</p>' +
+            '<p class="fs-hint">PC: <span class="kbd">Space</span> 던지기 → 입질에 챔질 → <b>누르고 있으면 릴 감기</b> · 놓으면 장력 회복 · 화면 클릭/탭 가능</p>' +
           '</div>' +
         '</div>';
 
@@ -186,7 +187,6 @@
       var dexCountEl = $('fs-dexcount');
       var bannerEl = $('fs-banner');
       var actionBtn = $('fs-action');
-      var netBtn = $('fs-net');
       var shopOpenBtn = $('fs-shop-open');
       var dexOpenBtn = $('fs-dex-open');
       var dexEl = $('fs-dex');
@@ -214,18 +214,24 @@
       function persistSave() { Arcade.storage.set(SHOP_KEY, save); }
       function boatDef() { return BOATS[save.boat] || BOATS[0]; }
       function itemLv(id) { return save.items[id] || 0; }
+      function stageIdx() { return clamp(boatDef().depth - 1, 0, STAGES.length - 1); }
+      function stageDef() { return STAGES[stageIdx()]; }
+      function gearPower() { return (1 + 0.30 * itemLv('rod') + 0.24 * itemLv('reel')) * boatDef().gearMul; }
+      function lineCap() { return 1 + 0.12 * itemLv('rod'); }
 
-      var state = 'idle'; // idle | casting | waiting | bite | result | fail
+      var state = 'idle'; // idle | casting | waiting | bite | fight | result | fail
       var stateT = 0;
       var time = 0;
       var score = 0;
       var streak = 0;
       var fish = null;
+      var fight = null;
       var result = null;
       var failMsg = '';
       var waitT = 0;
+      var reelHeld = false;
+      var reelTick = 0;
       var bobber = { x: 198, y: 150, fromX: 190, fromY: 150, tx: 600, ty: 300 };
-      var gauge = { t: 0, pos: 0, center: 0.5, width: 0.3, speed: 1 };
       var ripples = [];
       var rippleT = 0;
       var shadow = { x: 0, y: 0, active: false, dir: 1, s: 1, shark: false, color: '#0c3d6e' };
@@ -242,12 +248,13 @@
       ];
       var ambient = [];
       var bubbles = [];
+      var snow = [];
       (function seedAmbient() {
         var palette = ['#1d6fb8', '#2aa8c9', '#5a7fd6', '#e08a3a', '#b05ad6', '#4fbf8a', '#8a97a8'];
         for (var i = 0; i < 14; i++) {
           var shark = i === 3 || i === 11;
           ambient.push({
-            x: rand(0, W), y: rand(240, 570),
+            x: rand(0, W), y: rand(250, 560),
             v: (Math.random() < 0.5 ? 1 : -1) * rand(14, 44) * (shark ? 0.7 : 1),
             len: shark ? rand(64, 96) : rand(22, 56),
             color: shark ? '#566b86' : palette[i % palette.length],
@@ -255,6 +262,7 @@
           });
         }
         for (var b = 0; b < 16; b++) bubbles.push({ x: rand(0, W), y: rand(WATER_Y, H), r: rand(1.5, 4), v: rand(12, 30), ph: rand(0, TAU) });
+        for (var s = 0; s < 40; s++) snow.push({ x: rand(0, W), y: rand(0, H), r: rand(1.4, 3.4), v: rand(18, 46), ph: rand(0, TAU) });
       })();
 
       var bannerT = 0;
@@ -272,9 +280,6 @@
         coinsEl.textContent = Arcade.fmtNumber(save.coins);
         bestEl.textContent = (best === null || best === undefined) ? '-' : Arcade.fmtNumber(best);
         dexCountEl.textContent = caughtCount() + '/' + FISH.length;
-        netBtn.textContent = '🕸️ 어망 (' + save.netCharges + ')';
-        netBtn.classList.toggle('poor', save.netCharges <= 0);
-        netBtn.disabled = save.netCharges <= 0;
       }
 
       function showBanner(text, cls, dur) {
@@ -288,26 +293,29 @@
       }
 
       function updateActionBtn() {
+        actionBtn.classList.remove('primary', 'accent');
         if (state === 'idle') {
           actionBtn.textContent = '🎣 던지기';
           actionBtn.classList.add('primary');
-          actionBtn.classList.remove('accent');
         } else if (state === 'bite') {
-          actionBtn.textContent = '⬆ 지금 당기기!';
+          actionBtn.textContent = '❗ 챙기기! (누르고 있으면 감기)';
           actionBtn.classList.add('primary');
-          actionBtn.classList.remove('accent');
+        } else if (state === 'fight') {
+          actionBtn.textContent = '⚙️ 누르고 있으면 릴 감기';
+          actionBtn.classList.add('primary');
         } else if (state === 'casting' || state === 'waiting') {
           actionBtn.textContent = '⬆ 당기기';
-          actionBtn.classList.remove('primary');
+          actionBtn.classList.add('accent');
+        } else if (state === 'result') {
+          actionBtn.textContent = '🎣 다시 던지기';
           actionBtn.classList.add('accent');
         } else {
           actionBtn.textContent = '🎣 다시 던지기';
-          actionBtn.classList.remove('primary');
           actionBtn.classList.add('accent');
         }
       }
 
-      /* ── 어종 뽑기 (배 수심 · 황금 미끼 반영) ─────── */
+      /* ── 어종 뽑기 (스테이지 수심 · 황금 미끼 반영) ─────── */
       function pickFish() {
         var b = boatDef();
         var baitOn = itemLv('bait') > 0;
@@ -341,7 +349,7 @@
         return clamp(((f.min + f.max) / 2) / 46, 0.5, 2.6);
       }
       function fishColor(f) {
-        var r = RARITY[f.rarity];
+        if (f.whale) return f.id === 'orca' ? '#1b2a44' : '#2c5282';
         if (f.shark) return '#3a4d66';
         if (f.rarity === 'legend') return '#c98a12';
         if (f.rarity === 'epic') return '#5a3fa8';
@@ -357,14 +365,18 @@
         state = 'idle';
         stateT = 0;
         fish = null;
+        fight = null;
+        reelHeld = false;
         shadow.active = false;
         updateActionBtn();
       }
 
       function startCast() {
+        SND.play('cast');
         var tip = boatDef().rodTip;
         state = 'casting';
         stateT = 0;
+        reelHeld = false;
         bobber.fromX = tip.x;
         bobber.fromY = tip.y;
         bobber.tx = rand(310, 905);
@@ -377,6 +389,7 @@
       }
 
       function startWaiting() {
+        SND.play('splash');   // 찌 첨벙
         state = 'waiting';
         stateT = 0;
         fish = pickFish();
@@ -392,39 +405,66 @@
         updateActionBtn();
       }
 
+      /* ── 입질: 물고기가 바늘에 걸리고 릴링(끌어오기) 시작 ── */
       function startBite() {
-        var b = boatDef();
+        SND.play('bite');   // 입질 알림!
+        var st = stageDef();
         var rar = RARITY[fish.rarity];
         state = 'bite';
         stateT = 0;
-        gauge.t = 0.12 + Math.random() * 0.4;
-        gauge.width = Math.min(0.62, rar.zone * b.zoneMul * (1 + 0.08 * itemLv('rod')));
-        gauge.speed = rar.speed * b.gaugeSpeed * (1 - 0.07 * itemLv('reel'));
-        gauge.center = rand(gauge.width / 2 + 0.07, 1 - gauge.width / 2 - 0.07);
-        gauge.pos = 0;
+        var ratio = Math.pow(Math.random(), 0.65);
+        var size = Math.round(fish.min + (fish.max - fish.min) * ratio);
+        var power = fish.str * st.strMul * (0.86 + 0.28 * ratio);
+        fight = {
+          ratio: ratio, size: size,
+          power: power,
+          gear: gearPower(),
+          cap: lineCap(),
+          dist: 1.0, tension: 0.12, maxTension: 0.12,
+          phase: 'calm',
+          phaseT: rand(1.0, 1.5) / (0.9 + 0.1 * rar.speed),
+          hooked: false, kick: 0
+        };
         addRipple(bobber.tx, bobber.ty, 46);
         addRipple(bobber.tx, bobber.ty, 30);
+        shadow.active = false;
         hideBanner();
         updateActionBtn();
       }
 
+      function hookFish(early) {
+        if (state !== 'bite' || !fight) return;
+        SND.play('hook');   // 챔질!
+        state = 'fight';
+        stateT = 0;
+        fight.hooked = true;
+        if (early) {
+          fight.tension = Math.max(0, fight.tension - 0.14);
+          fight.phaseT += 0.25;
+        }
+        addRipple(bobber.tx, bobber.ty, 52);
+        updateActionBtn();
+      }
+
       function failCatch(msg) {
+        SND.play(msg.indexOf('줄이 끊어') >= 0 ? 'snap' : 'wrong');
         state = 'fail';
         stateT = 0;
         failMsg = msg;
         streak = 0;
+        reelHeld = false;
+        fight = null;
         updateHud();
         shadow.active = false;
         showBanner('도망갔다!', 'boss', 1.0);
         updateActionBtn();
       }
 
-      function recordCatch(f, size, ratio, perfect, viaNet) {
+      function recordCatch(f, size, ratio, perfect) {
         var rar = RARITY[f.rarity];
         var b = boatDef();
         var streakNow = streak + 1;
         var mult = (0.8 + 0.4 * ratio) * (perfect ? 1.5 : 1) * (1 + 0.1 * Math.min(streakNow - 1, 10)) * b.bonus;
-        if (viaNet) mult *= 0.9;
         var pts = Math.round(f.pts * mult);
         var coinsGain = Math.max(1, Math.round(pts / 12));
         streak = streakNow;
@@ -441,26 +481,24 @@
           best = score;
           Arcade.storage.set(BEST_KEY, best);
         }
-        return { fish: f, size: size, ratio: ratio, pts: pts, coins: coinsGain, perfect: perfect, newDex: newDex, rarity: rar, viaNet: !!viaNet };
-      }
-
-      function rollSize(f) {
-        var ratio = Math.pow(Math.random(), 0.65);
-        var size = Math.round(f.min + (f.max - f.min) * ratio);
-        return { size: size, ratio: ratio };
+        return { fish: f, size: size, ratio: ratio, pts: pts, coins: coinsGain, perfect: perfect, newDex: newDex, rarity: rar, whale: !!f.whale };
       }
 
       function catchFish(perfect) {
-        var rs = rollSize(fish);
-        result = recordCatch(fish, rs.size, rs.ratio, perfect, false);
+        var f = fight;
+        if (!f || !fish) return;
+        SND.play(perfect ? 'fanfare' : (fish.whale || fish.shark ? 'win' : 'clear'));   // 월척 팡파레
+        reelHeld = false;
+        result = recordCatch(fish, f.size, f.ratio, perfect);
         // 자석 미끼: 20% 확률로 한 마리 더
         if (itemLv('magnet') > 0 && Math.random() < 0.2) {
           var extra = pickFish();
           if (extra.id === fish.id) extra = pickFish();
-          var es = rollSize(extra);
-          var er = recordCatch(extra, es.size, es.ratio, false, false);
-          result.extra = er;
+          var rs = Math.pow(Math.random(), 0.65);
+          var esize = Math.round(extra.min + (extra.max - extra.min) * rs);
+          result.extra = recordCatch(extra, esize, rs, false);
         }
+        fight = null;
         state = 'result';
         stateT = 0;
         hideBanner();
@@ -471,51 +509,23 @@
         updateActionBtn();
       }
 
-      function resolveBite() {
-        var half = gauge.width / 2;
-        var d = Math.abs(gauge.pos - gauge.center);
-        if (d <= half) catchFish(d <= half * 0.35);
-        else failCatch('아깝다! 타이밍이 조금 어긋났어요');
-      }
-
-      function useNet() {
-        if (save.netCharges <= 0) { showBanner('어망 충전이 없어요 · 상점에서 구매!', '', 1.1); return; }
-        if (state === 'result' || state === 'fail') return;
-        save.netCharges -= 1;
-        persistSave();
-        var f = pickFish();
-        var rs = rollSize(f);
-        streak = Math.max(0, streak - 1); // 어망은 콤보 계산 전에 1 줄여 강제 캐치가 과하게 커지지 않게
-        result = recordCatch(f, rs.size, rs.ratio, false, true);
-        if (itemLv('magnet') > 0 && Math.random() < 0.2) {
-          var extra = pickFish();
-          if (extra.id === f.id) extra = pickFish();
-          var es = rollSize(extra);
-          result.extra = recordCatch(extra, es.size, es.ratio, false, false);
-        }
-        state = 'result';
-        stateT = 0;
-        shadow.active = false;
-        var tip = boatDef().rodTip;
-        bobber.tx = rand(310, 880);
-        bobber.ty = rand(240, [0, 322, 415, 495, 560][boatDef().depth] || 322);
-        bobber.x = bobber.tx;
-        bobber.y = bobber.ty;
-        addRipple(bobber.tx, bobber.ty, 56);
-        addRipple(bobber.tx, bobber.ty, 36);
-        hideBanner();
-        updateHud();
-        updateActionBtn();
-      }
-
+      /* ── 입력 동작 ─────────────────────────────────── */
       function doAction() {
         if (!dexEl.hidden || !shopEl.hidden) return;
         if (state === 'idle') { startCast(); return; }
         if (state === 'casting' || state === 'waiting') { failCatch('너무 성급했어요! 물고기가 도망갔어요'); return; }
-        if (state === 'bite') { resolveBite(); return; }
+        if (state === 'bite') { hookFish(stateT < 0.55); return; }
+        if (state === 'fight') return;
         if (state === 'result' && stateT > 0.6) { toIdle(); return; }
         if (state === 'fail' && stateT > 0.5) { toIdle(); return; }
       }
+      function pressDown() {
+        if (!dexEl.hidden || !shopEl.hidden) return;
+        if (state === 'fight') { reelHeld = true; return; }
+        if (state === 'bite') { hookFish(stateT < 0.55); reelHeld = true; return; }
+        doAction();
+      }
+      function pressUp() { reelHeld = false; }
 
       /* ── 상점 ─────────────────────────────────────── */
       function buyBoat(index) {
@@ -525,7 +535,7 @@
             save.boat = index;
             boatPop = 1;
             persistSave();
-            showBanner(b.icon + ' ' + b.name + ' 탑승!', '', 1.0);
+            showBanner(b.icon + ' ' + b.name + ' 탑승! · ' + STAGES[b.depth - 1].name, '', 1.2);
             resetIdleBobber();
           }
           renderShop();
@@ -534,11 +544,12 @@
         }
         if (save.coins < b.cost) { showBanner('코인이 부족해요 (' + b.cost + '🪙 필요)', '', 1.0); return; }
         save.coins -= b.cost;
+        SND.play('upgrade');
         save.owned.push(b.id);
         save.boat = index;
         boatPop = 1;
         persistSave();
-        showBanner(b.icon + ' ' + b.name + ' 구매 완료!', '', 1.1);
+        showBanner(b.icon + ' ' + b.name + ' 구매 완료! · ' + STAGES[b.depth - 1].name, '', 1.3);
         resetIdleBobber();
         renderShop();
         updateHud();
@@ -552,21 +563,12 @@
       function buyItem(id) {
         var it = ITEM_MAP[id];
         if (!it) return;
-        if (id === 'net') {
-          if (save.coins < it.costs[0]) { showBanner('코인이 부족해요 (' + it.costs[0] + '🪙 필요)', '', 1.0); return; }
-          save.coins -= it.costs[0];
-          save.netCharges = Math.min(99, save.netCharges + 3);
-          persistSave();
-          showBanner('🕸️ 대형 어망 충전 +3', '', 1.0);
-          renderShop();
-          updateHud();
-          return;
-        }
         var lv = save.items[id] || 0;
         if (lv >= it.maxLv) return;
         var cost = it.costs[lv];
         if (save.coins < cost) { showBanner('코인이 부족해요 (' + cost + '🪙 필요)', '', 1.0); return; }
         save.coins -= cost;
+        SND.play('pickup');
         save.items[id] = lv + 1;
         persistSave();
         showBanner(it.icon + ' ' + it.name + (it.maxLv > 1 ? ' Lv.' + (lv + 1) : '') + ' 구매!', '', 1.0);
@@ -585,13 +587,13 @@
           var label, cls;
           if (riding) { label = '탑승 중'; cls = 'riding'; }
           else if (owned) { label = '탑승하기'; cls = 'own'; }
-          else if (save.coins >= b.cost) { label = b.cost + ' 🪙 구매'; cls = 'buy'; }
-          else { label = b.cost + ' 🪙'; cls = 'locked'; }
+          else if (save.coins >= b.cost) { label = Arcade.fmtNumber(b.cost) + ' 🪙 구매'; cls = 'buy'; }
+          else { label = Arcade.fmtNumber(b.cost) + ' 🪙'; cls = 'locked'; }
           h += '<div class="fs-shop-card' + (riding ? ' riding' : '') + (owned ? ' owned' : '') + '">' +
             '<span class="fs-shop-ico" aria-hidden="true">' + b.icon + '</span>' +
             '<div class="fs-shop-info"><b>' + (i + 1) + '단계 · ' + b.name + '</b>' +
             '<small>' + b.desc + '</small>' +
-            '<small class="fs-shop-stat">수심 ' + b.depth + ' · 구간 ×' + b.zoneMul.toFixed(2) + ' · 점수 ×' + b.bonus.toFixed(2) + '</small></div>' +
+            '<small class="fs-shop-stat">STAGE ' + b.depth + ' ' + STAGES[b.depth - 1].name + ' · 장비 ×' + b.gearMul.toFixed(2) + ' · 점수 ×' + b.bonus.toFixed(2) + '</small></div>' +
             '<button class="btn fs-shop-buy ' + cls + '" type="button" data-boat="' + i + '"' + (owned && riding ? ' disabled' : '') + '>' + label + '</button>' +
             '</div>';
         }
@@ -601,23 +603,12 @@
         for (var k = 0; k < ITEMS.length; k++) {
           var it = ITEMS[k];
           var itxt, icls, idis = '';
-          if (it.id === 'net') {
-            itxt = it.costs[0] + ' 🪙 · 충전 +3';
-            icls = save.coins >= it.costs[0] ? 'buy' : 'locked';
-            ih += '<div class="fs-shop-card owned">' +
-              '<span class="fs-shop-ico" aria-hidden="true">' + it.icon + '</span>' +
-              '<div class="fs-shop-info"><b>' + it.name + ' <em>보유 충전 ' + save.netCharges + '회</em></b>' +
-              '<small>' + it.desc + '</small></div>' +
-              '<button class="btn fs-shop-buy ' + icls + '" type="button" data-item="net">' + itxt + '</button>' +
-              '</div>';
-            continue;
-          }
           var lv = save.items[it.id] || 0;
           var maxed = lv >= it.maxLv;
           if (maxed) { itxt = '최대 레벨 ✓'; icls = 'own'; idis = ' disabled'; }
           else {
             var c = it.costs[lv];
-            itxt = c + ' 🪙 구매';
+            itxt = Arcade.fmtNumber(c) + ' 🪙 구매';
             icls = save.coins >= c ? 'buy' : 'locked';
           }
           ih += '<div class="fs-shop-card' + (lv > 0 ? ' owned' : '') + '">' +
@@ -673,12 +664,19 @@
           bb.x += Math.sin(time * 1.4 + bb.ph) * 6 * dt;
           if (bb.y < WATER_Y + 10) { bb.y = H - 6; bb.x = rand(40, W - 40); }
         }
+        for (i = 0; i < snow.length; i++) {
+          var sn = snow[i];
+          sn.y += sn.v * dt;
+          sn.x += Math.sin(time * 1.1 + sn.ph) * 14 * dt;
+          if (sn.y > H) { sn.y = -4; sn.x = rand(0, W); }
+        }
         for (i = ripples.length - 1; i >= 0; i--) {
           ripples[i].t += dt;
           if (ripples[i].t > ripples[i].life) ripples.splice(i, 1);
         }
 
         stateT += dt;
+        if (reelTick > 0) reelTick -= dt;
         var tip = boatDef().rodTip;
 
         if (state === 'casting') {
@@ -702,16 +700,56 @@
           bobber.y = bobber.ty + 8 + Math.sin(time * 26) * 2.5;
           rippleT -= dt;
           if (rippleT <= 0) { rippleT = 0.22; addRipple(bobber.tx, bobber.ty, 44); }
-          shadow.x += (bobber.tx - shadow.x) * Math.min(1, dt * 5);
-          shadow.y += (bobber.ty + 20 - shadow.y) * Math.min(1, dt * 5);
-          gauge.t += dt * gauge.speed;
-          var p = gauge.t % 2;
-          gauge.pos = p < 1 ? p : 2 - p;
-          if (stateT > 6.5) failCatch('시간이 너무 오래 걸렸어요! 물고기가 도망갔어요');
+          // 0.95초 안에 누르면 챔질 보너스, 놓쳐도 자동으로 걸린다
+          if (stateT > 0.95) hookFish(false);
+        } else if (state === 'fight' && fight) {
+          var f = fight;
+          var b = boatDef();
+          var pul = f.gear / Math.max(0.3, f.power);
+          f.phaseT -= dt;
+          if (f.phaseT <= 0) {
+            if (f.phase === 'calm') {
+              f.phase = 'pull';
+              f.phaseT = rand(0.72, 1.12) * (0.92 + RARITY_RANK[fish.rarity] * 0.06) / Math.sqrt(Math.max(0.5, pul));
+              f.kick = 1;
+              addRipple(bobber.tx, bobber.ty, 48);
+              addRipple(bobber.tx, bobber.ty, 30);
+            } else {
+              f.phase = 'calm';
+              f.phaseT = rand(1.1, 1.8);
+              f.power *= 0.94;   // 버틸수록 지쳐 약해진다
+            }
+          }
+          var pulling = f.phase === 'pull';
+          bobber.x = bobber.tx + (pulling ? Math.sin(time * 22) * 5 : 0);
+          bobber.y = bobber.ty + 4 + Math.sin(time * (pulling ? 20 : 6)) * (pulling ? 3.5 : 2);
+          rippleT -= dt;
+          if (rippleT <= 0) { rippleT = pulling ? 0.2 : 0.42; addRipple(bobber.tx + (pulling ? rand(-14, 14) : 0), bobber.ty, pulling ? 48 : 28); }
+          if (reelHeld) {
+            if (reelTick <= 0) { reelTick = 0.085; SND.play('reel'); }
+            var tensionGain = (pulling ? 1.02 : 0.40) * (0.42 + 0.58 / Math.max(0.35, pul));
+            f.tension += tensionGain * dt;
+            var gain = pulling ? 0.05 : 0.30;
+            f.dist -= dt * gain * clamp(pul, 0.16, 1.6) * (1 + 0.05 * itemLv('reel'));
+            if (pulling && f.dist < 0.10) f.dist = 0.10;   // 버티는 동안에는 끝까지 못 끌어올림
+          } else {
+            f.tension -= dt * (0.40 + 0.09 * itemLv('reel')) * (pulling ? 0.62 : 1.15);
+            f.dist += dt * 0.05 * clamp(f.power / f.gear, 0.35, 1.8) * (pulling ? 1.7 : 0.55);
+          }
+          if (f.kick > 0) f.kick = Math.max(0, f.kick - dt * 4);
+          f.tension = clamp(f.tension, 0, f.cap + 0.25);
+          if (f.tension > f.maxTension) f.maxTension = f.tension;
+          if (f.dist > 1.04) f.dist = 1.04;
+          if (f.dist < 0) f.dist = 0;
+          if (f.tension >= f.cap) {
+            failCatch('줄이 끊어졌어요! 더 좋은 낚싯대·릴이 필요해요');
+          } else if (f.dist <= 0.015) {
+            catchFish(f.maxTension < f.cap * 0.72);
+          }
         } else if (state === 'result') {
           bobber.x = bobber.tx;
           bobber.y = bobber.ty + Math.sin(time * 3.2) * 2;
-          if (stateT > 3.0) toIdle();
+          if (stateT > 3.2) toIdle();
         } else if (state === 'fail') {
           bobber.x = bobber.tx;
           bobber.y = bobber.ty + Math.sin(time * 3.2) * 2;
@@ -803,7 +841,6 @@
           ctx.save(); ctx.translate(150, y); ctx.scale(pop, pop); ctx.translate(-150, -y);
           ctx.fillStyle = 'rgba(8,30,70,.28)';
           ctx.beginPath(); ctx.ellipse(150, y + 36, 100, 14, 0, 0, TAU); ctx.fill();
-          // 선체
           ctx.fillStyle = '#8a5a2b';
           ctx.beginPath();
           ctx.moveTo(58, y - 8);
@@ -812,22 +849,18 @@
           ctx.quadraticCurveTo(238, y + 28, 250, y - 8);
           ctx.closePath(); ctx.fill();
           ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 3; ctx.stroke();
-          // 나무 결
           ctx.strokeStyle = '#6b4420'; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.moveTo(78, y + 8); ctx.lineTo(232, y + 8); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(92, y + 19); ctx.lineTo(216, y + 19); ctx.stroke();
-          // 뱃전 상단
           ctx.fillStyle = '#c98a3a';
           rr(ctx, 58, y - 14, 192, 10, 5); ctx.fill();
           ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2.5; ctx.stroke();
-          // 돛대 + 작은 돛
           ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(172, y - 12); ctx.lineTo(172, y - 92); ctx.stroke();
           ctx.fillStyle = '#fff3d6';
           ctx.beginPath(); ctx.moveTo(176, y - 86); ctx.quadraticCurveTo(224, y - 62, 176, y - 30); ctx.closePath(); ctx.fill();
           ctx.strokeStyle = '#1c2258'; ctx.lineWidth = 2.5; ctx.stroke();
           ctx.lineCap = 'butt';
-          // 노
           ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 4;
           ctx.beginPath(); ctx.moveTo(96, y - 8); ctx.lineTo(150, y + 26); ctx.stroke();
           ctx.restore();
@@ -836,7 +869,6 @@
           ctx.save(); ctx.translate(170, y); ctx.scale(pop, pop); ctx.translate(-170, -y);
           ctx.fillStyle = 'rgba(8,30,70,.28)';
           ctx.beginPath(); ctx.ellipse(170, y + 34, 118, 15, 0, 0, TAU); ctx.fill();
-          // 선체
           ctx.fillStyle = '#1f7ae0';
           ctx.beginPath();
           ctx.moveTo(50, y - 14);
@@ -848,20 +880,16 @@
           ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.stroke();
           ctx.fillStyle = '#ffffff';
           ctx.beginPath(); ctx.moveTo(56, y - 4); ctx.lineTo(72, y + 10); ctx.lineTo(284, y + 10); ctx.lineTo(298, y - 6); ctx.closePath(); ctx.fill();
-          // 조종실
           ctx.fillStyle = '#f4f9ff';
           rr(ctx, 128, y - 58, 82, 46, 10); ctx.fill();
           ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.stroke();
           ctx.fillStyle = '#9ed8ff';
           rr(ctx, 138, y - 50, 28, 22, 5); ctx.fill(); ctx.stroke();
           rr(ctx, 172, y - 50, 28, 22, 5); ctx.fill(); ctx.stroke();
-          // 지붕
           ctx.fillStyle = '#ff5c5c';
           rr(ctx, 122, y - 66, 94, 12, 6); ctx.fill(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 2.5; ctx.stroke();
-          // 아웃보드 모터
           ctx.fillStyle = '#2c3550';
           rr(ctx, 44, y - 12, 20, 34, 6); ctx.fill(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 2.5; ctx.stroke();
-          // 물보라
           ctx.fillStyle = 'rgba(255,255,255,.75)';
           for (var w = 0; w < 4; w++) {
             ctx.beginPath();
@@ -874,7 +902,6 @@
           ctx.save(); ctx.translate(170, y); ctx.scale(pop, pop); ctx.translate(-170, -y);
           ctx.fillStyle = 'rgba(8,30,70,.3)';
           ctx.beginPath(); ctx.ellipse(170, y + 38, 138, 16, 0, 0, TAU); ctx.fill();
-          // 선체
           ctx.fillStyle = '#f5f8ff';
           ctx.beginPath();
           ctx.moveTo(32, y - 16);
@@ -886,30 +913,25 @@
           ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.stroke();
           ctx.fillStyle = '#1f7ae0';
           ctx.beginPath(); ctx.moveTo(36, y + 2); ctx.lineTo(314, y + 2); ctx.lineTo(316, y - 18); ctx.lineTo(32, y - 16); ctx.closePath(); ctx.fill();
-          // 1층 객실
           ctx.fillStyle = '#ffffff';
           rr(ctx, 84, y - 54, 180, 40, 8); ctx.fill();
           ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.stroke();
           ctx.fillStyle = '#7fd0ff';
           for (var w1 = 0; w1 < 7; w1++) { rr(ctx, 96 + w1 * 23, y - 46, 15, 16, 3); ctx.fill(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 1.8; ctx.stroke(); }
-          // 2층 객실
           ctx.fillStyle = '#ffffff';
           rr(ctx, 112, y - 88, 128, 36, 8); ctx.fill();
           ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.stroke();
           ctx.fillStyle = '#7fd0ff';
           for (var w2 = 0; w2 < 5; w2++) { rr(ctx, 124 + w2 * 22, y - 80, 15, 15, 3); ctx.fill(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 1.8; ctx.stroke(); }
-          // 굴뚝
           ctx.fillStyle = '#e04848';
           rr(ctx, 168, y - 116, 26, 30, 5); ctx.fill(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.stroke();
           ctx.fillStyle = '#ffe27a';
           rr(ctx, 168, y - 112, 26, 8, 2); ctx.fill();
-          // 연기
           ctx.fillStyle = 'rgba(255,255,255,.6)';
           for (var sm = 0; sm < 3; sm++) {
             var ss = (time * 0.6 + sm * 0.33) % 1;
             ctx.beginPath(); ctx.arc(181 + ss * 26, y - 122 - ss * 34, 7 + ss * 10, 0, TAU); ctx.fill();
           }
-          // 구명튜브
           ctx.fillStyle = '#ff6b6b';
           ctx.beginPath(); ctx.arc(74, y - 6, 7, 0, TAU); ctx.fill();
           ctx.fillStyle = '#fff';
@@ -920,7 +942,6 @@
           ctx.save(); ctx.translate(180, y); ctx.scale(pop, pop); ctx.translate(-180, -y);
           ctx.fillStyle = 'rgba(8,30,70,.32)';
           ctx.beginPath(); ctx.ellipse(180, y + 40, 160, 17, 0, 0, TAU); ctx.fill();
-          // 선체 (회색)
           ctx.fillStyle = '#6b7686';
           ctx.beginPath();
           ctx.moveTo(20, y - 18);
@@ -929,69 +950,55 @@
           ctx.lineTo(340, y - 20);
           ctx.closePath(); ctx.fill();
           ctx.strokeStyle = '#141c30'; ctx.lineWidth = 3; ctx.stroke();
-          // 갑판
           ctx.fillStyle = '#8d99ab';
           ctx.beginPath(); ctx.moveTo(20, y - 18); ctx.lineTo(340, y - 20); ctx.lineTo(326, y - 8); ctx.lineTo(36, y - 6); ctx.closePath(); ctx.fill();
-          // 함교
           ctx.fillStyle = '#7b8798';
           rr(ctx, 122, y - 62, 96, 46, 6); ctx.fill();
           ctx.strokeStyle = '#141c30'; ctx.lineWidth = 3; ctx.stroke();
           ctx.fillStyle = '#aab6c8';
           rr(ctx, 140, y - 90, 58, 32, 6); ctx.fill(); ctx.stroke();
-          // 창문
           ctx.fillStyle = '#7df3ff';
           for (var bw = 0; bw < 4; bw++) { rr(ctx, 130 + bw * 21, y - 54, 13, 9, 2); ctx.fill(); }
-          // 레이더 마스트
           ctx.strokeStyle = '#141c30'; ctx.lineWidth = 4;
           ctx.beginPath(); ctx.moveTo(169, y - 90); ctx.lineTo(169, y - 136); ctx.stroke();
           ctx.strokeStyle = '#c8d4e4'; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.moveTo(150, y - 122); ctx.lineTo(188, y - 122); ctx.stroke();
-          // 회전 레이더
           var ra = time * 2.4;
           ctx.fillStyle = '#dfe9f5';
           ctx.beginPath(); ctx.ellipse(169 + Math.cos(ra) * 8, y - 134, 12, 4, ra, 0, TAU); ctx.fill();
           ctx.strokeStyle = '#141c30'; ctx.lineWidth = 1.6; ctx.stroke();
-          // 주포탑 (앞쪽)
           ctx.fillStyle = '#95a2b5';
           rr(ctx, 236, y - 42, 44, 30, 8); ctx.fill(); ctx.strokeStyle = '#141c30'; ctx.lineWidth = 3; ctx.stroke();
           ctx.strokeStyle = '#141c30'; ctx.lineWidth = 7; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(274, y - 30); ctx.lineTo(320, y - 46); ctx.stroke();
           ctx.lineCap = 'butt';
-          // 뒷 포탑
           ctx.fillStyle = '#95a2b5';
           rr(ctx, 66, y - 40, 34, 24, 7); ctx.fill(); ctx.strokeStyle = '#141c30'; ctx.lineWidth = 2.5; ctx.stroke();
           ctx.strokeStyle = '#141c30'; ctx.lineWidth = 6; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(74, y - 30); ctx.lineTo(40, y - 44); ctx.stroke();
           ctx.lineCap = 'butt';
-          // 함번 · 함선 표식
           ctx.fillStyle = '#ffffff';
           ctx.font = '900 13px ' + MONO;
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText('DG-517', 84, y + 12);
-          // 깃발
           ctx.fillStyle = '#ff5c5c';
           ctx.beginPath(); ctx.moveTo(169, y - 136); ctx.lineTo(194, y - 128); ctx.lineTo(169, y - 120); ctx.closePath(); ctx.fill();
           ctx.restore();
         } else {
           // 잠수함: 수면 위 돛 + 수면 아래 선체
           ctx.save(); ctx.translate(170, y); ctx.scale(pop, pop); ctx.translate(-170, -y);
-          // 수면 위 돛(세일)과 잠망경
           ctx.fillStyle = '#2f3d55';
           rr(ctx, 138, y - 42, 46, 44, 10); ctx.fill();
           ctx.strokeStyle = '#0c1428'; ctx.lineWidth = 3; ctx.stroke();
           ctx.fillStyle = '#3d4f6e';
           rr(ctx, 146, y - 34, 30, 12, 4); ctx.fill();
-          // 잠망경
           ctx.strokeStyle = '#0c1428'; ctx.lineWidth = 5; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(166, y - 42); ctx.lineTo(166, y - 72); ctx.lineTo(182, y - 72); ctx.stroke();
           ctx.lineCap = 'butt';
-          // 안테나
           ctx.strokeStyle = '#c8d4e4'; ctx.lineWidth = 2.5;
           ctx.beginPath(); ctx.moveTo(152, y - 42); ctx.lineTo(152, y - 78); ctx.stroke();
-          // 물 위 깃발
           ctx.fillStyle = '#ffe27a';
           ctx.beginPath(); ctx.moveTo(152, y - 78); ctx.lineTo(170, y - 72); ctx.lineTo(152, y - 66); ctx.closePath(); ctx.fill();
-          // 수면 아래 선체 (물속)
           var hullY = y + 26;
           var hg = ctx.createLinearGradient(0, hullY - 26, 0, hullY + 30);
           hg.addColorStop(0, '#3f5878'); hg.addColorStop(1, '#1c2e4a');
@@ -1006,29 +1013,24 @@
           ctx.quadraticCurveTo(44, hullY + 28, 28, hullY);
           ctx.closePath(); ctx.fill();
           ctx.strokeStyle = '#0c1428'; ctx.lineWidth = 3; ctx.stroke();
-          // 잠망경 돛과 선체 연결
           ctx.fillStyle = '#2f3d55';
           rr(ctx, 122, y - 6, 84, 34, 10); ctx.fill();
           ctx.strokeStyle = '#0c1428'; ctx.lineWidth = 3; ctx.stroke();
-          // 원형 창문 (발광)
           var glow = 0.6 + Math.sin(time * 3) * 0.25;
           ctx.fillStyle = 'rgba(125,243,255,' + glow.toFixed(2) + ')';
           for (var pw = 0; pw < 4; pw++) {
             ctx.beginPath(); ctx.arc(98 + pw * 44, hullY + 2, 8, 0, TAU); ctx.fill();
             ctx.strokeStyle = '#0c1428'; ctx.lineWidth = 2.2; ctx.stroke();
           }
-          // 프로펠러
           ctx.strokeStyle = '#0c1428'; ctx.lineWidth = 5; ctx.lineCap = 'round';
           ctx.beginPath(); ctx.moveTo(30, hullY); ctx.lineTo(14, hullY - 12); ctx.stroke();
           ctx.beginPath(); ctx.moveTo(30, hullY); ctx.lineTo(14, hullY + 12); ctx.stroke();
           ctx.lineCap = 'butt';
-          // 추진 거품
           ctx.fillStyle = 'rgba(255,255,255,.55)';
           for (var wb = 0; wb < 4; wb++) {
             var wp = (time * 1.3 + wb * 0.25) % 1;
             ctx.beginPath(); ctx.arc(8 - wp * 12, hullY + Math.sin(wb * 2 + time * 4) * 8, 3 + wp * 4, 0, TAU); ctx.fill();
           }
-          // 선체 번호
           ctx.fillStyle = 'rgba(255,255,255,.8)';
           ctx.font = '900 12px ' + MONO;
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -1046,14 +1048,12 @@
         ctx.save();
         ctx.translate(hx, feetY);
         ctx.scale(s, s);
-        // 다리
         ctx.fillStyle = '#2b3a80';
         ctx.fillRect(-11, -34, 9, 34);
         ctx.fillRect(3, -34, 9, 34);
         ctx.fillStyle = '#1c2258';
         ctx.fillRect(-14, -6, 13, 8);
         ctx.fillRect(2, -6, 13, 8);
-        // 몸통 (노란 셔츠 + 파란 멜빵)
         ctx.fillStyle = '#ffd43b';
         rr(ctx, -20, -78, 40, 46, 11); ctx.fill();
         ctx.lineWidth = 3; ctx.strokeStyle = '#0c1240'; ctx.stroke();
@@ -1061,17 +1061,14 @@
         rr(ctx, -20, -59, 40, 27, 8); ctx.fill();
         ctx.fillRect(-12, -76, 7, 20);
         ctx.fillRect(6, -76, 7, 20);
-        // 머리
         ctx.fillStyle = '#f7cfa6';
         ctx.beginPath(); ctx.arc(0, -94, 17, 0, TAU); ctx.fill();
         ctx.lineWidth = 3; ctx.strokeStyle = '#0c1240'; ctx.stroke();
-        // 눈 · 입
         ctx.fillStyle = '#1c2258';
         ctx.beginPath(); ctx.arc(-6, -95, 2.3, 0, TAU); ctx.fill();
         ctx.beginPath(); ctx.arc(6, -95, 2.3, 0, TAU); ctx.fill();
         ctx.strokeStyle = '#8a3a2a'; ctx.lineWidth = 2.2;
         ctx.beginPath(); ctx.arc(0, -89, 5, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
-        // 밀짚모자
         ctx.fillStyle = '#e9b85c';
         ctx.beginPath(); ctx.ellipse(0, -106, 30, 8, 0, 0, TAU); ctx.fill();
         ctx.lineWidth = 2.5; ctx.strokeStyle = '#0c1240'; ctx.stroke();
@@ -1084,7 +1081,6 @@
       function drawRodAndLine(tip) {
         var lv = save.boat;
         var b = boatDef();
-        // 낚싯대: 손 위치 → 로드 팁
         var handX = (lv === 4) ? b.heroX + 16 : b.heroX + 14;
         var handY = (lv === 4) ? b.deckY - 46 : WATER_Y - 12;
         ctx.save();
@@ -1096,7 +1092,6 @@
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(handX, handY - 2); ctx.lineTo(tip.x, tip.y - 2); ctx.stroke();
         if (itemLv('rod') > 0) {
-          // 강화 낚싯대: 금빛 링 장식
           for (var r = 1; r <= itemLv('rod'); r++) {
             var k = r / (itemLv('rod') + 1);
             ctx.fillStyle = '#ffe27a';
@@ -1104,7 +1099,6 @@
             ctx.strokeStyle = '#7a4a1e'; ctx.lineWidth = 1.4; ctx.stroke();
           }
         }
-        // 팔
         ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 9;
         ctx.beginPath(); ctx.moveTo(b.heroX + 10, b.deckY - 46); ctx.lineTo(handX, handY); ctx.stroke();
         ctx.strokeStyle = '#0c1240'; ctx.lineWidth = 2.2;
@@ -1115,36 +1109,33 @@
         ctx.strokeStyle = '#0c1240'; ctx.lineWidth = 2; ctx.stroke();
         // 낚싯줄
         ctx.strokeStyle = 'rgba(255,255,255,.85)';
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = (state === 'fight') ? 2.4 : 1.6;
         ctx.beginPath();
         ctx.moveTo(tip.x, tip.y);
         var midX = (tip.x + bobber.x) / 2;
-        var midY = (tip.y + bobber.y) / 2 + 26;
+        var midY = (tip.y + bobber.y) / 2 + ((state === 'fight' && fight && fight.phase === 'pull') ? 6 : 26);
         ctx.quadraticCurveTo(midX, midY, bobber.x, bobber.y - 8);
         ctx.stroke();
         ctx.restore();
       }
 
-      function drawScene() {
-        var i;
-        // 하늘
-        var sky = ctx.createLinearGradient(0, 0, 0, WATER_Y);
-        sky.addColorStop(0, '#4fb0ff');
-        sky.addColorStop(0.65, '#a8e0ff');
-        sky.addColorStop(1, '#e6f8ff');
+      /* ── 스테이지별 배경 ─────────────────────────────── */
+      function drawSky(c1, c2, c3) {
+        var sky = ctx.createLinearGradient(0, 0, 0, WATER_Y + 2);
+        sky.addColorStop(0, c1); sky.addColorStop(0.62, c2); sky.addColorStop(1, c3);
         ctx.fillStyle = sky;
         ctx.fillRect(0, 0, W, WATER_Y + 2);
-        // 해
-        ctx.fillStyle = '#fff3a8';
-        ctx.beginPath(); ctx.arc(820, 62, 42, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#fffad6';
-        ctx.beginPath(); ctx.arc(820, 62, 29, 0, TAU); ctx.fill();
-        // 구름
-        for (i = 0; i < clouds.length; i++) drawCloud(clouds[i]);
-        // 새
+      }
+      function drawSun(x, y, r, halo, core) {
+        ctx.fillStyle = halo;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
+        ctx.fillStyle = core;
+        ctx.beginPath(); ctx.arc(x, y, r * 0.68, 0, TAU); ctx.fill();
+      }
+      function drawBirdsRow() {
         ctx.strokeStyle = 'rgba(40,70,120,.65)';
         ctx.lineWidth = 2;
-        for (i = 0; i < birds.length; i++) {
+        for (var i = 0; i < birds.length; i++) {
           var bd = birds[i];
           var fl = Math.sin(time * 6 + bd.ph) * 4;
           ctx.beginPath();
@@ -1153,46 +1144,324 @@
           ctx.quadraticCurveTo(bd.x + 3, bd.y - 3, bd.x + 8, bd.y + fl);
           ctx.stroke();
         }
-        // 먼 산 · 섬
+      }
+      function drawWaveLines(color) {
+        ctx.strokeStyle = color || 'rgba(190,232,255,.35)';
+        ctx.lineWidth = 2;
+        for (var i = 0; i < 6; i++) {
+          var wy = WATER_Y + 22 + i * 32;
+          var off = Math.sin(time * 1.3 + i * 0.9) * 18;
+          ctx.beginPath();
+          ctx.moveTo(-20 + off, wy);
+          ctx.quadraticCurveTo(120 + off, wy - 5, 240 + off, wy);
+          ctx.quadraticCurveTo(360 + off, wy + 5, 480 + off, wy);
+          ctx.moveTo(500 - off, wy + 8);
+          ctx.quadraticCurveTo(640 - off, wy + 3, 780 - off, wy + 8);
+          ctx.quadraticCurveTo(860 - off, wy + 2, 980 - off, wy + 8);
+          ctx.stroke();
+        }
+      }
+      function drawUnderwaterWeeds(floorY, colors, tall) {
+        var weeds = [80, 250, 430, 610, 760, 900];
+        for (var i = 0; i < weeds.length; i++) {
+          var wx = weeds[i];
+          ctx.strokeStyle = colors[i % colors.length];
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(wx, floorY);
+          ctx.quadraticCurveTo(wx + Math.sin(time * 1.4 + i) * 14, floorY - 30, wx + Math.sin(time * 1.4 + i) * 6, floorY - (tall ? 62 : 48) - (i % 3) * 8);
+          ctx.stroke();
+        }
+        ctx.lineCap = 'butt';
+      }
+      function drawPine(x, baseY, h, c1, c2) {
+        ctx.fillStyle = '#6b4a2f';
+        ctx.fillRect(x - 4, baseY - h * 0.25, 8, h * 0.25);
+        for (var i = 0; i < 3; i++) {
+          var cy = baseY - h * 0.22 - i * h * 0.22;
+          var w = (h * 0.34) * (1 - i * 0.2);
+          ctx.fillStyle = i % 2 ? c1 : c2;
+          ctx.beginPath();
+          ctx.moveTo(x, cy - h * 0.3);
+          ctx.quadraticCurveTo(x + w * 0.5, cy - h * 0.08, x + w, cy);
+          ctx.quadraticCurveTo(x + w * 0.3, cy + 6, x, cy + 4);
+          ctx.quadraticCurveTo(x - w * 0.3, cy + 6, x - w, cy);
+          ctx.quadraticCurveTo(x - w * 0.5, cy - h * 0.08, x, cy - h * 0.3);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+      function drawReeds(x0, dir) {
+        for (var i = 0; i < 7; i++) {
+          var x = x0 + dir * i * 20;
+          var sw = Math.sin(time * 1.6 + i) * 10;
+          ctx.strokeStyle = i % 2 ? '#3f8f4c' : '#57a95f';
+          ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(x, WATER_Y + 10);
+          ctx.quadraticCurveTo(x + sw * 0.4, WATER_Y - 40 - i * 4, x + sw, WATER_Y - 78 - (i % 3) * 12);
+          ctx.stroke();
+          if (i % 2 === 0) {
+            ctx.fillStyle = '#8a5a2b';
+            ctx.beginPath(); ctx.ellipse(x + sw, WATER_Y - 84 - (i % 3) * 12, 4.4, 12, 0.15, 0, TAU); ctx.fill();
+          }
+        }
+        ctx.lineCap = 'butt';
+      }
+
+      /* STAGE 1 — 강 · 호수 */
+      function drawRiverBg() {
+        drawSky('#79cdfd', '#c0ebff', '#edfcff');
+        drawSun(812, 60, 44, '#fff3a8', '#fffbe0');
+        for (var i = 0; i < clouds.length; i++) drawCloud(clouds[i]);
+        drawBirdsRow();
+        // 먼 산
+        ctx.fillStyle = '#8fd39b';
+        ctx.beginPath();
+        ctx.moveTo(0, WATER_Y);
+        ctx.lineTo(0, 160);
+        ctx.quadraticCurveTo(90, 110, 200, 158);
+        ctx.quadraticCurveTo(320, 120, 440, 164);
+        ctx.quadraticCurveTo(560, 134, 680, 168);
+        ctx.quadraticCurveTo(790, 144, 870, 168);
+        ctx.quadraticCurveTo(920, 158, 960, 164);
+        ctx.lineTo(960, WATER_Y);
+        ctx.closePath(); ctx.fill();
+        // 앞 숲
+        ctx.fillStyle = '#5cb573';
+        ctx.beginPath();
+        ctx.moveTo(0, WATER_Y);
+        ctx.lineTo(0, 184);
+        ctx.quadraticCurveTo(120, 150, 250, 186);
+        ctx.quadraticCurveTo(400, 160, 540, 190);
+        ctx.quadraticCurveTo(700, 168, 840, 192);
+        ctx.quadraticCurveTo(910, 180, 960, 186);
+        ctx.lineTo(960, WATER_Y);
+        ctx.closePath(); ctx.fill();
+        // 소나무 숲
+        for (var p = 0; p < 8; p++) drawPine(60 + p * 38, WATER_Y - 4, 62 + (p % 3) * 12, '#2f8a52', '#3fa564');
+        // 나무 부두 (오른쪽)
+        ctx.fillStyle = '#9a6a35';
+        rr(ctx, 742, WATER_Y - 16, 218, 14, 6); ctx.fill();
+        ctx.strokeStyle = '#4a2f12'; ctx.lineWidth = 2.5; ctx.stroke();
+        for (var pl = 0; pl < 5; pl++) { ctx.beginPath(); ctx.moveTo(760 + pl * 44, WATER_Y - 16); ctx.lineTo(760 + pl * 44, WATER_Y + 2); ctx.stroke(); }
+        ctx.fillStyle = '#6d4720';
+        for (var pp = 0; pp < 3; pp++) { rr(ctx, 764 + pp * 82, WATER_Y + 4, 9, 46, 3); ctx.fill(); }
+        // 갈대
+        drawReeds(22, 1);
+        // 물
+        var water = ctx.createLinearGradient(0, WATER_Y, 0, H);
+        water.addColorStop(0, '#6fd5c6');
+        water.addColorStop(0.5, '#2f9aa8');
+        water.addColorStop(1, '#175f7e');
+        ctx.fillStyle = water;
+        ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
+        // 수련잎
+        for (var ly = 0; ly < 5; ly++) {
+          var lx = 330 + ly * 120 + Math.sin(time * 0.8 + ly) * 6;
+          var lyy = WATER_Y + 16 + (ly % 3) * 14;
+          ctx.fillStyle = 'rgba(60,160,90,.78)';
+          ctx.beginPath(); ctx.ellipse(lx, lyy, 20, 7, 0, 0.3, TAU - 0.3); ctx.lineTo(lx, lyy); ctx.closePath(); ctx.fill();
+          if (ly % 2 === 0) { ctx.fillStyle = '#ffd1e8'; ctx.beginPath(); ctx.arc(lx + 4, lyy - 4, 4.4, 0, TAU); ctx.fill(); }
+        }
+        // 모래 바닥 + 해초
+        ctx.fillStyle = '#cdbf8e';
+        ctx.beginPath();
+        ctx.moveTo(0, H); ctx.lineTo(0, 562);
+        ctx.quadraticCurveTo(160, 546, 320, 568);
+        ctx.quadraticCurveTo(520, 552, 700, 572);
+        ctx.quadraticCurveTo(840, 558, 960, 570);
+        ctx.lineTo(960, H); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(110,90,40,.2)';
+        ctx.beginPath();
+        ctx.moveTo(0, H); ctx.lineTo(0, 584);
+        ctx.quadraticCurveTo(240, 570, 480, 588);
+        ctx.quadraticCurveTo(720, 576, 960, 588);
+        ctx.lineTo(960, H); ctx.closePath(); ctx.fill();
+        drawUnderwaterWeeds(572, ['#25a06a', '#2fbf82'], false);
+        // 돌멩이
+        for (var rk = 0; rk < 6; rk++) {
+          ctx.fillStyle = rk % 2 ? '#a8b0b8' : '#8a949c';
+          ctx.beginPath(); ctx.ellipse(140 + rk * 140, 580 + (rk % 2) * 8, 18, 9, 0, 0, TAU); ctx.fill();
+        }
+        drawWaveLines('rgba(215,250,245,.4)');
+      }
+
+      /* STAGE 2 — 연안 · 부두 */
+      function drawCoastBg() {
+        drawSky('#4fb0ff', '#a8e0ff', '#e6f8ff');
+        drawSun(820, 62, 42, '#fff3a8', '#fffad6');
+        for (var i = 0; i < clouds.length; i++) drawCloud(clouds[i]);
+        drawBirdsRow();
+        // 먼 섬
         ctx.fillStyle = '#7fc78e';
         ctx.beginPath();
-        ctx.moveTo(0, WATER_Y);
-        ctx.lineTo(0, 168);
-        ctx.quadraticCurveTo(90, 118, 190, 164);
-        ctx.quadraticCurveTo(300, 128, 420, 170);
-        ctx.quadraticCurveTo(540, 140, 660, 174);
-        ctx.quadraticCurveTo(750, 150, 830, 172);
-        ctx.quadraticCurveTo(910, 156, 960, 170);
-        ctx.lineTo(960, WATER_Y);
-        ctx.closePath(); ctx.fill();
-        // 등대
+        ctx.moveTo(0, WATER_Y); ctx.lineTo(0, 176);
+        ctx.quadraticCurveTo(120, 140, 250, 174);
+        ctx.quadraticCurveTo(380, 148, 520, 178);
+        ctx.quadraticCurveTo(640, 160, 760, 180);
+        ctx.lineTo(760, WATER_Y); ctx.closePath(); ctx.fill();
+        // 방파제 + 등대 (오른쪽)
+        ctx.fillStyle = '#8d99ab';
+        rr(ctx, 800, 176, 160, 30, 6); ctx.fill();
+        ctx.strokeStyle = '#2a3550'; ctx.lineWidth = 2.5; ctx.stroke();
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect(886, 132, 16, 40);
+        ctx.fillRect(886, 128, 16, 48);
         ctx.fillStyle = '#ff5c5c';
-        ctx.fillRect(886, 132, 16, 10);
-        ctx.fillRect(886, 150, 16, 8);
+        ctx.fillRect(886, 128, 16, 10);
+        ctx.fillRect(886, 148, 16, 8);
         ctx.fillStyle = '#ffe27a';
-        ctx.beginPath(); ctx.arc(894, 126, 8, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(894, 122, 8, 0, TAU); ctx.fill();
         ctx.strokeStyle = '#1c2258'; ctx.lineWidth = 2.5; ctx.stroke();
-        // 두 번째 산
-        ctx.fillStyle = '#63b177';
-        ctx.beginPath();
-        ctx.moveTo(0, WATER_Y);
-        ctx.lineTo(0, 186);
-        ctx.quadraticCurveTo(140, 158, 260, 190);
-        ctx.quadraticCurveTo(420, 164, 560, 192);
-        ctx.quadraticCurveTo(720, 170, 860, 194);
-        ctx.quadraticCurveTo(920, 186, 960, 190);
-        ctx.lineTo(960, WATER_Y);
-        ctx.closePath(); ctx.fill();
-
-        // 바다 (잠수함이면 심해로 어두워짐)
+        // 항구 크레인 실루엣
+        ctx.strokeStyle = '#33507a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(700, 200); ctx.lineTo(700, 150); ctx.lineTo(752, 132); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(700, 162); ctx.lineTo(726, 150); ctx.stroke();
+        ctx.lineCap = 'butt';
+        // 부표
+        var by = WATER_Y + 10 + Math.sin(time * 2.2) * 3;
+        ctx.fillStyle = '#e8365d';
+        ctx.beginPath(); ctx.arc(620, by, 8, Math.PI, TAU); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(620, by, 8, 0, Math.PI); ctx.fill();
+        ctx.strokeStyle = '#1c2258'; ctx.lineWidth = 2; ctx.stroke();
+        // 물
         var water = ctx.createLinearGradient(0, WATER_Y, 0, H);
         water.addColorStop(0, '#46b2f0');
         water.addColorStop(0.5, '#2478c6');
         water.addColorStop(1, '#123f85');
         ctx.fillStyle = water;
         ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
+        // 해저 바닥 + 자갈 · 산호
+        ctx.fillStyle = '#c4ae7c';
+        ctx.beginPath();
+        ctx.moveTo(0, H); ctx.lineTo(0, 566);
+        ctx.quadraticCurveTo(160, 550, 320, 572);
+        ctx.quadraticCurveTo(520, 556, 700, 576);
+        ctx.quadraticCurveTo(840, 562, 960, 574);
+        ctx.lineTo(960, H); ctx.closePath(); ctx.fill();
+        drawUnderwaterWeeds(572, ['#25a06a', '#2fbf82'], false);
+        // 산호
+        var coral = [180, 480, 820];
+        for (var cI = 0; cI < coral.length; cI++) {
+          ctx.strokeStyle = cI % 2 ? '#ff7fae' : '#ff9f5c';
+          ctx.lineWidth = 6; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(coral[cI], 574); ctx.lineTo(coral[cI], 544); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(coral[cI], 556); ctx.lineTo(coral[cI] - 14, 538); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(coral[cI], 560); ctx.lineTo(coral[cI] + 14, 544); ctx.stroke();
+        }
+        ctx.lineCap = 'butt';
+        drawWaveLines();
+      }
+
+      /* STAGE 3 — 먼 바다 */
+      function drawSeaBg() {
+        drawSky('#2f8fe0', '#7fc9f7', '#d4f1ff');
+        drawSun(800, 70, 52, '#fff0a0', '#fffce0');
+        for (var i = 0; i < clouds.length; i++) drawCloud(clouds[i]);
+        drawBirdsRow();
+        // 먼 섬 실루엣
+        ctx.fillStyle = '#5b8fb8';
+        ctx.beginPath();
+        ctx.moveTo(40, WATER_Y); ctx.lineTo(90, 176); ctx.lineTo(150, 190); ctx.lineTo(210, WATER_Y); ctx.closePath(); ctx.fill();
+        // 먼 화물선
+        ctx.fillStyle = '#2c4a6e';
+        rr(ctx, 640, 176, 120, 20, 6); ctx.fill();
+        rr(ctx, 680, 158, 34, 20, 4); ctx.fill();
+        ctx.fillRect(720, 152, 8, 26);
+        ctx.fillStyle = 'rgba(255,255,255,.5)';
+        for (var sm = 0; sm < 3; sm++) { var ss = (time * 0.4 + sm * 0.33) % 1; ctx.beginPath(); ctx.arc(724 + ss * 20, 150 - ss * 26, 5 + ss * 8, 0, TAU); ctx.fill(); }
+        // 물 (더 깊은 파랑)
+        var water = ctx.createLinearGradient(0, WATER_Y, 0, H);
+        water.addColorStop(0, '#2f8fe0');
+        water.addColorStop(0.45, '#1558a8');
+        water.addColorStop(1, '#0a2e6e');
+        ctx.fillStyle = water;
+        ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
+        // 큰 파도 띠
+        ctx.strokeStyle = 'rgba(225,245,255,.35)'; ctx.lineWidth = 3;
+        for (var wv = 0; wv < 4; wv++) {
+          var wyy = WATER_Y + 10 + wv * 16;
+          var o = Math.sin(time * 1.5 + wv) * 30;
+          ctx.beginPath();
+          ctx.moveTo(-40 + o, wyy);
+          ctx.quadraticCurveTo(80 + o, wyy - 8, 200 + o, wyy);
+          ctx.quadraticCurveTo(320 + o, wyy + 8, 450 + o, wyy);
+          ctx.stroke();
+        }
+        // 해저 바위 · 산호
+        ctx.fillStyle = '#3a4a6a';
+        ctx.beginPath();
+        ctx.moveTo(0, H); ctx.lineTo(0, 560);
+        ctx.quadraticCurveTo(140, 536, 300, 566);
+        ctx.quadraticCurveTo(480, 548, 660, 572);
+        ctx.quadraticCurveTo(820, 552, 960, 566);
+        ctx.lineTo(960, H); ctx.closePath(); ctx.fill();
+        drawUnderwaterWeeds(570, ['#1f8f8a', '#2aa8a0'], true);
+        ctx.fillStyle = '#566b8a';
+        for (var rc = 0; rc < 4; rc++) { ctx.beginPath(); ctx.ellipse(200 + rc * 190, 572 + (rc % 2) * 8, 30, 16, 0, 0, TAU); ctx.fill(); }
+        drawWaveLines('rgba(200,240,255,.32)');
+      }
+
+      /* STAGE 4 — 심해 · 빙하 */
+      function drawIceberg(x, baseY, w, h) {
+        var g = ctx.createLinearGradient(0, baseY - h, 0, baseY);
+        g.addColorStop(0, '#ffffff'); g.addColorStop(0.55, '#d8f1ff'); g.addColorStop(1, '#8ec9ea');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(x - w / 2, baseY);
+        ctx.quadraticCurveTo(x - w * 0.34, baseY - h * 0.62, x - w * 0.1, baseY - h);
+        ctx.quadraticCurveTo(x + w * 0.04, baseY - h * 0.84, x + w * 0.16, baseY - h * 0.98);
+        ctx.quadraticCurveTo(x + w * 0.36, baseY - h * 0.58, x + w / 2, baseY);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(80,140,190,.55)'; ctx.lineWidth = 2.5; ctx.stroke();
+        // 빙벽 음영
+        ctx.fillStyle = 'rgba(120,190,235,.35)';
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.04, baseY - h * 0.82);
+        ctx.quadraticCurveTo(x + w * 0.24, baseY - h * 0.5, x + w * 0.32, baseY);
+        ctx.lineTo(x + w * 0.12, baseY);
+        ctx.quadraticCurveTo(x + w * 0.1, baseY - h * 0.5, x + w * 0.04, baseY - h * 0.82);
+        ctx.closePath(); ctx.fill();
+      }
+      function drawDeepBg() {
+        drawSky('#9fc6e6', '#cfe6f7', '#eef8ff');
+        drawSun(800, 66, 42, '#eef8ff', '#ffffff');
+        for (var i = 0; i < clouds.length; i++) drawCloud(clouds[i]);
+        // 빙산 · 빙하 절벽
+        drawIceberg(150, WATER_Y + 4, 230, 132);
+        drawIceberg(455, WATER_Y + 4, 130, 74);
+        drawIceberg(690, WATER_Y + 4, 190, 112);
+        // 오른쪽 빙하 절벽
+        ctx.fillStyle = '#e8f6ff';
+        ctx.beginPath();
+        ctx.moveTo(860, WATER_Y + 4);
+        ctx.lineTo(876, 120);
+        ctx.quadraticCurveTo(910, 100, 932, 126);
+        ctx.lineTo(960, 118);
+        ctx.lineTo(960, WATER_Y + 4);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(80,140,190,.55)'; ctx.lineWidth = 2.5; ctx.stroke();
+        // 눈송이
+        for (var s = 0; s < snow.length; s++) {
+          var sn = snow[s];
+          ctx.fillStyle = 'rgba(255,255,255,.8)';
+          ctx.beginPath(); ctx.arc(sn.x, sn.y, sn.r, 0, TAU); ctx.fill();
+        }
+        // 물 (차가운 심해색)
+        var water = ctx.createLinearGradient(0, WATER_Y, 0, H);
+        water.addColorStop(0, '#1f7fae');
+        water.addColorStop(0.48, '#0c3a68');
+        water.addColorStop(1, '#04142f');
+        ctx.fillStyle = water;
+        ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
+        // 떠다니는 유빙
+        for (var fl = 0; fl < 6; fl++) {
+          var fx = ((fl * 171 + time * (6 + fl)) % (W + 120)) - 60;
+          var fy = WATER_Y + 8 + (fl % 3) * 10;
+          ctx.fillStyle = 'rgba(235,250,255,.85)';
+          ctx.beginPath(); ctx.ellipse(fx, fy, 26 - (fl % 3) * 5, 6, 0, 0, TAU); ctx.fill();
+        }
         if (diveK > 0.01) {
           var deep = ctx.createLinearGradient(0, WATER_Y, 0, H);
           deep.addColorStop(0, 'rgba(8,40,110,' + (0.16 * diveK).toFixed(3) + ')');
@@ -1200,7 +1469,6 @@
           deep.addColorStop(1, 'rgba(2,8,40,' + (0.72 * diveK).toFixed(3) + ')');
           ctx.fillStyle = deep;
           ctx.fillRect(0, WATER_Y, W, H - WATER_Y);
-          // 심해 발광 플랑크톤
           for (var pl = 0; pl < 22; pl++) {
             var plx = ((pl * 137 + 40) % W + Math.sin(time * 0.7 + pl) * 20 + W) % W;
             var ply = 245 + ((pl * 89) % 320) + Math.cos(time * 0.9 + pl * 1.7) * 10;
@@ -1208,7 +1476,6 @@
             ctx.fillStyle = 'rgba(130,245,255,' + pla.toFixed(3) + ')';
             ctx.beginPath(); ctx.arc(plx, ply, 1.8 + (pl % 3) * 0.7, 0, TAU); ctx.fill();
           }
-          // 해파리
           for (var jf = 0; jf < 2; jf++) {
             var jx = 640 + jf * 190 + Math.sin(time * 0.6 + jf * 2) * 26;
             var jy = 320 + jf * 80 + Math.cos(time * 0.8 + jf) * 12;
@@ -1226,13 +1493,40 @@
             ctx.restore();
           }
         }
+        // 얼음 바닥
+        ctx.fillStyle = '#24405f';
+        ctx.beginPath();
+        ctx.moveTo(0, H); ctx.lineTo(0, 562);
+        ctx.quadraticCurveTo(160, 546, 320, 568);
+        ctx.quadraticCurveTo(520, 552, 700, 572);
+        ctx.quadraticCurveTo(840, 558, 960, 570);
+        ctx.lineTo(960, H); ctx.closePath(); ctx.fill();
+        // 얼음 수정 크리스털
+        for (var ic = 0; ic < 5; ic++) {
+          var ix = 140 + ic * 180;
+          ctx.fillStyle = 'rgba(150,230,255,' + (0.45 + 0.2 * Math.sin(time * 2 + ic)).toFixed(2) + ')';
+          ctx.beginPath();
+          ctx.moveTo(ix - 10, 570); ctx.lineTo(ix, 536 - (ic % 2) * 10); ctx.lineTo(ix + 10, 570);
+          ctx.closePath(); ctx.fill();
+        }
+        drawWaveLines('rgba(200,235,255,.3)');
+      }
+
+      function drawScene() {
+        var i;
+        var si = stageIdx();
+        if (si === 0) drawRiverBg();
+        else if (si === 1) drawCoastBg();
+        else if (si === 2) drawSeaBg();
+        else drawDeepBg();
+
         // 수심 구간 경계 힌트(옅은 띠)
-        ctx.fillStyle = 'rgba(255,255,255,.05)';
-        ctx.fillRect(0, 320, W, 2);
-        ctx.fillRect(0, 410, W, 2);
-        ctx.fillRect(0, 490, W, 2);
-        ctx.fillStyle = 'rgba(255,255,255,.04)';
-        ctx.fillRect(0, 412, W, H - 412);
+        if (si < 3) {
+          ctx.fillStyle = 'rgba(255,255,255,.05)';
+          ctx.fillRect(0, 320, W, 2);
+          ctx.fillRect(0, 410, W, 2);
+          ctx.fillRect(0, 490, W, 2);
+        }
 
         // 물속 빛줄기
         ctx.save();
@@ -1240,7 +1534,7 @@
         for (i = 0; i < 4; i++) {
           var rx = 300 + i * 190 + Math.sin(time * 0.5 + i) * 24;
           var rg = ctx.createLinearGradient(rx, WATER_Y, rx - 80, 430);
-          rg.addColorStop(0, 'rgba(180,230,255,.16)');
+          rg.addColorStop(0, si === 3 ? 'rgba(160,220,255,.12)' : 'rgba(180,230,255,.16)');
           rg.addColorStop(1, 'rgba(180,230,255,0)');
           ctx.fillStyle = rg;
           ctx.beginPath();
@@ -1252,43 +1546,19 @@
         }
         ctx.restore();
 
-        // 해저 바닥
-        ctx.fillStyle = '#c9b27a';
-        ctx.beginPath();
-        ctx.moveTo(0, H);
-        ctx.lineTo(0, 566);
-        ctx.quadraticCurveTo(160, 550, 320, 572);
-        ctx.quadraticCurveTo(520, 556, 700, 576);
-        ctx.quadraticCurveTo(840, 562, 960, 574);
-        ctx.lineTo(960, H);
-        ctx.closePath(); ctx.fill();
-        ctx.fillStyle = 'rgba(90,70,30,.22)';
-        ctx.beginPath();
-        ctx.moveTo(0, H); ctx.lineTo(0, 586);
-        ctx.quadraticCurveTo(240, 574, 480, 590);
-        ctx.quadraticCurveTo(720, 580, 960, 590);
-        ctx.lineTo(960, H); ctx.closePath(); ctx.fill();
-        // 해초 · 산호
-        var weeds = [80, 250, 430, 610, 760, 900];
-        for (i = 0; i < weeds.length; i++) {
-          var wx = weeds[i];
-          ctx.strokeStyle = i % 2 ? '#25a06a' : '#2fbf82';
-          ctx.lineWidth = 5;
-          ctx.lineCap = 'round';
-          ctx.beginPath();
-          ctx.moveTo(wx, 574);
-          ctx.quadraticCurveTo(wx + Math.sin(time * 1.4 + i) * 14, 544, wx + Math.sin(time * 1.4 + i) * 6, 520 - (i % 3) * 8);
-          ctx.stroke();
-        }
-        ctx.lineCap = 'butt';
-
         // 배경 물고기 떼
         for (i = 0; i < ambient.length; i++) {
           var am = ambient[i];
           var gy = am.y + Math.sin(time * 1.1 + am.bob) * 6;
           var facing = am.v >= 0 ? 1 : -1;
-          drawFishShape(ctx, am.x, gy, am.len, am.color, am.shark, facing, am.alpha);
-          // 물고기 눈에 반짝임
+          drawFishShape(ctx, am.x, gy, am.len, si === 3 ? '#4f7aa8' : am.color, am.shark, facing, am.alpha);
+        }
+        // 심해 · 빙하 스테이지: 먼 곳의 거대 고래 그림자
+        if (si === 3) {
+          var wx = ((time * 16) % (W + 400)) - 200;
+          drawFishShape(ctx, wx, 300 + Math.sin(time * 0.6) * 14, 150, '#123a5e', true, 1, 0.34);
+          ctx.fillStyle = 'rgba(180,230,255,.18)';
+          ctx.beginPath(); ctx.moveTo(wx - 34, 268); ctx.lineTo(wx - 24, 244); ctx.lineTo(wx - 14, 268); ctx.closePath(); ctx.fill();
         }
 
         // 기포
@@ -1302,29 +1572,17 @@
         }
         ctx.restore();
 
-        // 입질 중 물고기 그림자
-        if (shadow.active) {
+        // 입질 대기 중 물고기 그림자
+        if (shadow.active && fish) {
           var sy = shadow.y + Math.sin(time * 2) * 3;
-          drawFishShape(ctx, shadow.x, sy, 78 * shadow.s, shadow.color, shadow.shark, shadow.dir >= 0 ? -1 : 1, 0.5);
+          var sl = 78 * shadow.s;
+          if (fish.whale) sl = 150;
+          drawFishShape(ctx, shadow.x, sy, sl, shadow.color, shadow.shark, shadow.dir >= 0 ? -1 : 1, 0.5);
         }
 
         // 수면 반짝임
         ctx.fillStyle = 'rgba(255,255,255,.55)';
         ctx.fillRect(0, WATER_Y, W, 3);
-        ctx.strokeStyle = 'rgba(190,232,255,.35)';
-        ctx.lineWidth = 2;
-        for (i = 0; i < 6; i++) {
-          var wy = WATER_Y + 22 + i * 32;
-          var off = Math.sin(time * 1.3 + i * 0.9) * 18;
-          ctx.beginPath();
-          ctx.moveTo(-20 + off, wy);
-          ctx.quadraticCurveTo(120 + off, wy - 5, 240 + off, wy);
-          ctx.quadraticCurveTo(360 + off, wy + 5, 480 + off, wy);
-          ctx.moveTo(500 - off, wy + 8);
-          ctx.quadraticCurveTo(640 - off, wy + 3, 780 - off, wy + 8);
-          ctx.quadraticCurveTo(860 - off, wy + 2, 980 - off, wy + 8);
-          ctx.stroke();
-        }
 
         // 물결 링
         for (i = 0; i < ripples.length; i++) {
@@ -1361,6 +1619,38 @@
         ctx.beginPath(); ctx.arc(bx, by - 16, 3.2, 0, TAU); ctx.fill();
         ctx.stroke();
 
+        // 걸린 물고기(입질 · 릴링) 그리기
+        if ((state === 'bite' || state === 'fight') && fish && fight) {
+          var f = fight;
+          var pul = f.phase === 'pull';
+          var scl = fishShadowScale(fish);
+          var flen = 55 + clamp((scl - 0.5) / 2.1, 0, 1) * 160;
+          if (fish.whale) flen = 215;
+          var fx, fy;
+          if (state === 'bite') {
+            fx = bobber.tx + 46 + Math.sin(time * 9) * 26;
+            fy = bobber.ty + 40 + Math.cos(time * 7) * 10;
+          } else {
+            fx = bobber.tx + 34 + f.dist * 210 * (pul ? 1 : 0.82) + Math.sin(time * (pul ? 15 : 6)) * (pul ? 18 : 7);
+            fy = bobber.ty + 24 + f.dist * 132 * (pul ? 0.75 : 0.6) + Math.cos(time * (pul ? 13 : 5)) * 8;
+            // 찌에서 물고기 입까지 줄
+            ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(bobber.tx, bobber.ty + 4);
+            ctx.quadraticCurveTo((bobber.tx + fx) / 2, (bobber.ty + fy) / 2 + (f.dist * 34 + 14), fx - 10, fy - 4);
+            ctx.stroke();
+          }
+          drawFishShape(ctx, fx, fy, flen, fishColor(fish), !!(fish.shark || fish.whale), -1, 0.74);
+          if (fish.whale) {
+            // 고래 물보라
+            ctx.fillStyle = 'rgba(235,250,255,.8)';
+            for (var wp2 = 0; wp2 < 4; wp2++) {
+              var wpx = fx + 30 + wp2 * 16 + Math.sin(time * 10 + wp2) * 6;
+              ctx.beginPath(); ctx.arc(wpx, fy - 16 - Math.abs(Math.sin(time * 6 + wp2)) * 10, 3 + wp2 * 0.7, 0, TAU); ctx.fill();
+            }
+          }
+        }
+
         // 입질 표시
         if (state === 'bite') {
           ctx.fillStyle = '#ff4d6d';
@@ -1372,25 +1662,40 @@
           ctx.strokeText('❗', bx, by - 38 + Math.sin(time * 20) * 2);
           ctx.fillText('❗', bx, by - 38 + Math.sin(time * 20) * 2);
         } else if (state === 'waiting') {
-          ctx.fillStyle = 'rgba(255,255,255,.9)';
-          ctx.font = '900 14px ' + SANS;
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
           var wtxt = (itemLv('sonar') > 0 && fish)
             ? '📡 어군 탐지: ' + RARITY[fish.rarity].label + ' · ' + fish.name + ' 접근 중…'
             : '… 입질을 기다리는 중';
+          ctx.save();
+          ctx.font = '900 14px ' + SANS;
           var ww = ctx.measureText(wtxt).width + 30;
           rr(ctx, W / 2 - ww / 2, H - 42, ww, 28, 14);
           ctx.fillStyle = 'rgba(12,18,64,.72)';
           ctx.fill();
           ctx.fillStyle = '#ffe27a';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(wtxt, W / 2, H - 28);
+          ctx.restore();
         }
+
+        // 스테이지 표시 (좌측 상단)
+        ctx.save();
+        rr(ctx, 16, 14, 188, 30, 15);
+        ctx.fillStyle = 'rgba(12,18,64,.72)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,226,122,.8)'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = '#ffe27a';
+        ctx.font = '900 13px ' + SANS;
+        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText('STAGE ' + stageDef().num + ' · ' + stageDef().name, 28, 30);
+        ctx.restore();
       }
 
-      function drawGauge() {
-        var pw = 440, ph = 108;
-        var px = (W - pw) / 2, py = 28;
+      /* ── 릴링 HUD (입질 · 끌어올리기 · 장력) ─────────── */
+      function drawFightHud() {
+        if (state !== 'bite' && state !== 'fight') return;
+        if (!fish || !fight) return;
+        var f = fight;
+        var pw = 540, ph = (state === 'fight') ? 148 : 92;
+        var px = (W - pw) / 2, py = 20;
         ctx.save();
         rr(ctx, px, py, pw, ph, 16);
         ctx.fillStyle = 'rgba(12,18,64,.92)';
@@ -1401,48 +1706,79 @@
 
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
+        if (state === 'bite') {
+          ctx.fillStyle = '#ffe27a';
+          ctx.font = '900 18px ' + SANS;
+          ctx.fillText('❗ 입질! 지금 누르면 챔질 성공 (놓쳐도 자동으로 걸려요)', W / 2, py + 30);
+          ctx.fillStyle = '#d5defa';
+          ctx.font = '800 12.5px ' + SANS;
+          ctx.fillText('그다음 누르고 있으면 릴을 감고, 물고기가 버티면 손을 놓으세요!', W / 2, py + 58);
+          ctx.restore();
+          return;
+        }
+
+        var pulling = f.phase === 'pull';
+        var rar = RARITY[fish.rarity];
+        ctx.fillStyle = rar.color;
+        ctx.beginPath(); ctx.arc(px + 30, py + 24, 7, 0, TAU); ctx.fill();
         ctx.fillStyle = '#ffe27a';
         ctx.font = '900 17px ' + SANS;
-        ctx.fillText('입질! 지금 당기세요!', W / 2, py + 23);
+        ctx.textAlign = 'left';
+        ctx.fillText('🎣 ' + rar.label + '급 물고기가 걸렸다!', px + 44, py + 26);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = pulling ? '#ff8fa3' : '#86efac';
+        ctx.font = '900 14px ' + SANS;
+        ctx.fillText(pulling ? '🐟 버티는 중! 손을 놓으세요' : (reelHeld ? '⚙️ 감는 중…' : '▶ 지금 감으세요!'), px + pw - 18, py + 26);
 
-        var barX = px + 26, barY = py + 44, barW = pw - 52, barH = 28;
-        rr(ctx, barX, barY, barW, barH, 14);
-        ctx.fillStyle = '#0a1030';
-        ctx.fill();
-        ctx.lineWidth = 2;
-        ctx.strokeStyle = '#7df3ff';
-        ctx.stroke();
+        // 끌어올리기(거리) 바
+        var barX = px + 24, barW = pw - 48;
+        var barY = py + 44, barH = 22;
+        rr(ctx, barX, barY, barW, barH, 11);
+        ctx.fillStyle = '#0a1030'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#7df3ff'; ctx.stroke();
+        var prog = clamp(1 - f.dist, 0, 1);
+        if (prog > 0.001) {
+          var pg = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+          pg.addColorStop(0, '#35a8ef'); pg.addColorStop(1, '#4be08a');
+          rr(ctx, barX + 2, barY + 2, Math.max(8, (barW - 4) * prog), barH - 4, 9);
+          ctx.fillStyle = pg; ctx.fill();
+        }
+        // 물고기 아이콘 (끌어올린 위치)
+        ctx.font = '800 15px ' + SANS; ctx.textAlign = 'center';
+        ctx.fillText('🐟', barX + 8 + (barW - 16) * prog, barY + barH / 2);
+        ctx.fillStyle = '#d5defa'; ctx.font = '800 11.5px ' + SANS; ctx.textAlign = 'left';
+        ctx.fillText('끌어올리기 ' + Math.round(prog * 100) + '%', barX, barY + barH + 14);
 
-        // 목표 구간
-        var z0 = gauge.center - gauge.width / 2;
-        var z1 = gauge.center + gauge.width / 2;
-        var zx = barX + z0 * barW, zw = (z1 - z0) * barW;
-        var zg = ctx.createLinearGradient(zx, 0, zx + zw, 0);
-        zg.addColorStop(0, '#4be08a');
-        zg.addColorStop(0.5, '#ffe27a');
-        zg.addColorStop(1, '#4be08a');
-        rr(ctx, zx, barY + 2, zw, barH - 4, 10);
-        ctx.fillStyle = zg;
-        ctx.fill();
-        // 완벽 구간
-        var pw2 = gauge.width * 0.35;
-        var px0 = barX + (gauge.center - pw2 / 2) * barW;
-        ctx.fillStyle = 'rgba(255,255,255,.85)';
-        ctx.fillRect(px0, barY + 5, pw2 * barW, barH - 10);
-
-        // 이동 표시
-        var mx = barX + clamp(gauge.pos, 0, 1) * barW;
-        ctx.fillStyle = '#ff4d6d';
-        ctx.fillRect(mx - 3, barY - 6, 6, barH + 12);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(mx - 1.5, barY - 4, 3, barH + 8);
-        ctx.beginPath(); ctx.arc(mx, barY - 7, 6, 0, TAU);
-        ctx.fillStyle = '#ff4d6d'; ctx.fill();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-
-        ctx.fillStyle = '#d5defa';
-        ctx.font = '800 12px ' + SANS;
-        ctx.fillText('표시가 구간 안에 있을 때 Space · 당기기 버튼!', W / 2, py + ph - 14);
+        // 장력 바
+        var ty = py + 82, th = 22;
+        rr(ctx, barX, ty, barW, th, 11);
+        ctx.fillStyle = '#0a1030'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = '#ffb4c0'; ctx.stroke();
+        var tk = clamp(f.tension / f.cap, 0, 1);
+        if (tk > 0.001) {
+          var tg = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+          tg.addColorStop(0, '#4be08a'); tg.addColorStop(0.55, '#ffe27a'); tg.addColorStop(0.85, '#ff7a5c'); tg.addColorStop(1, '#ff3b5c');
+          rr(ctx, barX + 2, ty + 2, Math.max(8, (barW - 4) * tk), th - 4, 9);
+          ctx.fillStyle = tg; ctx.fill();
+        }
+        // 위험선 (장력 한계 80% 표시)
+        var dl = barX + barW * 0.8;
+        ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(dl, ty - 3); ctx.lineTo(dl, ty + th + 3); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = tk > 0.8 ? '#ff8fa3' : '#d5defa';
+        ctx.font = '800 11.5px ' + SANS; ctx.textAlign = 'left';
+        ctx.fillText('줄 장력 ' + Math.round(tk * 100) + '%  (100%에서 줄이 끊어져요)', barX, ty + th + 14);
+        // 조작 안내
+        ctx.fillStyle = '#ffe27a'; ctx.font = '900 13px ' + SANS; ctx.textAlign = 'center';
+        ctx.fillText('누르고 있으면 감기 · 물고기가 버티면 놓기 (Space · 버튼 · 화면 꾹) · 장비 ' + f.gear.toFixed(2), W / 2, py + ph - 13);
+        // 장비가 약하면 경고
+        if (f.gear / f.power < 0.62) {
+          ctx.fillStyle = 'rgba(255,90,110,.95)';
+          ctx.font = '900 12px ' + SANS; ctx.textAlign = 'right';
+          ctx.fillText('⚠ 장비가 버거워요 — 낚싯대·릴 업그레이드!', px + pw - 20, py + ph - 13);
+        }
         ctx.restore();
       }
 
@@ -1455,7 +1791,6 @@
         ctx.strokeStyle = '#1c2258';
         ctx.stroke();
 
-        // 희귀도 리본
         var rw = compact ? 92 : 112;
         rr(ctx, px + pw / 2 - rw / 2, py - 14, rw, 28, 14);
         ctx.fillStyle = rar.color;
@@ -1469,7 +1804,6 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(rar.label, px + pw / 2, py + 1);
 
-        // 이모지
         var emojiSize = compact ? 48 : 72;
         ctx.font = '700 ' + emojiSize + 'px ' + SANS;
         ctx.fillText(r.fish.emoji, px + pw / 2, py + (compact ? 54 : 74));
@@ -1502,7 +1836,12 @@
         if (r.perfect) {
           ctx.fillStyle = '#e07800';
           ctx.font = '900 14px ' + SANS;
-          ctx.fillText('★ PERFECT! 1.5배 보너스 ★', px + pw / 2, py + (compact ? ph - 16 : ph - 28));
+          ctx.fillText('★ 완벽한 릴링! 1.5배 보너스 ★', px + pw / 2, py + (compact ? ph - 16 : ph - 28));
+        }
+        if (r.whale) {
+          ctx.fillStyle = '#2563eb';
+          ctx.font = '900 13px ' + SANS;
+          ctx.fillText('🐋 대왕 고래 포획!', px + pw / 2, py + (compact ? 12 : 22));
         }
       }
 
@@ -1510,13 +1849,11 @@
         var r = result;
         var extra = r.extra || null;
         if (extra) {
-          // 두 마리(자석 미끼 등): 좌우 카드
           var pw = 300, ph = 250, py = 150;
           var gap = 14;
           var totalW = pw * 2 + gap;
           drawResultCard(r, (W - totalW) / 2, py, pw, ph, true);
           drawResultCard(extra, (W - totalW) / 2 + pw + gap, py, pw, ph, true);
-          // 카드 아래 배지
           ctx.save();
           ctx.fillStyle = 'rgba(12,18,64,.9)';
           rr(ctx, W / 2 - 78, py + ph + 10, 156, 28, 14); ctx.fill();
@@ -1524,21 +1861,11 @@
           ctx.fillStyle = '#ffe27a';
           ctx.font = '900 12.5px ' + SANS;
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('🧲 / 🕸️ 한 마리 더!', W / 2, py + ph + 24);
+          ctx.fillText('🧲 한 마리 더!', W / 2, py + ph + 24);
           ctx.restore();
         } else {
           var px = (W - 420) / 2, pw2 = 420, py2 = 150, ph2 = 310;
           drawResultCard(r, px, py2, pw2, ph2, false);
-          if (r.viaNet) {
-            ctx.save();
-            ctx.fillStyle = 'rgba(12,18,64,.9)';
-            rr(ctx, W / 2 - 70, py2 + 232, 140, 26, 13); ctx.fill();
-            ctx.fillStyle = '#7df3ff';
-            ctx.font = '900 12px ' + SANS;
-            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-            ctx.fillText('🕸️ 어망으로 포획!', W / 2, py2 + 246);
-            ctx.restore();
-          }
         }
         ctx.save();
         var htxt = stateT > 0.6 ? 'Space · 던지기 버튼으로 계속' : '도감에 기록하는 중…';
@@ -1575,7 +1902,7 @@
 
       function render() {
         drawScene();
-        if (state === 'bite') drawGauge();
+        if (state === 'bite' || state === 'fight') drawFightHud();
         if (state === 'result' && result) drawResult();
         drawIdleGuide();
       }
@@ -1583,23 +1910,24 @@
       /* ── 도감 ─────────────────────────────────────── */
       function renderDex() {
         var caught = caughtCount();
-        dexSubEl.textContent = '수집 ' + caught + ' / ' + FISH.length + '종 · 잡은 물고기는 최대 크기와 횟수가 기록돼요. (수심 2↑ 중간 수심 · 3↑ 깊은 바다 · 4 심해)';
+        dexSubEl.textContent = '수집 ' + caught + ' / ' + FISH.length + '종 · 잡은 물고기는 최대 크기와 횟수가 기록돼요. (STAGE 1 강·호수 · 2 연안·부두 · 3 먼 바다 · 4 심해·빙하)';
         var html = '';
         for (var i = 0; i < FISH.length; i++) {
           var f = FISH[i];
           var rar = RARITY[f.rarity];
           var e = dex[f.id];
+          var stageTxt = 'ST' + f.depth + ' ' + STAGES[f.depth - 1].name;
           if (e) {
             html += '<div class="fs-dex-card found" style="border-left-color:' + rar.color + '">' +
               '<span class="fs-dex-emoji" aria-hidden="true">' + f.emoji + '</span>' +
               '<div class="fs-dex-info"><b>' + f.name + '</b>' +
-              '<small><span style="color:' + rar.ink + ';font-weight:900">' + rar.label + '</span> · 수심 ' + f.depth + ' · 최대 ' + e.m + 'cm · ' + e.c + '회</small></div>' +
+              '<small><span style="color:' + rar.ink + ';font-weight:900">' + rar.label + '</span> · ' + stageTxt + ' · 최대 ' + e.m + 'cm · ' + e.c + '회</small></div>' +
               '</div>';
           } else {
             html += '<div class="fs-dex-card unknown">' +
               '<span class="fs-dex-emoji" aria-hidden="true">❓</span>' +
               '<div class="fs-dex-info"><b>???</b>' +
-              '<small><span style="color:' + rar.ink + ';font-weight:900">' + rar.label + '</span> · 수심 ' + f.depth + ' · 아직 못 잡았어요</small></div>' +
+              '<small><span style="color:' + rar.ink + ';font-weight:900">' + rar.label + '</span> · ' + stageTxt + ' · 아직 못 잡았어요</small></div>' +
               '</div>';
           }
         }
@@ -1626,28 +1954,50 @@
         dexCloseBtn.blur();
       }, { signal: ac.signal });
 
-      actionBtn.addEventListener('click', function () { doAction(); actionBtn.blur(); }, { signal: ac.signal });
-      netBtn.addEventListener('click', function () { useNet(); netBtn.blur(); }, { signal: ac.signal });
+      /* ── 입력: 누르고 있으면 릴 감기 ─────────────────── */
+      actionBtn.addEventListener('pointerdown', function (e) {
+        if (!dexEl.hidden || !shopEl.hidden) return;
+        if (state === 'fight') { e.preventDefault(); reelHeld = true; }
+        else if (state === 'bite') { e.preventDefault(); hookFish(stateT < 0.55); reelHeld = true; }
+      }, { signal: ac.signal });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) {
+        actionBtn.addEventListener(t, function () { reelHeld = false; }, { signal: ac.signal });
+      });
+      actionBtn.addEventListener('click', function () {
+        if (state === 'fight' || state === 'bite') { actionBtn.blur(); return; }
+        doAction();
+        actionBtn.blur();
+      }, { signal: ac.signal });
 
       canvas.addEventListener('pointerdown', function (e) {
+        if (!dexEl.hidden || !shopEl.hidden) return;
         if (state === 'result' || state === 'fail') return;
         e.preventDefault();
-        doAction();
+        if (state === 'fight') { reelHeld = true; }
+        else if (state === 'bite') { hookFish(stateT < 0.55); reelHeld = true; }
+        else doAction();
       }, { signal: ac.signal });
+      window.addEventListener('pointerup', function () { reelHeld = false; }, { signal: ac.signal });
+      window.addEventListener('pointercancel', function () { reelHeld = false; }, { signal: ac.signal });
 
       window.addEventListener('keydown', function (e) {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
         if (e.key === ' ' || e.key === 'Enter') {
           e.preventDefault();
-          if (!e.repeat) doAction();
-        } else if (e.key === 'n' || e.key === 'N') {
-          e.preventDefault();
-          if (!e.repeat) useNet();
+          if (e.repeat) { if (state === 'fight') reelHeld = true; return; }
+          pressDown();
         } else if (e.key === 'Escape') {
           if (!shopEl.hidden) closeShop();
           if (!dexEl.hidden) dexEl.hidden = true;
         }
       }, { signal: ac.signal });
+      window.addEventListener('keyup', function (e) {
+        if (e.key === ' ' || e.key === 'Enter') pressUp();
+      }, { signal: ac.signal });
+      window.addEventListener('blur', function () { reelHeld = false; }, { signal: ac.signal });
+
+      // Esc: 상점/도감이 열려 있을 때는 닫기(게임 일시정지 대신), 닫혀 있으면 공통 일시정지
+      if (Arcade.setEscGuard) Arcade.setEscGuard(function () { return !shopEl.hidden || !dexEl.hidden; });
 
       /* ── 루프 ─────────────────────────────────────── */
       function frame(ts) {
@@ -1668,6 +2018,7 @@
       return {
         destroy: function () {
           destroyed = true;
+          if (Arcade.setEscGuard) Arcade.setEscGuard(null);
           if (rafId) window.cancelAnimationFrame(rafId);
           try { ac.abort(); } catch (e) {}
         }

@@ -7,6 +7,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
   var THREE = window.THREE;
   var K = window.Kit3D;
 
@@ -501,19 +502,7 @@
     desc: '넓은 아레나를 자유롭게 누비며 몸 주위를 도는 회전 칼날로 몬스터를 베는 서바이벌! 자석·폭발 배럴·가시 함정·칼날 드랍 아이템을 활용하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '개'; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li>칼날은 내 몸 주위를 <strong>끝없이 회전</strong>합니다. 칼날에 닿은 몬스터는 자동으로 베여요.</li>' +
-        '<li><strong>넓은 아레나 맵</strong>을 자유롭게 누비세요. 플레이어를 따라오는 카메라와 오른쪽 위 <strong>미니맵</strong>으로 적·아이템·함정 위치를 확인!</li>' +
-        '<li>칼날이 <strong>모두 부서져 0개</strong>가 되어도 맵에 떨어지는 <strong>파란 🗡 칼날 아이템</strong>을 주워 다시 장착할 수 있어요(빛기둥이 솟은 칼날·검의 제단 이용).</li>' +
-        '<li><strong>기믹</strong>: 보라 <strong>M(자석)</strong>은 주변 아이템을 끌어당기고, 초록 <strong>⚡(부스트)</strong>는 이동속도를 높여요. 노란 <strong>R</strong>은 궤도 반경, 분홍 <strong>S</strong>는 회전 속도, 하트는 체력 회복!</li>' +
-        '<li>빨간 <strong>폭발 배럴</strong>을 칼날로 건드리면 주변 적을 쓸어버려요(연쇄 폭발!). 바닥 <strong>가시 함정</strong>은 잠깐 빨갛게 예열된 뒤 솟아오르니 피하세요.</li>' +
-        '<li>방패병·가시 몹·회전톱날은 칼날을 부숩니다. 웨이브를 막아내면 <strong>보스</strong> 등장 → 쓰러뜨리면 <strong>STAGE CLEAR</strong>!</li>' +
-        '<li>PC: <span class="kbd">WASD</span>/<span class="kbd">←↑↓→</span> 이동. 모바일: 게임 화면을 드래그하면 그 자리에 조이스틱이 생깁니다.</li>' +
-      '</ul>' +
-      '<p>최다 칼날 개수는 최고 기록으로 내 브라우저에만 저장됩니다.</p>',
-
+    controls: 'WASD/←↑↓→ 이동 · 모바일: 화면 드래그 (칼날 자동 회전)',
     mount: function (root) {
       if (!THREE || !K) {
         root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
@@ -1335,6 +1324,7 @@
       }
       function collect(p) {
         var st = state;
+        SND.play('pickup');
         if (p.type === 'blade') {
           gainBlade(1);
           if (st.blades > 0 && st.noneBladeWarned) { st.noneBladeWarned = false; }
@@ -1368,6 +1358,7 @@
           popText('칼날 부서짐', '#ff9f1c', e.x, e.z);
         }
         if (e.def.armor && src === 'blade') dmg *= e.def.armor;
+        SND.play('slash');
         e.hp -= dmg;
         e.hitT = 0.12;
         fx.burst(e.x, e.def.h, e.z, 0xfff2b0, 2, 2.6, { gravity: 6, life: 0.4, max: 0.16 });
@@ -1375,6 +1366,7 @@
       }
       function killEnemy(e) {
         var st = state;
+        SND.play('hit');
         e.dead = true;
         st.kills += 1;
         st.combo += 1;
@@ -1395,6 +1387,7 @@
       function damagePlayer() {
         var st = state;
         if (st.status !== 'playing' || st.invuln > 0) return;
+        SND.play('hurt');
         if (st.blades > 0) {
           breakBlade(1, 'hit');
           st.invuln = 1.0;
@@ -1417,6 +1410,7 @@
       }
       function explodeBarrel(b) {
         if (!b.alive) return;
+        SND.play('explosion');
         b.alive = false;
         b.fuse = -1;
         world.remove(b.mesh);
@@ -1462,6 +1456,7 @@
       /* ── 보스 ───────────────────────────────── */
       function spawnBoss() {
         var st = state;
+        SND.play('alert');
         st.phase = 'boss';
         var p = st.player;
         var a = rand(0, TAU);
@@ -1486,6 +1481,7 @@
       function damageBoss(dmg) {
         var b = state.boss;
         if (!b || b.dead) return;
+        SND.play('hit');
         b.hp -= dmg;
         b.hitT = 0.1;
         if (b.hp < 0) b.hp = 0;
@@ -1496,6 +1492,7 @@
         var st = state;
         var b = st.boss;
         if (!b || b.dead) return;
+        SND.play('boom');
         b.dead = true;
         scene.remove(b.mesh);
         fx.burst(b.x, 2.2, b.z, 0xffc83d, 24, 9, { gravity: 4, life: 1.6, max: 0.5 });
@@ -1505,6 +1502,7 @@
         st.phase = 'clear';
         st.clearT = 0;
         bossBar.hidden = true;
+        SND.play('clear');
         banner('STAGE ' + st.stage + ' CLEAR!', 'clear', 2.7);
         gainBlade(1, true);
         camShake = Math.max(camShake, 0.8);
@@ -2220,6 +2218,7 @@
       }
       function gameOver() {
         var st = state;
+        SND.play('gameover');
         st.status = 'over';
         st.hp = 0;
         hideBanner();

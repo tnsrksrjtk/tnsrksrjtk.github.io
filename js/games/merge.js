@@ -4,6 +4,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
 
   var W = 480, H = 640;
   var BEST_KEY = 'best_merge';
@@ -49,18 +50,7 @@
     desc: '작은 과일을 떨어뜨려 같은 과일끼리 합치세요! 체리부터 수박까지 키우는 중독성 퍼즐.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li>위에서 과일을 조준해 떨어뜨리면, <strong>같은 과일끼리 닿을 때</strong> 한 단계 큰 과일로 합쳐집니다.</li>' +
-        '<li>순서: 체리 → 딸기 → 포도 → 귤 → 사과 → 배 → 복숭아 → 파인애플 → 멜론 → <strong>수박</strong>! 수박끼리 만나면 크게 터지며 점수를 줍니다.</li>' +
-        '<li>합칠 때마다 점수가 오르고, 짧은 시간 안에 연달아 합치면 <strong>콤보</strong> 배수가 붙어요.</li>' +
-        '<li>과일이 <strong>빨간 위험선</strong> 위에서 1.5초 넘게 머물면 게임 오버! 큰 과일이 위로 쌓이지 않게 조심하세요.</li>' +
-        '<li>PC: 마우스를 움직여 조준하고 <strong>클릭</strong>(또는 <span class="kbd">←</span><span class="kbd">→</span> 이동 · <span class="kbd">Space</span> 낙하). 모바일: 화면을 움직여 조준하고 떼면 떨어져요. ◀ ▶ · 떨어뜨리기 버튼도 돼요.</li>' +
-        '<li>오른쪽(모바일 아래)의 <strong>다음 과일</strong>을 보고 자리를 미리 계획하세요.</li>' +
-      '</ul>' +
-      '<p>점수는 최고 기록으로 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '마우스 이동·클릭 낙하 · ←→ 이동 · Space 낙하 (모바일: 드래그·버튼)',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
@@ -184,6 +174,7 @@
 
       function dropFruit() {
         if (state !== 'playing' || dropCd > 0) return;
+        SND.play('drop');
         var r = FRUITS[curLevel].r;
         var x = clamp(aimX, BOX_L + r + 2, BOX_R - r - 2);
         fruits.push(makeFruit(curLevel, x, AIM_Y, 0, 60));
@@ -216,6 +207,7 @@
         var gain = Math.round(base * mult);
         score += gain;
         addPopup(x, y, '+' + gain, isBig ? '#ffe27a' : '#ffffff', 0.95);
+        SND.play(combo >= 3 ? 'match3' : combo === 2 ? 'match2' : 'merge');
         if (combo >= 2) addPopup(x, y - 24, '콤보 x' + combo + '!', '#ff8fd0', 1.05);
         updateHud();
       }
@@ -234,6 +226,7 @@
 
         if (newLevel >= FRUITS.length) {
           // 수박 + 수박 = 대폭발
+          SND.play('explosion');
           burst(mx, my, '#3fcf6a', 26, 340);
           burst(mx, my, '#ff5fa2', 16, 300);
           addScore(2000, mx, my - 10, true);
@@ -393,6 +386,7 @@
       var dangerGlow = 0;
 
       function gameOver() {
+        SND.play('gameover');
         state = 'over';
         if (best === null || best === undefined || score > best) {
           best = score;

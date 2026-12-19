@@ -7,6 +7,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
   var THREE = window.THREE;
   var K = window.Kit3D;
 
@@ -41,19 +42,7 @@
     desc: '스테이지마다 커지는 대형 입체 미로를 뚫고 나가라! 출구 방향이 매 스테이지 바뀌고, 약한 슬라임·돌격병·장갑병·총 쏘는 사수까지 — 총과 폭탄으로 열쇠를 찾아 탈출하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li><strong>대형 입체 미로</strong>를 누비며 🔑 열쇠를 찾아 출구로 탈출하세요. 스테이지가 올라갈수록 미로가 <strong>21×15 → 27×21</strong>로 점점 거대해집니다.</li>' +
-        '<li><strong>출구 방향이 매 스테이지 바뀝니다</strong>: 1스테이지 <strong>오른쪽</strong> → 2 <strong>아래</strong> → 3 <strong>왼쪽</strong> → 4 <strong>위</strong> → 반복! 화면 위 안내를 확인하세요.</li>' +
-        '<li><strong>적 3단계</strong>: 초록 <strong>슬라임</strong>(약함) · 주황 <strong>돌격병</strong>(중간) · 보라 <strong>장갑병</strong>(강함, 체력 높음). 분홍 <strong>사수</strong>는 멀리서 총을 쏘며, 탄은 <strong>벽에 막힙니다</strong>.</li>' +
-        '<li><strong>🔫 발사</strong>로 적을 쏘고, <strong>💣 폭탄</strong>으로 벽돌벽을 부수거나 적을 한꺼번에 쓰러뜨리세요(약 1.5초 뒤 폭발, 연쇄 폭발).</li>' +
-        '<li>열쇠를 먹으면 출구가 열리고 점수를 얻습니다. 열린 출구로 들어가면 <strong>STAGE CLEAR</strong> — 다음 스테이지로!</li>' +
-        '<li>하트 3개. 적·탄·폭발에 닿으면 하나 줄고, 스테이지를 클리어하면 하나 회복합니다.</li>' +
-        '<li>PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span>/<span class="kbd">J</span> 발사 · <span class="kbd">B</span>/<span class="kbd">K</span> 폭탄. 모바일: D패드 + 발사/폭탄 버튼.</li>' +
-      '</ul>' +
-      '<p>점수는 최고 기록으로 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '←↑↓→/WASD 이동 · Space/J 발사 · B/K 폭탄 (모바일: D패드 + 버튼)',
     mount: function (root) {
       if (!THREE || !K) {
         root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
@@ -721,6 +710,7 @@
       }
 
       function gameOver(reason) {
+        SND.play('gameover');
         state.status = 'over';
         var isNew = state.score > state.best;
         if (isNew) { state.best = state.score; storedBest = state.score; Arcade.storage.set(BEST_KEY, state.score); }
@@ -732,6 +722,7 @@
       }
 
       function stageClear() {
+        SND.play('clear');
         state.phase = 'clear';
         state.clearT = 0;
         state.score += 400 * state.stage;
@@ -740,12 +731,14 @@
 
       function openExit() {
         if (state.exitOpen) return;
+        SND.play('upgrade');
         state.exitOpen = true;
         state.score += 300;
         banner('출구 개방!', 'clear', 1.6);
         updateObjective();
       }
       function pickKey() {
+        SND.play('pickup');
         state.key.got = true;
         state.score += 200;
         if (keyMesh) { scene.remove(keyMesh); keyMesh = null; }
@@ -755,6 +748,7 @@
       }
       function hurtPlayer() {
         if (state.invuln > 0 || state.status !== 'playing') return;
+        SND.play('hurt');
         state.hearts--;
         state.invuln = 1.7;
         state.shake = 0.9;
@@ -806,6 +800,7 @@
       /* ── 발사 · 폭탄 ──────────────────────────── */
       function fireBullet() {
         if (state.status !== 'playing') return;
+        SND.play('laser');
         var p = state.player;
         var dx = p.dir.x, dz = p.dir.z;
         if (!dx && !dz) dz = -1;
@@ -818,6 +813,7 @@
 
       function placeBomb() {
         if (state.status !== 'playing') return;
+        SND.play('drop');
         var p = state.player;
         if (p.bombCd > 0 || state.bombs.length >= 2) return;
         var c = Math.floor((p.x + ((COLS - 1) / 2) * CS) / CS + 0.5);
@@ -835,6 +831,7 @@
       }
 
       function explodeBomb(b) {
+        SND.play('explosion');
         var c = b.c, r = b.r;
         scene.remove(b.mesh);
         var idx = bombMeshes.indexOf(b.mesh);
@@ -878,6 +875,7 @@
         en.stunned = 0.1;
         if (en.hp <= 0 && !en.dead) {
           en.dead = true;
+          SND.play('hit');
           state.score += en.score;
           fx.burst(en.x, 0.9, en.z, en.kind === 'armored' ? 0xd24aff : en.kind === 'charger' ? 0xffb04a : en.kind === 'shooter' ? 0xff8ae8 : 0x7dffa8, 12, 5);
           scene.remove(en.mesh);

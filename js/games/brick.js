@@ -4,6 +4,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
 
   var W = 480, H = 640;
   var BEST_KEY = 'best_brick';
@@ -57,18 +58,7 @@
     desc: '패들로 공을 튕겨 다채로운 벽돌을 깨세요! 멀티볼·패들 확장·레이저 아이템과 보스 스테이지가 기다립니다.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li>아래 <strong>패들</strong>을 좌우로 움직여 공을 튕겨 위쪽 벽돌을 모두 깨면 <strong>STAGE CLEAR!</strong></li>' +
-        '<li><span class="kbd">Space</span>·<span class="kbd">Enter</span> 또는 <strong>발사</strong> 버튼으로 공을 쏘고, <strong>레이저</strong>가 준비되면 같은 버튼으로 위쪽으로 레이저를 발사합니다.</li>' +
-        '<li>벽돌을 깨면 가끔 아이템이 떨어져요: <strong>M</strong> 멀티볼(공 3개로 분열) · <strong>W</strong> 패들 확장 · <strong>L</strong> 레이저 6발 · <strong>H</strong> 하트 회복.</li>' +
-        '<li>금속 벽돌(2~3번)은 여러 번 맞혀야 깨지고, 점수가 더 높아요. 공을 놓치면 하트가 하나 줄어요.</li>' +
-        '<li>3·6·9… 스테이지는 <strong>보스 스테이지</strong>! 움직이는 보스 블록을 공과 레이저로 공격해 체력을 0으로 만드세요. 보스가 쏘는 불똥에 패들이 맞으면 잠시 작아져요.</li>' +
-        '<li>PC: <span class="kbd">←</span><span class="kbd">→</span>/<span class="kbd">AD</span> 이동 · 마우스로 패들 이동 · <span class="kbd">Space</span> 발사/레이저. 모바일: 화면을 드래그하거나 ◀ ▶ · 발사 버튼.</li>' +
-      '</ul>' +
-      '<p>점수는 최고 기록으로 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '←→/AD 이동 · 마우스로 패들 이동 · Space 발사/레이저 (모바일: 드래그·버튼)',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
@@ -242,6 +232,7 @@
 
       function launch() {
         if (state !== 'ready' || !balls.length) return;
+        SND.play('bounce');
         var b = balls[0];
         var sp = Math.min(BASE_SPEED + 170, BASE_SPEED + (stage - 1) * 15);
         var ang = rand(-0.42, 0.42);
@@ -255,6 +246,7 @@
       function doAction() {
         if (state === 'ready') { launch(); return; }
         if (state === 'playing' && laser > 0) {
+          SND.play('laser');
           laser--;
           lasers.push({ x: paddle.cx - paddle.w / 2 + 7, y: PADDLE_Y - 4, vy: -780 });
           lasers.push({ x: paddle.cx + paddle.w / 2 - 7, y: PADDLE_Y - 4, vy: -780 });
@@ -283,6 +275,7 @@
       }
 
       function applyItem(type) {
+        SND.play('pickup');
         if (type === 'M') {
           var cur = balls.slice();
           for (var i = 0; i < cur.length && balls.length < 7; i++) {
@@ -311,6 +304,7 @@
 
       function hitBrick(b, dmg) {
         if (!b || b.hp <= 0) return;
+        SND.play('brick');
         b.hp -= dmg;
         b.flash = 0.16;
         score += 10;
@@ -329,6 +323,7 @@
 
       function hitBoss(dmg) {
         if (!boss) return;
+        SND.play('hit');
         boss.hp -= dmg;
         boss.hitT = 0.18;
         boss.wob = 1;
@@ -337,6 +332,7 @@
         bossFill.style.width = Math.max(0, boss.hp / boss.maxHp * 100) + '%';
         updateHud();
         if (boss.hp <= 0) {
+          SND.play('explosion');
           burst(boss.x + boss.w / 2, boss.y + boss.h / 2, '#ffc83d', 28);
           burst(boss.x + boss.w / 2, boss.y + boss.h / 2, '#ff4d6d', 22);
           score += 400 + stage * 50;
@@ -351,6 +347,7 @@
         if (state !== 'playing') return;
         var done = stageHasBoss ? !boss : bricks.length === 0;
         if (!done) return;
+        SND.play('clear');
         state = 'clear';
         clearT = 1.8;
         score += 200 * stage;
@@ -374,6 +371,7 @@
       }
 
       function loseLife() {
+        SND.play('wrong');
         lives--;
         updateHud();
         balls = []; lasers = []; pellets = []; items = [];
@@ -385,6 +383,7 @@
       }
 
       function gameOver() {
+        SND.play('gameover');
         state = 'over';
         if (best === null || best === undefined || score > best) {
           best = score;
@@ -464,9 +463,9 @@
           b.x += b.vx * dt;
           b.y += b.vy * dt;
 
-          if (b.x < 8 + BALL_R) { b.x = 8 + BALL_R; b.vx = Math.abs(b.vx); }
-          if (b.x > W - 8 - BALL_R) { b.x = W - 8 - BALL_R; b.vx = -Math.abs(b.vx); }
-          if (b.y < 44 + BALL_R) { b.y = 44 + BALL_R; b.vy = Math.abs(b.vy); }
+          if (b.x < 8 + BALL_R) { b.x = 8 + BALL_R; b.vx = Math.abs(b.vx); SND.play('bounce'); }
+          if (b.x > W - 8 - BALL_R) { b.x = W - 8 - BALL_R; b.vx = -Math.abs(b.vx); SND.play('bounce'); }
+          if (b.y < 44 + BALL_R) { b.y = 44 + BALL_R; b.vy = Math.abs(b.vy); SND.play('bounce'); }
 
           // 패들
           if (b.vy > 0 && b.y + BALL_R >= PADDLE_Y && b.y - BALL_R <= PADDLE_Y + PADDLE_H + 4 &&
@@ -475,6 +474,7 @@
             var ang = rel * 1.02;
             var sp = Math.hypot(b.vx, b.vy);
             if (sp < 250) sp = 250;
+            SND.play('bounce');
             b.vx = Math.sin(ang) * sp + paddle.vx * 0.1;
             b.vy = -Math.abs(Math.cos(ang)) * sp;
             if (b.vy > -sp * 0.32) b.vy = -sp * 0.32;

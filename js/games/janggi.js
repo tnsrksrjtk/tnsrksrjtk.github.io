@@ -4,6 +4,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
 
   var COLS = 9, ROWS = 10, TOTAL = COLS * ROWS;
   var W = 520, H = 600, X0 = 44, Y0 = 54, CELL = 54;
@@ -365,20 +366,7 @@
       if (!v) return '-';
       return (v.w || 0) + '승 ' + (v.l || 0) + '패';
     },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li>한국 장기 정통 규칙입니다. <strong>초(녹색)</strong>가 먼저 두며, 플레이어는 초, AI는 한(빨간색)을 둡니다.</li>' +
-        '<li>기물을 누르면 이동 가능한 칸이 <strong>점</strong>으로 표시됩니다. 점을 누르면 이동! 상대 기물이 있는 칸은 <strong>고리</strong>로 표시돼요(잡기).</li>' +
-        '<li><strong>차</strong>는 직선, <strong>포</strong>는 다른 기물 하나를 넘어야 이동·잡기(포는 포를 넘거나 잡지 못함), <strong>마</strong>는 날일자(발목 막힘), <strong>상</strong>은 용자리(첫 칸 막힘).</li>' +
-        '<li><strong>사·궁</strong>은 궁성 안에서 직선·대각선 한 칸, <strong>졸·병</strong>은 앞과 옆 한 칸(적 궁성 안에서는 앞 대각선도 가능).</li>' +
-        '<li>상대 궁을 공격하면 <strong>장군!</strong> — 상대는 반드시 피해야 합니다. 상대가 둘 수 있는 수가 없으면 <strong>외통수</strong> 승리!</li>' +
-        '<li>점수: 차 13 · 포 7 · 마 5 · 상 3 · 사 3 · 졸(병) 2점, 후수인 한에게 <strong>1.5점 덤</strong>.</li>' +
-        '<li>난이도 <strong>초급(가벼운 휴리스틱) · 중급(2수 앞) · 고급(3수 앞 알파-베타 탐색 + 위치 가중치)</strong>, 차림은 마상마상·상마상마·좌우대칭 중 고르세요.</li>' +
-        '<li>되돌리기는 내 마지막 수와 AI의 응수를 함께 취소합니다.</li>' +
-      '</ul>' +
-      '<p>전적은 서버가 아닌 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '기물 클릭 → 이동할 점 클릭 · ↩ 되돌리기 · 난이도·차림 선택은 상단',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
@@ -399,10 +387,15 @@
               '<div class="ac-banner" id="jg-banner" aria-live="polite"></div>' +
               '<div class="result-overlay" id="jg-overlay" role="dialog" aria-label="게임 결과">' +
                 '<h3 id="jg-ovtitle"></h3>' +
+                '<p class="ov-reason" id="jg-ovreason"></p>' +
                 '<p id="jg-ovsub"></p>' +
                 '<div class="new-record" id="jg-newrec" hidden></div>' +
-                '<div class="ov-actions"><button class="btn primary" type="button" id="jg-retry">다시 도전</button></div>' +
+                '<div class="ov-actions">' +
+                  '<button class="btn primary" type="button" id="jg-retry">다시 도전</button>' +
+                  '<button class="btn ov-peek" type="button" id="jg-peek">👁 판 다시 보기</button>' +
+                '</div>' +
               '</div>' +
+              '<button class="btn ov-peek-back" type="button" id="jg-peekback" hidden>↩ 결과 보기</button>' +
             '</div>' +
             '<div class="jg-controls">' +
               '<div class="jg-group">' +
@@ -440,6 +433,9 @@
       var overlay = $('jg-overlay');
       var ovTitle = $('jg-ovtitle');
       var ovSub = $('jg-ovsub');
+      var ovReason = $('jg-ovreason');
+      var peekBtn = $('jg-peek');
+      var peekBackBtn = $('jg-peekback');
       var newRecEl = $('jg-newrec');
       var retryBtn = $('jg-retry');
       var undoBtn = $('jg-undo');
@@ -455,8 +451,12 @@
       var board = initialBoard(formation);
       var state = {
         turn: 0, selected: -1, legal: [], lastMove: null,
-        over: false, thinking: false, history: []
+        over: false, thinking: false, animating: false, history: []
       };
+      /* 2026-12-19: 기물 이동 모션 — 출발 칸에서 도착 칸으로 부드럽게 미끄러지는 애니메이션(0.26초) + 잡기 강조/진동 */
+      var anim = null, animRaf = 0;
+      var ANIM_DUR = 0.26;
+      var mateInfo = null, resultTimer = 0;
       var bannerTimer = 0;
       var destroyed = false;
       var ac = new AbortController();
@@ -492,6 +492,53 @@
         bannerEl.className = 'ac-banner show' + (cls ? ' ' + cls : '');
         clearTimeout(bannerTimer);
         bannerTimer = setTimeout(function () { bannerEl.className = 'ac-banner'; }, ms || 1000);
+      }
+
+      function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+      function easeInOutCubic(k) { return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; }
+
+      /* ── 기물 이동 애니메이션 (플레이어 · AI 공통) ──
+         board 반영과 afterMove(턴 넘김·AI 응수)는 애니메이션이 끝난 뒤 실행하고,
+         그동안은 state.animating=true로 클릭·되돌리기를 막는다. */
+      function commitMove(from, to, bySide) {
+        if (anim || state.over) return false;
+        var piece = board[from];
+        if (!piece) return false;
+        var cap = board[to] || null;
+        state.selected = -1; state.legal = [];
+        state.history.push({ from: from, to: to, cap: cap });
+        anim = { from: from, to: to, piece: piece, cap: cap, t: 0, dur: ANIM_DUR, side: bySide, last: 0, hitSnd: false };
+        if (!cap) SND.play('place');   // 나무 말 탁! (잡기는 도착 임팩트에서 울림)
+        state.animating = true;
+        animRaf = window.requestAnimationFrame(animStep);
+        return true;
+      }
+
+      function cancelAnim() {
+        if (animRaf) { cancelAnimationFrame(animRaf); animRaf = 0; }
+        anim = null;
+        state.animating = false;
+      }
+
+      function animStep(ts) {
+        animRaf = 0;
+        if (destroyed || !anim) return;
+        if (!anim.last) anim.last = ts;
+        var dt = Math.min(0.05, Math.max(0, (ts - anim.last) / 1000));
+        anim.last = ts;
+        anim.t += dt;
+        if (anim.cap && !anim.hitSnd && anim.t >= anim.dur * 0.8) { anim.hitSnd = true; SND.play('capture'); }
+        if (anim.t >= anim.dur) {
+          var a = anim;
+          anim = null;
+          state.animating = false;
+          board[a.to] = a.piece;
+          board[a.from] = null;
+          afterMove(a.side);
+          return;
+        }
+        draw();
+        animRaf = window.requestAnimationFrame(animStep);
       }
 
       function draw() {
@@ -549,6 +596,43 @@
           });
         }
 
+        // 외통수 하이라이트 — 왕과 결정타 기물을 또렷하게 표시
+        if (mateInfo) {
+          var kIdx = mateInfo.kingIdx, aIdx = mateInfo.attackers[0];
+          var kr = (kIdx / COLS) | 0, kc = kIdx % COLS;
+          var kx = cellX(kc), ky = cellY(kr);
+          c.save();
+          c.fillStyle = 'rgba(232,54,93,.22)';
+          c.beginPath(); c.arc(kx, ky, 34, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = '#ff2d55'; c.lineWidth = 4;
+          c.beginPath(); c.arc(kx, ky, 31, 0, Math.PI * 2); c.stroke();
+          c.strokeStyle = '#ffe27a'; c.lineWidth = 2.4;
+          c.beginPath(); c.arc(kx, ky, 37, 0, Math.PI * 2); c.stroke();
+          for (var mi = 0; mi < mateInfo.attackers.length; mi++) {
+            var ai2 = mateInfo.attackers[mi];
+            var ar = (ai2 / COLS) | 0, ac2 = ai2 % COLS;
+            var ax = cellX(ac2), ay = cellY(ar);
+            c.strokeStyle = 'rgba(255,140,26,.95)'; c.lineWidth = 3;
+            c.beginPath(); c.arc(ax, ay, 28, 0, Math.PI * 2); c.stroke();
+            c.setLineDash([6, 5]);
+            c.strokeStyle = 'rgba(255,60,90,.85)'; c.lineWidth = 2.5;
+            c.beginPath(); c.moveTo(ax, ay); c.lineTo(kx, ky); c.stroke();
+            c.setLineDash([]);
+          }
+          // 라벨
+          var lab = '외통수!';
+          c.font = '900 13px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          var lw = c.measureText(lab).width + 22;
+          var lx = Math.min(Math.max(kx, lw / 2 + 6), W - lw / 2 - 6);
+          var ly = Math.min(Math.max(ky - 46, 18), H - 18);
+          roundRect(c, lx - lw / 2, ly - 12, lw, 24, 12);
+          c.fillStyle = 'rgba(180,20,40,.94)'; c.fill();
+          c.strokeStyle = '#ffe27a'; c.lineWidth = 2; c.stroke();
+          c.fillStyle = '#fff3b0'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText(lab, lx, ly + 1);
+          c.restore();
+        }
+
         // 선택 기물 + 이동 가능 칸
         if (state.selected >= 0) {
           var sr = (state.selected / COLS) | 0, sc = state.selected % COLS;
@@ -574,45 +658,165 @@
         var sideToCheck = state.over ? -1 : state.turn;
         if (sideToCheck >= 0 && isKingAttacked(board, sideToCheck)) checkIdx = findKing(board, sideToCheck);
 
-        for (var idx = 0; idx < TOTAL; idx++) {
-          var p = board[idx];
-          if (!p) continue;
-          var pr = (idx / COLS) | 0, pc = idx % COLS;
-          var x = cellX(pc), y = cellY(pr), rad = 22;
+        function drawPieceAt(x, y, p, alpha, scale, isCheck) {
+          var rad = 22 * (scale || 1);
           var isCho = p.s === 0;
+          c.save();
+          if (alpha != null) c.globalAlpha = alpha;
           c.beginPath(); c.ellipse(x + 2, y + 4, rad, rad * 0.9, 0, 0, Math.PI * 2);
           c.fillStyle = 'rgba(70,35,0,.28)'; c.fill();
           c.beginPath(); c.arc(x, y, rad, 0, Math.PI * 2);
           c.fillStyle = isCho ? '#effbf3' : '#fff1f2'; c.fill();
-          c.lineWidth = 3; c.strokeStyle = isCho ? '#169155' : '#cf2f4a'; c.stroke();
-          c.beginPath(); c.arc(x, y, rad - 4.2, 0, Math.PI * 2);
+          c.lineWidth = 3 * (scale || 1); c.strokeStyle = isCho ? '#169155' : '#cf2f4a'; c.stroke();
+          c.beginPath(); c.arc(x, y, rad - 4.2 * (scale || 1), 0, Math.PI * 2);
           c.lineWidth = 1; c.strokeStyle = isCho ? 'rgba(22,145,85,.45)' : 'rgba(207,47,74,.45)'; c.stroke();
           c.fillStyle = isCho ? '#0b6a38' : '#b11f3a';
-          c.font = '900 ' + (p.t === 'K' ? 23 : 24) + 'px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
+          c.font = '900 ' + (p.t === 'K' ? 23 : 24) * (scale || 1) + 'px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
           c.textAlign = 'center'; c.textBaseline = 'middle';
-          c.fillText(GLYPH[p.s][p.t], x, y + 1.5);
-          if (idx === checkIdx) {
+          c.fillText(GLYPH[p.s][p.t], x, y + 1.5 * (scale || 1));
+          if (isCheck) {
             c.beginPath(); c.arc(x, y, rad + 5, 0, Math.PI * 2);
             c.lineWidth = 3.5; c.strokeStyle = '#ff2d55'; c.stroke();
           }
+          c.restore();
+        }
+
+        var ak = anim ? clamp01(anim.t / anim.dur) : 0;
+        var ae = easeInOutCubic(ak);
+        var imp = anim && ak > 0.8 ? (ak - 0.8) / 0.2 : 0;   // 도착 직전 임팩트 구간(0~1)
+
+        for (var idx = 0; idx < TOTAL; idx++) {
+          var p = board[idx];
+          if (!p) continue;
+          var pr = (idx / COLS) | 0, pc = idx % COLS;
+          var x = cellX(pc), y = cellY(pr);
+          if (anim && idx === anim.from) continue;              // 움직이는 기물은 아래에서 따로 그린다
+          if (anim && idx === anim.to && anim.cap) {
+            // 잡히는 기물: 살짝 진동하며 줄어들고 사라진다
+            if (imp > 0) {
+              var sh = Math.sin(imp * 34) * 4.2 * (1 - imp * 0.5);
+              drawPieceAt(x + sh, y - imp * 3, p, Math.max(0, 1 - imp * 1.05), 1 - imp * 0.22, false);
+              c.save();
+              c.beginPath(); c.arc(x, y, 24 + imp * 16, 0, Math.PI * 2);
+              c.lineWidth = 4 * (1 - imp) + 0.6; c.strokeStyle = 'rgba(232,54,93,' + (0.85 * (1 - imp)).toFixed(3) + ')'; c.stroke();
+              c.beginPath(); c.arc(x, y, 8 + imp * 26, 0, Math.PI * 2);
+              c.fillStyle = 'rgba(255,214,90,' + (0.5 * (1 - imp)).toFixed(3) + ')'; c.fill();
+              c.restore();
+            } else {
+              drawPieceAt(x, y, p, 1, 1, false);
+            }
+            continue;
+          }
+          drawPieceAt(x, y, p, null, 1, idx === checkIdx);
+        }
+
+        // 움직이는 기물(플레이어·AI 모두): 미끄러지는 궤적과 함께 이동
+        if (anim) {
+          var a = anim;
+          var fr = (a.from / COLS) | 0, fc = a.from % COLS, tr = (a.to / COLS) | 0, tc = a.to % COLS;
+          var fx = cellX(fc), fy = cellY(fr), tx = cellX(tc), ty = cellY(tr);
+          var isJump = a.piece.t === 'H' || a.piece.t === 'E';
+          function posAt(k) {
+            var e = easeInOutCubic(clamp01(k));
+            var hop = Math.sin(clamp01(k) * Math.PI) * (isJump ? 24 : 4.5);
+            return { x: fx + (tx - fx) * e, y: fy + (ty - fy) * e - hop };
+          }
+          // 잔상 궤적
+          for (var gi = 3; gi >= 1; gi--) {
+            var gk = ak - gi * 0.07;
+            if (gk > 0) {
+              var gp = posAt(gk);
+              c.save();
+              c.globalAlpha = 0.16 * (1 - gi * 0.24);
+              c.beginPath(); c.arc(gp.x, gp.y, 19 - gi * 2, 0, Math.PI * 2);
+              c.fillStyle = a.piece.s === 0 ? '#169155' : '#cf2f4a'; c.fill();
+              c.restore();
+            }
+          }
+          // 출발 칸의 이동 표시(옅은 점선 원)
+          var mp = posAt(ak);
+          c.save();
+          c.beginPath(); c.arc(fx, fy, 12, 0, Math.PI * 2);
+          c.fillStyle = 'rgba(255,255,255,.35)'; c.fill();
+          c.beginPath(); c.arc(mp.x, mp.y + (isJump ? 0 : 3), 21, 0, Math.PI * 2);
+          c.fillStyle = 'rgba(70,35,0,.16)'; c.fill();
+          var bob = imp > 0 ? Math.sin(imp * Math.PI) * 4 : 0;
+          drawPieceAt(mp.x, mp.y - bob, a.piece, 1, 1 + (imp > 0 ? Math.sin(imp * Math.PI) * 0.08 : 0), false);
+          // 도착 임팩트 링
+          if (imp > 0) {
+            c.beginPath(); c.arc(tx, ty, 24 + imp * 18, 0, Math.PI * 2);
+            c.lineWidth = 3.2 * (1 - imp) + 0.5;
+            c.strokeStyle = (a.cap ? 'rgba(232,54,93,' : 'rgba(255,170,26,') + (0.9 * (1 - imp)).toFixed(3) + ')';
+            c.stroke();
+          }
+          c.restore();
         }
       }
 
+      var PIECE_NAME = { R: '차', C: '포', H: '마', E: '상', A: '사', K: '왕', P: '졸/병' };
+      function sideName(s) { return s === 0 ? '초(초록)' : '한(빨강)'; }
+      function idxName(idx) {
+        var r = (idx / COLS) | 0, c = idx % COLS;
+        return (r + 1) + '행 ' + (c + 1) + '열';
+      }
+
+      /* 외통수 정보 계산: 진 쪽 왕 위치와, 왕을 직접 노리는 상대 기물들 */
+      function buildMateInfo(win) {
+        var loser = win ? 1 : 0;
+        var winner = 1 - loser;
+        var kIdx = findKing(board, loser);
+        if (kIdx == null || kIdx < 0) return { kingIdx: -1, attackers: [], checked: false, loser: loser };
+        var pseudo = genPseudo(board, winner, []);
+        var attackers = [];
+        for (var i = 0; i < pseudo.length; i++) {
+          if (pseudo[i].to === kIdx && attackers.indexOf(pseudo[i].from) === -1) attackers.push(pseudo[i].from);
+        }
+        return { kingIdx: kIdx, attackers: attackers, checked: attackers.length > 0, loser: loser, winner: winner };
+      }
+
+      function mateReasonText(info, win) {
+        var loserName = sideName(info.loser);
+        var who = win ? '상대 한(빨강)' : '내 초(초록)';
+        if (info.checked) {
+          var atk = board[info.attackers[0]];
+          var atkName = atk ? (PIECE_NAME[atk.t] + '(' + GLYPH[atk.s][atk.t] + ')') : '상대 기물';
+          var extra = info.attackers.length > 1 ? ' 외 ' + (info.attackers.length - 1) + '개 기물' : '';
+          return '패배 이유(외통수): ' + who + '의 ' + atkName + extra + '에게 장군당한 ' + loserName + ' 왕(' + idxName(info.kingIdx) +
+            ')이 피하거나 막을 수 있는 합법 수가 없습니다.' + (win ? ' 승리!' : '');
+        }
+        return '패배 이유(스테일메이트): ' + loserName + ' 왕(' + idxName(info.kingIdx) + ')이 장군은 아니지만 움직일 수 있는 합법 수가 없어 외통수로 판정됐습니다.';
+      }
+
       function endGame(win) {
+        cancelAnim();
+        SND.play(win ? 'win' : 'lose');
         state.over = true;
         state.thinking = false;
         if (win) record.w = (record.w || 0) + 1; else record.l = (record.l || 0) + 1;
         Arcade.storage.set(BEST_KEY, record);
         state.selected = -1; state.legal = [];
+        mateInfo = buildMateInfo(win);
         updateHud();
         draw();
         var diffName = difficulty === 'easy' ? '초급' : difficulty === 'hard' ? '고급' : '중급';
         ovTitle.textContent = win ? '🎉 승리! (외통수)' : '😢 패배 — 외통수';
+        var reason = mateReasonText(mateInfo, win);
+        // 승리 문구는 '패배 이유'가 아니라 '승리 이유'로 바꿔 보여준다
+        if (win) reason = reason.replace('패배 이유', '승리 이유').replace('승리!', '').replace(/\s+$/, '');
+        ovReason.textContent = reason;
         var ms = materialScore();
         ovSub.textContent = '기물 점수 초 ' + ms.cho.toFixed(1) + ' : 한 ' + ms.han.toFixed(1) + ' · AI ' + diffName;
         newRecEl.hidden = false;
         newRecEl.textContent = '🏆 전적 ' + (record.w || 0) + '승 ' + (record.l || 0) + '패';
-        overlay.classList.add('show');
+        showBanner(win ? '외통수 승리!' : '외통수 패배 — 왕이 갇혔습니다', win ? 'clear' : 'boss', 1450);
+        // 결정타(왕 + 공격 기물)를 1.4초 먼저 보여준 뒤 결과 창을 띄운다
+        overlay.classList.remove('show');
+        peekBackBtn.hidden = true;
+        clearTimeout(resultTimer);
+        resultTimer = setTimeout(function () {
+          if (destroyed) return;
+          overlay.classList.add('show');
+        }, 1400);
       }
 
       function afterMove(bySide) {
@@ -626,19 +830,17 @@
         updateHud();
         draw();
         if (moves.length === 0) { endGame(bySide === 0); return; }
-        if (isKingAttacked(board, other)) showBanner('장군!', 'boss', 950);
+        if (isKingAttacked(board, other)) { showBanner('장군!', 'boss', 950); SND.play('check'); }
         if (other === 1) {
           state.turn = 1; state.thinking = true;
           updateHud();
           setTimeout(function () {
-            if (destroyed || state.over) return;
+            if (destroyed || state.over || state.animating) return;
             var mv = chooseAIMove(board, 1, difficulty);
             if (!mv) { state.thinking = false; endGame(true); return; }
-            state.history.push({ from: mv.from, to: mv.to, cap: board[mv.to] });
-            board[mv.to] = board[mv.from]; board[mv.from] = null;
             state.thinking = false;
-            state.turn = 0;
-            afterMove(1);
+            updateHud();
+            if (!commitMove(mv.from, mv.to, 1)) { state.turn = 0; }
           }, 130);
         } else {
           state.turn = 0;
@@ -647,9 +849,7 @@
       }
 
       function doHumanMove(m) {
-        state.history.push({ from: m.from, to: m.to, cap: board[m.to] });
-        board[m.to] = board[m.from]; board[m.from] = null;
-        afterMove(0);
+        commitMove(m.from, m.to, 0);
       }
 
       function eventToCell(e) {
@@ -665,7 +865,7 @@
       }
 
       function onPoint(e) {
-        if (state.over || state.thinking || state.turn !== 0) return;
+        if (state.over || state.thinking || state.animating || state.turn !== 0) return;
         var idx = eventToCell(e);
         if (idx < 0) return;
         e.preventDefault();
@@ -676,6 +876,7 @@
         }
         var p = board[idx];
         if (p && p.s === 0) {
+          SND.play('select');
           state.selected = idx;
           state.legal = genMoves(board, 0).filter(function (m) { return m.from === idx; });
           draw();
@@ -685,7 +886,7 @@
       }
 
       function undo() {
-        if (state.thinking || state.over || !state.history.length) return;
+        if (state.thinking || state.over || state.animating || !state.history.length) return;
         var n = state.history.length >= 2 ? 2 : 1;
         for (var i = 0; i < n; i++) {
           var h = state.history.pop();
@@ -697,9 +898,13 @@
       }
 
       function newGame() {
+        cancelAnim();
+        mateInfo = null;
+        clearTimeout(resultTimer);
+        peekBackBtn.hidden = true;
         board = initialBoard(formation);
         state.turn = 0; state.selected = -1; state.legal = []; state.lastMove = null;
-        state.over = false; state.thinking = false; state.history = [];
+        state.over = false; state.thinking = false; state.animating = false; state.history = [];
         overlay.classList.remove('show');
         updateHud(); draw();
       }
@@ -732,6 +937,17 @@
         if (b.blur) b.blur();
       }, { signal: ac.signal });
 
+      peekBtn.addEventListener('click', function () {
+        overlay.classList.remove('show');
+        peekBackBtn.hidden = false;
+        peekBtn.blur();
+      }, { signal: ac.signal });
+      peekBackBtn.addEventListener('click', function () {
+        overlay.classList.add('show');
+        peekBackBtn.hidden = true;
+        peekBackBtn.blur();
+      }, { signal: ac.signal });
+
       undoBtn.addEventListener('click', function () { undo(); undoBtn.blur(); }, { signal: ac.signal });
       newBtn.addEventListener('click', function () { newGame(); newBtn.blur(); }, { signal: ac.signal });
       retryBtn.addEventListener('click', function () { newGame(); retryBtn.blur(); }, { signal: ac.signal });
@@ -739,13 +955,17 @@
       window.addEventListener('keydown', function (e) {
         if (e.key === 'Escape' && state.selected >= 0) { state.selected = -1; state.legal = []; draw(); }
       }, { signal: ac.signal });
+      if (Arcade.setEscGuard) Arcade.setEscGuard(function () { return state && state.selected >= 0; });
 
       newGame();
 
       return {
         destroy: function () {
           destroyed = true;
+          if (Arcade.setEscGuard) Arcade.setEscGuard(null);
+          if (animRaf) { cancelAnimationFrame(animRaf); animRaf = 0; }
           clearTimeout(bannerTimer);
+          clearTimeout(resultTimer);
           try { ac.abort(); } catch (e) {}
         }
       };

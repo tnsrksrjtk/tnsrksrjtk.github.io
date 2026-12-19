@@ -4,6 +4,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
 
   var W = 480, H = 640;
   var BEST_KEY = 'best_defender';
@@ -71,18 +72,7 @@
     desc: '궤적을 그리며 내려오는 외계인 함대를 격추하라! 웨이브 진행과 더블 샷 파워업, 보너스 스테이지까지.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li>전투기는 <strong>자동으로 연사</strong>합니다. 좌우로 움직여 궤적을 그리며 다이빙하는 외계인 함대를 격추하세요.</li>' +
-        '<li>외계인은 편대로 <strong>정렬</strong>한 뒤 하나씩 <strong>곡선 궤적으로 급강하</strong>하며 탄을 쏩니다. 편대의 적을 모두 없애면 다음 <strong>웨이브</strong>로!</li>' +
-        '<li>가끔 떨어지는 파워업을 먹으세요: <strong>D</strong> 더블 샷(파워 3단계) · <strong>S</strong> 실드(공격 1회 방어) · <strong>B</strong> 필살기 +1.</li>' +
-        '<li><strong>💥 필살기</strong>(<span class="kbd">Space</span>·버튼)는 화면의 적탄을 모두 지우고 모든 적에게 큰 피해를 줍니다.</li>' +
-        '<li>4·8·12… 웨이브는 <strong>보너스 스테이지</strong>! 탄을 쏘지 않는 황금 함대를 모두 격추하면 PERFECT 보너스 +2000점.</li>' +
-        '<li>PC: <span class="kbd">←</span><span class="kbd">→</span>/<span class="kbd">AD</span> 이동 · <span class="kbd">Space</span> 필살기 · 마우스 드래그 이동. 모바일: ◀ ▶ 버튼 또는 화면 드래그.</li>' +
-      '</ul>' +
-      '<p>점수는 최고 기록으로 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '←→/AD 이동 · Space 필살기 · 마우스 드래그 (모바일: 버튼/드래그)',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
@@ -256,6 +246,7 @@
           showBanner('WAVE ' + n, 'boss', 1.2);
           introT = 1.0;
         }
+        SND.play('wave');
         phase = 'intro';
         updateHud();
       }
@@ -331,6 +322,7 @@
         if (idx < 0) return;
         enemies.splice(idx, 1);
         if (e.bonus) {
+          SND.play('pickup');
           burst(e.x, e.y, '#ffe27a', 9);
           if (award !== false) {
             bonusKilled++;
@@ -339,6 +331,7 @@
           }
           return;
         }
+        SND.play('explosion');
         burst(e.x, e.y, e.type === 2 ? '#ff8fd0' : '#7df3ff', e.type === 2 ? 16 : 9);
         if (award !== false) {
           score += e.pts + Math.floor((wave - 1) * 10);
@@ -350,6 +343,7 @@
       function hitPlayer() {
         if (player.invuln > 0 || phase === 'over') return;
         if (player.shield > 0) {
+          SND.play('shield');
           player.shield--;
           player.invuln = 1.2;
           burst(player.x, player.y, '#5fe0ff', 16);
@@ -357,6 +351,7 @@
           updateHud();
           return;
         }
+        SND.play('hurt');
         player.lives--;
         player.power = Math.max(1, player.power - 1);
         player.invuln = 2.2;
@@ -369,6 +364,7 @@
 
       function doBomb() {
         if (phase !== 'play' || player.bombs <= 0) return;
+        SND.play('special');
         player.bombs--;
         for (var i = 0; i < ebullets.length; i++) burst(ebullets[i].x, ebullets[i].y, '#ffb02e', 2);
         ebullets = [];
@@ -386,6 +382,7 @@
       }
 
       function gameOver() {
+        SND.play('gameover');
         phase = 'over';
         if (best === null || best === undefined || score > best) {
           best = score;
@@ -475,6 +472,7 @@
         fireT -= dt;
         if (fireT <= 0) {
           fireT = 0.17;
+          SND.play('gun');
           if (player.power === 1) {
             bullets.push({ x: player.x, y: player.y - 22, vx: 0, vy: -700, dmg: 1 });
           } else if (player.power === 2) {
@@ -630,6 +628,7 @@
             else if (pu.type === 'S') { player.shield = Math.min(2, player.shield + 1); showBanner('실드 +1', '', 0.8); }
             else { player.bombs = Math.min(3, player.bombs + 1); showBanner('필살기 +1', '', 0.8); }
             burst(pu.x, pu.y, '#ffe27a', 8);
+            SND.play('pickup');
             powerups.splice(i, 1);
             updateHud();
             continue;
@@ -642,6 +641,7 @@
           phase = 'clear';
           clearT = 1.6;
           var bonusPts = wave * 100;
+          SND.play('clear');
           var perfect = bonusStage && bonusKilled >= bonusTotal && bonusTotal > 0;
           if (perfect) bonusPts += 2000;
           score += bonusPts;

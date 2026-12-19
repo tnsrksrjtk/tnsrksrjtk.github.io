@@ -4,6 +4,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
   var THREE = window.THREE;
   var K = window.Kit3D;
 
@@ -141,21 +142,7 @@
     desc: '중세 초원길을 군단과 함께 질주! 움직이는 문·불화살·연사 버프·TNT 통을 활용해 적 군단과 보스를 돌파하고 업그레이드 카드를 고르세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '명'; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li>푸른 갑옷 군단이 <strong>앞으로 자동으로 달립니다</strong>. <strong>◀ ▶</strong> 또는 화면 드래그로 좌우를 움직여 문과 장애물을 고르세요.</li>' +
-        '<li><strong>파란 문(+5 · +15 · ×2)</strong>을 통과하면 병력이 늘고, <strong>빨간 문(−10 · ÷2)</strong>을 통과하면 줄어듭니다. 둘 중 하나만 고를 수 있으니 숫자를 잘 보세요.</li>' +
-        '<li>궁수들이 <strong>자동으로 화살을 쏩니다</strong>. 숫자 HP가 붙은 <strong>나무통</strong>을 부수면 안에서 지원군이 합류합니다.</li>' +
-        '<li><strong>움직이는 문</strong>은 좌우로 왕복하니 타이밍을 노려 통과하세요. <strong>가시 함정 · 회전 톱날 · 움직이는 장애물 · 적 바리케이드</strong>에 부딪히면 병사를 잃습니다.</li>' +
-        '<li>🔴 <strong>TNT 통</strong>을 사격으로 터뜨리면 주변 적 부대·나무통·장애물까지 연쇄 폭발로 한꺼번에 정리합니다.</li>' +
-        '<li>특수 아이템 통을 부수면 <strong>🔥 불화살</strong>(강력한 화염 화살), <strong>⚡ 연사 버프</strong>(발사 속도·발수 증가), <strong>🛡️ 거인 병사</strong>(병력 합류 + 피해 반감)를 얻습니다.</li>' +
-        '<li>스테이지 끝에는 <strong>거대 보스</strong>가 기다립니다. 병력이 많을수록 한 번에 더 세게 때려 돌파합니다. <strong>STAGE CLEAR</strong> 후에는 <strong>3종 업그레이드 카드</strong> 중 하나를 골라 다음 스테이지에 적용하세요.</li>' +
-        '<li>병력이 0명이 되면 패배! 최고 기록은 <strong>한 번에 이끈 최대 병력 수</strong>로 내 브라우저에만 저장됩니다.</li>' +
-        '<li>PC: <span class="kbd">←</span><span class="kbd">→</span> 또는 <span class="kbd">A</span><span class="kbd">D</span> 이동. 모바일: 아래 버튼 또는 좌우 드래그.</li>' +
-      '</ul>' +
-      '<p>병력 배지는 군단 머리 위에 크게 표시됩니다. 100명을 넘기면 배지는 99로 줄여 보여주지만 실제 병력은 계속 늘어납니다.</p>',
-
+    controls: '←→/AD 이동 · 화면 드래그 (모바일: 좌우 버튼/드래그)',
     mount: function (root) {
       if (!THREE || !K) {
         root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
@@ -618,6 +605,7 @@
         for (var i = 0; i < 8; i++) {
           fx.burst(gate.x, rand(0.6, 2.4), 0, gate.positive ? 0x7db4ff : 0xff7a8a, 8, 7, { gravity: 4 });
         }
+        if (gain > 0) SND.play('pickup'); else if (gain < 0) SND.play('wrong');
         if (gain > 0) banner('+ ' + gain + '명 합류!  (' + val + ')', 'gain', 1.1);
         else if (gain < 0) banner('− ' + (-gain) + '명 탈락  (' + val + ')', 'lose', 1.1);
         else banner(val, 'gain', 0.9);
@@ -687,6 +675,7 @@
         scene.remove(b.mesh);
         var idx = barrels.indexOf(b);
         if (idx >= 0) barrels.splice(idx, 1);
+        SND.play('explosion');
         var bx0 = b.x, bz0 = b.z;
         for (var f = 0; f < 26; f++) fx.burst(bx0 + rand(-1.2, 1.2), rand(0.4, 2.6), bz0 + rand(-1.2, 1.2), f % 3 === 0 ? 0xffffff : f % 3 === 1 ? 0xffc83d : 0xff6a3d, 10, 13, { gravity: 5 });
         for (var e = enemies.length - 1; e >= 0; e--) {
@@ -782,6 +771,7 @@
         scene.remove(b.mesh);
         var idx = buffs.indexOf(b);
         if (idx >= 0) buffs.splice(idx, 1);
+        SND.play('pickup');
         var st = state;
         var col = BUFF_DEF[b.kind].color;
         if (b.kind === 'fire') {
@@ -916,6 +906,7 @@
         e.hp -= dmg;
         if (e.hp <= 0) {
           e.dead = true;
+          SND.play('hit');
           for (var i = 0; i < 7; i++) fx.burst(e.x, rand(0.4, 1.4), e.z, i % 2 ? 0xff6a7a : 0xffc83d, 7, 7, { gravity: 6 });
           scene.remove(e.mesh);
           var idx = enemies.indexOf(e);
@@ -987,6 +978,7 @@
         if (!tgt) return;
         var shooters = Math.min(4, 1 + Math.floor(st.count / 18));
         if (st.rapidT > 0) shooters = Math.min(8, shooters + 2);
+        SND.play('arrow');
         var arrowDmg = (1 + 0.3 * st.up.power) * (st.fireT > 0 ? 2 : 1);
         for (var s = 0; s < shooters; s++) {
           var a = null;
@@ -1143,6 +1135,7 @@
         var maxHp = 70 + state.stage * 45;
         boss = { mesh: mesh, x: 0, z: -FAR, hp: maxHp, maxHp: maxHp, active: true, engaged: false, t: 0, hitT: 0 };
         bossfill.style.width = '100%';
+        SND.play('alert');
         banner('보스가 다가온다!', 'boss', 1.6);
         // 보스 호위병
         for (var i = 0; i < 4; i++) {
@@ -1154,6 +1147,7 @@
 
       function damageBoss(dmg) {
         if (!boss || !boss.active) return;
+        SND.play(dmg >= 5 ? 'explosion' : 'hit');
         boss.hp -= dmg;
         if (boss.hp <= 0) {
           boss.hp = 0;
@@ -1340,6 +1334,7 @@
       }
 
       function stageClear() {
+        SND.play('clear');
         var st = state;
         st.status = 'clear';
         st.clearT = 0;
@@ -1363,6 +1358,7 @@
 
       function chooseUpgrade(k) {
         if (!state || state.status !== 'upgrade') return;
+        SND.play('upgrade');
         if (k === 'troops' || k === 'power' || k === 'speed') state.up[k] = (state.up[k] || 0) + 1;
         upgradeEl.hidden = true;
         resetStage(state.stage + 1);
@@ -1371,6 +1367,7 @@
       function gameOver(reason) {
         var st = state;
         if (st.status === 'over') return;
+        SND.play('gameover');
         st.status = 'over';
         var isNew = st.peak > storedBest;
         if (isNew) { storedBest = st.peak; Arcade.storage.set(BEST_KEY, storedBest); }

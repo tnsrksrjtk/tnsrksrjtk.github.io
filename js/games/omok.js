@@ -4,6 +4,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
 
   var SIZE = 15, TOTAL = SIZE * SIZE;
   var W = 560, H = 600, CELL = 36;
@@ -194,19 +195,7 @@
       if (!v) return '-';
       return (v.w || 0) + '승 ' + (v.l || 0) + '패';
     },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li>15×15 오목판에서 <strong>가로·세로·대각선 5개 이상</strong>을 먼저 이으면 승리합니다.</li>' +
-        '<li>규칙은 <strong>일반룰(자유 오목)</strong>입니다. 6목 이상 <strong>장목도 승리</strong>로 인정하고, 3-3·4-4 같은 금수는 없습니다.</li>' +
-        '<li>기본은 사람 <strong>흑(선공)</strong> vs AI 백. <strong>백(후공)</strong>을 고르면 AI가 흑으로 먼저 둡니다.</li>' +
-        '<li>바둑판을 누르거나 터치하면 그 자리에 착수됩니다. PC에서는 마우스를 올리면 <strong>미리보기 돌</strong>이 보여요.</li>' +
-        '<li><strong>초급</strong>: 3목 수준의 단순한 공격·방어와 무작위성 · <strong>중급</strong>: 열린 3·4 공격과 방어 패턴을 계산 · <strong>고급</strong>: 상위 후보 2수 탐색 + 위협 점수.</li>' +
-        '<li><strong>한 수 무르기</strong>는 내 마지막 수와 AI의 응수를 함께 취소합니다.</li>' +
-        '<li>마지막 착수에는 빨간 표시가 나타나고, 승리한 5목은 노란색으로 강조됩니다.</li>' +
-      '</ul>' +
-      '<p>승패 전적은 서버가 아닌 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '바둑판 클릭/터치로 착수 · PC 마우스 미리보기 · ↩ 한 수 무르기',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
@@ -227,10 +216,15 @@
               '<div class="ac-banner" id="om-banner" aria-live="polite"></div>' +
               '<div class="result-overlay" id="om-overlay" role="dialog" aria-label="게임 결과">' +
                 '<h3 id="om-ovtitle"></h3>' +
+                '<p class="ov-reason" id="om-ovreason"></p>' +
                 '<p id="om-ovsub"></p>' +
                 '<div class="new-record" id="om-newrec" hidden></div>' +
-                '<div class="ov-actions"><button class="btn primary" type="button" id="om-retry">다시 도전</button></div>' +
+                '<div class="ov-actions">' +
+                  '<button class="btn primary" type="button" id="om-retry">다시 도전</button>' +
+                  '<button class="btn ov-peek" type="button" id="om-peek">👁 판 다시 보기</button>' +
+                '</div>' +
               '</div>' +
+              '<button class="btn ov-peek-back" type="button" id="om-peekback" hidden>↩ 결과 보기</button>' +
             '</div>' +
             '<div class="om-controls">' +
               '<div class="om-group">' +
@@ -267,6 +261,9 @@
       var ovTitle = $('om-ovtitle');
       var ovSub = $('om-ovsub');
       var newRecEl = $('om-newrec');
+      var ovReason = $('om-ovreason');
+      var peekBtn = $('om-peek');
+      var peekBackBtn = $('om-peekback');
       var retryBtn = $('om-retry');
       var undoBtn = $('om-undo');
       var newBtn = $('om-new');
@@ -289,6 +286,22 @@
       var bannerTimer = 0;
       var destroyed = false;
       var ac = new AbortController();
+
+      function clampNum(v, a, b) { return v < a ? a : v > b ? b : v; }
+      var winGlowT = 0, winGlowRaf = 0, resultTimer = 0;
+      function startWinGlow() {
+        stopWinGlow();
+        var last = 0;
+        function step(ts) {
+          if (destroyed) return;
+          if (!last) last = ts;
+          winGlowT += Math.min(0.05, (ts - last) / 1000); last = ts;
+          if (winInfo) { draw(); winGlowRaf = window.requestAnimationFrame(step); }
+          else winGlowRaf = 0;
+        }
+        winGlowRaf = window.requestAnimationFrame(step);
+      }
+      function stopWinGlow() { if (winGlowRaf) { cancelAnimationFrame(winGlowRaf); winGlowRaf = 0; } }
 
       function cx(c) { return X0 + c * CELL; }
       function cy(r) { return Y0 + r * CELL; }
@@ -362,11 +375,34 @@
           c.fillText(String(k + 1), 12, cy(k));
         }
 
-        // 승리 5목 강조
+        // 승리 5목 강조 (반짝이는 금색 줄 + 각 돌 링 + 라벨)
         if (winInfo) {
-          c.strokeStyle = 'rgba(255,200,40,.95)'; c.lineWidth = 5; c.lineCap = 'round';
+          var pulse = 0.55 + 0.45 * Math.abs(Math.sin(winGlowT * 3.2));
           var f = winInfo.cells[0], l = winInfo.cells[winInfo.cells.length - 1];
-          c.beginPath(); c.moveTo(cx(f.c), cy(f.r)); c.lineTo(cx(l.c), cy(l.r)); c.stroke();
+          c.save();
+          c.lineCap = 'round';
+          c.beginPath(); c.moveTo(cx(f.c), cy(f.r)); c.lineTo(cx(l.c), cy(l.r));
+          c.strokeStyle = 'rgba(255,90,90,' + (0.35 + 0.4 * pulse).toFixed(2) + ')'; c.lineWidth = 14; c.stroke();
+          c.beginPath(); c.moveTo(cx(f.c), cy(f.r)); c.lineTo(cx(l.c), cy(l.r));
+          c.strokeStyle = 'rgba(255,226,80,' + (0.75 + 0.25 * pulse).toFixed(2) + ')'; c.lineWidth = 5; c.stroke();
+          for (var wi = 0; wi < winInfo.cells.length; wi++) {
+            var wc = winInfo.cells[wi];
+            c.beginPath(); c.arc(cx(wc.c), cy(wc.r), 18.5 + pulse * 2.4, 0, Math.PI * 2);
+            c.strokeStyle = 'rgba(255,255,255,' + (0.5 + 0.45 * pulse).toFixed(2) + ')'; c.lineWidth = 2.4; c.stroke();
+          }
+          // 라벨
+          var mx = (cx(f.c) + cx(l.c)) / 2, my = (cy(f.r) + cy(l.r)) / 2;
+          var label = winInfo.len + '목 완성!';
+          c.font = '900 13px "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+          var lw = c.measureText(label).width + 22;
+          var ly = clampNum(my - 30, 34, H - 30);
+          c.beginPath();
+          if (c.roundRect) c.roundRect(mx - lw / 2, ly - 12, lw, 24, 12); else c.rect(mx - lw / 2, ly - 12, lw, 24);
+          c.fillStyle = 'rgba(180,20,40,.92)'; c.fill();
+          c.strokeStyle = '#ffe27a'; c.lineWidth = 2; c.stroke();
+          c.fillStyle = '#fff3b0'; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.fillText(label, mx, ly + 1);
+          c.restore();
         }
 
         // 호버 미리보기
@@ -391,33 +427,66 @@
         }
       }
 
+      function dirName(cells) {
+        if (!cells || cells.length < 2) return '';
+        var a = cells[0], z = cells[cells.length - 1];
+        var dr = Math.abs(z.r - a.r), dc = Math.abs(z.c - a.c);
+        if (dr === 0) return '가로';
+        if (dc === 0) return '세로';
+        return (dr === dc) ? ((z.r - a.r) * (z.c - a.c) > 0 ? '↘ 대각선' : '↗ 대각선') : '대각선';
+      }
+      function cellName(p) { return String.fromCharCode(65 + p.c) + (p.r + 1); }
+      function winReasonText(winner, info) {
+        if (winner === 0) return '무승부 이유: 판 225칸이 모두 차서 더 놓을 곳이 없습니다.';
+        var who = winner === 1 ? '흑' : '백';
+        var mine = winner === playerSide;
+        var d = dirName(info.cells);
+        var a = info.cells[0], z = info.cells[info.cells.length - 1];
+        return (mine ? '승리 이유: 내 ' : '패배 이유: 상대 ') + who + '돌이 ' + d + ' ' + info.len + '목을 완성했습니다 (' +
+          cellName(a) + ' → ' + cellName(z) + ')' + (info.len >= 6 ? ' · 장목도 승리' : '') + '.';
+      }
+
       function endGame(winner, info) {
+        SND.play(winner === 0 ? 'lose' : (winner === playerSide ? 'win' : 'lose'));
         over = true;
         thinking = false;
         winInfo = info || null;
+        hoverIdx = -1;
         var humanWon = winner === playerSide;
         if (record.w === undefined) record.w = 0;
         if (record.l === undefined) record.l = 0;
         if (winner === 0) { /* 무승부 */ }
         else if (humanWon) record.w++; else record.l++;
         Arcade.storage.set(BEST_KEY, record);
+        updateHud();
+        // 결과를 바로 띄우지 않고, 결정타(5목 줄)를 1.4초 먼저 보여준다
         updateHud(); draw();
+        startWinGlow();
         var name = winner === 1 ? '흑' : winner === 2 ? '백' : '';
+        if (winner !== 0 && info) showBanner('결정타! ' + name + ' ' + info.len + '목!', 'boss', 1500);
+        else if (winner === 0) showBanner('판이 가득 찼습니다', 'boss', 1500);
+        ovReason.textContent = winReasonText(winner, info);
         if (winner === 0) {
           ovTitle.textContent = '🤝 무승부!';
           ovSub.textContent = '판이 가득 찼어요. 다시 도전해 보세요!';
         } else {
           ovTitle.textContent = humanWon ? '🎉 승리!' : '😢 패배…';
-          var longNote = info && info.len >= 6 ? ' · 장목(6목 이상)도 일반룰 승리!' : '';
-          ovSub.textContent = name + ' ' + info.len + '목 완성' + longNote + (humanWon ? ' — 축하해요!' : ' — 다시 도전해 보세요');
+          ovSub.textContent = name + ' ' + info.len + '목 완성 · 내가 ' + (playerSide === 1 ? '흑' : '백') + ' · AI ' + (difficulty === 'easy' ? '초급' : difficulty === 'hard' ? '고급' : '중급');
         }
         newRecEl.hidden = false;
         newRecEl.textContent = '🏆 전적 ' + (record.w || 0) + '승 ' + (record.l || 0) + '패';
-        overlay.classList.add('show');
+        overlay.classList.remove('show');
+        peekBackBtn.hidden = true;
+        clearTimeout(resultTimer);
+        resultTimer = setTimeout(function () {
+          if (destroyed) return;
+          overlay.classList.add('show');
+        }, 1400);
       }
 
       function place(idx, side) {
         var p = rc(idx);
+        SND.play('place');   // 돌 "탁!"
         board[idx] = side;
         history.push({ idx: idx, side: side });
         lastMove = idx;
@@ -459,7 +528,9 @@
         while (history.length && history[history.length - 1].side === aiSide) history.pop();
         if (history.length && history[history.length - 1].side === playerSide) history.pop();
         rebuild();
+        clearTimeout(resultTimer); stopWinGlow();
         overlay.classList.remove('show');
+        peekBackBtn.hidden = true;
         updateHud(); draw();
       }
 
@@ -468,7 +539,9 @@
         board = new Array(TOTAL).fill(0);
         history = []; lastMove = -1; winInfo = null; hoverIdx = -1;
         over = false; thinking = false;
+        clearTimeout(resultTimer); stopWinGlow();
         overlay.classList.remove('show');
+        peekBackBtn.hidden = true;
         updateHud(); draw();
         if (aiSide === 1) scheduleAI();
       }
@@ -531,6 +604,17 @@
         if (b.blur) b.blur();
       }, { signal: ac.signal });
 
+      peekBtn.addEventListener('click', function () {
+        overlay.classList.remove('show');
+        peekBackBtn.hidden = false;
+        peekBtn.blur();
+      }, { signal: ac.signal });
+      peekBackBtn.addEventListener('click', function () {
+        overlay.classList.add('show');
+        peekBackBtn.hidden = true;
+        peekBackBtn.blur();
+      }, { signal: ac.signal });
+
       undoBtn.addEventListener('click', function () { undo(); undoBtn.blur(); }, { signal: ac.signal });
       newBtn.addEventListener('click', function () { newGame(); newBtn.blur(); }, { signal: ac.signal });
       retryBtn.addEventListener('click', function () { newGame(); retryBtn.blur(); }, { signal: ac.signal });
@@ -541,6 +625,8 @@
         destroy: function () {
           destroyed = true;
           clearTimeout(bannerTimer);
+          clearTimeout(resultTimer);
+          if (winGlowRaf) cancelAnimationFrame(winGlowRaf);
           try { ac.abort(); } catch (e) {}
         }
       };

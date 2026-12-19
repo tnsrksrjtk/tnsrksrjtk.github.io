@@ -4,6 +4,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
 
   var W = 960, H = 600, CELL = 40, COLS = 24, ROWS = 15;
   var TAU = Math.PI * 2;
@@ -73,82 +74,84 @@
     return { x: last.b.x, y: last.b.y, angle: Math.atan2(last.b.y - last.a.y, last.b.x - last.a.x) };
   }
 
-  /* ── 현대전 타워 7종 ──────────────────────────── */
+  /* ── 현대전 타워 7종 (2026-12-19 2차 개편: 가격·사거리 티어화) ──
+     사거리 티어: 보병(가장 짧은 총) → 미사일병 → 탱크 → MLRS/레이저 → 자주포/유도미사일 */
   var TOWER_DEFS = {
     infantry: {
       name: '보병', icon: '🪖', color: '#22c55e', light: '#86efac', dark: '#166534',
-      cost: 50, upgradeCosts: [40, 75],
+      cost: 60, upgradeCosts: [55, 100],
       levels: [
-        { damage: 8,  range: 112, cd: 0.24 },
-        { damage: 13, range: 124, cd: 0.21 },
-        { damage: 20, range: 136, cd: 0.18 }
+        { damage: 9,  range: 72,  cd: 0.24 },
+        { damage: 15, range: 82,  cd: 0.21 },
+        { damage: 24, range: 92,  cd: 0.18 }
       ]
     },
     atgm: {
       name: '미사일병', icon: '🚀', color: '#f97316', light: '#fdba74', dark: '#9a3412',
-      cost: 85, upgradeCosts: [70, 120],
+      cost: 105, upgradeCosts: [90, 160],
       levels: [
-        { damage: 62,  range: 152, cd: 1.5,  splash: 30, armorBonus: 1.5 },
-        { damage: 98,  range: 166, cd: 1.35, splash: 36, armorBonus: 1.5 },
-        { damage: 150, range: 182, cd: 1.2,  splash: 44, armorBonus: 1.6 }
+        { damage: 66,  range: 96,  cd: 1.5,  splash: 30, armorBonus: 1.5 },
+        { damage: 104, range: 108, cd: 1.35, splash: 36, armorBonus: 1.5 },
+        { damage: 160, range: 120, cd: 1.2,  splash: 44, armorBonus: 1.6 }
       ]
     },
     tank: {
       name: '탱크', icon: '🛞', color: '#38bdf8', light: '#bae6fd', dark: '#075985',
-      cost: 120, upgradeCosts: [95, 160],
+      cost: 150, upgradeCosts: [125, 210],
       levels: [
-        { damage: 78,  range: 132, cd: 1.35, splash: 40 },
-        { damage: 120, range: 144, cd: 1.2,  splash: 48 },
-        { damage: 185, range: 158, cd: 1.05, splash: 58 }
+        { damage: 84,  range: 114, cd: 1.35, splash: 40 },
+        { damage: 130, range: 128, cd: 1.2,  splash: 48 },
+        { damage: 200, range: 142, cd: 1.05, splash: 58 }
       ]
     },
     artillery: {
       name: '자주포', icon: '💣', color: '#a78bfa', light: '#ddd6fe', dark: '#4c1d95',
-      cost: 155, upgradeCosts: [125, 210],
+      cost: 330, upgradeCosts: [270, 440],
       levels: [
-        { damage: 125, range: 300, cd: 2.4, splash: 70 },
-        { damage: 190, range: 325, cd: 2.2, splash: 82 },
-        { damage: 290, range: 355, cd: 2.0, splash: 96 }
+        { damage: 130, range: 216, cd: 2.4, splash: 70 },
+        { damage: 200, range: 246, cd: 2.2, splash: 82 },
+        { damage: 305, range: 276, cd: 2.0, splash: 96 }
       ]
     },
     mlrs: {
       name: 'MLRS', icon: '🚚', color: '#f472b6', light: '#fbcfe8', dark: '#831843',
-      cost: 200, upgradeCosts: [165, 270],
+      cost: 250, upgradeCosts: [210, 340],
       levels: [
-        { damage: 30, range: 190, cd: 3.3, splash: 40, rockets: 6 },
-        { damage: 36, range: 205, cd: 3.1, splash: 46, rockets: 8 },
-        { damage: 44, range: 220, cd: 2.9, splash: 52, rockets: 10 }
+        { damage: 32, range: 152, cd: 3.3, splash: 40, rockets: 6 },
+        { damage: 39, range: 168, cd: 3.1, splash: 46, rockets: 8 },
+        { damage: 48, range: 184, cd: 2.9, splash: 52, rockets: 10 }
       ]
     },
     laser: {
       name: '레이저', icon: '⚡', color: '#22d3ee', light: '#a5f3fc', dark: '#0e7490',
-      cost: 230, upgradeCosts: [190, 300],
+      cost: 280, upgradeCosts: [240, 380],
       levels: [
-        { dps: 44, range: 150, cd: 0 },
-        { dps: 66, range: 164, cd: 0 },
-        { dps: 96, range: 180, cd: 0 }
+        { dps: 46, range: 160, cd: 0 },
+        { dps: 70, range: 178, cd: 0 },
+        { dps: 102, range: 196, cd: 0 }
       ]
     },
     sam: {
       name: '유도 미사일', icon: '🛰️', color: '#facc15', light: '#fef08a', dark: '#854d0e',
-      cost: 280, upgradeCosts: [220, 340],
+      cost: 300, upgradeCosts: [240, 380],
       levels: [
-        { damage: 130, range: 230, cd: 2.1, splash: 55, missiles: 2 },
-        { damage: 190, range: 250, cd: 1.9, splash: 62, missiles: 3 },
-        { damage: 290, range: 270, cd: 1.7, splash: 70, missiles: 4 }
+        { damage: 135, range: 200, cd: 2.1, splash: 55, missiles: 2 },
+        { damage: 200, range: 228, cd: 1.9, splash: 62, missiles: 3 },
+        { damage: 305, range: 256, cd: 1.7, splash: 70, missiles: 4 }
       ]
     }
   };
   var TOWER_ORDER = ['infantry', 'atgm', 'tank', 'artillery', 'mlrs', 'laser', 'sam'];
 
-  /* ── 현대전 적군 ─────────────────────────────── */
+  /* ── 괴물 군단 (2026-12-19 2차 개편: 웨이브가 올라갈수록 강해진다) ──
+     슬라임 → 소형 변이체 → 비행 괴물 → 돌격 괴수 → 암석 골렘 → 거대 보스 괴물 */
   var ENEMY_TYPES = {
-    rifle:  { name: '적 보병',   hp: 46,   speed: 105, gold: 6,  r: 10, leak: 1, color: '#fca5a5', dark: '#991b1b', armored: false, air: false },
-    apc:    { name: '장갑차',    hp: 150,  speed: 80,  gold: 12, r: 14, leak: 2, color: '#f87171', dark: '#7f1d1d', armored: true,  air: false },
-    drone:  { name: '자폭 드론', hp: 55,   speed: 150, gold: 8,  r: 9,  leak: 1, color: '#fda4af', dark: '#9f1239', armored: false, air: true },
-    heli:   { name: '공격 헬기', hp: 210,  speed: 110, gold: 24, r: 15, leak: 2, color: '#fb7185', dark: '#881337', armored: false, air: true },
-    tank:   { name: '적 전차',   hp: 360,  speed: 62,  gold: 30, r: 18, leak: 3, color: '#f43f5e', dark: '#7f1d1d', armored: true,  air: false },
-    boss:   { name: '메가 탱크', hp: 1100, speed: 46,  gold: 90, r: 25, leak: 5, color: '#fbbf24', dark: '#7c2d12', armored: true,  air: false }
+    slime:  { name: '슬라임',       hp: 46,   speed: 92,  gold: 6,  r: 11, leak: 1, color: '#86efac', dark: '#15803d', armored: false, air: false },
+    mutant: { name: '소형 변이체',   hp: 82,   speed: 126, gold: 9,  r: 10, leak: 1, color: '#f0abfc', dark: '#86198f', armored: false, air: false },
+    bat:    { name: '비행 괴물',     hp: 78,   speed: 138, gold: 11, r: 10, leak: 1, color: '#a5b4fc', dark: '#3730a3', armored: false, air: true },
+    brute:  { name: '돌격 괴수',     hp: 250,  speed: 76,  gold: 22, r: 16, leak: 2, color: '#fb923c', dark: '#9a3412', armored: true,  air: false },
+    golem:  { name: '암석 골렘',     hp: 420,  speed: 56,  gold: 32, r: 18, leak: 3, color: '#94a3b8', dark: '#334155', armored: true,  air: false },
+    boss:   { name: '거대 보스 괴물', hp: 1250, speed: 44, gold: 95, r: 27, leak: 5, color: '#fbbf24', dark: '#7c2d12', armored: true,  air: false }
   };
 
   function buildWave(n) {
@@ -157,37 +160,37 @@
     var i;
     if (n % 5 === 0) {
       push(0.5, 'boss');
-      if (n >= 15) push(1.8, 'boss');
-      var rifles = 4 + n;
-      for (i = 0; i < rifles; i++) push(2.5 + i * 0.55, 'rifle');
-      var drones = 2 + Math.floor(n * 0.5);
-      for (i = 0; i < drones; i++) push(3.0 + i * 0.4, 'drone');
+      if (n >= 15) push(2.0, 'boss');
+      var slimes = 4 + Math.floor(n * 0.9);
+      for (i = 0; i < slimes; i++) push(2.4 + i * 0.52, 'slime');
+      var bats = 2 + Math.floor(n * 0.5);
+      for (i = 0; i < bats; i++) push(3.0 + i * 0.4, 'bat');
       if (n >= 10) {
-        var tanks = 1 + Math.floor((n - 10) / 4);
-        for (i = 0; i < tanks; i++) push(4.5 + i * 1.5, 'tank');
-        var helis = Math.floor(n / 5);
-        for (i = 0; i < helis; i++) push(5.5 + i * 1.1, 'heli');
+        var brutes = 1 + Math.floor((n - 10) / 5);
+        for (i = 0; i < brutes; i++) push(4.5 + i * 1.5, 'brute');
+        var golems = Math.floor(n / 10);
+        for (i = 0; i < golems; i++) push(5.5 + i * 1.7, 'golem');
       }
     } else {
       var t = 0;
       var gap = Math.max(0.36, 0.85 - n * 0.02);
-      var rc = 5 + Math.floor(n * 1.15);
-      for (i = 0; i < rc; i++) { push(t, 'rifle'); t += gap; }
+      var sc = 5 + Math.floor(n * 1.15);
+      for (i = 0; i < sc; i++) { push(t, 'slime'); t += gap; }
       if (n >= 2) {
-        var dc = Math.min(14, 2 + Math.floor(n * 0.7));
-        for (i = 0; i < dc; i++) push(1.2 + i * 0.4, 'drone');
+        var bc = Math.min(14, 2 + Math.floor(n * 0.7));
+        for (i = 0; i < bc; i++) push(1.2 + i * 0.4, 'bat');
       }
       if (n >= 4) {
-        var ac = 1 + Math.floor((n - 4) * 0.45);
-        for (i = 0; i < ac; i++) push(2.2 + i * 1.25, 'apc');
+        var mc = 1 + Math.floor((n - 3) * 0.5);
+        for (i = 0; i < mc; i++) push(2.2 + i * 1.2, 'mutant');
       }
       if (n >= 6) {
-        var hc = Math.min(8, 1 + Math.floor((n - 6) * 0.3));
-        for (i = 0; i < hc; i++) push(3.2 + i * 1.4, 'heli');
+        var brc = Math.min(8, 1 + Math.floor((n - 5) * 0.35));
+        for (i = 0; i < brc; i++) push(3.2 + i * 1.4, 'brute');
       }
       if (n >= 8) {
-        var tc = 1 + Math.floor((n - 8) * 0.3);
-        for (i = 0; i < tc; i++) push(4.2 + i * 1.6, 'tank');
+        var gc = 1 + Math.floor((n - 7) * 0.3);
+        for (i = 0; i < gc; i++) push(4.2 + i * 1.6, 'golem');
       }
     }
     ev.sort(function (a, b) { return a.t - b.t; });
@@ -717,6 +720,154 @@
       ctx.restore();
     }
 
+    // ── 2026-12-19 2차 개편: 레벨업 외형 변화 (Lv2 장갑·파츠 추가 → Lv3 쌍포신·네온 코어) ──
+    if (lvl >= 2) {
+      ctx.save();
+      ctx.rotate(t.angle || 0);
+      if (t.type === 'infantry') {
+        // Lv2: 강화 방탄 조끼 · Lv3: 두 번째 소총 (쌍열)
+        ctx.fillStyle = lvl >= 3 ? '#a3e635' : '#84cc16';
+        ctx.strokeStyle = '#14210a'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(-1.5, -6.2, 5.4, 3.6, 0, 0, TAU); ctx.fill(); ctx.stroke();
+        if (lvl >= 3) {
+          var rcB = recoil * 2.2;
+          ctx.fillStyle = '#334155';
+          rr(ctx, 1 - rcB, -5.6, 23, 3.8, 1.8); ctx.fill();
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.2; ctx.stroke();
+          ctx.fillStyle = '#0f172a';
+          rr(ctx, 21 - rcB, -6, 6, 4.8, 1.5); ctx.fill();
+          if (flash > 0.3) drawMuzzle(ctx, 30 - rcB, -3.8, 6, '#fff3b0');
+        }
+      } else if (t.type === 'atgm') {
+        // Lv2: 조준 스코프 · Lv3: 쌍발 발사관 + 열상 조준기
+        ctx.fillStyle = '#fbbf24';
+        rr(ctx, 4, -8.8, 8, 4.4, 2); ctx.fill();
+        ctx.strokeStyle = '#3a1204'; ctx.lineWidth = 1.3; ctx.stroke();
+        if (lvl >= 3) {
+          var rcC = recoil * 5;
+          ctx.fillStyle = '#4b5563';
+          rr(ctx, -10 - rcC, -12.2, 34, 7, 2.8); ctx.fill();
+          ctx.strokeStyle = '#0b1120'; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.moveTo(24 - rcC, -11.4); ctx.lineTo(32 - rcC, -8.7); ctx.lineTo(24 - rcC, -6); ctx.closePath(); ctx.fill();
+          if (flash > 0.3) drawMuzzle(ctx, 36 - rcC, -8.7, 7, '#ffd08a');
+        }
+      } else if (t.type === 'tank') {
+        // Lv2: 반응장갑 블록 · Lv3: 쌍포신 + 포탑 링
+        ctx.fillStyle = lvl >= 3 ? '#bae6fd' : '#7dd3fc';
+        ctx.strokeStyle = '#0c2a44'; ctx.lineWidth = 1.3;
+        rr(ctx, -13, -10.4, 7, 4.2, 2); ctx.fill(); ctx.stroke();
+        rr(ctx, -13, 6.2, 7, 4.2, 2); ctx.fill(); ctx.stroke();
+        rr(ctx, 4, -10.4, 7, 4.2, 2); ctx.fill(); ctx.stroke();
+        if (lvl >= 3) {
+          var rcD = recoil * 4.5;
+          ctx.fillStyle = '#1e293b';
+          rr(ctx, 5 - rcD, -6.4, 26, 4.2, 2); ctx.fill();
+          rr(ctx, 5 - rcD, 2.2, 26, 4.2, 2); ctx.fill();
+          ctx.fillStyle = '#0f172a';
+          rr(ctx, 28 - rcD, -7.2, 5, 6, 2); ctx.fill();
+          rr(ctx, 28 - rcD, 1.6, 5, 6, 2); ctx.fill();
+          if (flash > 0.3) { drawMuzzle(ctx, 36 - rcD, -4.3, 8, '#ffe9a8'); drawMuzzle(ctx, 36 - rcD, 4.3, 8, '#ffe9a8'); }
+          ctx.strokeStyle = 'rgba(125,243,255,.85)'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.arc(0, 0, 9.2, 0, TAU); ctx.stroke();
+        }
+      } else if (t.type === 'artillery') {
+        // Lv2: 중장갑 바닥판 · Lv3: 쌍포신 + 안정기 잭
+        ctx.fillStyle = '#c4b5fd';
+        ctx.strokeStyle = '#2b1658'; ctx.lineWidth = 1.4;
+        rr(ctx, -16, -11.4, 10, 4.4, 2); ctx.fill(); ctx.stroke();
+        rr(ctx, 4, -11.4, 10, 4.4, 2); ctx.fill(); ctx.stroke();
+        if (lvl >= 3) {
+          var rcE = recoil * 6;
+          ctx.fillStyle = '#ddd6fe';
+          rr(ctx, 3 - rcE, -8.4, 35, 5, 2.4); ctx.fill();
+          ctx.strokeStyle = '#2b1658'; ctx.lineWidth = 1.8; ctx.stroke();
+          ctx.fillStyle = '#4c1d95';
+          rr(ctx, 33 - rcE, -10.6, 6, 10.5, 2); ctx.fill();
+          if (flash > 0.3) drawMuzzle(ctx, 44 - rcE, -5.8, 9, '#f3e8ff');
+          // 안정기 잭 (양옆)
+          ctx.strokeStyle = '#6d28d9'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(-14, 11); ctx.lineTo(-19, 16); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-4, 11); ctx.lineTo(1, 16); ctx.stroke();
+        }
+      } else if (t.type === 'mlrs') {
+        // Lv2: 확장 로켓 랙 · Lv3: 측면 포드 + 발광 로켓 팁
+        ctx.fillStyle = '#fbcfe8';
+        ctx.strokeStyle = '#500724'; ctx.lineWidth = 1.3;
+        rr(ctx, -3, -13.6, 21, 4.4, 2.2); ctx.fill(); ctx.stroke();
+        if (lvl >= 3) {
+          ctx.fillStyle = '#ec4899';
+          rr(ctx, -8, -9.4, 7, 18.8, 3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fde68a';
+          for (var tp = 0; tp < 3; tp++) { ctx.beginPath(); ctx.arc(-4.5, -5 + tp * 5, 1.8, 0, TAU); ctx.fill(); }
+          ctx.fillStyle = '#ec4899';
+          rr(ctx, 14, -9.4, 6.4, 18.8, 3); ctx.fill(); ctx.stroke();
+        }
+      } else if (t.type === 'laser') {
+        // Lv2: 집속 코일 링 · Lv3: 부유 고리 + 이중 렌즈
+        ctx.strokeStyle = 'rgba(165,243,252,.9)'; ctx.lineWidth = 2;
+        rr(ctx, -5, -8.4, 13, 2.6, 1.3); ctx.stroke();
+        rr(ctx, -5, 5.8, 13, 2.6, 1.3); ctx.stroke();
+        if (lvl >= 3) {
+          var orbA = time * 3.2 + seed;
+          ctx.strokeStyle = 'rgba(125,243,255,.75)'; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.ellipse(0, -4, 16 + Math.sin(orbA) * 1.5, 6, orbA * 0.25, 0, TAU); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(Math.cos(orbA) * 16, -4 + Math.sin(orbA) * 6, 2.2, 0, TAU); ctx.fill();
+          ctx.fillStyle = 'rgba(125,243,255,.9)';
+          ctx.beginPath(); ctx.arc(12, -2.4, 2.6, 0, TAU); ctx.fill();
+        }
+      } else if (t.type === 'sam') {
+        // Lv2: 대형 레이더 접시 · Lv3: 추가 발사관 + 금빛 코어
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#422006'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(-10, -13, 8, 3.6, -0.4, 0, TAU); ctx.fill(); ctx.stroke();
+        if (lvl >= 3) {
+          ctx.strokeStyle = '#b45309'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(-10, -12); ctx.lineTo(-10, -7); ctx.stroke();
+          // 여분 유도탄 2발 (양옆)
+          ctx.fillStyle = '#f8fafc';
+          rr(ctx, -15, -2.4, 20, 3.6, 1.8); ctx.fill();
+          ctx.strokeStyle = '#334155'; ctx.lineWidth = 1; ctx.stroke();
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath(); ctx.moveTo(5, -2.4); ctx.lineTo(10, -0.6); ctx.lineTo(5, 1.2); ctx.closePath(); ctx.fill();
+        }
+      }
+      ctx.restore();
+
+      // Lv3 네온 코어 (받침대 중앙 발광)
+      if (lvl >= 3) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        var coreP = 0.55 + 0.45 * Math.sin(time * 5 + seed);
+        var cgr = ctx.createRadialGradient(0, 3, 1, 0, 3, 13);
+        cgr.addColorStop(0, 'rgba(255,255,255,' + (0.9 * coreP).toFixed(2) + ')');
+        cgr.addColorStop(0.5, def.light);
+        cgr.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = cgr;
+        ctx.beginPath(); ctx.arc(0, 3, 13, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+      // 레벨 별 배지 (Lv2 ★ / Lv3 ★★)
+      ctx.save();
+      ctx.translate(0, -28);
+      ctx.fillStyle = lvl >= 3 ? '#ffd166' : '#e3ecff';
+      ctx.strokeStyle = '#14204a'; ctx.lineWidth = 1.2;
+      var stars = lvl >= 3 ? 2 : 1;
+      for (var stv = 0; stv < stars; stv++) {
+        var ox = (stv - (stars - 1) / 2) * 9;
+        ctx.beginPath();
+        for (var sti = 0; sti < 10; sti++) {
+          var sa = -Math.PI / 2 + sti * Math.PI / 5;
+          var sr2 = sti % 2 === 0 ? 4.2 : 1.9;
+          var px2 = ox + Math.cos(sa) * sr2, py2 = Math.sin(sa) * sr2;
+          if (sti === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -736,150 +887,275 @@
     var time = simTime || 0;
     var def = ENEMY_TYPES[e.type];
     var hit = e.hitFlash > 0;
+    var col = hit ? '#ffffff' : def.color;
+    var dark = def.dark;
+    var air = !!def.air;
 
     // 그림자
     ctx.save();
     ctx.fillStyle = 'rgba(10,18,50,.25)';
-    var sh = e.type === 'drone' || e.type === 'heli' ? 1.3 : 1;
-    ctx.beginPath(); ctx.ellipse(e.x + 2, e.y + 10 * sh, e.r * 0.95, e.r * 0.4, 0, 0, TAU); ctx.fill();
+    if (air) {
+      ctx.beginPath(); ctx.ellipse(e.x + 2, e.y + 13, e.r * 0.7, e.r * 0.28, 0, 0, TAU); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.ellipse(e.x + 2, e.y + e.r * 0.78, e.r * 0.95, e.r * 0.4, 0, 0, TAU); ctx.fill();
+    }
     ctx.restore();
 
     ctx.save();
-    if (e.type === 'rifle') {
-      ctx.translate(e.x, e.y);
-      var bob = Math.sin(time * 9 + e.id) * 1.4;
+    if (e.type === 'slime') {
+      // 슬라임: 말랑하게 출렁이는 둥근 몸통
+      var sq = Math.sin(time * 7 + e.id) * 0.1;
+      ctx.translate(e.x, e.y + 2);
+      ctx.scale(1 + sq, 1 - sq);
+      var sg = ctx.createRadialGradient(-e.r * 0.3, -e.r * 0.45, 1, 0, 0, e.r * 1.2);
+      sg.addColorStop(0, hit ? '#ffffff' : '#d9fbe3');
+      sg.addColorStop(0.45, col);
+      sg.addColorStop(1, dark);
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.moveTo(-e.r, e.r * 0.72);
+      ctx.quadraticCurveTo(-e.r * 1.12, -e.r * 0.15, -e.r * 0.55, -e.r * 0.72);
+      ctx.quadraticCurveTo(0, -e.r * 1.08, e.r * 0.55, -e.r * 0.72);
+      ctx.quadraticCurveTo(e.r * 1.12, -e.r * 0.15, e.r, e.r * 0.72);
+      ctx.quadraticCurveTo(0, e.r * 0.98, -e.r, e.r * 0.72);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1.8; ctx.stroke();
+      // 윤기
+      ctx.fillStyle = 'rgba(255,255,255,.55)';
+      ctx.beginPath(); ctx.ellipse(-e.r * 0.35, -e.r * 0.45, e.r * 0.3, e.r * 0.16, -0.5, 0, TAU); ctx.fill();
+      // 눈
+      ctx.fillStyle = '#0f2a18';
+      var blink = Math.sin(time * 2.4 + e.id) > 0.96;
+      if (!blink) {
+        ctx.beginPath(); ctx.arc(-e.r * 0.34, -e.r * 0.05, e.r * 0.16, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(e.r * 0.34, -e.r * 0.05, e.r * 0.16, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.9)';
+        ctx.beginPath(); ctx.arc(-e.r * 0.38, -e.r * 0.1, e.r * 0.06, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(e.r * 0.3, -e.r * 0.1, e.r * 0.06, 0, TAU); ctx.fill();
+      } else {
+        ctx.strokeStyle = '#0f2a18'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-e.r * 0.46, -e.r * 0.05); ctx.lineTo(-e.r * 0.22, -e.r * 0.05); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(e.r * 0.22, -e.r * 0.05); ctx.lineTo(e.r * 0.46, -e.r * 0.05); ctx.stroke();
+      }
+      // 입
+      ctx.strokeStyle = '#0f2a18'; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, e.r * 0.12, e.r * 0.3, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    } else if (e.type === 'mutant') {
+      // 소형 변이체: 보라색 한눈 괴물
+      var bob = Math.sin(time * 11 + e.id) * 1.4;
+      ctx.translate(e.x, e.y + bob * 0.5);
       // 다리
-      ctx.fillStyle = '#7f1d1d';
-      ctx.fillRect(-4.5, 0, 3.4, 10);
-      ctx.fillRect(1.1, 0, 3.4, 10);
+      ctx.strokeStyle = dark; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      var legSw = Math.sin(time * 13 + e.id) * 2.6;
+      ctx.beginPath(); ctx.moveTo(-3.4, 4); ctx.lineTo(-4.4 + legSw, 10); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(3.4, 4); ctx.lineTo(4.4 - legSw, 10); ctx.stroke();
+      // 뿔
+      ctx.fillStyle = hit ? '#fff' : '#c084fc';
+      ctx.beginPath(); ctx.moveTo(-6.5, -7.5); ctx.quadraticCurveTo(-9.5, -12, -6.2, -11.5); ctx.quadraticCurveTo(-5, -9.5, -4, -8); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(6.5, -7.5); ctx.quadraticCurveTo(9.5, -12, 6.2, -11.5); ctx.quadraticCurveTo(5, -9.5, 4, -8); ctx.closePath(); ctx.fill();
       // 몸통
-      ctx.fillStyle = hit ? '#ffffff' : '#dc2626';
-      rr(ctx, -6.5, -8 + bob * 0.3, 13, 12, 3); ctx.fill();
-      ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 1.5; ctx.stroke();
-      // 헬멧
-      ctx.fillStyle = hit ? '#ffffff' : '#991b1b';
-      ctx.beginPath(); ctx.arc(0, -11 + bob * 0.3, 5.6, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 1.5; ctx.stroke();
-      // 소총
-      var dir = Math.cos(e.angle) >= 0 ? 1 : -1;
-      ctx.strokeStyle = '#1f2937'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(dir * 2, -3); ctx.lineTo(dir * 12, -1); ctx.stroke();
-      ctx.lineCap = 'butt';
-    } else if (e.type === 'apc' || e.type === 'tank' || e.type === 'boss') {
-      ctx.translate(e.x, e.y);
-      ctx.rotate(e.angle);
-      var sc = e.type === 'boss' ? 1.45 : e.type === 'tank' ? 1.08 : 0.95;
-      ctx.scale(sc, sc);
-      // 궤도/바퀴
-      ctx.fillStyle = '#1f2937';
-      if (e.type === 'apc') {
-        rr(ctx, -16, -10, 32, 6, 2.5); ctx.fill();
-        rr(ctx, -16, 4, 32, 6, 2.5); ctx.fill();
-        ctx.fillStyle = '#4b5563';
-        for (var aw = 0; aw < 4; aw++) {
-          ctx.beginPath(); ctx.arc(-11 + aw * 7.4, -7, 2.2, 0, TAU); ctx.fill();
-          ctx.beginPath(); ctx.arc(-11 + aw * 7.4, 7, 2.2, 0, TAU); ctx.fill();
-        }
-      } else {
-        rr(ctx, -19, -12, 38, 7.5, 3); ctx.fill();
-        rr(ctx, -19, 4.5, 38, 7.5, 3); ctx.fill();
-        ctx.fillStyle = '#4b5563';
-        for (var tw = 0; tw < 5; tw++) {
-          ctx.beginPath(); ctx.arc(-14 + tw * 7, -8.2, 2.3, 0, TAU); ctx.fill();
-          ctx.beginPath(); ctx.arc(-14 + tw * 7, 8.2, 2.3, 0, TAU); ctx.fill();
-        }
-      }
-      if (e.type === 'boss') {
-        ctx.fillStyle = 'rgba(251,191,36,' + (0.25 + 0.15 * Math.sin(time * 6 + e.id)).toFixed(2) + ')';
-        ctx.beginPath(); ctx.arc(0, 0, 22, 0, TAU); ctx.fill();
-      }
-      // 차체
-      var hullC = hit ? '#ffffff' : (e.type === 'boss' ? '#b45309' : e.type === 'tank' ? '#991b1b' : '#b91c1c');
-      ctx.fillStyle = hullC;
-      rr(ctx, -16, -8, 32, 16, 4); ctx.fill();
-      ctx.strokeStyle = '#3b0707'; ctx.lineWidth = 2; ctx.stroke();
-      // 위장 무늬
-      ctx.fillStyle = 'rgba(0,0,0,.18)';
-      rr(ctx, -10, -5, 8, 5, 2); ctx.fill();
-      rr(ctx, 4, 1, 9, 5, 2); ctx.fill();
-      // 포탑
-      ctx.fillStyle = hit ? '#ffffff' : (e.type === 'boss' ? '#f59e0b' : e.type === 'tank' ? '#ef4444' : '#f87171');
-      ctx.beginPath();
-      if (e.type === 'boss') ctx.arc(0, 0, 10.5, 0, TAU);
-      else ctx.arc(0, 0, e.type === 'tank' ? 8 : 5.5, 0, TAU);
-      ctx.fill();
-      ctx.strokeStyle = '#3b0707'; ctx.lineWidth = 2; ctx.stroke();
-      // 포신
-      ctx.fillStyle = '#1f2937';
-      if (e.type === 'boss') {
-        rr(ctx, 6, -5, 26, 4, 1.5); ctx.fill();
-        rr(ctx, 6, 1, 26, 4, 1.5); ctx.fill();
-        ctx.fillStyle = '#fbbf24';
-        ctx.beginPath(); ctx.arc(-2, 0, 3, 0, TAU); ctx.fill();
-      } else {
-        rr(ctx, 4, -2.4, e.type === 'tank' ? 22 : 15, 4.8, 2); ctx.fill();
-      }
-    } else if (e.type === 'drone') {
-      var hov = Math.sin(time * 5 + e.id) * 2.5;
+      var mg = ctx.createRadialGradient(-2.5, -4, 1, 0, -1, 11);
+      mg.addColorStop(0, hit ? '#ffffff' : '#f5d0fe');
+      mg.addColorStop(0.5, col);
+      mg.addColorStop(1, dark);
+      ctx.fillStyle = mg;
+      ctx.beginPath(); ctx.ellipse(0, -1, 8.4, 8.8, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1.7; ctx.stroke();
+      // 큰 외눈
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(0, -2.4, 4.4, 0, TAU); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1.2; ctx.stroke();
+      var look = Math.cos(e.angle) * 1.2;
+      ctx.fillStyle = '#be123c';
+      ctx.beginPath(); ctx.arc(look, -2.2, 2.3, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#1b0a20';
+      ctx.beginPath(); ctx.arc(look, -2.2, 1.1, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      ctx.beginPath(); ctx.arc(look - 0.9, -3.1, 0.7, 0, TAU); ctx.fill();
+      // 이빨 미소
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(-3.4, 3); ctx.quadraticCurveTo(0, 6.4, 3.4, 3); ctx.quadraticCurveTo(0, 4.4, -3.4, 3); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1.1; ctx.stroke();
+    } else if (e.type === 'bat') {
+      // 비행 괴물: 펄럭이는 날개 박쥐
+      var hov = Math.sin(time * 5 + e.id) * 2.4;
       ctx.translate(e.x, e.y - 12 + hov);
-      // X 팔
-      ctx.strokeStyle = '#374151'; ctx.lineWidth = 2;
+      var flap = Math.sin(time * 16 + e.id);
+      // 날개 (양쪽)
+      ctx.fillStyle = hit ? '#ffffff' : '#6366f1';
+      for (var w = -1; w <= 1; w += 2) {
+        ctx.beginPath();
+        ctx.moveTo(w * 3.5, -1.5);
+        ctx.quadraticCurveTo(w * 12, -6 - flap * 5, w * 17.5, -1 + flap * 3);
+        ctx.quadraticCurveTo(w * 13, 1 + flap * 2, w * 12.5, 4.5 + flap * 2.4);
+        ctx.quadraticCurveTo(w * 9, 2.4, w * 7, 5.6 + flap * 1.6);
+        ctx.quadraticCurveTo(w * 5, 2.4, w * 3.2, 3.6);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#312e81'; ctx.lineWidth = 1.5; ctx.stroke();
+      }
+      // 몸통
+      var bg2 = ctx.createRadialGradient(-2, -3, 1, 0, 0, 9);
+      bg2.addColorStop(0, hit ? '#ffffff' : '#c7d2fe');
+      bg2.addColorStop(0.55, col);
+      bg2.addColorStop(1, dark);
+      ctx.fillStyle = bg2;
+      ctx.beginPath(); ctx.ellipse(0, 0, 6.6, 7.4, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#312e81'; ctx.lineWidth = 1.7; ctx.stroke();
+      // 귀
+      ctx.fillStyle = hit ? '#ffffff' : col;
+      ctx.beginPath(); ctx.moveTo(-4.4, -5.8); ctx.quadraticCurveTo(-5.6, -10.4, -2.4, -7.4); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(4.4, -5.8); ctx.quadraticCurveTo(5.6, -10.4, 2.4, -7.4); ctx.closePath(); ctx.fill();
+      // 눈
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(-2.4, -1.2, 1.9, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(2.4, -1.2, 1.9, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#1e1b4b';
+      ctx.beginPath(); ctx.arc(-2.4, -1.2, 0.8, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(2.4, -1.2, 0.8, 0, TAU); ctx.fill();
+      // 송곳니
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(-1.8, 3.2); ctx.lineTo(-0.9, 5.6); ctx.lineTo(0, 3.4); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(1.8, 3.2); ctx.lineTo(0.9, 5.6); ctx.lineTo(0, 3.4); ctx.closePath(); ctx.fill();
+    } else if (e.type === 'brute') {
+      // 돌격 괴수: 주황빛 덩치 큰 괴물
+      ctx.translate(e.x, e.y);
+      var sw = Math.sin(time * 9 + e.id) * 1.6;
+      // 팔
+      ctx.fillStyle = dark;
+      ctx.beginPath(); ctx.ellipse(-e.r * 0.82, 2 + sw, 5.2, 8, 0.35, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(e.r * 0.82, 2 - sw, 5.2, 8, -0.35, 0, TAU); ctx.fill();
+      // 다리
+      ctx.beginPath(); ctx.ellipse(-6.5, e.r * 0.72, 4.6, 5.4, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(6.5, e.r * 0.72, 4.6, 5.4, 0, 0, TAU); ctx.fill();
+      // 몸통
+      var brg = ctx.createRadialGradient(-5, -7, 2, 0, 0, e.r * 1.35);
+      brg.addColorStop(0, hit ? '#ffffff' : '#ffd7b0');
+      brg.addColorStop(0.45, col);
+      brg.addColorStop(1, dark);
+      ctx.fillStyle = brg;
+      ctx.beginPath(); ctx.ellipse(0, -1, e.r, e.r * 1.02, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
+      // 뿔
+      ctx.fillStyle = hit ? '#ffffff' : '#fef3c7';
+      ctx.beginPath(); ctx.moveTo(-6, -e.r * 0.82); ctx.quadraticCurveTo(-10, -e.r * 1.55, -4.5, -e.r * 1.34); ctx.quadraticCurveTo(-3.4, -e.r * 1.05, -2.4, -e.r * 0.94); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(6, -e.r * 0.82); ctx.quadraticCurveTo(10, -e.r * 1.55, 4.5, -e.r * 1.34); ctx.quadraticCurveTo(3.4, -e.r * 1.05, 2.4, -e.r * 0.94); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // 눈 (노란 불빛)
+      ctx.fillStyle = '#1c1917';
+      ctx.beginPath(); ctx.ellipse(-5, -e.r * 0.28, 3.4, 2.6, 0.2, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(5, -e.r * 0.28, 3.4, 2.6, -0.2, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(-4.6, -e.r * 0.28, 1.6, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(4.6, -e.r * 0.28, 1.6, 0, TAU); ctx.fill();
+      // 입 + 이빨
+      ctx.fillStyle = '#4a1008';
+      ctx.beginPath(); ctx.ellipse(0, e.r * 0.3, 5.4, 3.2, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff7ed';
+      ctx.beginPath(); ctx.moveTo(-3.4, e.r * 0.24); ctx.lineTo(-2.2, e.r * 0.5); ctx.lineTo(-1, e.r * 0.26); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(3.4, e.r * 0.24); ctx.lineTo(2.2, e.r * 0.5); ctx.lineTo(1, e.r * 0.26); ctx.closePath(); ctx.fill();
+    } else if (e.type === 'golem') {
+      // 암석 골렘: 둥근 돌덩이 몸체 + 빛나는 균열
+      ctx.translate(e.x, e.y);
+      var gstep = Math.sin(time * 6 + e.id) * 1.4;
+      // 주먹
+      ctx.fillStyle = hit ? '#ffffff' : '#64748b';
+      ctx.beginPath(); ctx.ellipse(-e.r * 0.95, 3 + gstep, 6, 7.4, 0.2, 0, TAU); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(e.r * 0.95, 3 - gstep, 6, 7.4, -0.2, 0, TAU); ctx.fill(); ctx.stroke();
+      // 몸통 (둥근 바위)
+      var gg = ctx.createRadialGradient(-5, -7, 2, 0, 0, e.r * 1.4);
+      gg.addColorStop(0, hit ? '#ffffff' : '#e2e8f0');
+      gg.addColorStop(0.5, col);
+      gg.addColorStop(1, dark);
+      ctx.fillStyle = gg;
       ctx.beginPath();
-      ctx.moveTo(-9, -6); ctx.lineTo(9, 6);
-      ctx.moveTo(-9, 6); ctx.lineTo(9, -6);
+      ctx.moveTo(-e.r * 0.9, 4);
+      ctx.quadraticCurveTo(-e.r * 1.08, -e.r * 0.5, -e.r * 0.42, -e.r * 0.92);
+      ctx.quadraticCurveTo(0, -e.r * 1.14, e.r * 0.42, -e.r * 0.92);
+      ctx.quadraticCurveTo(e.r * 1.08, -e.r * 0.5, e.r * 0.9, 4);
+      ctx.quadraticCurveTo(0, e.r * 0.92, -e.r * 0.9, 4);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 2; ctx.stroke();
+      // 머리 바위
+      ctx.fillStyle = hit ? '#ffffff' : '#cbd5e1';
+      ctx.beginPath(); ctx.ellipse(0, -e.r * 0.82, e.r * 0.55, e.r * 0.46, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = dark; ctx.lineWidth = 1.8; ctx.stroke();
+      // 발광 균열 라인
+      var gk = 0.55 + 0.35 * Math.sin(time * 4 + e.id);
+      ctx.strokeStyle = 'rgba(125,243,255,' + gk.toFixed(2) + ')';
+      ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-e.r * 0.4, -e.r * 0.2); ctx.lineTo(-e.r * 0.1, 0); ctx.lineTo(-e.r * 0.22, e.r * 0.36);
+      ctx.moveTo(e.r * 0.1, 0); ctx.lineTo(e.r * 0.42, -e.r * 0.18); ctx.lineTo(e.r * 0.3, e.r * 0.3);
       ctx.stroke();
-      // 회전 로터
-      var spin = (time * 26 + e.id) % Math.PI;
-      ctx.fillStyle = 'rgba(210,225,255,.55)';
-      for (var rd = 0; rd < 4; rd++) {
-        var rx2 = (rd < 2 ? -9 : 9), ry2 = (rd % 2 === 0 ? -6 : 6);
-        ctx.beginPath(); ctx.ellipse(rx2, ry2, 5 * Math.abs(Math.cos(spin)) + 1.5, 2, 0, 0, TAU); ctx.fill();
+      // 눈
+      ctx.fillStyle = 'rgba(125,243,255,' + (0.75 + 0.25 * Math.sin(time * 6 + e.id)).toFixed(2) + ')';
+      ctx.beginPath(); ctx.ellipse(-4.2, -e.r * 0.84, 2.3, 1.6, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(4.2, -e.r * 0.84, 2.3, 1.6, 0, 0, TAU); ctx.fill();
+    } else if (e.type === 'boss') {
+      // 거대 보스 괴물: 황금 뿔 왕관을 쓴 대형 괴물
+      ctx.translate(e.x, e.y);
+      var bs = 1.25;
+      ctx.scale(bs, bs);
+      var bp = Math.sin(time * 4 + e.id);
+      // 금빛 오라
+      ctx.fillStyle = 'rgba(251,191,36,' + (0.22 + 0.14 * bp).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(0, 0, 27, 0, TAU); ctx.fill();
+      // 팔
+      ctx.fillStyle = dark;
+      ctx.beginPath(); ctx.ellipse(-14.5, 4, 6.5, 10, 0.4, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(14.5, 4, 6.5, 10, -0.4, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#3a1405'; ctx.lineWidth = 1.6; ctx.stroke();
+      // 발톱
+      ctx.fillStyle = '#fde68a';
+      for (var cl = -1; cl <= 1; cl += 2) {
+        ctx.beginPath(); ctx.moveTo(cl * 16, 12); ctx.lineTo(cl * 18.5, 16.4); ctx.lineTo(cl * 14, 13.8); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cl * 12.6, 12.6); ctx.lineTo(cl * 14, 16.6); ctx.lineTo(cl * 11, 13.8); ctx.closePath(); ctx.fill();
       }
-      // 몸체
-      ctx.fillStyle = hit ? '#ffffff' : '#e11d48';
-      ctx.beginPath(); ctx.arc(0, 0, 5.6, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 1.8; ctx.stroke();
-      // 점멸등
-      if ((time * 4 + e.id) % 1 < 0.5) {
-        ctx.fillStyle = '#fde047';
-        ctx.beginPath(); ctx.arc(0, 0, 2.2, 0, TAU); ctx.fill();
+      // 몸통
+      var bg3 = ctx.createRadialGradient(-6, -9, 2, 0, 0, 23);
+      bg3.addColorStop(0, hit ? '#ffffff' : '#fde68a');
+      bg3.addColorStop(0.45, '#d97706');
+      bg3.addColorStop(1, '#5a2208');
+      ctx.fillStyle = bg3;
+      ctx.beginPath(); ctx.ellipse(0, -1, 16.5, 17.5, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#3a1405'; ctx.lineWidth = 2.2; ctx.stroke();
+      // 등 가시
+      ctx.fillStyle = '#fbbf24';
+      for (var spk = -1; spk <= 1; spk++) {
+        ctx.beginPath();
+        ctx.moveTo(spk * 8 - 3, -14 + Math.abs(spk) * 2);
+        ctx.quadraticCurveTo(spk * 8, -21 + Math.abs(spk) * 3, spk * 8 + 3, -14 + Math.abs(spk) * 2);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.2; ctx.stroke();
       }
-    } else if (e.type === 'heli') {
-      var hovh = Math.sin(time * 3 + e.id) * 2;
-      ctx.translate(e.x, e.y - 15 + hovh);
-      var flip = Math.cos(e.angle) >= 0 ? 1 : -1;
-      ctx.scale(flip, 1);
-      // 꼬리
-      ctx.fillStyle = hit ? '#ffffff' : '#7f1d1d';
-      rr(ctx, -20, -2.5, 15, 5, 2); ctx.fill();
-      ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 1.5; ctx.stroke();
-      // 꼬리 로터
-      ctx.fillStyle = 'rgba(255,255,255,.75)';
-      ctx.beginPath(); ctx.ellipse(-20, 0, 1.8, 6 * Math.abs(Math.cos(time * 30 + e.id)), 0, 0, TAU); ctx.fill();
-      // 동체
-      ctx.fillStyle = hit ? '#ffffff' : '#b91c1c';
-      ctx.beginPath(); ctx.ellipse(0, 0, 11.5, 7.2, 0, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#450a0a'; ctx.lineWidth = 2; ctx.stroke();
-      // 콕핏
-      ctx.fillStyle = '#7dd3fc';
-      ctx.beginPath(); ctx.ellipse(5.5, -1, 5, 3.6, 0, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#0c2a44'; ctx.lineWidth = 1.4; ctx.stroke();
-      // 메인 로터
-      var sp = Math.cos(time * 30 + e.id);
-      ctx.strokeStyle = '#111827'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(-16 * sp, -10); ctx.lineTo(16 * sp, -10); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(-3 * sp, -12); ctx.lineTo(3 * sp, -8); ctx.stroke();
-      ctx.lineCap = 'butt';
-      ctx.fillStyle = '#1f2937';
-      ctx.fillRect(-1.5, -12, 3, 5);
-      // 무장 포드
-      ctx.fillStyle = '#4b5563';
-      rr(ctx, -5, 4, 10, 3, 1.5); ctx.fill();
+      // 뿔 왕관
+      ctx.fillStyle = '#fde68a';
+      ctx.beginPath(); ctx.moveTo(-9, -13); ctx.quadraticCurveTo(-13, -22, -6.5, -18); ctx.quadraticCurveTo(-4, -15, -3, -14); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(9, -13); ctx.quadraticCurveTo(13, -22, 6.5, -18); ctx.quadraticCurveTo(4, -15, 3, -14); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // 눈 (붉은 불빛)
+      ctx.fillStyle = '#1c0a05';
+      ctx.beginPath(); ctx.ellipse(-6.4, -4.4, 4.4, 3.2, 0.22, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(6.4, -4.4, 4.4, 3.2, -0.22, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ff3b3b';
+      ctx.beginPath(); ctx.arc(-5.8, -4.4, 2.1, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(5.8, -4.4, 2.1, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffe4e6';
+      ctx.beginPath(); ctx.arc(-6.4, -5, 0.8, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(5.2, -5, 0.8, 0, TAU); ctx.fill();
+      // 거대한 입 + 이빨
+      ctx.fillStyle = '#3b0a0a';
+      ctx.beginPath(); ctx.ellipse(0, 6.4, 8.4, 5, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff7ed';
+      for (var tt = -1; tt <= 1; tt++) {
+        ctx.beginPath(); ctx.moveTo(tt * 4.6 - 1.8, 2.2); ctx.lineTo(tt * 4.6, 6); ctx.lineTo(tt * 4.6 + 1.8, 2.2); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(tt * 4.6 - 1.6, 10.4); ctx.lineTo(tt * 4.6, 7); ctx.lineTo(tt * 4.6 + 1.6, 10.4); ctx.closePath(); ctx.fill();
+      }
     }
     ctx.restore();
 
     drawHpBar(ctx, e);
-    if (e.hitFlash > 0 && e.type !== 'rifle') {
+    if (e.hitFlash > 0) {
       ctx.save();
       ctx.globalAlpha = clamp(e.hitFlash * 8, 0, 0.45);
       ctx.fillStyle = '#ffffff';
@@ -895,21 +1171,10 @@
     emoji: '🛡️',
     theme: 'td',
     tags: ['전략', '디펜스', '현대전'],
-    desc: '지그재그로 길어진 와이드 전장에서 보병 · 미사일병 · 탱크 · 자주포 · MLRS · 레이저 · 유도 미사일로 군사기지를 지켜라!',
+    desc: '지그재그 전장을 몰려오는 괴물 군단! 보병 · 미사일병 · 탱크 · 자주포 · MLRS · 레이저 · 유도 미사일로 군사기지를 지켜라!',
     bestKey: BEST_KEY,
     formatBest: function (v) { return '웨이브 ' + v; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li>아래 <strong>상점에서 타워를 고른 뒤 초록색 빈 칸</strong>을 눌러 설치하세요. 아스팔트 길과 군사기지 위에는 지을 수 없어요.</li>' +
-        '<li>설치한 타워를 누르면 <strong>업그레이드</strong>(최대 Lv.3)하거나 <strong>판매</strong>할 수 있어요.</li>' +
-        '<li>적은 왼쪽 위 초소에서 출발해 <strong>지그재그로 긴 길</strong>을 달려 오른쪽 아래 <strong>군사기지(HQ)</strong>로 들어옵니다. 기지에 닿으면 라이프가 줄고 0이 되면 게임 오버!</li>' +
-        '<li><strong>타워 7종</strong>: 🪖 보병(속사) · 🚀 미사일병(장갑 추가 피해) · 🛞 탱크(단일·소형 폭발) · 💣 자주포(초장거리 곡사·큰 폭발) · 🚚 MLRS(다연장 로켓 일제 사격) · ⚡ 레이저(관통 지속 빔) · 🛰️ 유도 미사일(고화력 유도탄 세례).</li>' +
-        '<li><strong>적 6종</strong>: 적 보병 · 장갑차 · 자폭 드론 · 공격 헬기 · 적 전차, 그리고 5웨이브마다 <strong>메가 탱크 보스</strong>가 등장합니다.</li>' +
-        '<li>웨이브를 막아내면 골드 보너스를 받아요. 최고 웨이브 기록에 도전해 보세요!</li>' +
-      '</ul>' +
-      '<p>PC에서는 <span class="kbd">1</span>~<span class="kbd">7</span> 타워 선택 · <span class="kbd">Space</span> 웨이브 시작 · <span class="kbd">F</span> 배속 전환 · <span class="kbd">Esc</span> 선택 해제 · <span class="kbd">U</span> 업그레이드.</p>',
-
+    controls: '1~7 타워 선택 · Space 웨이브 시작 · F 배속 · U 업그레이드 · Esc 해제 · 클릭 설치',
     mount: function (root) {
       var shopHtml = '';
       for (var oi = 0; oi < TOWER_ORDER.length; oi++) {
@@ -925,7 +1190,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>🛡️ 현대 타워 디펜스</h1>' +
-              '<p class="sub">지그재그 전장을 뚫고 오는 현대전 적들로부터 군사기지를 지켜라!</p>' +
+              '<p class="sub">슬라임부터 거대 보스 괴물까지 — 괴물 군단으로부터 군사기지를 지켜라!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">골드</span><span class="val" id="td-gold">180</span></div>' +
@@ -1197,6 +1462,7 @@
         else e.hitFlash = Math.max(e.hitFlash, 0.03);
         if (e.hp <= 0) {
           e.dead = true;
+          SND.play(e.type === 'boss' ? 'explosion' : (e.type === 'golem' || e.type === 'brute' ? 'boom' : 'hit'));
           state.gold += e.gold;
           addFloat(e.x, e.y - e.r - 6, '+' + e.gold + 'G', '#fde047');
           addEffect('burst', e.x, e.y, e.r + 10, ENEMY_TYPES[e.type].color);
@@ -1241,26 +1507,29 @@
           type: 'sam', x: t.x + Math.cos(ang) * 12, y: t.y + Math.sin(ang) * 12,
           target: target, tx: target.x, ty: target.y,
           angle: ang, speed: 300, turn: 5.2,
-          damage: st.damage, splash: st.splash, trail: 0, dead: false
+          damage: st.damage, splash: st.splash, trail: 0, age: 0, lost: 0, dead: false
         });
         addEffect('flash', t.x + Math.cos(ang) * 12, t.y + Math.sin(ang) * 12, 12, '#fff3b0');
       }
 
       function fireTower(t, st, target) {
         if (t.type === 'infantry') {
+          SND.play('gun');
           state.projectiles.push({
             type: 'bullet', x: t.x + Math.cos(t.angle) * 16, y: t.y + Math.sin(t.angle) * 16,
             target: target, speed: 780, damage: st.damage, angle: t.angle, dead: false
           });
           addEffect('flash', t.x + Math.cos(t.angle) * 22, t.y + Math.sin(t.angle) * 22, 7, '#fff3b0');
         } else if (t.type === 'atgm') {
+          SND.play('missile');
           state.projectiles.push({
             type: 'rocket', x: t.x + Math.cos(t.angle) * 14, y: t.y + Math.sin(t.angle) * 14,
             target: target, tx: target.x, ty: target.y,
             angle: t.angle, speed: 320, turn: 4.6, trail: 0,
-            damage: st.damage, splash: st.splash, armorBonus: st.armorBonus, dead: false
+            damage: st.damage, splash: st.splash, armorBonus: st.armorBonus, age: 0, lost: 0, dead: false
           });
         } else if (t.type === 'tank') {
+          SND.play('cannon');
           state.projectiles.push({
             type: 'shell', x: t.x + Math.cos(t.angle) * 18, y: t.y + Math.sin(t.angle) * 18,
             target: target, tx: target.x, ty: target.y,
@@ -1269,6 +1538,7 @@
           });
           addEffect('flash', t.x + Math.cos(t.angle) * 32, t.y + Math.sin(t.angle) * 32, 11, '#ffe9a8');
         } else if (t.type === 'artillery') {
+          SND.play('cannon');
           var d = Math.hypot(target.x - t.x, target.y - t.y);
           // 약간 예측 사격 (이동 방향으로 살짝 앞)
           var lead = Math.min(40, d * 0.12) * ((ENEMY_TYPES[target.type].speed) / 105);
@@ -1285,6 +1555,7 @@
           t.salvoTimer = 0;
           t.salvoTarget = target;
         } else if (t.type === 'sam') {
+          SND.play('missile');
           t.missileLeft = st.missiles;
           t.missileTimer = 0;
           t.salvoTarget = target;
@@ -1411,6 +1682,7 @@
               }
               if (mt) {
                 t.salvoTarget = mt;
+                SND.play('missile');
                 launchMlrsRocket(t, st, mt);
               } else {
                 t.salvoLeft = 0;
@@ -1434,6 +1706,7 @@
               }
               if (stg) {
                 t.salvoTarget = stg;
+                SND.play('missile');
                 launchSamMissile(t, st, stg, t.missileLeft);
               } else {
                 t.missileLeft = 0;
@@ -1467,26 +1740,52 @@
               pr.angle = Math.atan2(bdy, bdx);
             }
           } else if (pr.type === 'rocket' || pr.type === 'sam') {
-            // 유도탄 (미사일병 · 유도 미사일 기지)
+            // 유도탄 (미사일병 · 유도 미사일)
+            // 2026-12-19 수정: 목표가 먼저 죽으면 그 자리를 계속 빙글빙글 돌던 버그 →
+            //   가까운 다음 적을 추적하고, 없으면 직진하다 잠시 뒤 소멸한다.
             var rt = pr.target;
-            if (rt && !rt.dead) { pr.tx = rt.x; pr.ty = rt.y; }
-            var rdx = pr.tx - pr.x, rdy = pr.ty - pr.y;
-            var rd = Math.hypot(rdx, rdy);
-            pr.angle = angleLerp(pr.angle, Math.atan2(rdy, rdx), dt * pr.turn);
+            if (!rt || rt.dead) {
+              var nt = null, nd = 1e9;
+              for (var ej = 0; ej < state.enemies.length; ej++) {
+                var ce = state.enemies[ej];
+                if (ce.dead) continue;
+                var cd = Math.hypot(ce.x - pr.x, ce.y - pr.y);
+                if (cd < nd && cd <= 240) { nd = cd; nt = ce; }
+              }
+              pr.target = nt; rt = nt;
+              if (nt) { pr.tx = nt.x; pr.ty = nt.y; pr.lost = 0; }
+            }
+            pr.age = (pr.age || 0) + dt;
             var rmove = pr.speed * dt;
             pr.trail -= dt;
             if (pr.trail <= 0) {
               pr.trail = 0.035;
               addEffect('smoke', pr.x, pr.y, pr.type === 'sam' ? 5 : 4, 'rgba(226,232,240,.75)');
             }
-            if (rd <= rmove + 8) {
-              pr.dead = true;
-              splashDamage(pr.tx, pr.ty, pr.splash, pr.damage, pr.armorBonus || 0);
-              addEffect('boom', pr.tx, pr.ty, pr.splash * 0.8, 'rgba(251,146,60,.75)');
-              addEffect('ring', pr.tx, pr.ty, pr.splash, 'rgba(255,220,150,.9)');
+            if (rt && !rt.dead) {
+              pr.tx = rt.x; pr.ty = rt.y;
+              var rdx = pr.tx - pr.x, rdy = pr.ty - pr.y;
+              var rd = Math.hypot(rdx, rdy);
+              pr.angle = angleLerp(pr.angle, Math.atan2(rdy, rdx), dt * pr.turn);
+              if (rd <= rmove + 14) {
+                pr.dead = true;
+                splashDamage(pr.tx, pr.ty, pr.splash, pr.damage, pr.armorBonus || 0);
+                addEffect('boom', pr.tx, pr.ty, pr.splash * 0.8, 'rgba(251,146,60,.75)');
+                addEffect('ring', pr.tx, pr.ty, pr.splash, 'rgba(255,220,150,.9)');
+              } else {
+                pr.x += Math.cos(pr.angle) * rmove;
+                pr.y += Math.sin(pr.angle) * rmove;
+              }
             } else {
+              // 목표를 잃음 → 직진 후 소멸
+              pr.lost = (pr.lost || 0) + dt;
               pr.x += Math.cos(pr.angle) * rmove;
               pr.y += Math.sin(pr.angle) * rmove;
+              if (pr.lost > 0.55 || pr.x < -30 || pr.x > W + 30 || pr.y < -30 || pr.y > H + 30 || pr.age > 6) {
+                pr.dead = true;
+                splashDamage(pr.x, pr.y, pr.splash * 0.7, pr.damage * 0.6, pr.armorBonus || 0);
+                addEffect('burst', pr.x, pr.y, pr.splash * 0.5, 'rgba(255,220,150,.85)');
+              }
             }
           } else if (pr.type === 'shell') {
             var shT = pr.target;
@@ -1544,6 +1843,7 @@
           state.gold += bonus;
           state.wave += 1;
           state.status = 'ready';
+          SND.play('clear');   // 웨이브 클리어
           updateWaveBtn();
           updateHud();
           updateSelectedPanel();
@@ -1553,6 +1853,7 @@
       }
 
       function gameOver() {
+        SND.play('gameover');
         if (state.status === 'over') return;
         state.status = 'over';
         state.buildMode = null;
@@ -1568,6 +1869,7 @@
 
       function startWave() {
         if (state.status !== 'ready') return;
+        SND.play('wave');   // 웨이브 시작
         state.spawnEvents = buildWave(state.wave);
         state.spawnIdx = 0;
         state.waveTime = 0;
@@ -1681,6 +1983,7 @@
             beam: null
           };
           state.towers.push(tower);
+          SND.play('build');
           addEffect('ring', tower.x, tower.y, CELL * 0.95, 'rgba(255,255,255,.95)');
           addFloat(tower.x, tower.y - 22, '-' + def.cost + 'G', '#fca5a5');
           if (state.gold < def.cost) state.buildMode = null;
@@ -1712,6 +2015,7 @@
           return;
         }
         state.gold -= cost;
+        SND.play('upgrade');
         t.invested += cost;
         t.level += 1;
         addEffect('ring', t.x, t.y, CELL * 1.2, 'rgba(251,191,36,.95)');
@@ -1725,6 +2029,7 @@
         var t = state.selectedTowerId ? findTower(state.selectedTowerId) : null;
         if (!t) return;
         var refund = Math.floor(t.invested * 0.6);
+        SND.play('click');
         state.gold += refund;
         state.towers = state.towers.filter(function (x) { return x.id !== t.id; });
         state.selectedTowerId = null;
@@ -1921,12 +2226,28 @@
           }
         }
 
-        // 선택된 타워 칸 강조
+        // 선택된 타워 칸 강조 + 업그레이드 배지
         if (selT) {
-          ctx.strokeStyle = '#2563eb';
-          ctx.lineWidth = 3;
+          ctx.strokeStyle = '#ffd166';
+          ctx.lineWidth = 3.4;
+          ctx.save();
+          ctx.shadowColor = 'rgba(255,210,90,.9)'; ctx.shadowBlur = 8;
           rr(ctx, selT.c * CELL + 3, selT.r * CELL + 3, CELL - 6, CELL - 6, 10);
           ctx.stroke();
+          ctx.restore();
+          if (selT.level < 3) {
+            var upBob = Math.sin(state.simTime * 5) * 2;
+            ctx.save();
+            ctx.translate(selT.x, selT.y - CELL * 0.98 + upBob);
+            ctx.fillStyle = 'rgba(255,206,60,.97)';
+            rr(ctx, -30, -11, 60, 22, 11); ctx.fill();
+            ctx.strokeStyle = '#1c2258'; ctx.lineWidth = 2; ctx.stroke();
+            ctx.fillStyle = '#1c1226';
+            ctx.font = '900 11px ' + SANS_FONT;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('⬆ 업그레이드', 0, 1);
+            ctx.restore();
+          }
         }
 
         // 적
@@ -2134,11 +2455,14 @@
       }
 
       resetGame();
+      // Esc: 선택한 타워/설치 모드가 있을 때는 선택 해제, 없을 때는 공통 일시정지(app.js)
+      if (Arcade.setEscGuard) Arcade.setEscGuard(function () { return !!(state.buildMode || state.selectedTowerId); });
       rafId = window.requestAnimationFrame(frame);
 
       return {
         destroy: function () {
           destroyed = true;
+          if (Arcade.setEscGuard) Arcade.setEscGuard(null);
           if (rafId) window.cancelAnimationFrame(rafId);
           if (toastTimer) clearTimeout(toastTimer);
           try { ac.abort(); } catch (e) {}

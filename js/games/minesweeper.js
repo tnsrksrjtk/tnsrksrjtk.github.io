@@ -4,6 +4,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
 
   var SIZE = 9;
   var TOTAL = SIZE * SIZE;
@@ -48,17 +49,7 @@
     desc: '숫자 힌트를 보고 지뢰를 피해 모든 안전한 칸을 열어 보세요. 첫 칸은 항상 안전!',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtTime(v); },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li>칸을 누르면 열립니다. <strong>첫 번째로 누른 칸은 항상 안전</strong>해요.</li>' +
-        '<li>숫자는 그 칸 주변 8칸에 있는 지뢰의 개수를 뜻합니다. 숫자를 힌트 삼아 지뢰를 피하세요.</li>' +
-        '<li>지뢰라고 생각되는 칸은 <strong>깃발 모드</strong>로 바꾼 뒤 누르거나, PC에서는 <strong>우클릭</strong>으로 깃발을 꽂으세요.</li>' +
-        '<li>지뢰가 아닌 칸을 모두 열면 승리! 걸린 시간이 기록으로 저장됩니다.</li>' +
-        '<li>PC 키보드: 화살표로 칸 이동 · <span class="kbd">Enter</span>/<span class="kbd">Space</span> 열기 · <span class="kbd">F</span> 깃발.</li>' +
-      '</ul>' +
-      '<p>지뢰를 하나라도 열면 즉시 게임 오버입니다.</p>',
-
+    controls: '클릭/탭 열기 · 우클릭/F 깃발 · 방향키 이동 · Enter/Space 열기',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
@@ -214,12 +205,23 @@
         }
       }
 
+      // 2026-12-19: Esc 일시정지 동안에는 기록 시간이 흐르지 않도록 보정
+      var pauseMark = 0, pausedTotal = 0;
+      function activeElapsedMs() {
+        var now = Date.now();
+        var paused = pausedTotal + (pauseMark ? Math.max(0, now - pauseMark) : 0);
+        return Math.max(0, now - startTime - paused);
+      }
       function startTimer() {
         startTime = Date.now();
+        pausedTotal = 0; pauseMark = 0;
         elapsed = 0;
         timeEl.textContent = '0:00';
         timerId = setInterval(function () {
-          elapsed = Math.floor((Date.now() - startTime) / 1000);
+          var nowPaused = !!(window.Arcade && Arcade.isPaused && Arcade.isPaused());
+          if (nowPaused) { if (!pauseMark) pauseMark = Date.now(); }
+          else if (pauseMark) { pausedTotal += Date.now() - pauseMark; pauseMark = 0; }
+          elapsed = Math.floor(activeElapsedMs() / 1000);
           if (elapsed > 5999) elapsed = 5999;
           timeEl.textContent = Arcade.fmtTime(elapsed);
         }, 250);
@@ -229,7 +231,8 @@
         if (timerId) {
           clearInterval(timerId);
           timerId = 0;
-          elapsed = Math.floor((Date.now() - startTime) / 1000);
+          if (pauseMark) { pausedTotal += Date.now() - pauseMark; pauseMark = 0; }
+          elapsed = Math.floor(activeElapsedMs() / 1000);
           if (elapsed > 5999) elapsed = 5999;
           timeEl.textContent = Arcade.fmtTime(elapsed);
         }
@@ -237,6 +240,7 @@
 
       function toggleFlag(i) {
         if (finished || revealed[i]) return;
+        SND.play('flag');
         flags[i] = flags[i] ? 0 : 1;
         renderCell(i);
         updateMineCount();
@@ -252,12 +256,14 @@
         }
 
         if (mines.has(i)) {
+          SND.play('boom');
           revealed[i] = 1;
           lostBomb = i;
           lose();
           return;
         }
 
+        SND.play(revealedCount > 0 ? 'open' : 'select');
         // 0인 칸은 주변까지 연쇄으로 열기
         var stack = [i];
         while (stack.length) {
@@ -279,6 +285,7 @@
       }
 
       function win() {
+        SND.play('win');
         finished = true;
         won = true;
         stopTimer();
@@ -306,6 +313,7 @@
       }
 
       function lose() {
+        SND.play('lose');
         finished = true;
         won = false;
         stopTimer();
