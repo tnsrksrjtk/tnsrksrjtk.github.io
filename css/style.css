@@ -3041,3 +3041,90 @@ body.in-game #game-view:fullscreen{position:fixed}
   .fullscreen-btn{min-height:44px;min-width:104px;display:inline-flex;align-items:center;justify-content:center}
   .back-link{min-height:44px;display:inline-flex;align-items:center}
 }
+
+/* ═══ 모든 게임 공통: 게임 화면 바로 위 상단 HUD 바 ═══
+   app.js가 각 게임의 .hud를 .game-head 밖으로 꺼내 게임판 바로 위에 두고,
+   화면 위에 겹쳐 있던 속도·시간 등 보조 HUD도 이 바 안으로 옮긴다. */
+.game-shell > .hud.game-hudbar,
+body.in-game .game-shell > .hud.game-hudbar{
+  display:flex;align-items:stretch;justify-content:center;flex-wrap:wrap;gap:8px;
+  width:100%;max-width:none;margin:0 0 10px;padding:7px 10px;
+  background:linear-gradient(180deg,#16265f 0%,#0b1439 100%);
+  border:2px solid #314c95;border-radius:14px;
+  box-shadow:0 3px 0 rgba(8,12,40,.72),inset 0 1px 0 rgba(160,200,255,.2);
+}
+.game-shell > .hud.game-hudbar .pill,
+body.in-game .game-shell > .hud.game-hudbar .pill{
+  flex:1 1 0;min-width:0;max-width:240px;padding:4px 9px;
+  background:linear-gradient(180deg,#fff 0%,#edf2ff 100%);
+  border:2px solid #10174d;border-radius:10px;box-shadow:0 2px 0 #10174d;
+}
+.game-shell > .hud.game-hudbar .pill .lbl,
+body.in-game .game-shell > .hud.game-hudbar .pill .lbl{
+  font-size:9.5px;line-height:1.2;color:#5f6ba0;
+}
+.game-shell > .hud.game-hudbar .pill .val,
+body.in-game .game-shell > .hud.game-hudbar .pill .val{
+  font-size:15px;line-height:1.25;color:#1c2258;text-shadow:none;
+}
+.game-shell > .hud.game-hudbar .pill.hot .val{color:#c2570c}
+.game-shell > .hud.game-hudbar .pill .val.low{color:#dc2626 !important}
+.game-shell > .hud.game-hudbar .pill .val.ac-hearts,
+.game-shell > .hud.game-hudbar .pill .val.rc-hearts,
+.game-shell > .hud.game-hudbar .pill .val.mz-hearts,
+.game-shell > .hud.game-hudbar .pill .val.sl-hearts,
+.game-shell > .hud.game-hudbar .pill .val.bb-hearts,
+.game-shell > .hud.game-hudbar .pill .val.gd-hearts{
+  color:#e8365d !important;text-shadow:none !important;letter-spacing:.06em;
+}
+
+/* 화면 구석에서 겹치던 보조 HUD(속도·시간 등)는 상단 바의 아래 줄로 */
+.game-shell > .hud.game-hudbar .hud-extra,
+body.in-game .game-shell > .hud.game-hudbar .hud-extra{
+  position:static !important;inset:auto !important;z-index:auto !important;pointer-events:auto !important;
+  display:flex !important;flex-direction:row;align-items:center;justify-content:center;
+  flex:1 1 100%;gap:8px;margin:0;padding:0;
+}
+.game-shell > .hud.game-hudbar .hud-extra.hide-extra,
+body.in-game .game-shell > .hud.game-hudbar .hud-extra.hide-extra{display:none !important}
+.game-shell > .hud.game-hudbar .hud-extra .rc-mini,
+.game-shell > .hud.game-hudbar .hud-extra .cw-mini{
+  font-size:12px;padding:4px 12px;border-radius:9px;box-shadow:0 2px 0 rgba(16,23,77,.5);
+}
+
+@media (max-width:680px){
+  body.in-game .game-shell > .hud.game-hudbar{
+    gap:4px;padding:4px 5px;margin:0 0 6px;border-radius:11px;border-width:1.5px;
+  }
+  body.in-game .game-shell > .hud.game-hudbar .pill{
+    padding:3px 4px;border-width:2px;border-radius:8px;box-shadow:0 2px 0 #10174d;
+  }
+  body.in-game .game-shell > .hud.game-hudbar .pill .lbl{font-size:8px}
+  body.in-game .game-shell > .hud.game-hudbar .pill .val{font-size:12.5px}
+  body.in-game .game-shell > .hud.game-hudbar .hud-extra{gap:4px}
+  body.in-game .game-shell > .hud.game-hudbar .hud-extra .rc-mini,
+  body.in-game .game-shell > .hud.game-hudbar .hud-extra .cw-mini{font-size:10.5px;padding:3px 8px}
+}
+
+/* 큰 화면 모드에서도 HUD가 위쪽에 또렷하게 남도록 컴팩트하게 */
+body.game-zoomed .game-shell > .hud.game-hudbar,
+#game-view:fullscreen .game-shell > .hud.game-hudbar{
+  gap:4px;padding:3px 6px;margin:0 0 4px;border-radius:10px;border-width:1.5px;
+}
+body.game-zoomed .game-shell > .hud.game-hudbar .pill,
+#game-view:fullscreen .game-shell > .hud.game-hudbar .pill{
+  padding:2px 6px;box-shadow:0 1px 0 #10174d;
+}
+body.game-zoomed .game-shell > .hud.game-hudbar .pill .lbl,
+#game-view:fullscreen .game-shell > .hud.game-hudbar .pill .lbl{font-size:8px}
+body.game-zoomed .game-shell > .hud.game-hudbar .pill .val,
+#game-view:fullscreen .game-shell > .hud.game-hudbar .pill .val{font-size:12.5px}
+
+@media (max-width:859px) and (orientation:landscape){
+  body.game-zoomed .game-shell > .hud.game-hudbar,
+  #game-view:fullscreen .game-shell > .hud.game-hudbar{padding:2px 5px;margin:0 0 2px;gap:3px}
+  body.game-zoomed .game-shell > .hud.game-hudbar .pill,
+  #game-view:fullscreen .game-shell > .hud.game-hudbar .pill{padding:1px 5px}
+  body.game-zoomed .game-shell > .hud.game-hudbar .pill .val,
+  #game-view:fullscreen .game-shell > .hud.game-hudbar .pill .val{font-size:11.5px}
+}
