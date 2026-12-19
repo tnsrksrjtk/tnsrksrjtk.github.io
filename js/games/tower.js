@@ -1,4 +1,4 @@
-/* 동구 아케이드 — 게임 1: 현대 타워 디펜스 (와이드 지그재그 맵 · 현대전 타워 7종 · 군사기지 방어) */
+/* 동구 아케이드 — 게임 1: 현대 타워 디펜스 (7차선 뱀 경로 · 1줄 설치 차선 · 기지 HP/데미지 표시 · 현대전 타워 7종) */
 (function () {
   'use strict';
 
@@ -10,22 +10,31 @@
   var TAU = Math.PI * 2;
   var BEST_KEY = 'best_td';
   var BASE_C0 = 20; // 군사기지 시작 열 (20~23)
-  var BASE_R0 = 11; // 군사기지 시작 행 (11~14)
+  var BASE_R0 = 12; // 군사기지 시작 행 (12~14) — 기지 위 10행에 1줄 설치 차선을 남기려고 1칸 축소
+  var BASE_LIVES = 20; // 기지 HP 최대치
+  var HQ_DOOR = { x: 854, y: 540 }; // 지휘소 정문 앞 = 적이 기지를 공격하는 지점
 
-  /* ── 지그재그 경로 (24 × 15 격자, 길이 약 4,640px) ───── */
+  /* ── 왔다갔다 복잡한 뱀 경로 (24 × 15 격자, 7차선 · 12번 꺾임, 길이 약 6,940px) ──
+     2026-12-19 3차 개편: "길 한 줄에 무기 한 개씩만" —
+     도로 차선(1·3·5·7·9·11·13행) 사이사이에 정확히 1칸 두께의 설치 차선(0·2·4·6·8·10·12·14행)만 남겨
+     한 줄에 타워가 딱 한 개 두께로만 들어가게 좁혔다. 대신 길은 왼쪽↔오른쪽 끝까지 7번 왕복한다. */
   var PATH_CELLS = (function () {
     var cells = [];
     var add = function (c, r) { cells.push([c, r]); };
     var i;
-    for (i = 0; i <= 22; i++) add(i, 1);        // 1행: 왼쪽 → 오른쪽
-    for (i = 2; i <= 4; i++) add(22, i);        // 아래로
-    for (i = 21; i >= 1; i--) add(i, 4);        // 4행: 왼쪽으로
-    for (i = 5; i <= 7; i++) add(1, i);         // 아래로
-    for (i = 2; i <= 22; i++) add(i, 7);        // 7행: 오른쪽으로
-    for (i = 8; i <= 10; i++) add(22, i);       // 아래로
-    for (i = 21; i >= 1; i--) add(i, 10);       // 10행: 왼쪽으로
-    for (i = 11; i <= 13; i++) add(1, i);       // 아래로
-    for (i = 2; i <= 19; i++) add(i, 13);       // 13행: 오른쪽 → 군사기지 정문
+    for (i = 0; i <= 23; i++) add(i, 1);        // 1행: 왼쪽 → 오른쪽 끝
+    add(23, 2); add(23, 3);                     // 오른쪽 끝 아래로
+    for (i = 22; i >= 0; i--) add(i, 3);        // 3행: 오른쪽 → 왼쪽 끝
+    add(0, 4); add(0, 5);                       // 왼쪽 끝 아래로
+    for (i = 1; i <= 23; i++) add(i, 5);        // 5행: 왼쪽 → 오른쪽 끝
+    add(23, 6); add(23, 7);                     // 오른쪽 끝 아래로
+    for (i = 22; i >= 0; i--) add(i, 7);        // 7행: 오른쪽 → 왼쪽 끝
+    add(0, 8); add(0, 9);                       // 왼쪽 끝 아래로
+    for (i = 1; i <= 23; i++) add(i, 9);        // 9행: 왼쪽 → 오른쪽 끝
+    add(23, 10); add(23, 11);                   // 오른쪽 끝 아래로
+    for (i = 22; i >= 0; i--) add(i, 11);       // 11행: 오른쪽 → 왼쪽 끝
+    add(0, 12); add(0, 13);                     // 왼쪽 끝 아래로
+    for (i = 1; i <= 19; i++) add(i, 13);       // 13행: 왼쪽 → 군사기지 정문
     return cells;
   })();
 
@@ -42,7 +51,7 @@
     for (var i = 0; i < PATH_CELLS.length; i++) {
       pts.push({ x: PATH_CELLS[i][0] * CELL + CELL / 2, y: PATH_CELLS[i][1] * CELL + CELL / 2 });
     }
-    pts.push({ x: 818, y: 13 * CELL + CELL / 2 });
+    pts.push({ x: HQ_DOOR.x, y: HQ_DOOR.y });   // 정문을 지나 지휘소 정문 앞까지 들어옴
     var segs = [], total = 0;
     for (var k = 0; k < pts.length - 1; k++) {
       var a = pts[k], b = pts[k + 1];
@@ -327,9 +336,10 @@
   }
 
   function paintBase(ctx) {
-    var bx = BASE_C0 * CELL, by = BASE_R0 * CELL; // 800, 440
+    var bx = BASE_C0 * CELL, by = BASE_R0 * CELL; // 800, 480 (4×3칸 = 160×120)
+    var bw = W - bx, bh = H - by;
     // 콘크리트 기지 바닥
-    rr(ctx, bx - 8, by - 4, W - bx + 8, H - by + 4, 10);
+    rr(ctx, bx - 8, by - 4, bw + 8, bh + 4, 10);
     ctx.fillStyle = '#8e99ab'; ctx.fill();
     ctx.strokeStyle = '#1c2540'; ctx.lineWidth = 3; ctx.stroke();
     // 바닥 격자
@@ -339,7 +349,7 @@
 
     // 위쪽 방호벽 + 철조망 기둥
     ctx.fillStyle = '#5f6b80';
-    rr(ctx, bx + 4, by - 8, W - bx - 4, 12, 5); ctx.fill();
+    rr(ctx, bx + 4, by - 8, bw - 4, 12, 5); ctx.fill();
     ctx.strokeStyle = '#1c2540'; ctx.lineWidth = 2.2; ctx.stroke();
     for (var p = bx + 14; p < W - 6; p += 22) {
       ctx.fillStyle = '#cbd5e1'; rr(ctx, p - 2, by - 16, 4, 12, 1.5); ctx.fill();
@@ -354,8 +364,24 @@
       ctx.stroke();
     }
 
-    // 정문 기둥 (경로가 들어오는 y=540)
+    // 기지 안 진입로 (정문 y=540 → 지휘소 정문)
     var gateY = 13 * CELL + CELL / 2;
+    ctx.fillStyle = '#39424f';
+    rr(ctx, bx - 8, gateY - 18, 72, 36, 8); ctx.fill();
+    ctx.fillStyle = '#5c6676';
+    rr(ctx, bx - 6, gateY - 15, 68, 30, 6); ctx.fill();
+    ctx.save();
+    ctx.setLineDash([7, 7]);
+    ctx.strokeStyle = 'rgba(255,214,90,.85)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(bx + 6, gateY); ctx.lineTo(HQ_DOOR.x - 12, gateY); ctx.stroke();
+    ctx.restore();
+
+    // 기지 HP 계기판 홈 (실제 게이지는 drawBaseHpBar가 매 프레임 그림)
+    rr(ctx, bx + 4, by + 6, bw - 8, 36, 8);
+    ctx.fillStyle = '#0d1430'; ctx.fill();
+    ctx.strokeStyle = 'rgba(125,243,255,.45)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    // 정문 기둥 (경로가 들어오는 y=540)
     for (var s = -1; s <= 1; s += 2) {
       ctx.fillStyle = '#cbd5e1';
       rr(ctx, bx - 10, gateY + s * 22 - 8, 14, 16, 3); ctx.fill();
@@ -363,72 +389,66 @@
       ctx.fillStyle = (s < 0) ? '#ef4444' : '#2946b8';
       ctx.beginPath(); ctx.arc(bx - 3, gateY + s * 22 - 12, 3.4, 0, TAU); ctx.fill();
     }
-    // 차단봉 (들어올린 상태)
-    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(bx - 4, gateY - 18); ctx.lineTo(bx + 4, gateY - 44); ctx.stroke();
-    ctx.lineCap = 'butt';
 
-    // 지휘소 본부 건물 (HQ)
-    var hx = 852, hy = 470;
+    // ── 지휘소 본부 건물 (HQ) — 정문 바로 오른쪽 ──
+    var hx = 856, hy = 536, hw = 58, hh = 56;
     ctx.fillStyle = '#33405c';
-    rr(ctx, hx - 4, hy - 4, 60, 46, 6); ctx.fill(); // 그림자
-    var hg = ctx.createLinearGradient(0, hy - 30, 0, hy + 40);
+    rr(ctx, hx - 3, hy + 2, hw + 5, hh + 2, 6); ctx.fill(); // 그림자
+    var hg = ctx.createLinearGradient(0, hy, 0, hy + hh);
     hg.addColorStop(0, '#eef2f8'); hg.addColorStop(1, '#c3cedd');
     ctx.fillStyle = hg;
-    rr(ctx, hx, hy - 26, 54, 44, 5); ctx.fill();
+    rr(ctx, hx, hy, hw, hh, 5); ctx.fill();
     ctx.strokeStyle = '#1c2540'; ctx.lineWidth = 2.5; ctx.stroke();
     // 지붕
     ctx.fillStyle = '#3d5a45';
-    rr(ctx, hx - 4, hy - 34, 62, 12, 4); ctx.fill();
+    rr(ctx, hx - 4, hy - 8, hw + 8, 12, 4); ctx.fill();
     ctx.strokeStyle = '#1c2540'; ctx.lineWidth = 2.2; ctx.stroke();
     // 창문
     ctx.fillStyle = '#7df3ff';
-    for (var hw = 0; hw < 3; hw++) {
-      rr(ctx, hx + 7 + hw * 15, hy - 18, 10, 9, 2); ctx.fill();
+    for (var hwin = 0; hwin < 3; hwin++) {
+      rr(ctx, hx + 15 + hwin * 14, hy + 10, 10, 9, 2); ctx.fill();
       ctx.strokeStyle = '#1c2540'; ctx.lineWidth = 1.4; ctx.stroke();
     }
-    // 문
+    // 정문 (왼쪽 벽 — 적이 공격해 오는 곳) + 위험 줄무늬
     ctx.fillStyle = '#25314c';
-    rr(ctx, hx + 19, hy + 2, 16, 16, 3); ctx.fill();
+    rr(ctx, hx - 2, hy + 1, 11, 28, 3); ctx.fill();
+    ctx.strokeStyle = '#1c2540'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = '#ffd166';
+    for (var hz = 0; hz < 3; hz++) { rr(ctx, hx - 1, hy + 5 + hz * 8, 9, 3.4, 1.5); ctx.fill(); }
     // HQ 표시
     ctx.fillStyle = '#1c2540';
     ctx.font = '900 9px ui-monospace, monospace';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('HQ', hx + 27, hy + 26);
-    // 본부 안테나
-    ctx.strokeStyle = '#1c2540'; ctx.lineWidth = 2.6;
-    ctx.beginPath(); ctx.moveTo(hx + 44, hy - 34); ctx.lineTo(hx + 44, hy - 58); ctx.stroke();
-    ctx.fillStyle = '#ff5c5c';
-    ctx.beginPath(); ctx.arc(hx + 44, hy - 60, 3.4, 0, TAU); ctx.fill();
+    ctx.fillText('HQ', hx + 31, hy + 36);
 
-    // 레이더 타워 받침
+    // 레이더 타워 받침 (정문 아래쪽)
     ctx.fillStyle = '#4a5875';
-    rr(ctx, 805, 456, 22, 30, 4); ctx.fill();
+    rr(ctx, 806, 562, 22, 28, 4); ctx.fill();
     ctx.strokeStyle = '#1c2540'; ctx.lineWidth = 2.2; ctx.stroke();
     ctx.fillStyle = '#7df3ff';
-    rr(ctx, 809, 461, 14, 7, 2); ctx.fill();
+    rr(ctx, 810, 567, 14, 7, 2); ctx.fill();
 
-    // 헬기 착륙장 (H)
-    var padX = 922, padY = 566;
+    // 헬기 착륙장 (H) — 기지 오른쪽 아래
+    var padX = 938, padY = 568;
     ctx.fillStyle = '#4b5565';
-    ctx.beginPath(); ctx.arc(padX, padY, 24, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.arc(padX, padY, 21, 0, TAU); ctx.stroke();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(padX, padY, 19, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.arc(padX, padY, 16.5, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(padX - 8, padY - 9); ctx.lineTo(padX - 8, padY + 9);
-    ctx.moveTo(padX + 8, padY - 9); ctx.lineTo(padX + 8, padY + 9);
-    ctx.moveTo(padX - 8, padY); ctx.lineTo(padX + 8, padY);
+    ctx.moveTo(padX - 6.5, padY - 7.5); ctx.lineTo(padX - 6.5, padY + 7.5);
+    ctx.moveTo(padX + 6.5, padY - 7.5); ctx.lineTo(padX + 6.5, padY + 7.5);
+    ctx.moveTo(padX - 6.5, padY); ctx.lineTo(padX + 6.5, padY);
     ctx.stroke();
     ctx.lineCap = 'butt';
 
-    // 모래주머니 방어선 (기지 아래쪽 가장자리)
-    for (var sb = 0; sb < 4; sb++) {
-      var sbx = bx + 26 + sb * 18;
-      var sby = H - 12 - (sb % 2) * 4;
+    // 모래주머니 방어선 (레이더 받침과 본부 사이)
+    for (var sb = 0; sb < 2; sb++) {
+      var sbx = 835 + sb * 11;
+      var sby = H - 9 - (sb % 2) * 3;
       ctx.fillStyle = sb % 2 ? '#c9a86a' : '#b8955a';
-      ctx.beginPath(); ctx.ellipse(sbx, sby, 9, 5, 0, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#5a4a26'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(sbx, sby, 7, 4, 0, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#5a4a26'; ctx.lineWidth = 1.5; ctx.stroke();
     }
   }
 
@@ -1171,7 +1191,7 @@
     emoji: '🛡️',
     theme: 'td',
     tags: ['전략', '디펜스', '현대전'],
-    desc: '지그재그 전장을 몰려오는 괴물 군단! 보병 · 미사일병 · 탱크 · 자주포 · MLRS · 레이저 · 유도 미사일로 군사기지를 지켜라!',
+    desc: '7번 왕복하는 뱀 경로를 몰려오는 괴물 군단! 한 줄에 타워 1개씩만 놓는 1줄 설치 차선에서 보병 · 미사일병 · 탱크 · 자주포 · MLRS · 레이저 · 유도 미사일로 군사기지를 지켜라!',
     bestKey: BEST_KEY,
     formatBest: function (v) { return '웨이브 ' + v; },
     controls: '1~7 타워 선택 · Space 웨이브 시작 · F 배속 · U 업그레이드 · Esc 해제 · 클릭 설치',
@@ -1194,7 +1214,7 @@
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">골드</span><span class="val" id="td-gold">180</span></div>' +
-              '<div class="pill"><span class="lbl">라이프</span><span class="val" id="td-lives">20</span></div>' +
+              '<div class="pill"><span class="lbl">기지 HP</span><span class="val" id="td-lives">20</span></div>' +
               '<div class="pill"><span class="lbl">웨이브</span><span class="val" id="td-wave">1</span></div>' +
               '<div class="pill"><span class="lbl">최고 웨이브</span><span class="val" id="td-best">-</span></div>' +
             '</div>' +
@@ -1230,7 +1250,7 @@
                 '<button class="btn" type="button" id="td-sell">판매</button>' +
               '</div>' +
             '</div>' +
-            '<p class="td-hint" id="td-hint">타워를 고른 뒤 초록색 빈 칸을 눌러 설치하세요.</p>' +
+            '<p class="td-hint" id="td-hint">타워를 고른 뒤 초록색 1줄 설치 칸을 눌러 설치하세요. (길 한 줄에 타워 1개씩만 배치)</p>' +
           '</div>' +
         '</div>';
 
@@ -1271,7 +1291,11 @@
 
       var state = {
         gold: 180,
-        lives: 20,
+        lives: BASE_LIVES,
+        hpShown: BASE_LIVES,   // 기지 HP 게이지 잔상용 (천천히 따라오는 값)
+        baseFlash: 0,          // 기지 피격 번쩍임 타이머
+        shake: 0,              // 기지 피격 화면 흔들림 타이머
+        baseHits: 0,           // 이번 판 기지 피격 횟수
         wave: 1,
         best: best0,
         runNewRecord: false,
@@ -1330,8 +1354,8 @@
         state.effects.push({ type: type, x: x, y: y, r: radius, color: color, age: 0, life: life });
         if (state.effects.length > 420) state.effects.splice(0, state.effects.length - 420);
       }
-      function addFloat(x, y, text, color) {
-        state.floats.push({ x: x, y: y, text: text, color: color, age: 0, life: 0.9 });
+      function addFloat(x, y, text, color, size, life, vy) {
+        state.floats.push({ x: x, y: y, text: text, color: color, age: 0, life: life || 0.9, size: size || 15, vy: vy || 24 });
       }
 
       function statsText(type, st) {
@@ -1403,8 +1427,8 @@
           selPanel.hidden = true;
           hintEl.hidden = false;
           hintEl.textContent = state.buildMode
-            ? '설치할 초록색 칸을 눌러 주세요. (타워 버튼을 다시 누르면 취소)'
-            : '타워를 고른 뒤 초록색 빈 칸을 눌러 설치하세요. 설치한 타워를 누르면 업그레이드할 수 있어요.';
+            ? '설치할 초록색 1줄 칸을 눌러 주세요. 길 한 줄에 타워 1개씩만 놓을 수 있어요. (타워 버튼을 다시 누르면 취소)'
+            : '타워를 고른 뒤 초록색 1줄 설치 칸을 눌러 설치하세요. 길 한 줄에 타워 1개씩만 배치할 수 있어요.';
           return;
         }
         selPanel.hidden = false;
@@ -1588,9 +1612,20 @@
           e.angle = p.angle;
           if (e.dist >= PATH.total) {
             e.dead = true;
-            state.lives = Math.max(0, state.lives - e.leak);
-            addFloat(e.x - 10, e.y - 30, '-' + e.leak + ' 라이프', '#fca5a5');
-            addEffect('ring', 800, 540, 46, 'rgba(255,90,90,.9)');
+            var beforeLives = state.lives;
+            state.lives = Math.max(0, beforeLives - e.leak);
+            var dealt = beforeLives - state.lives;   // 실제로 깎인 기지 HP = 떠오르는 데미지
+            if (dealt > 0) {
+              state.baseFlash = 0.32;
+              state.shake = 0.28;
+              state.baseHits++;
+              SND.play('hurt');
+              // 기지(HQ) 위로 떠오르는 실제 데미지 숫자: -1 · -2 · -3 · -5
+              addFloat(HQ_DOOR.x + rnd(14, 34), HQ_DOOR.y - 10, '-' + dealt, '#ff4d4d', 30, 1.05, 40);
+            }
+            addEffect('ring', HQ_DOOR.x, HQ_DOOR.y, 70, 'rgba(255,90,90,.95)');
+            addEffect('burst', HQ_DOOR.x, HQ_DOOR.y, 36, 'rgba(255,170,120,.95)');
+            addEffect('boom', HQ_DOOR.x - 2, HQ_DOOR.y, 44, 'rgba(255,140,80,.7)');
             updateHud();
             if (state.lives <= 0) {
               gameOver();
@@ -1833,7 +1868,7 @@
         state.effects = state.effects.filter(function (f) { return f.age < f.life; });
         for (i = 0; i < state.floats.length; i++) {
           state.floats[i].age += dt;
-          state.floats[i].y -= 24 * dt;
+          state.floats[i].y -= (state.floats[i].vy || 24) * dt;
         }
         state.floats = state.floats.filter(function (f) { return f.age < f.life; });
 
@@ -1886,7 +1921,11 @@
 
       function resetGame() {
         state.gold = 180;
-        state.lives = 20;
+        state.lives = BASE_LIVES;
+        state.hpShown = BASE_LIVES;
+        state.baseFlash = 0;
+        state.shake = 0;
+        state.baseHits = 0;
         state.wave = 1;
         state.runNewRecord = false;
         state.status = 'ready';
@@ -2131,9 +2170,9 @@
       }
 
       function drawBaseDynamic(time) {
-        // 회전 레이더 접시
+        // 회전 레이더 접시 (기지 왼쪽 아래 받침 위)
         ctx.save();
-        ctx.translate(816, 452);
+        ctx.translate(817, 557);
         var ra = time * 1.8;
         ctx.fillStyle = '#cbd5e1';
         ctx.beginPath(); ctx.ellipse(0, 0, 13, 5, ra, 0, TAU); ctx.fill();
@@ -2141,35 +2180,110 @@
         ctx.fillStyle = '#7df3ff';
         ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, TAU); ctx.fill();
         ctx.restore();
-        // 경고등 점멸
+        // 경고등 점멸 (지휘소 지붕 위)
         var bl = 0.4 + 0.6 * Math.abs(Math.sin(time * 3));
         ctx.fillStyle = 'rgba(255,80,80,' + bl.toFixed(2) + ')';
-        ctx.beginPath(); ctx.arc(874, 408, 4, 0, TAU); ctx.fill();
-        // 지휘소 깃발
-        ctx.strokeStyle = '#1c2540'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(842, 436); ctx.lineTo(842, 412); ctx.stroke();
-        var wave = Math.sin(time * 4) * 3;
-        ctx.fillStyle = '#ff5c5c';
-        ctx.beginPath();
-        ctx.moveTo(842, 412);
-        ctx.quadraticCurveTo(852, 413 + wave, 864, 414);
-        ctx.lineTo(862, 424);
-        ctx.quadraticCurveTo(852, 423 + wave, 842, 424);
-        ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#1c2540'; ctx.lineWidth = 1.6; ctx.stroke();
-        // 기지 표식
-        ctx.fillStyle = 'rgba(28,37,64,.85)';
-        rr(ctx, 812, 494, 70, 20, 6); ctx.fill();
-        ctx.fillStyle = '#ffe27a';
-        ctx.font = '900 11px ' + SANS_FONT;
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText('🛡️ 군사기지', 847, 505);
+        ctx.beginPath(); ctx.arc(906, 529, 4, 0, TAU); ctx.fill();
+        // 기지 피격 번쩍임 · 충격파
+        if (state.baseFlash > 0) {
+          var bf = Math.min(1, state.baseFlash / 0.32);
+          ctx.save();
+          ctx.globalAlpha = bf * 0.42;
+          ctx.fillStyle = '#ffd9d9';
+          rr(ctx, 792, 476, 168, 124, 10); ctx.fill();
+          ctx.restore();
+          ctx.save();
+          ctx.globalAlpha = bf;
+          ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 2 + 4 * bf;
+          ctx.beginPath(); ctx.arc(HQ_DOOR.x - 2, HQ_DOOR.y, 12 + (1 - bf) * 62, 0, TAU); ctx.stroke();
+          ctx.restore();
+          drawMuzzle(ctx, HQ_DOOR.x - 8, HQ_DOOR.y, 22 + (1 - bf) * 24, 'rgba(255,230,140,' + (bf * 0.95).toFixed(2) + ')');
+        }
       }
       var SANS_FONT = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+
+      // 기지 자체 위에 항상 선명하게 보이는 큰 HP 게이지 + 숫자 (기지 HP 18 / 20)
+      function drawBaseHpBar(time) {
+        var hp = state.lives, maxLives = BASE_LIVES;
+        var ratio = clamp(hp / maxLives, 0, 1);
+        var x = 804, y = 486, w = 152, h = 36;
+        var flash = state.baseFlash > 0 ? Math.min(1, state.baseFlash / 0.32) : 0;
+        ctx.save();
+        // 3D 판넬
+        var pg = ctx.createLinearGradient(0, y, 0, y + h);
+        pg.addColorStop(0, '#1d2a55'); pg.addColorStop(1, '#0b1230');
+        rr(ctx, x, y, w, h, 9); ctx.fillStyle = pg; ctx.fill();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = flash > 0 ? 'rgba(255,110,110,' + (0.55 + 0.45 * flash).toFixed(2) + ')' : 'rgba(125,243,255,.85)';
+        ctx.stroke();
+        // 안쪽 베벨 하이라이트
+        ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 1.2;
+        rr(ctx, x + 2.2, y + 2.2, w - 4.4, h - 4.4, 7); ctx.stroke();
+        // 문구: 🛡️ 기지 HP  /  현재 / 최대
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 11px ' + SANS_FONT;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#ffe27a';
+        ctx.fillText('🛡️ 기지 HP', x + 7, y + 11);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = ratio > 0.5 ? '#ffffff' : ratio > 0.25 ? '#ffe066' : '#ff7b7b';
+        ctx.fillText(hp + ' / ' + maxLives, x + w - 7, y + 11);
+        // HP 바 트랙
+        var bx2 = x + 6, bw2 = w - 12, by2 = y + 18, bh2 = 13;
+        rr(ctx, bx2, by2, bw2, bh2, 6.5); ctx.fillStyle = '#070b1c'; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 1; ctx.stroke();
+        // 방금 잃은 HP 잔상 (천천히 줄어드는 붉은 바)
+        var shown = clamp(state.hpShown / maxLives, 0, 1);
+        if (shown > ratio + 0.002) {
+          rr(ctx, bx2, by2, Math.max(4, bw2 * shown), bh2, 6.5);
+          ctx.fillStyle = 'rgba(255,110,100,.8)'; ctx.fill();
+        }
+        // 현재 HP 필
+        if (ratio > 0.001) {
+          var fw = Math.max(5, bw2 * ratio);
+          var fg2 = ctx.createLinearGradient(0, by2, 0, by2 + bh2);
+          if (ratio > 0.5) { fg2.addColorStop(0, '#86efac'); fg2.addColorStop(0.5, '#22c55e'); fg2.addColorStop(1, '#15803d'); }
+          else if (ratio > 0.25) { fg2.addColorStop(0, '#fde68a'); fg2.addColorStop(0.5, '#facc15'); fg2.addColorStop(1, '#a16207'); }
+          else { fg2.addColorStop(0, '#fca5a5'); fg2.addColorStop(0.5, '#ef4444'); fg2.addColorStop(1, '#991b1b'); }
+          rr(ctx, bx2, by2, fw, bh2, 6.5); ctx.fillStyle = fg2; ctx.fill();
+          // 유리 광택
+          ctx.save(); ctx.globalAlpha = 0.32; ctx.fillStyle = '#ffffff';
+          rr(ctx, bx2 + 2, by2 + 1.6, Math.max(2, fw - 4), bh2 * 0.42, 3); ctx.fill();
+          ctx.restore();
+          // 위험 시 맥박
+          if (ratio <= 0.25) {
+            ctx.save();
+            ctx.globalAlpha = 0.25 + 0.25 * Math.sin(time * 9);
+            rr(ctx, bx2, by2, fw, bh2, 6.5); ctx.fillStyle = '#ff4d4d'; ctx.fill();
+            ctx.restore();
+          }
+        }
+        // 5칸 눈금
+        ctx.strokeStyle = 'rgba(8,12,30,.6)'; ctx.lineWidth = 1.4;
+        for (var tk = 1; tk < 4; tk++) {
+          var tx2 = bx2 + bw2 * (tk / 4);
+          ctx.beginPath(); ctx.moveTo(tx2, by2 + 1.5); ctx.lineTo(tx2, by2 + bh2 - 1.5); ctx.stroke();
+        }
+        // 피격 시 테두리 번쩍
+        if (flash > 0) {
+          rr(ctx, x - 2, y - 2, w + 4, h + 4, 11);
+          ctx.strokeStyle = 'rgba(255,80,80,' + (flash * 0.95).toFixed(2) + ')';
+          ctx.lineWidth = 3.5; ctx.stroke();
+        }
+        ctx.restore();
+      }
 
       function draw() {
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctx.globalAlpha = 1;
+
+        // 기지 피격 시 화면 흔들림
+        var shk = state.shake > 0 ? Math.min(1, state.shake / 0.28) : 0;
+        ctx.save();
+        if (shk > 0) {
+          ctx.fillStyle = '#19266a'; ctx.fillRect(0, 0, W, H);
+          ctx.translate(Math.sin(state.simTime * 95) * 5 * shk, Math.cos(state.simTime * 81) * 4 * shk);
+        }
         ctx.drawImage(bgLayer, 0, 0, W, H);
 
         // 구름 그림자
@@ -2411,21 +2525,29 @@
           }
           ctx.restore();
         }
+        ctx.restore(); // 화면 흔들림 해제
+
+        // 기지 HP 게이지 — 흔들림과 무관하게 맨 위에 항상 선명하게 고정 표시
+        drawBaseHpBar(state.simTime);
 
         // 떠오르는 글자
         for (var n = 0; n < state.floats.length; n++) {
           var fl = state.floats[n];
           var lk = Math.min(1, fl.age / fl.life);
+          var fsz = fl.size || 15;
           ctx.save();
           ctx.globalAlpha = 1 - lk * lk;
-          ctx.font = 'bold 15px Pretendard, -apple-system, "Malgun Gothic", sans-serif';
+          var pop = fsz >= 20 ? 1 + 0.3 * Math.max(0, 1 - fl.age * 9) : 1;
+          ctx.translate(fl.x, fl.y);
+          ctx.scale(pop, pop);
+          ctx.font = (fsz >= 20 ? '900 ' : 'bold ') + fsz + 'px Pretendard, -apple-system, "Malgun Gothic", sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = 'rgba(15,23,42,.8)';
-          ctx.strokeText(fl.text, fl.x, fl.y);
+          ctx.lineWidth = Math.max(3, fsz * 0.22);
+          ctx.strokeStyle = 'rgba(15,23,42,.85)';
+          ctx.strokeText(fl.text, 0, 0);
           ctx.fillStyle = fl.color;
-          ctx.fillText(fl.text, fl.x, fl.y);
+          ctx.fillText(fl.text, 0, 0);
           ctx.restore();
         }
       }
@@ -2438,6 +2560,11 @@
         lastTs = ts;
         if (dt > 0.1) dt = 0.1;
         if (dt < 0) dt = 0;
+
+        if (state.baseFlash > 0) state.baseFlash = Math.max(0, state.baseFlash - dt);
+        if (state.shake > 0) state.shake = Math.max(0, state.shake - dt);
+        state.hpShown += (state.lives - state.hpShown) * Math.min(1, dt * 5);
+        if (Math.abs(state.lives - state.hpShown) < 0.02) state.hpShown = state.lives;
 
         if (state.status !== 'over') {
           acc += dt * state.speed;
