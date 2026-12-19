@@ -3364,3 +3364,42 @@ body.in-game .game-shell > .hud.game-hudbar .pill .val{
   .b3-targetrow .btn,.b4-targetrow .btn{flex:1 1 22%;font-size:11.5px;min-height:30px}
   .b3-diffrow .btn,.b4-diffrow .btn{min-height:32px;font-size:11.5px}
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   2026-12-19 — 🧩 낱말퍼즐: 글자 타일을 게임판 바로 옆(모바일은 바로 아래)에 바짝 붙이기
+   · PC: 게임판 폭에 맞춘 2단(게임판 | 타일·힌트 패널)을 한가운데 정렬
+   · 모바일: 게임판 → 글자 타일 → 힌트 바 → 모드 탭 → 옵션 순서로 붙여 배치
+   ═══════════════════════════════════════════════════════════════════════ */
+@media (min-width:860px){
+  body.in-game .wd-root{
+    grid-template-columns:var(--wd-boardw,max-content) 358px;
+    grid-template-rows:auto auto;
+    justify-content:center;
+    align-items:start;
+    gap:8px 10px;
+  }
+  body.in-game .wd-main{grid-column:1;grid-row:1 / span 2;width:auto;min-width:0}
+  body.in-game .wd-side{grid-column:2;grid-row:1;gap:8px}
+  body.in-game .wd-root > #game-guide{grid-column:2;grid-row:2}
+}
+@media (max-width:859px){
+  body.in-game .wd-main,
+  body.in-game .wd-side{display:contents}
+  body.in-game .wd-toprow{order:1}
+  body.in-game .wd-boardwrap{order:2}
+  body.in-game .wd-tiles{order:3;gap:4px}
+  body.in-game .wd-hintbar{order:4}
+  body.in-game .wd-tabs{order:5}
+  body.in-game .wd-opts{order:6}
+  body.in-game .wd-root > #game-guide{order:7}
+  body.in-game .wd-tile{width:44px;height:44px;font-size:19px;border-radius:11px}
+}
+@media (max-width:379px){
+  body.in-game .wd-tiles{gap:2px}
+  body.in-game .wd-tile{width:40px;height:40px;font-size:18px}
+}
+/* 힌트 바(흰 바탕) 안의 안내·피드백 글자가 묻히지 않게 진한 색으로 */
+.wd-hintbar .wd-feedback{color:#3b4a8f}
+.wd-hintbar .wd-feedback.ok{color:#0b7a4c}
+.wd-hintbar .wd-feedback.bad{color:#e11d48}
+.wd-hintbar .wd-feedback.info{color:#c2570c}
