@@ -1546,157 +1546,919 @@
         return g;
       }
 
-      /* ── 보스: 거대 1945풍 무장 비행전함 ─────────── */
-      function makeBossShip(stage) {
+      /* ── 보스: 스테이지별 6종 거대 보스 ───────────
+         Stage 1 바다   → 쌍동선 중폭격기 (seabomber)
+         Stage 2 산맥   → 다연장 산악요새 (mountainfort)
+         Stage 3 중세   → 중세 비행전함 (skygalleon)
+         Stage 4 현대   → 스텔스 수송전투기 (stealthcarrier)
+         Stage 5 미래   → 사이버 네온 모함 (cybermothership)
+         Stage 6 우주   → 성간 드레드노트 (dreadnought)
+         7스테이지 이후는 6종이 순환하며 조금씩 더 커진다. */
+
+      /* 공용 포탑 부품 — 바깥 그룹에 붙이고 turrets 배열에 넣으면 플레이어를 조준 회전한다 */
+      function bsAddTurret(g, list, tx, ty, tz, s, barrels, plateM, hullD, trimM, steelM, glowM) {
+        var tur = new THREE.Group();
+        var base = new THREE.Mesh(K.cylGeo(0.34 * s, 0.46 * s, 0.3 * s, 14), plateM);
+        tur.add(base);
+        var dome = new THREE.Mesh(K.sphereGeo(0.33 * s, 12), hullD);
+        dome.scale.y = 0.72; dome.position.y = 0.2 * s; tur.add(dome);
+        var n = barrels || 2;
+        for (var b = 0; b < n; b++) {
+          var bx = n === 1 ? 0 : (b - (n - 1) / 2) * 0.19 * s;
+          var brl = new THREE.Mesh(K.cylGeo(0.065 * s, 0.085 * s, 1.15 * s, 8), steelM);
+          brl.rotation.x = Math.PI / 2;
+          brl.position.set(bx, 0.16 * s, 0.5 * s);
+          tur.add(brl);
+          var tip = new THREE.Mesh(K.cylGeo(0.085 * s, 0.085 * s, 0.16 * s, 8), trimM);
+          tip.rotation.x = Math.PI / 2; tip.position.set(bx, 0.16 * s, 1.06 * s);
+          tur.add(tip);
+        }
+        var ring = new THREE.Mesh(K.geo('bsTurRing' + (+s).toFixed(2), function () { return new THREE.TorusGeometry(0.4 * s, 0.055 * s, 5, 16); }), trimM);
+        ring.rotation.x = Math.PI / 2; ring.position.y = 0.1 * s; tur.add(ring);
+        if (glowM) {
+          var gl = new THREE.Mesh(K.sphereGeo(0.1 * s, 8), glowM);
+          gl.position.set(0, 0.42 * s, 0.02 * s); tur.add(gl);
+        }
+        tur.position.set(tx, ty, tz);
+        g.add(tur);
+        list.push(tur);
+        return tur;
+      }
+
+      /* ── Stage 1 · 바다: 쌍동선 중폭격기 ─────────── */
+      function makeBossSeaBomber() {
         var g = new THREE.Group();
-        var palettes = [
-          { hull: 0x46557a, plate: 0x8c1c2c, trim: 0xffc94a, glow: 0xff5a2b, jet: 0x7df3ff },
-          { hull: 0x3b5560, plate: 0x0f6b66, trim: 0xffd24a, glow: 0x39ffb0, jet: 0x8affd8 },
-          { hull: 0x4c4468, plate: 0x5b2a9c, trim: 0xffb0ff, glow: 0xc46bff, jet: 0xd6a8ff },
-          { hull: 0x2e3548, plate: 0xb8862b, trim: 0xfff0b0, glow: 0xffa63d, jet: 0xffe0a0 }
-        ];
-        var pal = palettes[(stage - 1) % palettes.length];
-        var hullM = K.mat(pal.hull, { metal: 0.6, rough: 0.4 });
-        var hullD = K.mat(0x232c42, { metal: 0.65, rough: 0.42 });
-        var plateM = K.mat(pal.plate, { metal: 0.45, rough: 0.45, emissive: pal.plate, emi: 0.14 });
-        var trimM = K.mat(pal.trim, { metal: 0.75, rough: 0.25, emissive: pal.trim, emi: 0.22 });
-        var glowM = K.mat(pal.glow, { basic: true });
+        var hullM = K.mat(0x3f5e82, { metal: 0.55, rough: 0.4 });
+        var hullD = K.mat(0x1d2c45, { metal: 0.6, rough: 0.42 });
+        var plateM = K.mat(0xa3222d, { metal: 0.4, rough: 0.42, emissive: 0x3a060c, emi: 0.5 });
+        var trimM = K.mat(0xffc94a, { metal: 0.75, rough: 0.25, emissive: 0x4a3200, emi: 0.45 });
+        var glowM = K.mat(0xff5a2b, { basic: true });
         var glassM = K.mat(0x9fe8ff, { metal: 0.45, rough: 0.08, emissive: 0x1a4a66, emi: 0.55 });
         var steelM = K.mat(0x27324d, { metal: 0.7, rough: 0.35 });
-        var jetM = K.mat(pal.jet, { basic: true, opacity: 0.85 });
+        var jetM = K.mat(0x7df3ff, { basic: true, opacity: 0.85 });
+        var props = [], jets = [], turrets = [], spins = [];
 
-        /* 거대 동체 (Lathe) — 꼬리 z=-3.5 → 기수 z=+2.86 */
-        var body = new THREE.Mesh(latheGeo('bsFuse', [
-          [0.2, 0], [0.75, 0.45], [1.2, 1.25], [1.5, 2.5], [1.62, 3.7],
-          [1.55, 4.8], [1.25, 5.55], [0.75, 6.05], [0.18, 6.32], [0, 6.36]
-        ], 20), hullM);
-        body.rotation.x = Math.PI / 2;
-        body.position.z = -3.5;
-        g.add(body);
-
-        /* 갑판 장갑 플레이트 + 함교 */
-        var deck = new THREE.Mesh(roundRectGeo('bsDeck', 2.2, 3.4, 0.22, 0.08, 0.35), plateM);
-        deck.rotation.x = -Math.PI / 2; deck.position.set(0, 1.5, -0.3); g.add(deck);
-        var deck2 = new THREE.Mesh(roundRectGeo('bsDeck2', 1.4, 1.2, 0.2, 0.07, 0.3), hullD);
-        deck2.rotation.x = -Math.PI / 2; deck2.position.set(0, 1.18, -2.35); g.add(deck2);
-        var bridgeBase = new THREE.Mesh(roundRectGeo('bsBridge', 1.7, 2.0, 0.34, 0.09, 0.32), hullD);
-        bridgeBase.rotation.x = -Math.PI / 2; bridgeBase.position.set(0, 1.68, 0.15); g.add(bridgeBase);
-        var bridge = new THREE.Mesh(K.sphereGeo(0.78, 14), glassM);
-        bridge.scale.set(0.86, 0.78, 1.5); bridge.position.set(0, 2.04, 0.1); g.add(bridge);
-        var bridgeFrame = new THREE.Mesh(K.boxGeo(1.34, 0.08, 0.14), trimM);
-        bridgeFrame.position.set(0, 2.56, 0.1); g.add(bridgeFrame);
-
-        /* 기수 충각 + 눈(피격 시 백색 점멸) + 트림 링 */
-        var prow = new THREE.Mesh(K.coneGeo(0.5, 1.15, 14), plateM);
-        prow.rotation.x = Math.PI / 2; prow.position.z = 3.16; g.add(prow);
-        var eye = new THREE.Mesh(K.sphereGeo(0.32, 12), glowM);
-        eye.position.set(0, 1.04, 2.28); eye.scale.set(1.2, 0.78, 1.25); g.add(eye);
-        var eyeRing = new THREE.Mesh(K.geo('bsEyeRing', function () { return new THREE.TorusGeometry(0.42, 0.07, 6, 18); }), trimM);
-        eyeRing.rotation.x = Math.PI / 2; eyeRing.scale.set(1.2, 1.25, 1); eyeRing.position.set(0, 1.04, 2.28); g.add(eyeRing);
-        var ring1 = new THREE.Mesh(K.geo('bsRing1', function () { return new THREE.TorusGeometry(1.36, 0.09, 6, 24); }), trimM);
-        ring1.position.z = 2.1; g.add(ring1);
-        var ring2 = new THREE.Mesh(K.geo('bsRing2', function () { return new THREE.TorusGeometry(1.64, 0.09, 6, 24); }), plateM);
-        ring2.position.z = 0.9; g.add(ring2);
-
-        /* 거대 주익 — 후퇴각 · 둥근 끝단 */
-        var BS_WING = [
-          [0, 1.55], [2.0, 1.32], [4.2, 0.85], [5.9, 0.3], [6.85, -0.25],
-          [7.2, -0.7], [6.85, -1.12], [5.6, -1.5], [3.6, -1.95], [1.8, -2.25], [0, -2.35]
-        ];
-        var wingR = new THREE.Mesh(polyGeo('bsWingR', 1, BS_WING, 0.3, 0.1), hullM);
-        wingR.rotation.x = Math.PI / 2; wingR.position.set(0, 0.05, -0.25); g.add(wingR);
-        var wingL = new THREE.Mesh(polyGeo('bsWingL', -1, BS_WING, 0.3, 0.1), hullM);
-        wingL.rotation.x = Math.PI / 2; wingL.position.set(0, 0.05, -0.25); g.add(wingL);
-        for (var wsd = -1; wsd <= 1; wsd += 2) {
-          var armor = new THREE.Mesh(roundRectGeo('bsWingArmor', 1.1, 2.3, 0.14, 0.05, 0.22), plateM);
-          armor.rotation.x = -Math.PI / 2; armor.position.set(wsd * 5.0, 0.35, -0.55); g.add(armor);
-          var dec = new THREE.Mesh(decalPlaneGeo, decalSunMat);
-          dec.rotation.x = -Math.PI / 2; dec.scale.set(1.3, 1.3, 1);
-          dec.position.set(wsd * 3.7, 0.37, -1.15); g.add(dec);
-          var stripe = new THREE.Mesh(K.boxGeo(1.5, 0.06, 0.28), trimM);
-          stripe.position.set(wsd * 4.0, 0.32, 0.35); stripe.rotation.y = wsd * -0.32; g.add(stripe);
-          /* 주익 끝 수직 윙릿 */
-          var winglet = new THREE.Mesh(extrudeGeo('bsWinglet', function (s) {
-            s.moveTo(0, 0); s.lineTo(0.25, 0.75); s.lineTo(0.75, 0.95); s.lineTo(1.15, 0.9); s.lineTo(1.65, 0.0); s.closePath();
-          }, 0.16, 0.05), plateM);
-          winglet.rotation.y = -Math.PI / 2;
-          var wl = new THREE.Group(); wl.add(winglet);
-          wl.position.set(wsd * 7.02, 0.16, -1.35); wl.rotation.z = -wsd * 0.16; g.add(wl);
-        }
-
-        /* 엔진 나셀 4기 + 프로펠러 + 배기 불꽃 */
-        var props = [], jets = [];
-        var nacX = [-5.0, -2.55, 2.55, 5.0];
-        for (var ni = 0; ni < nacX.length; ni++) {
-          var nx = nacX[ni];
-          var nac = new THREE.Group();
-          var nbody = new THREE.Mesh(latheGeo('bsNac', [
-            [0.08, 0], [0.34, 0.2], [0.46, 0.7], [0.5, 1.6], [0.46, 2.2], [0.34, 2.55], [0.12, 2.74], [0, 2.78]
-          ], 14), hullD);
-          nbody.rotation.x = Math.PI / 2; nbody.position.z = -2.3; nac.add(nbody);
-          var nring = new THREE.Mesh(K.geo('bsNacRing', function () { return new THREE.TorusGeometry(0.45, 0.075, 6, 18); }), trimM);
-          nring.position.z = 0.38; nac.add(nring);
-          var nspin = new THREE.Mesh(K.coneGeo(0.2, 0.55, 12), plateM);
-          nspin.rotation.x = Math.PI / 2; nspin.position.z = 0.62; nac.add(nspin);
-          var nprop = new THREE.Group();
-          var pbl = K.boxGeo(0.15, 2.15, 0.06);
-          for (var pb = 0; pb < 4; pb++) {
-            var pblm = new THREE.Mesh(pbl, steelM);
-            pblm.rotation.z = pb * Math.PI / 4; nprop.add(pblm);
-          }
-          nprop.position.z = 0.32; nac.add(nprop); props.push(nprop);
-          var ndisc = propDisc(propDiscMatWarm);
-          ndisc.scale.setScalar(1.15); ndisc.position.z = 0.34; nac.add(ndisc);
-          var njet = new THREE.Mesh(K.coneGeo(0.33, 1.5, 10), jetM);
-          njet.rotation.x = -Math.PI / 2; njet.position.z = -3.05; nac.add(njet); jets.push(njet);
-          var nglow = new THREE.Sprite(bossGlowMat(pal.jet));
-          nglow.scale.set(1.7, 1.7, 1); nglow.position.z = -2.55; nac.add(nglow);
-          nac.position.set(nx, 0.22, -0.35);
-          g.add(nac);
-        }
-
-        /* 다연장 포탑 */
-        var turrets = [];
-        function addTurret(tx, ty, tz, s) {
-          var tur = new THREE.Group();
-          var base = new THREE.Mesh(K.cylGeo(0.34 * s, 0.46 * s, 0.3 * s, 14), plateM);
-          tur.add(base);
-          var dome = new THREE.Mesh(K.sphereGeo(0.33 * s, 12), hullD);
-          dome.scale.y = 0.72; dome.position.y = 0.2 * s; tur.add(dome);
-          for (var sgn = -1; sgn <= 1; sgn += 2) {
-            var brl = new THREE.Mesh(K.cylGeo(0.065 * s, 0.085 * s, 1.15 * s, 8), steelM);
-            brl.rotation.x = Math.PI / 2;
-            brl.position.set(sgn * 0.13 * s, 0.16 * s, 0.52 * s);
-            tur.add(brl);
-          }
-          var tRing = new THREE.Mesh(K.geo('bsTurRing' + s.toFixed(2), function () { return new THREE.TorusGeometry(0.4 * s, 0.055 * s, 5, 16); }), trimM);
-          tRing.rotation.x = Math.PI / 2; tRing.position.y = 0.1 * s; tur.add(tRing);
-          tur.position.set(tx, ty, tz);
-          g.add(tur);
-          turrets.push(tur);
-        }
-        addTurret(-0.62, 1.78, 1.45, 0.82);
-        addTurret(0.62, 1.78, 1.45, 0.82);
-        addTurret(-3.5, 0.42, 0.35, 1.0);
-        addTurret(3.5, 0.42, 0.35, 1.0);
-        if (stage >= 2) {
-          addTurret(-5.7, 0.42, -0.55, 0.86);
-          addTurret(5.7, 0.42, -0.55, 0.86);
-        }
-
-        /* 쌍수직 꼬리날개 */
-        for (var fsd = -1; fsd <= 1; fsd += 2) {
-          var fin = new THREE.Mesh(extrudeGeo('bsFin', function (s) {
-            s.moveTo(0, 0); s.lineTo(0.35, 1.05); s.lineTo(0.8, 1.35); s.lineTo(1.35, 1.25); s.lineTo(1.75, 0.0); s.closePath();
-          }, 0.16, 0.05), plateM);
+        /* 쌍동 동체 2기 (x = ±1.85) — 꼬리 z=-3.1 → 기수 z=+1.9 */
+        for (var sd = -1; sd <= 1; sd += 2) {
+          var fx = sd * 1.85;
+          var body = new THREE.Mesh(latheGeo('bs1Fuse', [
+            [0.18, 0], [0.62, 0.35], [0.86, 1.05], [0.94, 2.1], [0.9, 3.1],
+            [0.74, 3.9], [0.5, 4.5], [0.24, 4.86], [0, 5.0]
+          ], 18), hullM);
+          body.rotation.x = Math.PI / 2; body.position.set(fx, 0.05, -3.1); g.add(body);
+          /* 기수 붉은 밴드 + 스피너 + 4엽 프로펠러 */
+          var band = new THREE.Mesh(K.geo('bs1Band', function () { return new THREE.TorusGeometry(0.82, 0.1, 8, 24); }), plateM);
+          band.position.set(fx, 0.05, 1.72); g.add(band);
+          var spin = new THREE.Mesh(K.coneGeo(0.34, 0.8, 12), plateM);
+          spin.rotation.x = Math.PI / 2; spin.position.set(fx, 0.05, 2.2); g.add(spin);
+          var prop = new THREE.Group();
+          var pb = K.boxGeo(0.18, 2.9, 0.07);
+          for (var b = 0; b < 4; b++) { var bl = new THREE.Mesh(pb, steelM); bl.rotation.z = b * Math.PI / 4; prop.add(bl); }
+          prop.position.set(fx, 0.05, 1.98); g.add(prop); props.push(prop);
+          var disc = propDisc(propDiscMatWarm); disc.scale.setScalar(1.5); disc.position.set(fx, 0.05, 2.0); g.add(disc);
+          /* 후방 엔진 불꽃 */
+          var jet = new THREE.Mesh(K.coneGeo(0.5, 1.9, 10), jetM);
+          jet.rotation.x = -Math.PI / 2; jet.position.set(fx, 0.22, -4.0); g.add(jet); jets.push(jet);
+          var jg = new THREE.Sprite(bossGlowMat(0x7df3ff)); jg.scale.set(2.1, 2.1, 1); jg.position.set(fx, 0.22, -3.35); g.add(jg);
+          /* 조종석 캐노피 */
+          var can = new THREE.Mesh(K.sphereGeo(0.42, 12), glassM);
+          can.scale.set(0.86, 0.8, 1.9); can.position.set(fx, 0.58, 1.1); g.add(can);
+          var canFrame = new THREE.Mesh(K.boxGeo(0.78, 0.08, 0.16), trimM); canFrame.position.set(fx, 0.95, 1.1); g.add(canFrame);
+          /* 꼬리 수직날개 */
+          var fin = new THREE.Mesh(extrudeGeo('bs1Fin', function (sh) {
+            sh.moveTo(0, 0); sh.lineTo(0.4, 1.25); sh.lineTo(0.95, 1.55); sh.lineTo(1.55, 1.4); sh.lineTo(1.95, 0); sh.closePath();
+          }, 0.17, 0.05), plateM);
           fin.rotation.y = -Math.PI / 2;
           var fg = new THREE.Group(); fg.add(fin);
-          fg.position.set(fsd * 1.05, 0.55, -3.45); fg.rotation.z = -fsd * 0.18;
-          g.add(fg);
+          fg.position.set(fx, 0.5, -2.95); g.add(fg);
+          var finTip = new THREE.Mesh(K.boxGeo(0.2, 0.28, 0.5), trimM); finTip.position.set(fx, 1.85, -2.25); g.add(finTip);
         }
 
-        g.scale.setScalar(0.92 + Math.min(0.35, stage * 0.05));
-        g.userData = { turrets: turrets, eye: eye, props: props, jets: jets, glowCol: pal.glow, palette: (stage - 1) % palettes.length, stage: stage };
+        /* 중앙 곤돌라(무장 폭격실) — 글래스 노즈 + 코어 발광(눈) */
+        var gond = new THREE.Mesh(latheGeo('bs1Gond', [
+          [0.15, 0], [0.55, 0.3], [0.8, 0.95], [0.86, 1.9], [0.8, 2.9], [0.62, 3.7], [0.36, 4.2], [0.12, 4.45], [0, 4.5]
+        ], 16), hullD);
+        gond.rotation.x = Math.PI / 2; gond.position.set(0, -0.25, -1.6); g.add(gond);
+        var noseGlass = new THREE.Mesh(K.sphereGeo(0.5, 12), glassM);
+        noseGlass.scale.set(0.9, 0.75, 1.6); noseGlass.position.set(0, 0.3, 2.0); g.add(noseGlass);
+        var eye = new THREE.Mesh(K.sphereGeo(0.32, 12), glowM);
+        eye.scale.set(1.2, 0.8, 1.05); eye.position.set(0, 0.3, 2.72); g.add(eye);
+        var eyeRing = new THREE.Mesh(K.geo('bs1EyeRing', function () { return new THREE.TorusGeometry(0.46, 0.075, 6, 18); }), trimM);
+        eyeRing.position.set(0, 0.3, 2.72); g.add(eyeRing);
+        /* 폭탄창 도어 발광 */
+        for (var bd = -1; bd <= 1; bd += 2) {
+          var bay = new THREE.Mesh(K.boxGeo(0.5, 0.08, 1.5), glowM);
+          bay.position.set(bd * 0.42, -0.5, 0.2); g.add(bay);
+        }
+
+        /* 거대 주익 — 쌍동을 가로지르는 후퇴익 (스팬 ±7.1) */
+        var BS1_WING = [
+          [0, 1.55], [2.2, 1.36], [4.6, 0.92], [6.3, 0.42], [7.05, -0.12],
+          [7.12, -0.7], [6.3, -1.2], [4.4, -1.72], [2.1, -2.1], [0, -2.2]
+        ];
+        var wingR = new THREE.Mesh(polyGeo('bs1WingR', 1, BS1_WING, 0.32, 0.1), hullM);
+        wingR.rotation.x = Math.PI / 2; wingR.position.set(0, 0.12, -0.35); g.add(wingR);
+        var wingL = new THREE.Mesh(polyGeo('bs1WingL', -1, BS1_WING, 0.32, 0.1), hullM);
+        wingL.rotation.x = Math.PI / 2; wingL.position.set(0, 0.12, -0.35); g.add(wingL);
+        for (var wsd = -1; wsd <= 1; wsd += 2) {
+          var armor = new THREE.Mesh(roundRectGeo('bs1Armor', 1.35, 2.4, 0.15, 0.05, 0.3), plateM);
+          armor.rotation.x = -Math.PI / 2; armor.position.set(wsd * 4.9, 0.42, -0.6); g.add(armor);
+          var dec = new THREE.Mesh(decalPlaneGeo, decalSunMat);
+          dec.rotation.x = -Math.PI / 2; dec.scale.set(1.35, 1.35, 1); dec.position.set(wsd * 3.2, 0.46, -1.1); g.add(dec);
+          var stripe = new THREE.Mesh(K.boxGeo(1.9, 0.05, 0.28), trimM);
+          stripe.position.set(wsd * 4.4, 0.38, 0.42); stripe.rotation.y = wsd * -0.42; g.add(stripe);
+          /* 날개 나셀(4엽 프로펠러) at x=±4.25 */
+          var nac = new THREE.Group();
+          var nb = new THREE.Mesh(latheGeo('bs1Nac', [
+            [0.08, 0], [0.36, 0.2], [0.5, 0.7], [0.54, 1.5], [0.48, 2.2], [0.34, 2.65], [0.14, 2.86], [0, 2.9]
+          ], 14), hullD);
+          nb.rotation.x = Math.PI / 2; nb.position.z = -1.9; nac.add(nb);
+          var nr = new THREE.Mesh(K.geo('bs1NacRing', function () { return new THREE.TorusGeometry(0.48, 0.075, 6, 18); }), trimM);
+          nr.position.z = 0.82; nac.add(nr);
+          var ns = new THREE.Mesh(K.coneGeo(0.22, 0.6, 12), plateM);
+          ns.rotation.x = Math.PI / 2; ns.position.z = 1.05; nac.add(ns);
+          var np = new THREE.Group();
+          var npb = K.boxGeo(0.15, 2.1, 0.06);
+          for (var k = 0; k < 4; k++) { var nbl = new THREE.Mesh(npb, steelM); nbl.rotation.z = k * Math.PI / 4; np.add(nbl); }
+          np.position.z = 0.78; nac.add(np); props.push(np);
+          var nd = propDisc(propDiscMatWarm); nd.scale.setScalar(1.1); nd.position.z = 0.8; nac.add(nd);
+          var nj = new THREE.Mesh(K.coneGeo(0.3, 1.3, 10), jetM);
+          nj.rotation.x = -Math.PI / 2; nj.position.z = -2.55; nac.add(nj); jets.push(nj);
+          nac.position.set(wsd * 4.25, 0.16, -0.15); g.add(nac);
+          /* 날개 끝 윙릿 */
+          var wgl = new THREE.Mesh(extrudeGeo('bs1Winglet', function (sh) {
+            sh.moveTo(0, 0); sh.lineTo(0.25, 0.7); sh.lineTo(0.7, 0.9); sh.lineTo(1.0, 0.85); sh.lineTo(1.45, 0); sh.closePath();
+          }, 0.16, 0.05), plateM);
+          wgl.rotation.y = -Math.PI / 2;
+          var wlg = new THREE.Group(); wlg.add(wgl);
+          wlg.position.set(wsd * 7.0, 0.2, -1.5); wlg.rotation.z = -wsd * 0.15; g.add(wlg);
+        }
+        /* 꼬리 연결 수평안정판 (쌍동 연결) */
+        var BS1_TAIL = [[0, 0.85], [1.4, 0.72], [2.6, 0.2], [3.0, -0.25], [2.6, -0.7], [1.4, -0.9], [0, -1.0]];
+        var tailWing = new THREE.Mesh(polyGeo('bs1TailR', 1, BS1_TAIL, 0.22, 0.07), hullM);
+        tailWing.rotation.x = Math.PI / 2; tailWing.position.set(0, 0.25, -3.05); g.add(tailWing);
+        var tailWingL = new THREE.Mesh(polyGeo('bs1TailL', -1, BS1_TAIL, 0.22, 0.07), hullM);
+        tailWingL.rotation.x = Math.PI / 2; tailWingL.position.set(0, 0.25, -3.05); g.add(tailWingL);
+        var tailStripe = new THREE.Mesh(K.boxGeo(2.2, 0.06, 0.24), trimM); tailStripe.position.set(0, 0.4, -3.2); g.add(tailStripe);
+
+        /* 포탑: 등 중앙 3열 + 주익 2기 + 꼬리 연결부 2기 */
+        bsAddTurret(g, turrets, 0, 0.72, 0.25, 0.86, 3, plateM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, -4.25, 0.72, 0.35, 0.8, 2, plateM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, 4.25, 0.72, 0.35, 0.8, 2, plateM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, -1.85, 0.86, -2.55, 0.64, 2, plateM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, 1.85, 0.86, -2.55, 0.64, 2, plateM, hullD, trimM, steelM, glowM);
+
+        /* 격노 시 코어 주위에 드러나는 붉은 오라 */
+        var rage = new THREE.Sprite(bossGlowMat(0xff3a2a)); rage.scale.set(3.2, 3.2, 1); rage.position.set(0, 0.6, 1.9); rage.visible = false; g.add(rage);
+
+        var sc = 1.0;
+        g.scale.setScalar(sc);
+        var P = (1 / S) * sc;
+        g.userData = {
+          kind: 'seabomber', name: '쌍동선 중폭격기', eye: eye, rage: rage,
+          props: props, jets: jets, turrets: turrets, spins: spins, glowCol: 0xff5a2b, stage: 1, scale: sc,
+          hitW: 80, hitH: 56, halfW: 7.1 * P,
+          ports: {
+            core: { x: 0, y: 2.75 * P }, left: { x: -4.25 * P, y: 0.9 * P }, right: { x: 4.25 * P, y: 0.9 * P },
+            wingL: { x: -4.3 * P, y: 0.7 * P }, wingR: { x: 4.3 * P, y: 0.7 * P }
+          }
+        };
+        return g;
+      }
+
+      /* ── Stage 2 · 산맥: 다연장 산악요새 ─────────── */
+      function makeBossMountainFort() {
+        var g = new THREE.Group();
+        var hullM = K.mat(0x4d5a63, { metal: 0.5, rough: 0.5 });
+        var hullD = K.mat(0x222c33, { metal: 0.6, rough: 0.45 });
+        var plateM = K.mat(0x0f6b66, { metal: 0.45, rough: 0.42, emissive: 0x062e2c, emi: 0.55 });
+        var trimM = K.mat(0xffd24a, { metal: 0.75, rough: 0.25, emissive: 0x4a3500, emi: 0.45 });
+        var glowM = K.mat(0x39ffb0, { basic: true });
+        var glassM = K.mat(0xbfffe8, { metal: 0.4, rough: 0.08, emissive: 0x145a44, emi: 0.6 });
+        var steelM = K.mat(0x27324d, { metal: 0.7, rough: 0.35 });
+        var jetM = K.mat(0x8affd8, { basic: true, opacity: 0.85 });
+        var rockM = K.mat(0x5e5a52, { flat: true, rough: 0.95 });
+        var rockD = K.mat(0x403d38, { flat: true, rough: 0.95 });
+        var snowM = K.mat(0xd8e4ec, { flat: true, rough: 0.8 });
+        var props = [], jets = [], turrets = [], spins = [];
+
+        /* 팔각 석재 요새 본체 (3단 적층) */
+        function octGeo(key, r) {
+          return extrudeGeo(key, function (sh) {
+            for (var i = 0; i < 8; i++) {
+              var a = Math.PI / 8 + i * Math.PI / 4;
+              var px = Math.cos(a) * r, py = Math.sin(a) * r;
+              if (i === 0) sh.moveTo(px, py); else sh.lineTo(px, py);
+            }
+            sh.closePath();
+          }, 0.72, 0.14);
+        }
+        var base = new THREE.Mesh(octGeo('bs2Base', 3.65), hullD);
+        base.rotation.x = Math.PI / 2; base.position.set(0, 0.42, -0.1); g.add(base);
+        var upper = new THREE.Mesh(octGeo('bs2Upper', 2.85), hullM);
+        upper.rotation.x = Math.PI / 2; upper.position.set(0, 0.98, -0.05); g.add(upper);
+        var roof = new THREE.Mesh(octGeo('bs2Roof', 2.05), plateM);
+        roof.rotation.x = Math.PI / 2; roof.position.set(0, 1.36, -0.05); g.add(roof);
+        /* 전방 돌출 성벽/발사대 — 뾰족한 쐐기 (적에게 돌출) */
+        var prow = new THREE.Mesh(extrudeGeo('bs2Prow', function (sh) {
+          sh.moveTo(-2.2, -1.4); sh.lineTo(-1.7, 0.9); sh.lineTo(0, 2.5); sh.lineTo(1.7, 0.9); sh.lineTo(2.2, -1.4); sh.lineTo(0, -1.9); sh.closePath();
+        }, 0.6, 0.12), hullM);
+        prow.rotation.x = Math.PI / 2; prow.position.set(0, 0.6, 1.15); g.add(prow);
+        /* 성벽 총안(발광 틈) + 흉벽 톱니 */
+        for (var f = -2; f <= 2; f++) {
+          var slit = new THREE.Mesh(K.boxGeo(0.24, 0.12, 0.5), glowM);
+          slit.position.set(f * 0.62, 0.94, 2.32 - Math.abs(f) * 0.28); g.add(slit);
+          var tooth = new THREE.Mesh(K.boxGeo(0.34, 0.24, 0.28), hullD);
+          tooth.position.set(f * 0.66, 1.0, 2.62 - Math.abs(f) * 0.3); g.add(tooth);
+        }
+        /* 중앙 코어(눈) — 청록 발광 + 황금 링 */
+        var eye = new THREE.Mesh(K.sphereGeo(0.4, 12), glowM);
+        eye.scale.set(1.25, 0.8, 1.1); eye.position.set(0, 0.98, 2.15); g.add(eye);
+        var eyeRing = new THREE.Mesh(K.geo('bs2EyeRing', function () { return new THREE.TorusGeometry(0.55, 0.085, 6, 18); }), trimM);
+        eyeRing.rotation.x = 0.25; eyeRing.position.set(0, 1.0, 2.15); g.add(eyeRing);
+
+        /* 측면 포대 바스티온 2기 + 대형 상승 로터 */
+        for (var sd = -1; sd <= 1; sd += 2) {
+          var bx = sd * 4.55;
+          var bast = new THREE.Mesh(octGeo('bs2Bast', 1.95), hullD);
+          bast.rotation.x = Math.PI / 2; bast.position.set(bx, 0.36, -0.4); g.add(bast);
+          var bastTop = new THREE.Mesh(roundRectGeo('bs2BastTop', 2.4, 2.4, 0.24, 0.07, 0.5), plateM);
+          bastTop.rotation.x = -Math.PI / 2; bastTop.position.set(bx, 0.86, -0.4); g.add(bastTop);
+          var beam = new THREE.Mesh(K.boxGeo(1.7, 0.24, 0.7), steelM);
+          beam.position.set(sd * 3.15, 0.5, -0.3); g.add(beam);
+          /* 대형 수평 로터 (4엽) — 회전하는 상승 날개 */
+          var rotorWrap = new THREE.Group();
+          var rotor = new THREE.Group();
+          var rb = K.boxGeo(0.24, 3.0, 0.09);
+          for (var rb2 = 0; rb2 < 4; rb2++) { var rm = new THREE.Mesh(rb, steelM); rm.rotation.z = rb2 * Math.PI / 4; rotor.add(rm); }
+          rotorWrap.add(rotor);
+          rotorWrap.position.set(bx, 1.16, -0.4); rotorWrap.rotation.x = Math.PI / 2;
+          g.add(rotorWrap); props.push(rotor);
+          var rdisc = propDisc(propDiscMatBlue); rdisc.rotation.x = -Math.PI / 2; rdisc.scale.setScalar(1.65); rdisc.position.set(bx, 1.2, -0.4); g.add(rdisc);
+          var rotorHub = new THREE.Mesh(K.cylGeo(0.28, 0.34, 0.26, 10), trimM); rotorHub.position.set(bx, 1.16, -0.4); g.add(rotorHub);
+          /* 하부 추진 발광 */
+          var jg = new THREE.Sprite(bossGlowMat(0x8affd8)); jg.scale.set(2.6, 2.6, 1); jg.position.set(bx, 0.1, -1.35); g.add(jg);
+          /* 로터 가드 링 */
+          var guard = new THREE.Mesh(K.geo('bs2Guard', function () { return new THREE.TorusGeometry(1.42, 0.08, 6, 20); }), trimM);
+          guard.rotation.x = Math.PI / 2; guard.position.set(bx, 1.2, -0.4); g.add(guard);
+        }
+
+        /* 후방 산악 암봉 3개 + 눈 덮인 봉우리 */
+        function addPeak(px, pz, r, h, snow) {
+          var pk = new THREE.Mesh(K.geo('bs2Peak' + r + '_' + h, function () { return new THREE.ConeGeometry(r, h, 6); }), rockM);
+          pk.position.set(px, 1.36 + h / 2 - 0.2, pz); pk.rotation.y = px * 1.7; g.add(pk);
+          var pk2 = new THREE.Mesh(K.geo('bs2PeakD' + r, function () { return new THREE.ConeGeometry(r * 0.62, h * 0.55, 5); }), rockD);
+          pk2.position.set(px + r * 0.55, 1.36 + h * 0.28, pz - r * 0.35); pk2.rotation.y = px; g.add(pk2);
+          if (snow) {
+            var cap = new THREE.Mesh(K.geo('bs2Snow' + r, function () { return new THREE.ConeGeometry(r * 0.38, h * 0.3, 6); }), snowM);
+            cap.position.set(px, 1.36 + h - 0.2 - h * 0.15, pz); cap.rotation.y = px * 1.7; g.add(cap);
+          }
+        }
+        addPeak(-1.5, -1.9, 1.05, 2.3, true);
+        addPeak(1.35, -2.25, 0.9, 1.9, true);
+        addPeak(0.05, -2.9, 0.72, 1.5, false);
+        var beacon = new THREE.Mesh(K.sphereGeo(0.14, 8), trimM); beacon.position.set(-1.5, 3.42, -1.9); g.add(beacon);
+        var bglow = new THREE.Sprite(bossGlowMat(0xffd24a)); bglow.scale.set(1.4, 1.4, 1); bglow.position.set(-1.5, 3.42, -1.9); g.add(bglow);
+
+        /* 중앙 대형 다연장 회전포탑 (개틀링 6열) */
+        var gat = new THREE.Group();
+        var gatBase = new THREE.Mesh(K.cylGeo(1.05, 1.25, 0.5, 16), hullD); gatBase.position.y = 0.1; gat.add(gatBase);
+        var gatDrum = new THREE.Mesh(K.cylGeo(0.86, 0.86, 0.55, 14), plateM); gatDrum.rotation.x = Math.PI / 2; gatDrum.position.set(0, 0.6, 0.1); gat.add(gatDrum);
+        var barrelG = K.cylGeo(0.12, 0.15, 2.4, 8);
+        for (var gb = 0; gb < 6; gb++) {
+          var ga = gb / 6 * TAU;
+          var gbrl = new THREE.Mesh(barrelG, steelM);
+          gbrl.rotation.x = Math.PI / 2;
+          gbrl.position.set(Math.cos(ga) * 0.52, 0.6 + Math.sin(ga) * 0.52, 1.45); gat.add(gbrl);
+        }
+        var gatMuzzle = new THREE.Mesh(K.geo('bs2GatRing', function () { return new THREE.TorusGeometry(0.66, 0.1, 6, 18); }), trimM);
+        gatMuzzle.position.set(0, 0.6, 2.6); gat.add(gatMuzzle);
+        gat.position.set(0, 1.78, 0.15); g.add(gat);
+        spins.push({ obj: gatDrum, axis: 'z', spd: 4.2 });
+
+        /* 코너 다연장 포탑 4기 (3열 / 2열) */
+        bsAddTurret(g, turrets, -1.4, 1.98, -1.25, 0.9, 3, plateM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, 1.4, 1.98, -1.25, 0.9, 3, plateM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, -3.5, 1.12, 0.35, 0.78, 2, plateM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, 3.5, 1.12, 0.35, 0.78, 2, plateM, hullD, trimM, steelM, glowM);
+
+        /* 후방 대형 추진 노즐 3기 + 제트 불꽃 */
+        for (var jx = -1; jx <= 1; jx++) {
+          var noz = new THREE.Mesh(K.cylGeo(0.5, 0.72, 0.9, 12), hullD);
+          noz.rotation.x = Math.PI / 2; noz.position.set(jx * 1.55, 0.75, -3.35); g.add(noz);
+          var jet = new THREE.Mesh(K.coneGeo(0.52, 2.0, 10), jetM);
+          jet.rotation.x = -Math.PI / 2; jet.position.set(jx * 1.55, 0.75, -4.35); g.add(jet); jets.push(jet);
+          var nj = new THREE.Sprite(bossGlowMat(0x8affd8)); nj.scale.set(2.4, 2.4, 1); nj.position.set(jx * 1.55, 0.75, -3.8); g.add(nj);
+        }
+        /* 회전 레이더 링 */
+        var radar = new THREE.Group();
+        var rd = new THREE.Mesh(K.geo('bs2Radar', function () { return new THREE.TorusGeometry(1.5, 0.07, 5, 24); }), trimM);
+        rd.rotation.x = Math.PI / 2; radar.add(rd);
+        var rd2 = new THREE.Mesh(K.boxGeo(2.7, 0.07, 0.14), glowM); radar.add(rd2);
+        rd2.position.y = 0.06;
+        radar.position.set(0, 2.3, -0.05); g.add(radar); spins.push({ obj: radar, axis: 'y', spd: 1.6 });
+
+        var rage = new THREE.Sprite(bossGlowMat(0xff3a2a)); rage.scale.set(3.4, 3.4, 1); rage.position.set(0, 1.4, 1.6); rage.visible = false; g.add(rage);
+
+        var sc = 1.01;
+        g.scale.setScalar(sc);
+        var P = (1 / S) * sc;
+        g.userData = {
+          kind: 'mountainfort', name: '다연장 산악요새', eye: eye, rage: rage,
+          props: props, jets: jets, turrets: turrets, spins: spins, glowCol: 0x39ffb0, stage: 2, scale: sc,
+          hitW: 84, hitH: 58, halfW: 6.6 * P,
+          ports: {
+            core: { x: 0, y: 2.15 * P }, left: { x: -3.5 * P, y: 1.0 * P }, right: { x: 3.5 * P, y: 1.0 * P },
+            wingL: { x: -4.55 * P, y: 0.3 * P }, wingR: { x: 4.55 * P, y: 0.3 * P }
+          }
+        };
+        return g;
+      }
+
+      /* ── Stage 3 · 중세: 중세 비행전함 ─────────── */
+      function makeBossSkyGalleon() {
+        var g = new THREE.Group();
+        var woodM = K.mat(0x7a4a24, { metal: 0.2, rough: 0.72 });
+        var woodD = K.mat(0x3c2312, { metal: 0.25, rough: 0.75 });
+        var ironM = K.mat(0x4a4f5c, { metal: 0.72, rough: 0.35 });
+        var plateM = K.mat(0x5b2a9c, { metal: 0.4, rough: 0.45, emissive: 0x1d0b3a, emi: 0.5 });
+        var clothM = K.mat(0x6a2fae, { metal: 0.1, rough: 0.8, emissive: 0x220a40, emi: 0.45, side: THREE.DoubleSide });
+        var goldM = K.mat(0xffc94a, { metal: 0.8, rough: 0.22, emissive: 0x4a3200, emi: 0.5 });
+        var glowM = K.mat(0xc46bff, { basic: true });
+        var glassM = K.mat(0xffd9ff, { metal: 0.4, rough: 0.1, emissive: 0x5a2070, emi: 0.6 });
+        var steelM = K.mat(0x27324d, { metal: 0.7, rough: 0.35 });
+        var jetM = K.mat(0xd6a8ff, { basic: true, opacity: 0.85 });
+        var props = [], jets = [], turrets = [], spins = [];
+
+        /* 목조 선체 — 꼬리 z=-3.5 → 뱃머리 z=+3.4 */
+        var hull = new THREE.Mesh(latheGeo('bs3Hull', [
+          [0.3, 0], [0.95, 0.35], [1.35, 1.0], [1.55, 2.1], [1.6, 3.3], [1.48, 4.5],
+          [1.15, 5.5], [0.72, 6.2], [0.3, 6.7], [0, 6.9]
+        ], 18), woodM);
+        hull.rotation.x = Math.PI / 2; hull.position.set(0, 0.0, -3.5); g.add(hull);
+        /* 갑판 (나무 판자 줄) */
+        var deck = new THREE.Mesh(roundRectGeo('bs3Deck', 2.3, 4.8, 0.18, 0.05, 0.35), woodD);
+        deck.rotation.x = -Math.PI / 2; deck.position.set(0, 1.28, 0.1); g.add(deck);
+        for (var pl = -2; pl <= 2; pl++) {
+          var plank = new THREE.Mesh(K.boxGeo(0.07, 0.05, 4.4), woodM);
+          plank.position.set(pl * 0.45, 1.39, 0.1); g.add(plank);
+        }
+        /* 선미 성루(높은 뒤쪽 갑판) — 계단식 2층 + 창문 발광 */
+        var stern1 = new THREE.Mesh(roundRectGeo('bs3Stern1', 2.0, 1.5, 0.5, 0.08, 0.24), woodM);
+        stern1.rotation.x = -Math.PI / 2; stern1.position.set(0, 1.5, -2.2); g.add(stern1);
+        var stern2 = new THREE.Mesh(roundRectGeo('bs3Stern2', 1.5, 0.95, 0.45, 0.07, 0.2), woodD);
+        stern2.rotation.x = -Math.PI / 2; stern2.position.set(0, 1.95, -2.45); g.add(stern2);
+        var sternGlow = new THREE.Mesh(K.boxGeo(0.4, 0.22, 0.5), glassM); sternGlow.position.set(0, 2.28, -2.45); g.add(sternGlow);
+        for (var sw = -1; sw <= 1; sw += 2) {
+          var win = new THREE.Mesh(K.boxGeo(0.16, 0.14, 0.3), glassM); win.position.set(sw * 1.02, 1.62, -2.2); g.add(win);
+          var win2 = new THREE.Mesh(K.boxGeo(0.13, 0.12, 0.24), glassM); win2.position.set(sw * 0.78, 2.02, -2.45); g.add(win2);
+        }
+        /* 뱃머리 충각(황금 창끝) + 앞돌출 뱃대 */
+        var ram = new THREE.Mesh(K.coneGeo(0.42, 2.3, 12), goldM);
+        ram.rotation.x = Math.PI / 2; ram.position.set(0, 0.4, 4.45); g.add(ram);
+        var bowsprit = new THREE.Mesh(K.cylGeo(0.1, 0.14, 2.4, 8), woodD);
+        bowsprit.rotation.x = Math.PI / 2; bowsprit.position.set(0, 1.05, 4.1); g.add(bowsprit);
+        var bowTip = new THREE.Mesh(K.coneGeo(0.16, 0.55, 8), goldM);
+        bowTip.rotation.x = Math.PI / 2; bowTip.position.set(0, 1.05, 5.5); g.add(bowTip);
+
+        /* 좌우 윙 세일 (보라 돛 + 황금 테) — 비행을 위한 활공 날개 */
+        var SAIL_W = [
+          [0, 1.5], [1.6, 1.3], [3.6, 0.72], [5.6, 0.05], [6.7, -0.55],
+          [6.55, -1.15], [4.9, -1.5], [2.6, -1.75], [0, -1.85]
+        ];
+        for (var sd = -1; sd <= 1; sd += 2) {
+          var sail = new THREE.Mesh(polyGeo(sd > 0 ? 'bs3SailR' : 'bs3SailL', sd, SAIL_W, 0.12, 0.05), clothM);
+          sail.rotation.x = Math.PI / 2; sail.position.set(0, 0.75, -0.45); g.add(sail);
+          var spar = new THREE.Mesh(K.boxGeo(5.9, 0.12, 0.16), woodD);
+          spar.position.set(sd * 3.15, 0.88, 0.7); spar.rotation.y = sd * -0.42; g.add(spar);
+          var sailTrim = new THREE.Mesh(K.boxGeo(5.3, 0.05, 0.2), goldM);
+          sailTrim.position.set(sd * 3.05, 0.82, -1.55); sailTrim.rotation.y = sd * 0.2; g.add(sailTrim);
+          var dec = new THREE.Mesh(decalPlaneGeo, decalSunMat);
+          dec.rotation.x = -Math.PI / 2; dec.scale.set(1.15, 1.15, 1); dec.position.set(sd * 3.35, 0.87, -0.6); g.add(dec);
+          /* 날개 끝 소형 프로펠러 */
+          var wtip = new THREE.Group();
+          var wtb = K.boxGeo(0.12, 1.5, 0.05);
+          for (var wb = 0; wb < 3; wb++) { var wbl = new THREE.Mesh(wtb, steelM); wbl.rotation.z = wb * Math.PI / 3; wtip.add(wbl); }
+          wtip.position.set(sd * 6.55, 0.8, -0.6); g.add(wtip); props.push(wtip);
+          var wdisc = propDisc(propDiscMatWarm); wdisc.scale.setScalar(0.85); wdisc.position.set(sd * 6.55, 0.8, -0.58); g.add(wdisc);
+          /* 측면 프로펠러 엔진 포드 (x=±3.9) */
+          var pod = new THREE.Group();
+          var podBody = new THREE.Mesh(K.cylGeo(0.42, 0.5, 1.9, 12), woodD);
+          podBody.rotation.x = Math.PI / 2; podBody.position.z = -0.4; pod.add(podBody);
+          var podRing = new THREE.Mesh(K.geo('bs3PodRing', function () { return new THREE.TorusGeometry(0.46, 0.07, 6, 16); }), goldM);
+          podRing.position.z = 0.5; pod.add(podRing);
+          var podProp = new THREE.Group();
+          var ppb = K.boxGeo(0.14, 2.6, 0.06);
+          for (var pb = 0; pb < 4; pb++) { var pbl = new THREE.Mesh(ppb, steelM); pbl.rotation.z = pb * Math.PI / 4; podProp.add(pbl); }
+          podProp.position.z = 0.62; pod.add(podProp); props.push(podProp);
+          var pdisc = propDisc(propDiscMatWarm); pdisc.scale.setScalar(1.35); pdisc.position.z = 0.64; pod.add(pdisc);
+          var pjet = new THREE.Mesh(K.coneGeo(0.34, 1.5, 10), jetM);
+          pjet.rotation.x = -Math.PI / 2; pjet.position.z = -1.9; pod.add(pjet); jets.push(pjet);
+          var pglow = new THREE.Sprite(bossGlowMat(0xd6a8ff)); pglow.scale.set(1.8, 1.8, 1); pglow.position.z = -1.35; pod.add(pglow);
+          var strut = new THREE.Mesh(K.boxGeo(1.5, 0.22, 0.5), ironM); strut.position.set(sd * 2.45, 0.7, -0.4); g.add(strut);
+          pod.position.set(sd * 3.9, 0.55, -0.6); g.add(pod);
+          /* 현측 철갑판 + 방패 */
+          var armorGeo = roundRectGeo('bs3Armor', 0.55, 1.5, 0.16, 0.05, 0.16);
+          var armor = new THREE.Mesh(armorGeo, ironM);
+          armor.position.set(sd * 1.52, 0.72, 1.0); armor.rotation.y = sd * Math.PI / 2; g.add(armor);
+          var armor2 = new THREE.Mesh(armorGeo, ironM);
+          armor2.position.set(sd * 1.6, 0.72, -0.9); armor2.rotation.y = sd * Math.PI / 2; g.add(armor2);
+          var shield = new THREE.Mesh(extrudeGeo('bs3Shield', function (sh) {
+            sh.moveTo(-0.45, 0.5); sh.lineTo(0.45, 0.5); sh.lineTo(0.5, 0.0); sh.lineTo(0, -0.62); sh.lineTo(-0.5, 0.0); sh.closePath();
+          }, 0.12, 0.04), plateM);
+          var shg = new THREE.Group(); shg.add(shield);
+          var shEm = new THREE.Mesh(decalPlaneGeo, decalSunMat); shEm.scale.set(0.6, 0.6, 1); shEm.position.set(0, 0.02, 0.1); shg.add(shEm);
+          shg.scale.setScalar(1.15);
+          shg.position.set(sd * 1.82, 0.88, 1.1); shg.rotation.y = sd * Math.PI / 2; g.add(shg);
+          /* 골드 트림 라인 */
+          var trimLine = new THREE.Mesh(K.boxGeo(0.12, 0.14, 3.6), goldM);
+          trimLine.position.set(sd * 1.44, 1.3, 0.1); g.add(trimLine);
+        }
+        /* 선미 대형 추진 프로펠러 (5엽) */
+        var rear = new THREE.Group();
+        var rearHub = new THREE.Mesh(K.cylGeo(0.38, 0.55, 1.2, 12), woodD);
+        rearHub.rotation.x = Math.PI / 2; rear.add(rearHub);
+        var rearProp = new THREE.Group();
+        var rpb = K.boxGeo(0.2, 3.4, 0.07);
+        for (var rp = 0; rp < 5; rp++) { var rbl = new THREE.Mesh(rpb, goldM); rbl.rotation.z = rp * Math.PI * 2 / 5; rearProp.add(rbl); }
+        rearProp.position.z = -0.75; rear.add(rearProp); props.push(rearProp);
+        var rdisc = propDisc(propDiscMatWarm); rdisc.scale.setScalar(1.75); rdisc.position.z = -0.73; rear.add(rdisc);
+        var rearJet = new THREE.Mesh(K.coneGeo(0.45, 1.9, 10), jetM);
+        rearJet.rotation.x = -Math.PI / 2; rearJet.position.z = -1.45; rear.add(rearJet); jets.push(rearJet);
+        var rglow = new THREE.Sprite(bossGlowMat(0xd6a8ff)); rglow.scale.set(2.4, 2.4, 1); rglow.position.z = -1.1; rear.add(rglow);
+        rear.position.set(0, 0.85, -3.0); g.add(rear);
+        /* 선미 깃발 돛대 */
+        var mast = new THREE.Mesh(K.cylGeo(0.07, 0.1, 2.6, 8), woodD);
+        mast.position.set(0, 3.5, -2.5); g.add(mast);
+        var flag = new THREE.Mesh(extrudeGeo('bs3Flag', function (sh) {
+          sh.moveTo(0, 0); sh.lineTo(1.3, -0.18); sh.lineTo(0.95, -0.52); sh.lineTo(1.3, -0.86); sh.lineTo(0, -1.0); sh.closePath();
+        }, 0.06, 0.02), plateM);
+        flag.rotation.y = Math.PI / 2; flag.position.set(0.05, 4.7, -2.5); g.add(flag);
+        var flagTip = new THREE.Mesh(K.sphereGeo(0.13, 8), glowM); flagTip.position.set(0, 4.86, -2.5); g.add(flagTip);
+
+        /* 코어(눈) — 보라 마력로 + 황금 링 */
+        var eye = new THREE.Mesh(K.sphereGeo(0.36, 12), glowM);
+        eye.position.set(0, 1.72, 1.35); eye.scale.set(1.1, 0.85, 1.15); g.add(eye);
+        var eyeRing = new THREE.Mesh(K.geo('bs3EyeRing', function () { return new THREE.TorusGeometry(0.5, 0.075, 6, 18); }), goldM);
+        eyeRing.rotation.x = 1.05; eyeRing.position.set(0, 1.72, 1.35); g.add(eyeRing);
+        var eyeGlow = new THREE.Sprite(bossGlowMat(0xc46bff)); eyeGlow.scale.set(2.2, 2.2, 1); eyeGlow.position.set(0, 1.72, 1.35); g.add(eyeGlow);
+
+        /* 현측 대포 포탑 4기 + 뱃머리 3열 주포 + 선미 2열 포탑 */
+        bsAddTurret(g, turrets, -1.75, 1.55, 0.65, 0.72, 2, plateM, woodD, goldM, steelM, glowM);
+        bsAddTurret(g, turrets, 1.75, 1.55, 0.65, 0.72, 2, plateM, woodD, goldM, steelM, glowM);
+        bsAddTurret(g, turrets, -1.75, 1.55, -1.15, 0.72, 2, plateM, woodD, goldM, steelM, glowM);
+        bsAddTurret(g, turrets, 1.75, 1.55, -1.15, 0.72, 2, plateM, woodD, goldM, steelM, glowM);
+        bsAddTurret(g, turrets, 0, 1.8, 2.15, 0.95, 3, plateM, woodD, goldM, steelM, glowM);
+        bsAddTurret(g, turrets, 0, 2.35, -2.45, 0.82, 2, plateM, woodD, goldM, steelM, glowM);
+
+        var rage = new THREE.Sprite(bossGlowMat(0xff3a2a)); rage.scale.set(3.2, 3.2, 1); rage.position.set(0, 1.7, 1.2); rage.visible = false; g.add(rage);
+
+        var sc = 1.02;
+        g.scale.setScalar(sc);
+        var P = (1 / S) * sc;
+        g.userData = {
+          kind: 'skygalleon', name: '중세 비행전함', eye: eye, rage: rage,
+          props: props, jets: jets, turrets: turrets, spins: spins, glowCol: 0xc46bff, stage: 3, scale: sc,
+          hitW: 80, hitH: 56, halfW: 6.75 * P,
+          ports: {
+            core: { x: 0, y: 1.9 * P }, left: { x: -3.9 * P, y: 0.2 * P }, right: { x: 3.9 * P, y: 0.2 * P },
+            wingL: { x: -4.2 * P, y: -0.3 * P }, wingR: { x: 4.2 * P, y: -0.3 * P }
+          }
+        };
+        return g;
+      }
+
+      /* ── Stage 4 · 현대: 스텔스 수송전투기 ─────────── */
+      function makeBossStealthCarrier() {
+        var g = new THREE.Group();
+        var hullM = K.mat(0x2b323f, { metal: 0.55, rough: 0.45, flat: true });
+        var hullD = K.mat(0x141923, { metal: 0.6, rough: 0.45, flat: true });
+        var panelM = K.mat(0x4b566b, { metal: 0.6, rough: 0.38, flat: true });
+        var trimM = K.mat(0xffa63d, { metal: 0.6, rough: 0.3, emissive: 0x5a2c00, emi: 0.6 });
+        var glowM = K.mat(0xffa63d, { basic: true });
+        var glassM = K.mat(0xffd9a0, { metal: 0.5, rough: 0.08, emissive: 0x5a3208, emi: 0.65 });
+        var steelM = K.mat(0x27324d, { metal: 0.7, rough: 0.35 });
+        var jetM = K.mat(0xffe0a0, { basic: true, opacity: 0.9 });
+        var jetCoreM = K.mat(0xffffff, { basic: true });
+        var props = [], jets = [], turrets = [], spins = [];
+
+        /* 스텔스 블렌디드윙(비행날개) — 각진 다면체 실루엣, 스팬 ±7.25 */
+        var SW = [
+          [0, 2.7], [1.5, 2.25], [3.7, 1.32], [5.7, 0.35], [7.25, -0.65],
+          [7.05, -1.3], [5.3, -1.95], [2.9, -2.4], [0, -2.55]
+        ];
+        var wingR = new THREE.Mesh(polyGeo('bs4WingR', 1, SW, 0.42, 0.03), hullM);
+        wingR.rotation.x = Math.PI / 2; wingR.position.set(0, 0.0, -0.25); g.add(wingR);
+        var wingL = new THREE.Mesh(polyGeo('bs4WingL', -1, SW, 0.42, 0.03), hullM);
+        wingL.rotation.x = Math.PI / 2; wingL.position.set(0, 0.0, -0.25); g.add(wingL);
+        /* 중앙 다면체 동체 (육각 라테 — 스텔스 패싯) — 꼬리 z=-3.0 → 기수 z=+2.4 */
+        var body = new THREE.Mesh(latheGeo('bs4Body', [
+          [0.12, 0], [0.62, 0.35], [0.92, 1.1], [1.02, 2.1], [0.98, 3.2],
+          [0.82, 4.15], [0.54, 4.85], [0.24, 5.25], [0, 5.4]
+        ], 6), hullD);
+        body.rotation.x = Math.PI / 2; body.position.set(0, 0.15, -3.0); g.add(body);
+        /* 등면 스텔스 장갑판 (각진 쉐브론 2겹) */
+        var chev1 = new THREE.Mesh(extrudeGeo('bs4Chev1', function (sh) {
+          sh.moveTo(0, 1.15); sh.lineTo(0.95, -0.5); sh.lineTo(0.55, -0.3); sh.lineTo(0, 0.25); sh.lineTo(-0.55, -0.3); sh.lineTo(-0.95, -0.5); sh.closePath();
+        }, 0.16, 0.04), panelM);
+        chev1.rotation.x = Math.PI / 2; chev1.position.set(0, 1.18, 0.45); g.add(chev1);
+        var chev2 = new THREE.Mesh(extrudeGeo('bs4Chev2', function (sh) {
+          sh.moveTo(0, 0.95); sh.lineTo(0.8, -0.42); sh.lineTo(0.42, -0.26); sh.lineTo(0, 0.2); sh.lineTo(-0.42, -0.26); sh.lineTo(-0.8, -0.42); sh.closePath();
+        }, 0.14, 0.04), panelM);
+        chev2.rotation.x = Math.PI / 2; chev2.position.set(0, 1.25, -1.2); g.add(chev2);
+        /* 조종석 — 어두운 오렌지 틴티드 캐노피 */
+        var canopy = new THREE.Mesh(K.sphereGeo(0.52, 10), glassM);
+        canopy.scale.set(0.7, 0.55, 1.55); canopy.position.set(0, 1.12, 1.72); g.add(canopy);
+        /* 주익 장갑 판넬 + 위험 줄무늬 + 항법등 + 작전 드론 포드 + 쌍수직 꼬리 + 터보팬 엔진 */
+        for (var sd = -1; sd <= 1; sd += 2) {
+          var wp = new THREE.Mesh(polyGeo(sd > 0 ? 'bs4PanR' : 'bs4PanL', sd, [[0, 1.0], [2.2, 0.55], [3.9, -0.3], [3.2, -0.95], [1.2, -0.55], [0, -0.85]], 0.1, 0.03), panelM);
+          wp.rotation.x = Math.PI / 2; wp.position.set(sd * 0.1, 0.28, 0.25); g.add(wp);
+          var stripe = new THREE.Mesh(K.boxGeo(1.5, 0.06, 0.3), trimM);
+          stripe.position.set(sd * 5.0, 0.31, 0.1); stripe.rotation.y = sd * -0.65; g.add(stripe);
+          var navC = sd > 0 ? 0x4dff8a : 0xff4d5d;
+          var nav = new THREE.Mesh(K.sphereGeo(0.1, 8), K.mat(navC, { basic: true }));
+          nav.position.set(sd * 7.05, 0.06, -1.15); g.add(nav);
+          for (var dp = 0; dp < 2; dp++) {
+            var dpod = new THREE.Group();
+            var pbody = new THREE.Mesh(K.cylGeo(0.24, 0.32, 1.5, 6), hullD);
+            pbody.rotation.x = Math.PI / 2; dpod.add(pbody);
+            var pnose = new THREE.Mesh(K.coneGeo(0.24, 0.6, 6), panelM);
+            pnose.rotation.x = Math.PI / 2; pnose.position.z = 1.05; dpod.add(pnose);
+            var plight = new THREE.Mesh(K.boxGeo(0.1, 0.1, 0.5), glowM); plight.position.set(0, 0.24, 0.15); dpod.add(plight);
+            dpod.position.set(sd * (3.5 + dp * 1.45), 0.42, -0.35 - dp * 0.55); dpod.rotation.y = sd * (dp ? 0.22 : 0.1); g.add(dpod);
+          }
+          var fin = new THREE.Mesh(extrudeGeo('bs4Fin', function (sh) {
+            sh.moveTo(0, 0); sh.lineTo(0.42, 1.15); sh.lineTo(0.95, 1.42); sh.lineTo(1.55, 1.25); sh.lineTo(1.85, 0); sh.closePath();
+          }, 0.14, 0.04), hullD);
+          fin.rotation.y = -Math.PI / 2;
+          var fg = new THREE.Group(); fg.add(fin);
+          fg.position.set(sd * 1.35, 0.4, -2.55); fg.rotation.z = -sd * 0.32; g.add(fg);
+          var eng = new THREE.Group();
+          var ebody = new THREE.Mesh(latheGeo('bs4Eng', [
+            [0.1, 0], [0.52, 0.18], [0.72, 0.65], [0.78, 1.4], [0.74, 2.1], [0.6, 2.6], [0.34, 2.86], [0, 2.94]
+          ], 8), hullD);
+          ebody.rotation.x = Math.PI / 2; ebody.position.z = -1.2; eng.add(ebody);
+          var ering = new THREE.Mesh(K.geo('bs4EngRing', function () { return new THREE.TorusGeometry(0.74, 0.09, 6, 18); }), trimM);
+          ering.position.z = 1.35; eng.add(ering);
+          var eintake = new THREE.Mesh(K.cylGeo(0.6, 0.6, 0.16, 8), glowM);
+          eintake.rotation.x = Math.PI / 2; eintake.position.z = 1.66; eng.add(eintake);
+          var ejet = new THREE.Mesh(K.coneGeo(0.54, 2.2, 10), jetM);
+          ejet.rotation.x = -Math.PI / 2; ejet.position.z = -2.15; eng.add(ejet); jets.push(ejet);
+          var ecore = new THREE.Mesh(K.coneGeo(0.28, 1.4, 8), jetCoreM);
+          ecore.rotation.x = -Math.PI / 2; ecore.position.z = -1.85; eng.add(ecore); jets.push(ecore);
+          var eglow = new THREE.Sprite(bossGlowMat(0xffe0a0)); eglow.scale.set(2.2, 2.2, 1); eglow.position.z = -1.7; eng.add(eglow);
+          eng.position.set(sd * 2.35, 0.34, -2.15); g.add(eng);
+        }
+        /* 중앙 무장창(발광 슬릿) + 후방 화물 램프 */
+        for (var bd = -1; bd <= 1; bd += 2) {
+          var bay = new THREE.Mesh(K.boxGeo(0.55, 0.1, 1.4), glowM);
+          bay.position.set(bd * 0.5, 1.02, -0.2); g.add(bay);
+        }
+        var ramp = new THREE.Mesh(roundRectGeo('bs4Ramp', 1.5, 1.2, 0.14, 0.04, 0.16), panelM);
+        ramp.rotation.x = -Math.PI / 2; ramp.position.set(0, 0.84, -1.9); g.add(ramp);
+        var rampStripe = new THREE.Mesh(K.boxGeo(1.3, 0.06, 0.18), trimM); rampStripe.position.set(0, 0.94, -2.25); g.add(rampStripe);
+
+        /* 코어(눈) — 전방 센서/리액터 발광 */
+        var eye = new THREE.Mesh(K.sphereGeo(0.34, 12), glowM);
+        eye.scale.set(1.35, 0.75, 1.0); eye.position.set(0, 0.86, 2.32); g.add(eye);
+        var eyeRing = new THREE.Mesh(K.geo('bs4EyeRing', function () { return new THREE.TorusGeometry(0.46, 0.07, 6, 18); }), trimM);
+        eyeRing.position.set(0, 0.86, 2.32); g.add(eyeRing);
+        var eyeGlow = new THREE.Sprite(bossGlowMat(0xffa63d)); eyeGlow.scale.set(2.0, 2.0, 1); eyeGlow.position.set(0, 0.86, 2.32); g.add(eyeGlow);
+
+        /* 포탑: 등면 2기 + 날개뿌리 2기 */
+        bsAddTurret(g, turrets, 0, 1.34, -0.2, 0.78, 2, panelM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, 0, 1.28, -1.75, 0.68, 2, panelM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, -2.0, 0.6, 0.75, 0.68, 2, panelM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, 2.0, 0.6, 0.75, 0.68, 2, panelM, hullD, trimM, steelM, glowM);
+
+        var rage = new THREE.Sprite(bossGlowMat(0xff3a2a)); rage.scale.set(3.2, 3.2, 1); rage.position.set(0, 0.95, 2.0); rage.visible = false; g.add(rage);
+
+        var sc = 1.05;
+        g.scale.setScalar(sc);
+        var P = (1 / S) * sc;
+        g.userData = {
+          kind: 'stealthcarrier', name: '스텔스 수송전투기', eye: eye, rage: rage,
+          props: props, jets: jets, turrets: turrets, spins: spins, glowCol: 0xffa63d, stage: 4, scale: sc,
+          hitW: 86, hitH: 56, halfW: 7.25 * P,
+          ports: {
+            core: { x: 0, y: 2.45 * P }, left: { x: -2.35 * P, y: -1.4 * P }, right: { x: 2.35 * P, y: -1.4 * P },
+            wingL: { x: -4.9 * P, y: 0.1 * P }, wingR: { x: 4.9 * P, y: 0.1 * P }
+          }
+        };
+        return g;
+      }
+
+      /* ── Stage 5 · 미래: 사이버 네온 모함 ─────────── */
+      function makeBossCyberMothership() {
+        var g = new THREE.Group();
+        var hullM = K.mat(0x1a1438, { metal: 0.7, rough: 0.32 });
+        var hullD = K.mat(0x0c0a1e, { metal: 0.72, rough: 0.35 });
+        var panelM = K.mat(0x3a2a78, { metal: 0.6, rough: 0.35, emissive: 0x160a3a, emi: 0.6 });
+        var magentaM = K.mat(0xff3fd0, { basic: true });
+        var cyanM = K.mat(0x39f0ff, { basic: true });
+        var trimM = K.mat(0xff9ae8, { metal: 0.7, rough: 0.22, emissive: 0x5a1a50, emi: 0.7 });
+        var glowM = K.mat(0xff3fd0, { basic: true });
+        var glassM = K.mat(0xbff6ff, { metal: 0.5, rough: 0.05, emissive: 0x1a5a70, emi: 0.7 });
+        var steelM = K.mat(0x2a2550, { metal: 0.75, rough: 0.3 });
+        var jetM = K.mat(0x9df3ff, { basic: true, opacity: 0.9 });
+        var props = [], jets = [], turrets = [], spins = [];
+
+        /* 매끈한 화살촉형 모함 본체 — 꼬리 z=-3.4 → 기수 z=+3.6 */
+        var core = new THREE.Mesh(latheGeo('bs5Core', [
+          [0.15, 0], [0.55, 0.4], [0.85, 1.2], [1.0, 2.4], [1.08, 3.8],
+          [1.02, 5.0], [0.82, 5.9], [0.48, 6.5], [0.2, 6.85], [0, 7.0]
+        ], 12), hullM);
+        core.rotation.x = Math.PI / 2; core.position.set(0, 0.25, -3.4); g.add(core);
+        /* 층층이 겹친 쉐브론 장갑판 (앞으로 갈수록 좁아짐) + 네온 테두리 */
+        for (var cv = 0; cv < 3; cv++) {
+          var wv = 1.55 - cv * 0.34, zz = 1.45 - cv * 1.05, yy = 1.38 + cv * 0.14;
+          var chev = new THREE.Mesh(extrudeGeo('bs5Chev' + cv, function (sh) {
+            sh.moveTo(0, 0.9); sh.lineTo(1.5, -0.55); sh.lineTo(0.8, -0.32); sh.lineTo(0, 0.18); sh.lineTo(-0.8, -0.32); sh.lineTo(-1.5, -0.55); sh.closePath();
+          }, 0.14, 0.04), panelM);
+          chev.scale.set(wv / 1.55, 1, 1);
+          chev.rotation.x = Math.PI / 2; chev.position.set(0, yy, zz); g.add(chev);
+          var edge = new THREE.Mesh(K.boxGeo(2.3 * (wv / 1.55), 0.05, 0.1), cv % 2 ? cyanM : magentaM);
+          edge.position.set(0, yy + 0.1, zz - 0.52); g.add(edge);
+        }
+        /* 전방 분리형 집게(프롱) 2기 — 기수 코어를 감싼다 */
+        var PRONG = [[0.35, 1.4], [0.95, 1.9], [0.9, 3.3], [0.5, 4.35], [0.2, 4.1], [0.45, 3.0], [0.3, 1.9]];
+        for (var psd = -1; psd <= 1; psd += 2) {
+          var prong = new THREE.Mesh(polyGeo(psd > 0 ? 'bs5ProngR' : 'bs5ProngL', psd, PRONG, 0.34, 0.08), hullM);
+          prong.rotation.x = Math.PI / 2; prong.position.set(0, 0.5, 0); g.add(prong);
+          var pstreak = new THREE.Mesh(K.boxGeo(0.08, 0.08, 2.3), psd > 0 ? cyanM : magentaM);
+          pstreak.position.set(psd * 0.82, 0.72, 2.9); pstreak.rotation.y = psd * 0.1; g.add(pstreak);
+        }
+        /* 좌우 초승달 날개 블레이드 (스팬 ±7.1) + 네온 엣지 */
+        var BW = [[0.3, 1.5], [2.4, 1.05], [4.8, 0.35], [6.9, -0.6], [7.0, -1.25], [4.9, -1.55], [2.2, -1.3], [0.3, -1.15]];
+        for (var sd = -1; sd <= 1; sd += 2) {
+          var blade = new THREE.Mesh(polyGeo(sd > 0 ? 'bs5BladeR' : 'bs5BladeL', sd, BW, 0.22, 0.07), hullD);
+          blade.rotation.x = Math.PI / 2; blade.position.set(0, 0.22, 0); g.add(blade);
+          var edge1 = new THREE.Mesh(K.boxGeo(2.6, 0.08, 0.12), cyanM);
+          edge1.position.set(sd * 5.1, 0.38, 0.15); edge1.rotation.y = sd * -0.42; g.add(edge1);
+          var edge2 = new THREE.Mesh(K.boxGeo(1.9, 0.07, 0.1), magentaM);
+          edge2.position.set(sd * 2.9, 0.38, 1.0); edge2.rotation.y = sd * -0.36; g.add(edge2);
+          /* 분리형 엔진 나셀 (x=±5.7, z=-1.2) — 육각 + 시안 제트 */
+          var nac = new THREE.Group();
+          var nbody = new THREE.Mesh(latheGeo('bs5Nac', [
+            [0.08, 0], [0.34, 0.18], [0.5, 0.6], [0.54, 1.4], [0.48, 2.0], [0.3, 2.4], [0, 2.5]
+          ], 6), panelM);
+          nbody.rotation.x = Math.PI / 2; nbody.position.z = -1.3; nac.add(nbody);
+          var nring = new THREE.Mesh(K.geo('bs5NacRing', function () { return new THREE.TorusGeometry(0.48, 0.07, 6, 16); }), cyanM);
+          nring.position.z = 0.95; nac.add(nring);
+          var njet = new THREE.Mesh(K.coneGeo(0.36, 1.8, 10), jetM);
+          njet.rotation.x = -Math.PI / 2; njet.position.z = -1.9; nac.add(njet); jets.push(njet);
+          var nglow = new THREE.Sprite(bossGlowMat(0x9df3ff)); nglow.scale.set(2.0, 2.0, 1); nglow.position.z = -1.5; nac.add(nglow);
+          nac.position.set(sd * 5.55, 0.32, -1.15); g.add(nac);
+          /* 나셀-날개 연결 네온 스트럿 */
+          var nlink = new THREE.Mesh(K.boxGeo(1.1, 0.09, 0.16), sd > 0 ? cyanM : magentaM);
+          nlink.position.set(sd * 4.95, 0.36, -1.15); g.add(nlink);
+        }
+        /* 코어(눈) — 마젠타 에너지 구 + 회전 자이로 링 2겹 */
+        var eye = new THREE.Mesh(K.sphereGeo(0.52, 14), glowM);
+        eye.position.set(0, 1.5, 2.0); eye.scale.set(1.15, 0.9, 1.15); g.add(eye);
+        var eyeGlow = new THREE.Sprite(bossGlowMat(0xff3fd0)); eyeGlow.scale.set(3.2, 3.2, 1); eyeGlow.position.set(0, 1.5, 2.0); g.add(eyeGlow);
+        var gy1 = new THREE.Group();
+        var g1 = new THREE.Mesh(K.geo('bs5Gyro1', function () { return new THREE.TorusGeometry(0.86, 0.06, 6, 22); }), cyanM);
+        g1.rotation.x = Math.PI / 2; gy1.add(g1);
+        gy1.position.set(0, 1.5, 2.0); g.add(gy1); spins.push({ obj: gy1, axis: 'x', spd: 2.6 });
+        var gy2 = new THREE.Group();
+        var g2 = new THREE.Mesh(K.geo('bs5Gyro2', function () { return new THREE.TorusGeometry(0.68, 0.055, 6, 20); }), trimM);
+        g2.rotation.x = Math.PI / 2; gy2.add(g2);
+        gy2.position.set(0, 1.5, 2.0); g.add(gy2); spins.push({ obj: gy2, axis: 'z', spd: 3.4 });
+        /* 함체를 두르는 회전 네온 헤일로 링 */
+        var halo = new THREE.Group();
+        var h1 = new THREE.Mesh(K.geo('bs5Halo1', function () { return new THREE.TorusGeometry(3.15, 0.07, 5, 40); }), cyanM);
+        h1.rotation.x = Math.PI / 2; halo.add(h1);
+        var h2 = new THREE.Mesh(K.geo('bs5Halo2', function () { return new THREE.TorusGeometry(2.6, 0.05, 5, 32); }), magentaM);
+        h2.rotation.x = Math.PI / 2; h2.position.y = 0.12; halo.add(h2);
+        for (var hn = 0; hn < 3; hn++) {
+          var hnMesh = new THREE.Mesh(K.sphereGeo(0.16, 8), trimM);
+          var ha = hn / 3 * TAU;
+          hnMesh.position.set(Math.cos(ha) * 3.15, 0, Math.sin(ha) * 3.15); halo.add(hnMesh);
+        }
+        halo.position.set(0, 0.9, 0.1); g.add(halo); spins.push({ obj: halo, axis: 'y', spd: 1.5 });
+        /* 함미 안테나 스파이어 2기 + 발광 팁 */
+        for (var asd = -1; asd <= 1; asd += 2) {
+          var spire = new THREE.Mesh(K.cylGeo(0.05, 0.09, 2.0, 6), steelM);
+          spire.position.set(asd * 0.85, 2.1, -2.6); spire.rotation.x = -0.35; spire.rotation.z = asd * 0.18; g.add(spire);
+          var stip = new THREE.Mesh(K.sphereGeo(0.12, 8), asd > 0 ? cyanM : magentaM);
+          stip.position.set(asd * 1.02, 3.08, -2.95); g.add(stip);
+          var sglow = new THREE.Sprite(bossGlowMat(asd > 0 ? 0x39f0ff : 0xff3fd0)); sglow.scale.set(1.2, 1.2, 1); sglow.position.copy(stip.position); g.add(sglow);
+        }
+        /* 후방 엔진 2기 (본체 후미) */
+        for (var jsd = -1; jsd <= 1; jsd += 2) {
+          var noz = new THREE.Mesh(K.cylGeo(0.42, 0.55, 0.8, 12), hullD);
+          noz.rotation.x = Math.PI / 2; noz.position.set(jsd * 0.62, 0.78, -3.3); g.add(noz);
+          var jet = new THREE.Mesh(K.coneGeo(0.42, 2.0, 10), jetM);
+          jet.rotation.x = -Math.PI / 2; jet.position.set(jsd * 0.62, 0.78, -4.25); g.add(jet); jets.push(jet);
+          var jg = new THREE.Sprite(bossGlowMat(0x9df3ff)); jg.scale.set(2.2, 2.2, 1); jg.position.set(jsd * 0.62, 0.78, -3.75); g.add(jg);
+        }
+
+        /* 포탑: 네온 육각 포드 4기 */
+        bsAddTurret(g, turrets, -1.55, 1.5, 0.1, 0.8, 2, panelM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, 1.55, 1.5, 0.1, 0.8, 2, panelM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, -2.9, 0.62, 0.25, 0.72, 3, panelM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, 2.9, 0.62, 0.25, 0.72, 3, panelM, hullD, trimM, steelM, glowM);
+
+        var rage = new THREE.Sprite(bossGlowMat(0xff3a2a)); rage.scale.set(3.4, 3.4, 1); rage.position.set(0, 1.5, 2.0); rage.visible = false; g.add(rage);
+
+        var sc = 1.08;
+        g.scale.setScalar(sc);
+        var P = (1 / S) * sc;
+        g.userData = {
+          kind: 'cybermothership', name: '사이버 네온 모함', eye: eye, rage: rage,
+          props: props, jets: jets, turrets: turrets, spins: spins, glowCol: 0xff3fd0, stage: 5, scale: sc,
+          hitW: 86, hitH: 58, halfW: 7.1 * P,
+          ports: {
+            core: { x: 0, y: 2.1 * P }, left: { x: -2.9 * P, y: 0.5 * P }, right: { x: 2.9 * P, y: 0.5 * P },
+            wingL: { x: -4.7 * P, y: 0.0 * P }, wingR: { x: 4.7 * P, y: 0.0 * P }
+          }
+        };
+        return g;
+      }
+
+      /* ── Stage 6 · 우주: 성간 드레드노트 ─────────── */
+      function makeBossStarDreadnought() {
+        var g = new THREE.Group();
+        var hullM = K.mat(0x252a42, { metal: 0.65, rough: 0.4 });
+        var hullD = K.mat(0x11141f, { metal: 0.7, rough: 0.42 });
+        var tiM = K.mat(0x5c6482, { metal: 0.72, rough: 0.34 });
+        var plateM = K.mat(0x8c1c2c, { metal: 0.45, rough: 0.45, emissive: 0x3a0810, emi: 0.5 });
+        var trimM = K.mat(0xffc94a, { metal: 0.78, rough: 0.22, emissive: 0x4a3200, emi: 0.5 });
+        var glowM = K.mat(0xff2b4d, { basic: true });
+        var glassM = K.mat(0xaee8ff, { metal: 0.4, rough: 0.08, emissive: 0x1a4a66, emi: 0.6 });
+        var warmWinM = K.mat(0xffe27a, { basic: true });
+        var steelM = K.mat(0x2a3350, { metal: 0.72, rough: 0.34 });
+        var jetM = K.mat(0x8fd8ff, { basic: true, opacity: 0.9 });
+        var jetCoreM = K.mat(0xffffff, { basic: true });
+        var props = [], jets = [], turrets = [], spins = [];
+
+        /* 초대형 드레드노트 선체 — 꼬리 z=-4.5 → 기수 z=+3.65 (라테 높이 8.15) */
+        var hull = new THREE.Mesh(latheGeo('bs6Hull', [
+          [0.3, 0], [0.95, 0.4], [1.45, 1.1], [1.72, 2.3], [1.78, 3.6],
+          [1.72, 4.9], [1.5, 5.9], [1.12, 6.7], [0.62, 7.5], [0.24, 8.0], [0, 8.15]
+        ], 16), hullM);
+        hull.rotation.x = Math.PI / 2; hull.position.set(0, 0.1, -4.5); g.add(hull);
+        /* 갑판 장갑 + 함교 타워 (계단식 3층 + 창문 발광) */
+        var deck1 = new THREE.Mesh(roundRectGeo('bs6Deck1', 2.5, 3.1, 0.4, 0.08, 0.3), tiM);
+        deck1.rotation.x = -Math.PI / 2; deck1.position.set(0, 1.86, -0.9); g.add(deck1);
+        var bridge1 = new THREE.Mesh(roundRectGeo('bs6Bridge1', 1.85, 1.8, 0.5, 0.08, 0.25), hullD);
+        bridge1.rotation.x = -Math.PI / 2; bridge1.position.set(0, 2.28, -1.15); g.add(bridge1);
+        var bridge2 = new THREE.Mesh(roundRectGeo('bs6Bridge2', 1.3, 1.15, 0.45, 0.07, 0.2), tiM);
+        bridge2.rotation.x = -Math.PI / 2; bridge2.position.set(0, 2.66, -1.25); g.add(bridge2);
+        var tower = new THREE.Mesh(K.boxGeo(0.72, 0.52, 0.85), hullD);
+        tower.position.set(0, 3.15, -1.25); g.add(tower);
+        var winBand = new THREE.Mesh(K.boxGeo(1.24, 0.1, 0.95), warmWinM); winBand.position.set(0, 2.86, -1.25); g.add(winBand);
+        var towerWin = new THREE.Mesh(K.boxGeo(0.76, 0.1, 0.5), warmWinM); towerWin.position.set(0, 3.2, -0.9); g.add(towerWin);
+        var beacon = new THREE.Mesh(K.sphereGeo(0.14, 8), trimM); beacon.position.set(0, 3.55, -1.25); g.add(beacon);
+        var bglow = new THREE.Sprite(bossGlowMat(0xffc94a)); bglow.scale.set(1.6, 1.6, 1); bglow.position.set(0, 3.55, -1.25); g.add(bglow);
+
+        /* 뱃머리 충각 프롱 2기 + 척추 주포 3문 (앞으로 길게 뻗은 포신) */
+        var RAM = [[0.35, 1.3], [1.05, 1.5], [1.25, 2.8], [0.95, 4.0], [0.6, 4.45], [0.42, 3.2], [0.3, 1.9]];
+        for (var rsd = -1; rsd <= 1; rsd += 2) {
+          var ramP = new THREE.Mesh(polyGeo(rsd > 0 ? 'bs6RamR' : 'bs6RamL', rsd, RAM, 0.34, 0.08), plateM);
+          ramP.rotation.x = Math.PI / 2; ramP.position.set(0, 0.35, 0); g.add(ramP);
+          var ramEdge = new THREE.Mesh(K.boxGeo(0.12, 0.1, 2.2), trimM);
+          ramEdge.position.set(rsd * 0.95, 0.56, 2.9); g.add(ramEdge);
+        }
+        for (var cn = -1; cn <= 1; cn++) {
+          var cbrl = new THREE.Mesh(K.cylGeo(0.13, 0.17, 2.5, 8), steelM);
+          cbrl.rotation.x = Math.PI / 2; cbrl.position.set(cn * 0.62, 1.5, 4.35); g.add(cbrl);
+          var cmuz = new THREE.Mesh(K.cylGeo(0.2, 0.2, 0.24, 8), trimM);
+          cmuz.rotation.x = Math.PI / 2; cmuz.position.set(cn * 0.62, 1.5, 5.55); g.add(cmuz);
+        }
+        /* 현측 포열 — 양쪽 각 6문의 부포 */
+        for (var bsd = -1; bsd <= 1; bsd += 2) {
+          for (var bb = 0; bb < 6; bb++) {
+            var sbar = new THREE.Mesh(K.cylGeo(0.075, 0.09, 0.95, 6), steelM);
+            sbar.rotation.z = Math.PI / 2; sbar.position.set(bsd * 1.78, 0.82, 1.7 - bb * 0.66); g.add(sbar);
+            var smuz = new THREE.Mesh(K.cylGeo(0.1, 0.1, 0.14, 6), trimM);
+            smuz.rotation.z = Math.PI / 2; smuz.position.set(bsd * 2.24, 0.82, 1.7 - bb * 0.66); g.add(smuz);
+          }
+        }
+        /* 거대 주익 외곽 부스터 (스팬 ±7.2) + 붉은 장갑 + 미사일 포드 */
+        var DW = [[0, 1.7], [2.2, 1.45], [4.6, 0.9], [6.5, 0.2], [7.2, -0.5], [6.95, -1.15], [5.2, -1.65], [2.6, -2.0], [0, -2.1]];
+        var wingR = new THREE.Mesh(polyGeo('bs6WingR', 1, DW, 0.34, 0.09), hullM);
+        wingR.rotation.x = Math.PI / 2; wingR.position.set(0, 0.05, -0.2); g.add(wingR);
+        var wingL = new THREE.Mesh(polyGeo('bs6WingL', -1, DW, 0.34, 0.09), hullM);
+        wingL.rotation.x = Math.PI / 2; wingL.position.set(0, 0.05, -0.2); g.add(wingL);
+        for (var wsd = -1; wsd <= 1; wsd += 2) {
+          var armor = new THREE.Mesh(roundRectGeo('bs6Armor', 1.25, 2.3, 0.14, 0.05, 0.28), plateM);
+          armor.rotation.x = -Math.PI / 2; armor.position.set(wsd * 4.9, 0.34, -0.55); g.add(armor);
+          var dec = new THREE.Mesh(decalPlaneGeo, decalSunMat);
+          dec.rotation.x = -Math.PI / 2; dec.scale.set(1.25, 1.25, 1); dec.position.set(wsd * 3.4, 0.36, -1.0); g.add(dec);
+          var wstripe = new THREE.Mesh(K.boxGeo(1.7, 0.05, 0.24), trimM);
+          wstripe.position.set(wsd * 4.2, 0.3, 0.35); wstripe.rotation.y = wsd * -0.34; g.add(wstripe);
+          /* 날개 외곽 엔진 포드 + 푸른 제트 */
+          var weng = new THREE.Group();
+          var web = new THREE.Mesh(latheGeo('bs6WEng', [
+            [0.08, 0], [0.42, 0.2], [0.6, 0.7], [0.64, 1.6], [0.58, 2.3], [0.4, 2.75], [0, 2.85]
+          ], 12), hullD);
+          web.rotation.x = Math.PI / 2; web.position.z = -1.9; weng.add(web);
+          var were = new THREE.Mesh(K.geo('bs6WEngRing', function () { return new THREE.TorusGeometry(0.58, 0.075, 6, 18); }), trimM);
+          were.position.z = 0.78; weng.add(were);
+          var wej = new THREE.Mesh(K.coneGeo(0.44, 2.1, 10), jetM);
+          wej.rotation.x = -Math.PI / 2; wej.position.z = -2.65; weng.add(wej); jets.push(wej);
+          var wec = new THREE.Mesh(K.coneGeo(0.22, 1.3, 8), jetCoreM);
+          wec.rotation.x = -Math.PI / 2; wec.position.z = -2.35; weng.add(wec); jets.push(wec);
+          var weglow = new THREE.Sprite(bossGlowMat(0x8fd8ff)); weglow.scale.set(2.3, 2.3, 1); weglow.position.z = -2.2; weng.add(weglow);
+          weng.position.set(wsd * 5.15, 0.2, -1.1); g.add(weng);
+          /* 날개 미사일 포드 (붉은 탄두 2발) */
+          for (var mp = 0; mp < 2; mp++) {
+            var mpod = new THREE.Mesh(K.boxGeo(0.42, 0.34, 1.5), steelM);
+            var mpx = wsd * (3.55 + mp * 0.62), mpz = 0.15 + mp * 0.22;
+            mpod.position.set(mpx, 0.42, mpz); mpod.rotation.y = wsd * 0.28; g.add(mpod);
+            var mhead = new THREE.Mesh(K.coneGeo(0.2, 0.5, 8), plateM);
+            mhead.rotation.x = Math.PI / 2; mhead.position.set(mpx + wsd * 0.21, 0.42, mpz + 0.98); mhead.rotation.y = wsd * 0.28; g.add(mhead);
+          }
+          var nav = new THREE.Mesh(K.sphereGeo(0.11, 8), K.mat(wsd > 0 ? 0x4dff8a : 0xff4d5d, { basic: true }));
+          nav.position.set(wsd * 7.05, 0.1, -1.15); g.add(nav);
+          /* 날개 수직 윙릿 */
+          var wgl = new THREE.Mesh(extrudeGeo('bs6Winglet', function (sh) {
+            sh.moveTo(0, 0); sh.lineTo(0.25, 0.75); sh.lineTo(0.7, 0.95); sh.lineTo(1.05, 0.9); sh.lineTo(1.5, 0); sh.closePath();
+          }, 0.16, 0.05), plateM);
+          wgl.rotation.y = -Math.PI / 2;
+          var wlg = new THREE.Group(); wlg.add(wgl);
+          wlg.position.set(wsd * 7.0, 0.18, -1.25); wlg.rotation.z = -wsd * 0.15; g.add(wlg);
+        }
+        /* 함미 메인 엔진 노즐 3기 + 제트 불꽃 */
+        for (var jx = -1; jx <= 1; jx++) {
+          var noz = new THREE.Mesh(K.cylGeo(0.52, 0.78, 1.0, 12), hullD);
+          noz.rotation.x = Math.PI / 2; noz.position.set(jx * 1.15, 0.62, -4.3); g.add(noz);
+          var nring = new THREE.Mesh(K.geo('bs6NozRing', function () { return new THREE.TorusGeometry(0.66, 0.08, 6, 16); }), trimM);
+          nring.position.set(jx * 1.15, 0.62, -3.82); g.add(nring);
+          var jet = new THREE.Mesh(K.coneGeo(0.55, 2.6, 10), jetM);
+          jet.rotation.x = -Math.PI / 2; jet.position.set(jx * 1.15, 0.62, -5.55); g.add(jet); jets.push(jet);
+          var jcore = new THREE.Mesh(K.coneGeo(0.28, 1.7, 8), jetCoreM);
+          jcore.rotation.x = -Math.PI / 2; jcore.position.set(jx * 1.15, 0.62, -5.1); g.add(jcore); jets.push(jcore);
+          var jglow = new THREE.Sprite(bossGlowMat(0x8fd8ff)); jglow.scale.set(2.7, 2.7, 1); jglow.position.set(jx * 1.15, 0.62, -4.85); g.add(jglow);
+        }
+        /* 코어(눈) — 주홍 리액터 + 황금 격리 링 + 회전 방어막 링 */
+        var eye = new THREE.Mesh(K.sphereGeo(0.5, 14), glowM);
+        eye.position.set(0, 2.12, 1.05); eye.scale.set(1.15, 0.88, 1.15); g.add(eye);
+        var eyeGlow = new THREE.Sprite(bossGlowMat(0xff2b4d)); eyeGlow.scale.set(3.4, 3.4, 1); eyeGlow.position.set(0, 2.12, 1.05); g.add(eyeGlow);
+        var cr1 = new THREE.Mesh(K.geo('bs6CoreRing', function () { return new THREE.TorusGeometry(0.88, 0.075, 6, 22); }), trimM);
+        cr1.rotation.x = Math.PI / 2; cr1.position.set(0, 2.0, 1.05); g.add(cr1);
+        var crWrap = new THREE.Group();
+        var cr2 = new THREE.Mesh(K.geo('bs6CoreRing2', function () { return new THREE.TorusGeometry(0.72, 0.06, 6, 20); }), plateM);
+        crWrap.add(cr2); crWrap.position.set(0, 2.12, 1.05); g.add(crWrap);
+        spins.push({ obj: crWrap, axis: 'y', spd: 2.8 });
+        var shield = new THREE.Group();
+        var sh1 = new THREE.Mesh(K.geo('bs6Shield', function () { return new THREE.TorusGeometry(3.4, 0.08, 5, 44); }), trimM);
+        sh1.rotation.x = Math.PI / 2; shield.add(sh1);
+        for (var sn = 0; sn < 4; sn++) {
+          var snm = new THREE.Mesh(K.sphereGeo(0.14, 8), glowM);
+          var sa = sn / 4 * TAU;
+          snm.position.set(Math.cos(sa) * 3.4, 0, Math.sin(sa) * 3.4); shield.add(snm);
+        }
+        shield.position.set(0, 1.0, -0.1); g.add(shield); spins.push({ obj: shield, axis: 'y', spd: 1.1 });
+
+        /* 포탑: 전방 2기 + 날개 4기 + 함미 2기 (2열) */
+        bsAddTurret(g, turrets, -1.05, 1.98, 1.9, 0.82, 2, tiM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, 1.05, 1.98, 1.9, 0.82, 2, tiM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, -3.0, 0.68, 0.4, 0.72, 2, tiM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, 3.0, 0.68, 0.4, 0.72, 2, tiM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, -5.4, 0.62, -0.35, 0.62, 2, tiM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, 5.4, 0.62, -0.35, 0.62, 2, tiM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, -0.75, 1.94, -2.75, 0.66, 2, tiM, hullD, trimM, steelM, glowM);
+        bsAddTurret(g, turrets, 0.75, 1.94, -2.75, 0.66, 2, tiM, hullD, trimM, steelM, glowM);
+
+        var rage = new THREE.Sprite(bossGlowMat(0xff3a2a)); rage.scale.set(3.8, 3.8, 1); rage.position.set(0, 2.12, 1.05); rage.visible = false; g.add(rage);
+
+        var sc = 1.16;
+        g.scale.setScalar(sc);
+        var P = (1 / S) * sc;
+        g.userData = {
+          kind: 'dreadnought', name: '성간 드레드노트', eye: eye, rage: rage,
+          props: props, jets: jets, turrets: turrets, spins: spins, glowCol: 0xff2b4d, stage: 6, scale: sc,
+          hitW: 96, hitH: 60, halfW: 7.2 * P,
+          ports: {
+            core: { x: 0, y: 2.6 * P }, left: { x: -5.15 * P, y: -0.6 * P }, right: { x: 5.15 * P, y: -0.6 * P },
+            wingL: { x: -4.6 * P, y: 0.1 * P }, wingR: { x: 4.6 * P, y: 0.1 * P }
+          }
+        };
+        return g;
+      }
+
+      function makeBossShip(stage) {
+        var idx = (((stage - 1) % 6) + 6) % 6;
+        var g;
+        if (idx === 0) g = makeBossSeaBomber();
+        else if (idx === 1) g = makeBossMountainFort();
+        else if (idx === 2) g = makeBossSkyGalleon();
+        else if (idx === 3) g = makeBossStealthCarrier();
+        else if (idx === 4) g = makeBossCyberMothership();
+        else g = makeBossStarDreadnought();
+        /* 7스테이지 이후는 같은 보스가 조금 더 커져서 다시 나온다 */
+        if (stage > 6) {
+          var extra = 1 + Math.min(0.24, (stage - 6) * 0.04);
+          g.scale.setScalar(g.scale.x * extra);
+          g.userData.scale *= extra;
+          g.userData.halfW *= extra;
+          for (var pk in g.userData.ports) { g.userData.ports[pk].x *= extra; g.userData.ports[pk].y *= extra; }
+        }
+        g.userData.stage = stage;
+        g.userData.bossNo = idx + 1;
         return g;
       }
 
@@ -1880,16 +2642,24 @@
         var m = makeBossShip(stage);
         m.position.set(0, 3.4, wz(-120));
         scene.add(m);
-        var hp = 90 + (stage - 1) * 80;
+        /* 보스 체력 — 기존(90 + 80×(스테이지-1))의 2.0배로 대폭 상향 */
+        var oldHp = 90 + (stage - 1) * 80;
+        var hp = Math.round(oldHp * 2.0);
+        var ud = m.userData;
+        var edge = Math.max(105, (ud.halfW || 150) + 8);
         var b = {
           mesh: m, x: W / 2, y: -120, hp: hp, maxHp: hp, t: 0,
           dir: stage % 2 ? -1 : 1, entered: false, fireT: 2.0,
-          volley: 0, minionT: 5, phase: 0, dead: false, hit: 0
+          volley: 0, minionT: 5, phase: 0, dead: false, hit: 0,
+          timers: [], pattern: 0, ringFlip: false, spiralA: 0,
+          kind: ud.kind, name: ud.name || 'BOSS', ports: ud.ports,
+          minX: edge, maxX: W - edge,
+          hitW: ud.hitW || 80, hitH: ud.hitH || 58
         };
         state.boss = b;
         bossBar.hidden = false;
         bossFill.style.width = '100%';
-        banner('WARNING!! BOSS', 'boss', 2.4);
+        banner('WARNING!! ' + b.name, 'boss', 2.4);
       }
 
       /* ── 탄 · 이펙트 ─────────────────────────── */
@@ -2245,6 +3015,8 @@
         if (b.hp <= 0) {
           SND.play('boom');
           b.dead = true;
+          b.timers.length = 0;
+          clearBossBeams();
           state.score += 1500 * state.stage;
           for (var i = 0; i < 6; i++) {
             boom(b.x + rand(-40, 40), b.y + rand(-30, 30), 1.6);
@@ -2277,6 +3049,7 @@
 
       function gameOver() {
         SND.play('gameover');
+        clearBossBeams();
         state.status = 'over';
         var isNew = state.score > state.best;
         if (isNew) { state.best = state.score; storedBest = state.score; Arcade.storage.set(BEST_KEY, state.score); }
@@ -2290,6 +3063,7 @@
 
       function stageClear() {
         SND.play('clear');
+        clearBossBeams();
         state.phase = 'clear';
         state.clearT = 0;
         state.queue.length = 0;
@@ -2313,6 +3087,7 @@
         state.phase = 'wave';
         state.clearT = 0;
         state.boss = null;
+        clearBossBeams();
         bossBar.hidden = true;
         var ti = themeForStage(n);
         setTheme(ti);
@@ -2651,6 +3426,7 @@
         updateEnemies(dt);
         updateEnemyBullets(dt);
         updateBoss(dt);
+        updateBossBeams(dt);
         updatePowerups(dt);
         updateScroll(dt);
         fx.update(dt);
@@ -2738,7 +3514,7 @@
           }
           if (!hit && !b.hitIds.boss && state.boss && !state.boss.dead) {
             var bo = state.boss;
-            if (Math.abs(bo.x - b.x) < 80 + (b.kind === 'plasma' ? 12 : 0) && Math.abs(bo.y + 16 - b.y) < 58) {
+            if (Math.abs(bo.x - b.x) < (bo.hitW || 80) + (b.kind === 'plasma' ? 12 : 0) && Math.abs(bo.y + 16 - b.y) < (bo.hitH || 58)) {
               if (b.splash) damageBoss(b.dmg * 1.6); else damageBoss(b.dmg);
               boom(b.x, b.y, 0.6, [0xffb04a]);
               b.hitIds.boss = 1;
@@ -2833,52 +3609,282 @@
         }
       }
 
+      /* ── 보스 공격 패턴: 부채꼴·회전 원형/나선·양 날개 교차·경고선 레이저 ── */
+      function bossLater(b, delay, fn) { b.timers.push({ t: delay, fn: fn }); }
+
+      /* 경고선 → 굵은 붉은 레이저 빔 (논리 좌표 기준) */
+      var bossBeams = [];
+      var beamBoxGeo = K.boxGeo(1, 1, 1);
+      function clearBossBeams() {
+        for (var i = 0; i < bossBeams.length; i++) {
+          var bm = bossBeams[i];
+          scene.remove(bm.holder);
+        }
+        bossBeams.length = 0;
+      }
+      function spawnBossBeam(x, y, ang, len, halfW, warnDur, fireDur) {
+        var ww = halfW * 2 * S;
+        var holder = new THREE.Group();
+        function mkBar(wMul, col, op, yOff) {
+          var m = new THREE.Mesh(beamBoxGeo, new THREE.MeshBasicMaterial({
+            color: col, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false
+          }));
+          m.scale.set(ww * wMul, 0.05, len * S);
+          m.position.y = yOff;
+          holder.add(m);
+          return m;
+        }
+        var warnGlow = mkBar(1.5, 0xff2238, 0.22, 0.01);
+        var warnCore = mkBar(0.5, 0xff7a84, 0.85, 0.02);
+        var glow = mkBar(1.9, 0xff2238, 0.42, 0.03);
+        var mid = mkBar(1.0, 0xff3a4a, 0.8, 0.05);
+        var core = mkBar(0.42, 0xffe8e0, 0.95, 0.07);
+        glow.visible = mid.visible = core.visible = false;
+        holder.position.set(wx(x + Math.cos(ang) * len / 2), 2.42, wz(y + Math.sin(ang) * len / 2));
+        holder.rotation.y = Math.atan2(Math.cos(ang), Math.sin(ang));
+        scene.add(holder);
+        bossBeams.push({
+          x: x, y: y, dx: Math.cos(ang), dy: Math.sin(ang), len: len, halfW: halfW,
+          warnDur: warnDur, fireDur: fireDur, t: 0, fired: false, holder: holder,
+          warnGlow: warnGlow, warnCore: warnCore, glow: glow, mid: mid, core: core
+        });
+      }
+      function updateBossBeams(dt) {
+        var p = state.player;
+        for (var i = bossBeams.length - 1; i >= 0; i--) {
+          var bm = bossBeams[i];
+          if (!bm) continue;
+          bm.t += dt;
+          if (bm.t < bm.warnDur) {
+            /* 경고선: 점점 굵어지며 깜빡인다 */
+            var wk = bm.t / bm.warnDur;
+            bm.warnCore.visible = bm.warnGlow.visible = true;
+            bm.warnCore.material.opacity = 0.5 + Math.sin(bm.t * 38) * 0.32;
+            bm.warnGlow.material.opacity = 0.14 + wk * 0.18;
+            bm.warnCore.scale.x = bm.halfW * 2 * S * (0.3 + wk * 0.24);
+            continue;
+          }
+          if (!bm.fired) {
+            bm.fired = true;
+            bm.warnCore.visible = bm.warnGlow.visible = false;
+            bm.glow.visible = bm.mid.visible = bm.core.visible = true;
+            SND.play('laser');
+            state.shake = Math.max(state.shake, 0.4);
+          }
+          var ft = bm.t - bm.warnDur;
+          if (ft < bm.fireDur) {
+            var k = 1 - ft / bm.fireDur;
+            var pulse = 0.86 + Math.sin(bm.t * 60) * 0.12;
+            bm.glow.material.opacity = 0.4 * k * pulse;
+            bm.mid.material.opacity = 0.82 * k * pulse;
+            bm.core.material.opacity = 0.95 * k * pulse;
+            bm.glow.scale.x = bm.halfW * 2 * S * (1.75 + 0.3 * Math.sin(bm.t * 52));
+            bm.core.scale.x = bm.halfW * 2 * S * (0.36 + 0.14 * k);
+            /* 플레이어와 빔 선분의 거리로 피격 판정 */
+            var rx = p.x - bm.x, ry = p.y - bm.y;
+            var proj = rx * bm.dx + ry * bm.dy;
+            if (proj < 0) proj = 0; else if (proj > bm.len) proj = bm.len;
+            var cx = bm.x + bm.dx * proj, cy = bm.y + bm.dy * proj;
+            if (Math.hypot(p.x - cx, p.y - cy) < bm.halfW + 5) {
+              if (state.invuln <= 0 && state.status === 'playing') {
+                fx.burst(wx(p.x), 2.6, wz(p.y), 0xff5a48, 10, 8, { gravity: 0, max: 0.4 });
+              }
+              hitPlayer();
+              if (state.status !== 'playing') return;
+            }
+          } else {
+            scene.remove(bm.holder);
+            bossBeams.splice(i, 1);
+          }
+        }
+      }
+
+      function bossAttack(b) {
+        var p = state.player;
+        var st = state.stage;
+        var ph = b.phase;
+        var ports = b.ports;
+        var pat = b.pattern;
+        b.pattern = (b.pattern + 1) % 4;
+        var coreX = b.x + ports.core.x, coreY = b.y + ports.core.y;
+
+        if (pat === 0) {
+          /* ① 부채꼴 다연발 — 7발(1페이즈) / 9~11발(2페이즈) */
+          var n = ph ? (st >= 4 ? 11 : 9) : (st >= 4 ? 9 : 7);
+          var span = n >= 11 ? 1.26 : n >= 9 ? 1.16 : 1.02;
+          var base = Math.atan2(p.y - b.y, p.x - b.x);
+          var fsp = 215 + st * 6;
+          for (var i2 = 0; i2 < n; i2++) {
+            var tt = i2 / (n - 1);
+            var a = base + (tt - 0.5) * span;
+            eBullet(coreX, coreY, a, fsp, i2 === (n >> 1) ? 'laser' : 'shot');
+          }
+          SND.play('cannon');
+          /* 2페이즈: 반 박자 뒤 조준 레이저 3연발 추가 */
+          if (ph) {
+            bossLater(b, 0.34, function () {
+              if (!state.boss || state.boss !== b || b.dead) return;
+              var pp = state.player;
+              var b2 = Math.atan2(pp.y - coreY, pp.x - coreX);
+              for (var j = -1; j <= 1; j++) eBullet(coreX, coreY, b2 + j * 0.11, 240 + st * 6, 'laser');
+            });
+          }
+        } else if (pat === 1) {
+          /* ② 회전 원형 탄막 ↔ 나선 탄막 (번갈아) */
+          b.ringFlip = !b.ringFlip;
+          if (b.ringFlip) {
+            var rn = 14 + st + (ph ? 4 : 0);
+            b.spiralA += 0.41;
+            var rs = 150 + st * 6;
+            for (var r = 0; r < rn; r++) {
+              eBullet(coreX, coreY + 10, b.spiralA + (r / rn) * TAU, rs, r % 4 === 0 ? 'laser' : 'shot');
+            }
+            SND.play('cannon');
+            if (ph) {
+              bossLater(b, 0.32, function () {
+                if (!state.boss || state.boss !== b || b.dead) return;
+                var rn2 = 9 + st;
+                b.spiralA += 0.19;
+                for (var r2 = 0; r2 < rn2; r2++) eBullet(b.x + ports.core.x, b.y + ports.core.y, b.spiralA + (r2 / rn2) * TAU, 175 + st * 5, 'shot');
+              });
+            }
+          } else {
+            var arms = ph ? 5 : 3;
+            var steps = ph ? 9 : 6;
+            for (var si = 0; si < steps; si++) {
+              (function (sIdx) {
+                bossLater(b, sIdx * 0.095, function () {
+                  if (!state.boss || state.boss !== b || b.dead) return;
+                  b.spiralA += 0.21;
+                  for (var arm = 0; arm < arms; arm++) {
+                    eBullet(b.x + ports.core.x, b.y + ports.core.y + 8, b.spiralA + arm * TAU / arms + sIdx * 0.05, 178 + st * 5, arm === 0 ? 'laser' : 'shot');
+                  }
+                  if (sIdx === 0) SND.play('cannon');
+                });
+              })(si);
+            }
+          }
+        } else if (pat === 2) {
+          /* ③ 양 날개 교차 조준 연사 — 좌·우 날개가 번갈아 3발씩 추적 사격 */
+          var bursts = ph ? 6 : 4;
+          var gap = ph ? 0.1 : 0.14;
+          var wsp = 250 + st * 8;
+          for (var k = 0; k < bursts; k++) {
+            (function (kk) {
+              bossLater(b, kk * gap, function () {
+                if (!state.boss || state.boss !== b || b.dead) return;
+                var pp2 = state.player;
+                var side = kk % 2 === 0 ? ports.wingL : ports.wingR;
+                var ox = b.x + side.x, oy = b.y + side.y;
+                var ang2 = Math.atan2(pp2.y - oy, pp2.x - ox);
+                eBullet(ox, oy, ang2, wsp, 'shot');
+                eBullet(ox, oy, ang2 + 0.075, wsp - 22, 'shot');
+                eBullet(ox, oy, ang2 - 0.075, wsp - 22, 'shot');
+                if (kk === 0) SND.play('cannon');
+              });
+            })(k);
+          }
+          if (ph) {
+            /* 2페이즈: 양 날개 동시 조준 레이저 2연발 추가 */
+            bossLater(b, bursts * gap + 0.16, function () {
+              if (!state.boss || state.boss !== b || b.dead) return;
+              var pp3 = state.player;
+              var sides = [ports.wingL, ports.wingR];
+              for (var s2 = 0; s2 < 2; s2++) {
+                var ox2 = b.x + sides[s2].x, oy2 = b.y + sides[s2].y;
+                var ang3 = Math.atan2(pp3.y - oy2, pp3.x - ox2);
+                eBullet(ox2, oy2, ang3, 285 + st * 6, 'laser');
+                eBullet(ox2, oy2, ang3 + (s2 ? -0.09 : 0.09), 262 + st * 6, 'laser');
+              }
+              SND.play('cannon');
+            });
+          }
+        } else {
+          /* ④ 레이저 경고선 → 굵은 붉은 레이저 + 보조탄 동시 사격 */
+          var warnDur = ph ? 0.68 : 0.86;
+          var fireDur = ph ? 0.5 : 0.4;
+          var halfW = ph ? 15 : 12;
+          var tx = p.x, ty = p.y;
+          var wl = { x: b.x + ports.wingL.x, y: b.y + ports.wingL.y };
+          var wr = { x: b.x + ports.wingR.x, y: b.y + ports.wingR.y };
+          function castBeam(ox, oy) {
+            var ang = Math.atan2(ty - oy, tx - ox);
+            spawnBossBeam(ox, oy, ang, 980, halfW, warnDur, fireDur);
+          }
+          if (!ph) {
+            castBeam(coreX, coreY);
+            bossLater(b, warnDur, function () {
+              if (!state.boss || state.boss !== b || b.dead) return;
+              var pp4 = state.player;
+              var ang4 = Math.atan2(pp4.y - coreY, pp4.x - coreX);
+              for (var q = -2; q <= 2; q++) eBullet(coreX, coreY, ang4 + q * 0.4, 205 + st * 6, 'shot');
+              eBullet(wl.x, wl.y, Math.atan2(pp4.y - wl.y, pp4.x - wl.x), 242 + st * 5, 'shot');
+              eBullet(wr.x, wr.y, Math.atan2(pp4.y - wr.y, pp4.x - wr.x), 242 + st * 5, 'shot');
+              SND.play('cannon');
+            });
+          } else {
+            castBeam(wl.x, wl.y);
+            castBeam(wr.x, wr.y);
+            castBeam(coreX, coreY);
+            bossLater(b, warnDur, function () {
+              if (!state.boss || state.boss !== b || b.dead) return;
+              var pp5 = state.player;
+              var ang5 = Math.atan2(pp5.y - coreY, pp5.x - coreX);
+              for (var q2 = -3; q2 <= 3; q2++) eBullet(coreX, coreY, ang5 + q2 * 0.32, 205 + st * 6, q2 % 2 === 0 ? 'shot' : 'laser');
+              SND.play('cannon');
+            });
+          }
+        }
+      }
+
       function updateBoss(dt) {
         var b = state.boss;
         if (!b || b.dead) return;
         var p = state.player;
         b.t += dt;
+        var ud = b.mesh.userData;
         if (!b.entered) {
           b.y += 70 * dt;
           b.x = W / 2 + Math.sin(b.t * 1.4) * 90;
-          if (b.y >= 110) { b.y = 110; b.entered = true; }
+          if (b.y >= 110) { b.y = 110; b.entered = true; b.fireT = 1.3; }
         } else {
-          b.x += b.dir * (60 + state.stage * 6) * dt;
-          if (b.x < 130) { b.x = 130; b.dir = 1; }
-          if (b.x > W - 130) { b.x = W - 130; b.dir = -1; }
-          b.y = 110 + Math.sin(b.t * 1.1) * 18;
-          b.fireT -= dt;
-          if (b.fireT <= 0) {
-            b.fireT = Math.max(1.1, 2.1 - state.stage * 0.12);
-            b.volley = (b.volley + 1) % 3;
-            if (b.volley === 0) {
-              // 부채꼴
-              for (var i = -3; i <= 3; i++) {
-                var ang = Math.PI / 2 + i * 0.19;
-                eBullet(b.x, b.y + 40, ang, 210 + state.stage * 10, 'laser');
-              }
-            } else if (b.volley === 1) {
-              // 조준 연사
-              var base = Math.atan2(p.y - b.y, p.x - b.x);
-              for (var k = 0; k < 3; k++) {
-                (function (kk) {
-                  setTimeout(function () {
-                    if (state.status === 'playing' && state.boss && !state.boss.dead) {
-                      eBullet(state.boss.x, state.boss.y + 40, base + (Math.random() - 0.5) * 0.12, 250 + state.stage * 12);
-                    }
-                  }, kk * 130);
-                })(k);
-              }
-            } else {
-              // 원형 탄막
-              var n = 10 + state.stage;
-              for (var a = 0; a < n; a++) {
-                eBullet(b.x, b.y + 20, (a / n) * TAU, 150 + state.stage * 8);
-              }
+          /* 체력 절반 이하 → 광폭화(2페이즈) */
+          if (b.phase === 0 && b.hp / b.maxHp <= 0.5) {
+            b.phase = 1;
+            b.fireT = Math.min(b.fireT, 0.55);
+            banner('⚠ 광폭화!! ' + b.name, 'warn', 1.4);
+            SND.play('evolve');
+            state.shake = Math.max(state.shake, 0.6);
+            boom(b.x, b.y + 20, 1.6, [0xff5a3c]);
+            if (ud.rage) ud.rage.visible = true;
+          }
+          /* 좌우 이동 — 보스 폭이 화면 밖으로 나가지 않게 */
+          var spdX = 58 + state.stage * 6 + (b.phase ? 26 : 0);
+          b.x += b.dir * spdX * dt;
+          if (b.x < b.minX) { b.x = b.minX; b.dir = 1; }
+          if (b.x > b.maxX) { b.x = b.maxX; b.dir = -1; }
+          b.y = 110 + Math.sin(b.t * 1.1) * 16;
+
+          /* 예약 연사 처리 */
+          for (var ti = b.timers.length - 1; ti >= 0; ti--) {
+            var tm = b.timers[ti];
+            tm.t -= dt;
+            if (tm.t <= 0) {
+              b.timers.splice(ti, 1);
+              if (!b.dead && state.boss === b && state.status === 'playing') tm.fn();
             }
           }
-          // 격노 시 미니언 소환
-          if (b.hp / b.maxHp < 0.5) {
+
+          /* 본체 공격 주기 — 2페이즈에는 발사 속도가 빨라진다 */
+          b.fireT -= dt;
+          if (b.fireT <= 0) {
+            var baseInterval = Math.max(0.95, 1.76 - state.stage * 0.09);
+            b.fireT = baseInterval * (b.phase ? 0.6 : 1);
+            bossAttack(b);
+          }
+
+          /* 격노 시 미니언 소환 */
+          if (b.phase) {
             b.minionT -= dt;
             if (b.minionT <= 0) {
               b.minionT = 5.5;
@@ -2889,19 +3895,39 @@
         }
         b.mesh.position.set(wx(b.x), 3.0 + Math.sin(b.t * 1.6) * 0.18, wz(b.y));
         b.mesh.rotation.z = Math.sin(b.t * 0.9) * 0.05;
-        if (b.mesh.userData.props) {
-          for (var pi = 0; pi < b.mesh.userData.props.length; pi++) b.mesh.userData.props[pi].rotation.z += dt * 30;
+        if (ud.props) {
+          for (var pi = 0; pi < ud.props.length; pi++) ud.props[pi].rotation.z += dt * 30;
         }
-        if (b.mesh.userData.jets) {
-          for (var ji = 0; ji < b.mesh.userData.jets.length; ji++) {
-            b.mesh.userData.jets[ji].scale.set(1 + Math.random() * 0.16, 0.85 + Math.random() * 0.35, 1 + Math.random() * 0.16);
+        if (ud.spins) {
+          for (var si = 0; si < ud.spins.length; si++) {
+            var sp2 = ud.spins[si];
+            sp2.obj.rotation[sp2.axis || 'z'] += dt * (sp2.spd || 1);
           }
+        }
+        if (ud.jets) {
+          for (var ji = 0; ji < ud.jets.length; ji++) {
+            ud.jets[ji].scale.set(1 + Math.random() * 0.18, 0.85 + Math.random() * 0.35, 1 + Math.random() * 0.18);
+          }
+        }
+        if (ud.turrets && ud.turrets.length) {
+          /* 포탑은 플레이어를 천천히 조준해 따라간다 */
+          var aimA = Math.atan2(p.x - b.x, Math.max(60, p.y - b.y));
+          for (var qi = 0; qi < ud.turrets.length; qi++) {
+            var tu = ud.turrets[qi];
+            var cur = tu.rotation.y;
+            var dd = ((aimA - cur + Math.PI) % TAU + TAU) % TAU - Math.PI;
+            tu.rotation.y = cur + dd * Math.min(1, dt * 4.5);
+          }
+        }
+        if (ud.rage && ud.rage.visible) {
+          var rgs = 3.1 + Math.sin(b.t * 6) * 0.7 + (b.phase ? 0.9 : 0);
+          ud.rage.scale.set(rgs, rgs, 1);
         }
         if (b.hit > 0) {
           b.hit -= dt;
-          b.mesh.userData.eye.material = K.mat(0xffffff, { basic: true });
+          ud.eye.material = K.mat(0xffffff, { basic: true });
         } else {
-          b.mesh.userData.eye.material = K.mat(b.mesh.userData.glowCol || 0xff5a2b, { basic: true });
+          ud.eye.material = K.mat(ud.glowCol || 0xff5a2b, { basic: true });
         }
         // 충돌
         if (Math.abs(b.x - p.x) < 70 && Math.abs(b.y + 20 - p.y) < 46) hitPlayer();
@@ -3025,6 +4051,7 @@
         for (var u = 0; u < powerups.length; u++) scene.remove(powerups[u].mesh);
         powerups.length = 0;
         if (state && state.boss && state.boss.mesh) scene.remove(state.boss.mesh);
+        clearBossBeams();
         fx.clear();
         overlay.classList.remove('show');
         hideBanner();
