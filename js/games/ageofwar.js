@@ -388,23 +388,50 @@
         }).join('');
       }
 
+      // 키 4·상단 포탑 버튼이 지금 실행할 동작: 빈 층 설치 → 가장 낮은 레벨 업그레이드 → 없으면 null(모두 MAX)
+      function nextTurretMove() {
+        for (var fi = 0; fi < st.floorP; fi++) {
+          if (!tur.p[fi]) return { i: fi, kind: 'build', cost: SLOT_COST[fi] };
+        }
+        var bestI = -1, bestLv = TURRET_MAX;
+        for (var k = 0; k < st.floorP; k++) {
+          if (tur.p[k] && tur.p[k].lv < TURRET_MAX && tur.p[k].lv < bestLv) { bestLv = tur.p[k].lv; bestI = k; }
+        }
+        if (bestI >= 0) return { i: bestI, kind: 'upgrade', cost: turretUpCost(bestI) };
+        return null;
+      }
+
       function renderSlots() {
-        var n = st.floorP;
-        slotsEl.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+        slotsEl.style.gridTemplateColumns = 'repeat(' + MAX_FLOORS + ', 1fr)';
         var html = '';
-        for (var i = 0; i < n; i++) {
+        var costStyle = 'display:block;font-size:10px;line-height:1.15;white-space:nowrap;';
+        for (var i = 0; i < MAX_FLOORS; i++) {
+          var fl = (i + 1) + '층';
+          var t = tur.p[i];
+          if (i >= st.floorP) {
+            // 아직 열지 않은 층: 잠금 표시 (기지 확장 5번으로 열림)
+            html += '<button class="ao-slot locked" type="button" data-slot="' + i + '" title="' + fl + ' — 잠김 · 기지 확장(5) 후 열림" style="opacity:.42;border-style:dashed;cursor:default">' +
+              '<span class="ao-slot-txt">' + fl + ' 🔒</span></button>';
+            continue;
+          }
           var def = turretDef(st.era, i);
           var ico = ROLE_ICON[def.k] || '🛠️';
-          var fl = (i + 1) + '층';
           var rg = turretRange(st.era, i);
-          var t = tur.p[i];
           if (!t) {
             html += '<button class="ao-slot empty" type="button" data-slot="' + i + '" title="' + fl + ' · ' + def.name + ' — 설치 ' + SLOT_COST[i] + ' 골드 · 사거리 ' + rg + ' (높은 층일수록 길음)">' +
-              '<span class="ao-slot-ico">' + ico + '</span><span class="ao-slot-txt">' + fl + ' ' + SLOT_COST[i] + '</span></button>';
-          } else {
-            html += '<button class="ao-slot lv" type="button" data-slot="' + i + '" title="' + fl + ' · ' + def.name + ' Lv.' + t.lv + ' — 사거리 ' + rg + ' · 누르면 업그레이드, Shift/우클릭하면 철거">' +
               '<span class="ao-slot-ico">' + ico + '</span>' +
-              '<span class="ao-slot-txt">' + fl + ' Lv.' + t.lv + '</span></button>';
+              '<span class="ao-slot-txt">' + fl + '</span>' +
+              '<span class="ao-slot-cost" style="' + costStyle + '">' + SLOT_COST[i] + '💰</span></button>';
+          } else if (t.lv >= TURRET_MAX) {
+            html += '<button class="ao-slot lv" type="button" data-slot="' + i + '" title="' + fl + ' · ' + def.name + ' Lv.' + t.lv + ' — 사거리 ' + rg + ' · 최고 레벨(MAX) · Shift/우클릭하면 철거">' +
+              '<span class="ao-slot-ico">' + ico + '</span>' +
+              '<span class="ao-slot-txt">' + fl + ' Lv.' + t.lv + '</span>' +
+              '<span class="ao-slot-cost" style="' + costStyle + '">MAX</span></button>';
+          } else {
+            html += '<button class="ao-slot lv" type="button" data-slot="' + i + '" title="' + fl + ' · ' + def.name + ' Lv.' + t.lv + ' — 사거리 ' + rg + ' · 누르면 업그레이드 (' + turretUpCost(i) + ' 골드 → Lv.' + (t.lv + 1) + '), Shift/우클릭하면 철거">' +
+              '<span class="ao-slot-ico">' + ico + '</span>' +
+              '<span class="ao-slot-txt">' + fl + ' Lv.' + t.lv + '</span>' +
+              '<span class="ao-slot-cost" style="' + costStyle + '">' + turretUpCost(i) + '💰</span></button>';
           }
         }
         slotsEl.innerHTML = html;
@@ -448,13 +475,18 @@
           evolveBtn.textContent = '⬆️ 시대 진화 (E) · XP ' + Math.floor(pct) + '%';
           evolveBtn.disabled = st.xp < need;
         }
-        // 포탑
-        var empty = -1;
-        for (var fi = 0; fi < st.floorP; fi++) if (!tur.p[fi]) { empty = fi; break; }
-        turretBtn.textContent = empty >= 0
-          ? '🛠️ ' + (empty + 1) + '층 포탑 설치 (' + SLOT_COST[empty] + '💰)'
-          : '🛠️ 포탑 업그레이드 (4)';
-        turretBtn.classList.toggle('poor', empty >= 0 && st.gold < SLOT_COST[empty]);
+        // 포탑 — 4번 키로 바로 실행될 다음 동작의 비용까지 표시
+        var mv = nextTurretMove();
+        if (!mv) {
+          turretBtn.textContent = '🔨 모든 포탑 MAX';
+          turretBtn.classList.remove('poor');
+        } else if (mv.kind === 'build') {
+          turretBtn.textContent = '🔨 ' + (mv.i + 1) + '층 포탑 설치 · ' + mv.cost + '💰 (4)';
+          turretBtn.classList.toggle('poor', st.gold < mv.cost);
+        } else {
+          turretBtn.textContent = '🔨 ' + (mv.i + 1) + '층 포탑 업그레이드 · ' + mv.cost + '💰 (4)';
+          turretBtn.classList.toggle('poor', st.gold < mv.cost);
+        }
         // 기지 확장
         if (st.floorP >= MAX_FLOORS) {
           baseBtn.textContent = '🏰 기지 최고 층수 (4층)';
@@ -477,6 +509,7 @@
         slotStateCache = sig;
         Array.prototype.forEach.call(slotsEl.querySelectorAll('.ao-slot'), function (b) {
           var i = Number(b.getAttribute('data-slot'));
+          if (i >= st.floorP) return;
           var t = arr[i];
           if (t) b.classList.toggle('poor-up', st.gold < turretUpCost(i));
           else b.classList.toggle('poor-up', st.gold < SLOT_COST[i]);
@@ -4000,18 +4033,9 @@
       }, { signal: ac.signal });
 
       turretBtn.addEventListener('click', function () {
-        var i = -1;
-        for (var fi = 0; fi < st.floorP; fi++) if (!tur.p[fi]) { i = fi; break; }
-        if (i >= 0) turretBuildOrUpgrade(i);
-        else {
-          // 가장 낮은 레벨 업그레이드
-          var bestI = -1, bestLv = 99;
-          for (var k = 0; k < st.floorP; k++) {
-            if (tur.p[k] && tur.p[k].lv < TURRET_MAX && tur.p[k].lv < bestLv) { bestLv = tur.p[k].lv; bestI = k; }
-          }
-          if (bestI >= 0) turretBuildOrUpgrade(bestI);
-          else flashBanner('🔧 모든 포탑이 최고 레벨이에요', 1.0);
-        }
+        var mv = nextTurretMove();
+        if (mv) turretBuildOrUpgrade(mv.i);
+        else flashBanner('🔧 모든 포탑이 최고 레벨이에요', 1.0);
         turretBtn.blur();
       }, { signal: ac.signal });
 
