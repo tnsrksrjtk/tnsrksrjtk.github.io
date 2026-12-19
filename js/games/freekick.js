@@ -15,24 +15,33 @@
   var CROSS_H = 116;                      // 크로스바 높이(px)
   var BALL_R = 14;
   var G_GRAV = 2600;                      // 중력(px/s²)
-  var CURVE_K = 950;                      // 좌우 커브(마그누스) 가속도 계수
+  var CURVE_K = 1600;                     // 좌우 커브(마그누스) 가속도 계수(기존 950 → ×1.68, 만화처럼 크게 휘는 커브)
+  var CURVE_REF_DIST = 414;               // 커브 가속도 기준 거리(스테이지1) — 거리가 멀어져도 휘어짐 폭이 일정하도록 보정
   var WIND_UNIT = 24;                     // 바람 1칸당 가속도(px/s²)
   var MAX_PULL = 200;                     // 슬링샷 최대 당김 거리(px)
   var WALL_H = 66;                        // 수비벽 기본 키(px)
-  var SAVE_W = 36, SAVE_H = 98;           // 골키퍼 선방 범위(가로·세로)
+  var SAVE_W = 42, SAVE_H = 102;          // 골키퍼 선방 범위(가로·세로 — 커진 골키퍼에 맞춤)
+  var KEEPER_SCALE = 0.96;                // 골키퍼 몸집(기존 0.72 → 약 1.33배, 골대 높이의 ~73%)
   var DT = 1 / 120;                       // 물리 고정 스텝
   var BALLS_PER_STAGE = 3;                // 스테이지당 남은 볼
   var BEST_KEY = 'best_freekick';
-  var H_LO = 6, H_HI = CROSS_H - 8;       // 조준 목표 높이(골대 하단 ~ 크로스바 아래)
+  var H_LO = 2, H_HI = CROSS_H - 8;       // 조준 목표 높이(골대 하단=땅볼 ~ 크로스바 아래)
   var SPIN_H = 36;                        // 당점 로빙/드라이브의 목표 높이 보정(px)
-  var AIM_PEAK_CAP = 150;                 // 예상 궤적 최고점 상한(px, 화면 밖으로 솟지 않게)
+  var AIM_PEAK_CAP = 150;                 // 예상 궤적 최고점 상한 기본(px, 화면 밖으로 솟지 않게)
+  var PEAK_CAP_PER_DIST = 0.18;           // 거리가 멀어진 만큼 상한을 올려 먼 스테이지에서도 점프 벽을 넘게
+  var PEAK_SCREEN_Y = 18;                 // 궤적 정점이 이 화면 y보다 위로 솟으면 상한을 낮춰 화면 안에 묶는다
+  var GROUND_PEAK = 12;                   // 땅볼(elev 0) 궤적 최고점 상한(px) — 잔디를 스치며 깔려 가는 낮은 슛
+  var GROUND_KNEE = 0.32;                 // elev 0~0.32 구간에서 최고점 상한이 땅볼→기본 상한으로 부드럽게 열림
+  var CAP_FLOOR = 2;                      // 최고점 상한 하한(A + CAP_FLOOR)
+  var AIM_CLAMP = 165;                    // 좌우 조준을 골대 밖까지 허용(커브로 감아 넣기)
   var ELEV_DEFAULT = 0.5;                 // 기본 조준 높이(0=땅볼 ~ 1=탑 코너)
   var AIM_ZONE_Y = 268;                   // 화면에서 골대 조준 영역(골대 문 안쪽)의 아래 끝(960×600 기준)
   var POWER_HALF = 0.72;                  // 2단계 왕복 파워 게이지: 약하게→강하게 한쪽 편도 시간(초)
   var AIM_PREVIEW_POWER = 60;             // 1단계(위치 지정) 궤적 미리보기에 쓰는 기준 파워(%)
+  var DIST_BASE = 414;                    // 스테이지1 키커-골라인 거리(기존 318 → 약 +30%, 더 멀리)
 
-  /* ── 낮은 백뷰 카메라(차는 선수 눈높이 부근의 낮은 시점) ───────── */
-  var CAM = { focal: 600, horizon: 160, h: 76, zSpot: 130, zGoal: 470, span: 340 };
+  /* ── 낮은 백뷰 카메라(차는 선수 눈높이 부근의 낮은 시점) — 골대를 더 멀리 ───────── */
+  var CAM = { focal: 600, horizon: 160, h: 76, zSpot: 130, zGoal: 525, span: 395 };
   var KICK_CONTACT = 0.20;                // 드래그 놓은 뒤 발이 공에 닿는 순간(초)
   var KICK_TOTAL = 0.62;                  // 키커 동작(도움닫기~팔로스루) 종료
 
@@ -142,7 +151,7 @@
      골키퍼 반응/속도/커브 읽기 · 바람(2스테이지부터) */
   function stageConfig(stage) {
     var cyc = (stage - 1) % 3;
-    var dist = 318 + Math.min(84, Math.floor((stage - 1) / 2) * 12);
+    var dist = DIST_BASE + Math.min(112, Math.floor((stage - 1) / 2) * 16);
     var gy0 = GOAL_Y + dist;
     var bx = GOAL_CX;
     if (cyc === 1) bx = 318 - Math.min(18, Math.floor((stage - 1) / 3) * 4);
@@ -177,13 +186,13 @@
     emoji: '⚽',
     theme: 'freekick',
     tags: ['축구', '스포츠'],
-    desc: '골대 위 목표 지점을 먼저 지정하고, 약하게↔강하게 왕복하는 파워 게이지가 원하는 힘에 왔을 때 Space로 슛! 당점 패드로 공을 찰 지점을 바꾸면 회전에 따른 포물선 궤적이 실시간으로 변합니다. 수비벽과 골키퍼를 피해 탑 코너를 노리세요.',
+    desc: '골대 위 목표 지점을 먼저 지정하고, 약하게↔강하게 왕복하는 파워 게이지가 원하는 힘에 왔을 때 Space로 슛! 높이를 바닥까지 내리면 잔디를 스치는 땅볼, 위로 올리면 탑 코너. 당점 패드로 공을 찰 지점을 바꾸면 커브가 크게 휘며 수비벽 바깥을 돌아 골대 안으로 감아 들어가는 궤적이 실시간으로 변합니다.',
     bestKey: BEST_KEY,
     formatBest: function (v) {
       if (v === null || v === undefined) return '-';
       return Arcade.fmtNumber(v) + '점';
     },
-    controls: '① 골대 위 커서(또는 ←→↑↓)로 좌우·높이 위치 지정 → 클릭/Enter로 확정 · ② 왕복 파워 게이지가 원하는 힘에 왔을 때 Space/클릭으로 슛 · 당점 패드로 커브·드라이브·로빙(가운데 클릭 = 초기화) · 우클릭/Esc/다시 조준으로 위치 재지정',
+    controls: '① 골대 위 커서(또는 ←→↑↓)로 좌우·높이 위치 지정(맨 아래 = 땅볼) → 클릭/Enter로 확정 · ② 왕복 파워 게이지가 원하는 힘에 왔을 때 Space/클릭으로 슛 · 당점 패드로 커브·드라이브·로빙(가운데 클릭 = 초기화) · 우클릭/Esc/다시 조준으로 위치 재지정',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
@@ -230,7 +239,7 @@
               '<p class="fk-rule" id="fk-rule"></p>' +
               '<div class="fk-modes"><button class="btn" type="button" id="fk-reaim" style="display:none">🎯 다시 조준</button><button class="btn" type="button" id="fk-new">🔄 새 게임</button></div>' +
             '</div>' +
-            '<p class="fk-hint"><b>① 골대 위에서 마우스 커서를 움직여 목표 지점(좌우·높이)을 고르고 클릭(또는 Enter)하면 위치 지정 완료!</b> 오른쪽 <b>당점 패드</b>로 공을 찰 지점을 바꾸면 회전에 따른 <b>포물선 궤적</b>이 점선으로 실시간으로 변해요. <b>② 이어서 왕복하는 파워 게이지가 원하는 힘(약하게↔강하게)에 왔을 때 Space 또는 화면 클릭으로 슛!</b> 위치를 다시 고르려면 우클릭·Esc 또는 <b>다시 조준</b> 버튼. (키보드 ←→ 좌우 · ↑↓ 높이) 탑 코너 골은 보너스!</p>' +
+            '<p class="fk-hint"><b>① 골대 위에서 마우스 커서를 움직여 목표 지점(좌우·높이)을 고르고 클릭(또는 Enter)하면 위치 지정 완료!</b> 맨 아래를 찍으면 잔디를 스치는 <b>땅볼</b>, 위를 찍으면 <b>탑 코너</b>! 오른쪽 <b>당점 패드</b>로 공을 찰 지점을 바꾸면 커브가 크게 휘며 <b>수비벽 바깥을 돌아 골대 안으로 감아 들어가는 궤적</b>이 점선으로 실시간으로 변해요. <b>② 이어서 왕복하는 파워 게이지가 원하는 힘(약하게↔강하게)에 왔을 때 Space 또는 화면 클릭으로 슛!</b> 위치를 다시 고르려면 우클릭·Esc 또는 <b>다시 조준</b> 버튼. (키보드 ←→ 좌우 · ↑↓ 높이) 탑 코너 골은 보너스!</p>' +
           '</div>' +
         '</div>';
 
@@ -272,7 +281,7 @@
         bestBefore: 0,
         over: false,
         spot: { x: GOAL_CX, y: 468 },
-        cam: { x: GOAL_CX, k: 340 / 318, tan: 0 },
+        cam: { x: GOAL_CX, k: CAM.span / DIST_BASE, tan: 0 },
         aimAngle: -Math.PI / 2,
         elev: ELEV_DEFAULT,
         power: AIM_PREVIEW_POWER,
@@ -490,13 +499,14 @@
           c.restore();
         }
 
-        // ── 잔디
+        // ── 잔디 (광고판 아래 끝에 맞춰 시작 높이를 잡는다 — 골대가 멀어진 만큼 위로)
         var gLine = proj(480, GOAL_Y, 0).y;
-        var pg = c.createLinearGradient(0, 240, 0, H);
+        var gTop = Math.min(240, Math.round(proj(480, GOAL_Y - 56, 0).y));
+        var pg = c.createLinearGradient(0, gTop, 0, H);
         pg.addColorStop(0, '#2e9b62'); pg.addColorStop(0.35, '#39b877'); pg.addColorStop(1, '#1f7f4c');
-        c.fillStyle = pg; c.fillRect(0, 240, W, H - 240);
+        c.fillStyle = pg; c.fillRect(0, gTop, W, H - gTop);
         // 골 밖(뒤) 어둡게
-        c.fillStyle = 'rgba(4,20,12,.35)'; c.fillRect(0, 240, W, Math.max(0, gLine - 240 - 1));
+        c.fillStyle = 'rgba(4,20,12,.35)'; c.fillRect(0, gTop, W, Math.max(0, gLine - gTop - 1));
         // 잔디 줄무늬 (원근)
         var gy, bi;
         for (gy = GOAL_Y, bi = 0; gy < S.spot.y + 70; gy += 24, bi++) {
@@ -672,12 +682,12 @@
       function drawKeeper(c) {
         var k = S.keeper;
         var p = proj(k.x, GOAL_Y + 7, 0);
-        var ks = 0.72 * (p.s / 1.296);
+        var ks = KEEPER_SCALE * (p.s / 1.296);
         c.save();
         c.fillStyle = 'rgba(0,0,0,.34)';
-        c.beginPath(); c.ellipse(p.x, p.y + 2, 21, 5.2, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(p.x, p.y + 2, 27, 6.6, 0, 0, Math.PI * 2); c.fill();
         c.translate(p.x, p.y);
-        c.translate(0, -Math.min(10, Math.abs(k.leanAmt) * 8));
+        c.translate(0, -Math.min(12, Math.abs(k.leanAmt) * 10));
         c.rotate(k.leanAmt * 0.62);
         c.scale(ks, ks);
         drawKeeperFigure(c, k);
@@ -1177,8 +1187,35 @@
         var base = H_LO + (H_HI - H_LO) * clamp(elev === undefined ? S.elev : elev, 0, 1);
         return Math.max(2, base - sy * SPIN_H);
       }
+      /* elev별 예상 궤적 최고점 상한(px): 아래쪽(땅볼)은 잔디를 스치도록 낮게(GROUND_PEAK),
+         위로 갈수록 기본 상한(AIM_PEAK_CAP)까지 부드럽게 열린다. 거리가 먼 스테이지는
+         상한을 거리만큼 올려 점프하는 수비벽을 넘을 수 있게 한다. */
+      function peakCapForElev(elev) {
+        var dist = Math.max(1, S.spot.y - GOAL_Y);
+        var top = AIM_PEAK_CAP + Math.max(0, dist - DIST_BASE) * PEAK_CAP_PER_DIST;
+        var t = clamp(elev / GROUND_KNEE, 0, 1);
+        t = t * t * (3 - 2 * t);
+        return GROUND_PEAK + (top - GROUND_PEAK) * t;
+      }
+      /* 좌우 커브(마그누스) 가속도 — 스테이지 거리에 맞춰 보정해 멀어져도 휘어짐 폭이 일정하다 */
+      function curveAccel() {
+        var f = CURVE_REF_DIST / Math.max(1, S.spot.y - GOAL_Y);
+        return CURVE_K * f * f;
+      }
       /* 슛 발사 파라미터 — 골라인에서 목표 높이(hT)에 정확히 닿도록 vz를 풀고,
-         장거리·저파워에서 궤적이 화면 위로 너무 솟으면 중력을 살짝 낮춰 최고점을 AIM_PEAK_CAP 아래로 묶는다. */
+         장거리·저파워에서 궤적이 화면 위로 너무 솟으면 중력을 살짝 낮춰 최고점을 상한 아래로 묶는다.
+         상한은 elev에 따라: 땅볼이면 GROUND_PEAK로 잔디를 스치게, 높이 조준이면 AIM_PEAK_CAP(+거리 보정).
+         그래도 궤적 정점이 화면 위로 벗어나면(먼 스테이지·높은 조준) 그만큼만 상한을 낮춘다. */
+      function solveShotGravity(A, T, cap) {
+        var g = G_GRAV;
+        var qa = T * T / 4, qb = A - 2 * cap, qc = A * A / (T * T);
+        var disc = qb * qb - 4 * qa * qc;
+        if (qa > 0 && disc > 0) {
+          var gCap = (-qb + Math.sqrt(disc)) / (2 * qa);
+          if (gCap > 0 && gCap < g) g = gCap;
+        }
+        return { g: g, vz: (A + 0.5 * g * T * (T + DT)) / T };               // 반암시적 오일러 보정
+      }
       function shotParams(ang, pw, sy, elev) {
         var spd = shootSpeed(pw);
         var vy = Math.sin(ang) * spd;
@@ -1186,16 +1223,20 @@
         var hT = aimTargetHeight(sy, elev);
         var drive = sy > 0 ? sy * 300 * (4 / 35) * 1.06 * T * T : 0;   // 드라이브 추가 하강 이동량
         var A = hT + drive;
-        var g = G_GRAV;
-        var cap = Math.max(AIM_PEAK_CAP, hT + 24);
-        var qa = T * T / 4, qb = A - 2 * cap, qc = A * A / (T * T);
-        var disc = qb * qb - 4 * qa * qc;
-        if (qa > 0 && disc > 0) {
-          var gCap = (-qb + Math.sqrt(disc)) / (2 * qa);
-          if (gCap > 0 && gCap < g) g = gCap;
+        var cap = Math.max(peakCapForElev(clamp(elev === undefined ? S.elev : elev, 0, 1)), A + CAP_FLOOR);
+        var sol = solveShotGravity(A, T, cap);
+        for (var it = 0; it < 2; it++) {
+          if (sol.g <= 1e-6) break;
+          var pk = sol.vz * sol.vz / (2 * sol.g), tA = sol.vz / sol.g;
+          if (tA <= 0.02 || tA >= T || pk <= A) break;
+          var zA = zAt(S.spot.y + vy * tA);
+          var yA = CAM.horizon + (CAM.h - pk) * CAM.focal / zA;
+          if (yA >= PEAK_SCREEN_Y) break;
+          var lim = pk - (PEAK_SCREEN_Y - yA) * zA / CAM.focal;
+          if (lim <= A + CAP_FLOOR) break;
+          sol = solveShotGravity(A, T, lim);
         }
-        var vz = (A + 0.5 * g * T * (T + DT)) / T;                     // 반암시적 오일러 보정
-        return { spd: spd, vy: vy, T: T, hT: hT, g: g, vz: vz };
+        return { spd: spd, vy: vy, T: T, hT: hT, g: sol.g, vz: sol.vz };
       }
       /* 발사와 똑같은 물리(중력·드라이브·커브·바람)로 골라인 횡단점까지 미리 시뮬레이션 */
       function simulateShot(bx, by, ang, pw, sx, sy, elev) {
@@ -1213,7 +1254,7 @@
           st.vz += az * DT; st.h += st.vz * DT;
           if (st.h < 0) st.h = 0;
           var cf = Math.max(0.45, Math.min(1.15, -st.vy / 600));
-          st.vx += (sx * CURVE_K * cf + S.wind.ax) * DT;
+          st.vx += (sx * curveAccel() * cf + S.wind.ax) * DT;
           st.gx += st.vx * DT; st.gy += st.vy * DT;
           if (pgy > GOAL_Y && st.gy <= GOAL_Y) {
             var f = (pgy - GOAL_Y) / (pgy - st.gy);
@@ -1271,7 +1312,7 @@
         c.beginPath(); c.arc(tp.x, tp.y, 3, 0, Math.PI * 2); c.fill();
         // 링 아래 목표 높이 라벨
         var zone = cr.h > CROSS_H ? '크로스바 위' : (!inGoal ? '골대 밖' :
-          (cr.h >= CROSS_H * 0.56 ? '상단' : (cr.h <= CROSS_H * 0.22 ? '땅볼' : '중간')));
+          (cr.h >= CROSS_H * 0.56 ? '상단' : (cr.h <= CROSS_H * 0.15 ? '땅볼' : '중간')));
         c.font = '900 12px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.lineWidth = 3.4; c.strokeStyle = 'rgba(8,14,44,.85)';
         c.strokeText(zone, tp.x, tp.y + r0 + 13);
@@ -1517,8 +1558,8 @@
       }
 
       function heightZoneText() {
-        if (S.elev >= 0.72) return '상단';
-        if (S.elev <= 0.28) return '땅볼';
+        if (S.elev >= 0.60) return '상단';
+        if (S.elev <= 0.145) return '땅볼';
         return '중간';
       }
       function spinChipText() {
@@ -1682,7 +1723,7 @@
         if (b.vy >= -40) return b.gx;
         var tLeft = (b.gy - GOAL_Y) / (-b.vy);
         var cf = Math.max(0.45, Math.min(1.15, -b.vy / 600));
-        var a = b.spinX * CURVE_K * cf * S.keeper.read + S.wind.ax * 0.85;
+        var a = b.spinX * curveAccel() * cf * S.keeper.read + S.wind.ax * 0.85;
         return b.gx + b.vx * tLeft + 0.5 * a * tLeft * tLeft;
       }
       function stepKeeper(dt) {
@@ -1756,7 +1797,7 @@
           b.vx *= 0.988; b.vy *= 0.988;
         }
         var cf = Math.max(0.45, Math.min(1.15, -b.vy / 600));
-        b.vx += (b.spinX * CURVE_K * cf + S.wind.ax) * dt;
+        b.vx += (b.spinX * curveAccel() * cf + S.wind.ax) * dt;
         b.gx += b.vx * dt;
         b.gy += b.vy * dt;
         spinBallVisual(b, dt);
@@ -1964,7 +2005,7 @@
         var z = CAM.zGoal;
         var gx = S.cam.x + z * S.cam.tan + (p.x - W / 2) * z / CAM.focal;
         var h = CAM.h - (p.y - CAM.horizon) * z / CAM.focal;
-        gx = clamp(gx, GOAL_X0 - 58, GOAL_X1 + 58);
+        gx = clamp(gx, GOAL_X0 - AIM_CLAMP, GOAL_X1 + AIM_CLAMP);
         S.aimAngle = clampAngle(Math.atan2(GOAL_Y - S.spot.y, gx - S.spot.x));
         S.elev = clamp((h - H_LO) / (H_HI - H_LO), 0, 1);
       }
