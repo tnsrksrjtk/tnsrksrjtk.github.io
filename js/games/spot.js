@@ -14,6 +14,26 @@
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
+  /* ── 2026-12-19: 좌우(모바일 상하) 두 화면 사이 어두운 구분 띠 + 화면별 둥근 테두리 스타일 ── */
+  var GAP_STYLE_ID = 'sp3-gap-style';
+  function ensureGapStyle() {
+    if (typeof document === 'undefined' || document.getElementById(GAP_STYLE_ID)) return;
+    var st = document.createElement('style');
+    st.id = GAP_STYLE_ID;
+    st.textContent =
+      '.sp3-gapband{position:absolute;z-index:1;pointer-events:none;' +
+        'background:linear-gradient(180deg,#080c24,#161d4a 50%,#080c24);' +
+        'box-shadow:inset 0 0 0 1px rgba(120,150,255,.10)}' +
+      '.sp3-gapband::after{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:2px;margin-left:-1px;' +
+        'background:repeating-linear-gradient(180deg,rgba(150,180,255,.60) 0 5px,transparent 5px 12px);border-radius:2px}' +
+      '.sp3-gapband.horiz::after{left:8px;right:8px;top:50%;bottom:auto;width:auto;height:2px;margin:-1px 0 0 0;' +
+        'background:repeating-linear-gradient(90deg,rgba(150,180,255,.60) 0 5px,transparent 5px 12px)}' +
+      '.sp3-frame{position:absolute;z-index:1;pointer-events:none;border-radius:12px;' +
+        'border:3px solid #1a2152;box-sizing:border-box;' +
+        'box-shadow:0 0 0 8px #080c24, inset 0 0 0 2px rgba(255,255,255,.28), inset 0 0 16px rgba(8,12,40,.22)}';
+    document.head.appendChild(st);
+  }
+
   var DIFFICULTY_TEXT = ['', '쉬움', '보통', '어려움'];
 
   /* ── 소품 헬퍼 ──────────────────────────── */
@@ -665,6 +685,18 @@
       var hintBtn = $('sp3-hint'), hintNEl = $('sp3-hintn'), againBtn = $('sp3-again');
       var tagA = $('sp3-tag-a'), tagB = $('sp3-tag-b');
 
+      /* 2026-12-19: 두 화면을 감싸는 둥근 테두리 2개와 가운데 어두운 구분 띠 요소 */
+      ensureGapStyle();
+      var frameEls = [];
+      for (var fi0 = 0; fi0 < 2; fi0++) {
+        var fe0 = document.createElement('div');
+        fe0.className = 'sp3-frame'; fe0.setAttribute('aria-hidden', 'true');
+        wrap.appendChild(fe0); frameEls.push(fe0);
+      }
+      var gapBand = document.createElement('div');
+      gapBand.className = 'sp3-gapband'; gapBand.setAttribute('aria-hidden', 'true');
+      wrap.appendChild(gapBand);
+
       var storedBest = Number(Arcade.storage.get(BEST_KEY, 0)) || 0;
       var state = null;
       var keys = {};
@@ -673,6 +705,7 @@
 
       var renderer = K.makeRenderer(canvas, { maxDpr: 1.6 });
       renderer.autoClear = false;
+      renderer.setClearColor(0x080c24, 1);   // 2026-12-19: 두 화면 사이 구분 띠와 같은 어두운 바탕색
       var sceneA = new THREE.Scene(), sceneB = new THREE.Scene();
       var camA = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
       var camB = new THREE.PerspectiveCamera(42, 1, 0.1, 200);
@@ -719,6 +752,12 @@
       function buildStageScenes(stageIdx) {
         if (built.A) clearGroup(sceneA, built.A.group);
         if (built.B) clearGroup(sceneB, built.B.group);
+        // 2026-12-19: 이전 스테이지에서 찾은 곳 표시(링)·힌트 링이 새 장면에 남지 않도록 정리
+        ['A', 'B'].forEach(function (side) {
+          var sc = side === 'A' ? sceneA : sceneB, st = markers[side];
+          if (st) Object.keys(st).forEach(function (k) { var s = st[k]; if (s && s.parent) s.parent.remove(s); });
+        });
+        if (hint && hint.sprites) hint.sprites.forEach(function (s) { if (s && s.parent) s.parent.remove(s); });
         markers = { A: {}, B: {} }; markerAnims = [];
         hint = { id: -1, t: 0, sprites: [] };
         var conf = STAGES[(stageIdx - 1) % STAGES.length];
@@ -867,7 +906,10 @@
         updateHud();
       }
 
-      /* ── 레이아웃: 2026-12-19 — 세로로 훨씬 크게, 남는 공간 없이 화면을 채운다 ── */
+      /* ── 레이아웃: 2026-12-19 — 세로로 훨씬 크게, 남는 공간 없이 화면을 채운다
+         + 좌우(모바일 상하) 화면 사이 어두운 구분 띠(14~20px)와 화면별 둥근 테두리 ── */
+      var PANE_PAD = 6;                         // 캔버스 가장자리 여백(테두리용)
+      var PANE_GAP_MIN = 14, PANE_GAP_MAX = 20;
       function layoutNow() {
         var W = Math.max(200, wrap.clientWidth || 480);
         var desktop = window.innerWidth >= 680;
@@ -877,29 +919,51 @@
         try { topOff = wrap.getBoundingClientRect().top; } catch (e) { topOff = 0; }
         if (!topOff || topOff < 0) topOff = desktop ? 250 : 226;
         var availH = Math.max(240, vh - topOff - 16);
+        var P = PANE_PAD;
+        var GAP = Math.round(clamp(W * 0.017, PANE_GAP_MIN, PANE_GAP_MAX));
         var H;
         if (desktop) {
+          var hwD0 = (W - P * 2 - GAP) / 2;
           // 반쪽 그림이 세로로 큼직한 비율(가로:세로 ≈ 1 : 1.2~1.5)이 되도록 높이를 키운다
-          H = Math.round(clamp(Math.min(availH, (W / 2) * 1.55), 320, 1100));
+          H = Math.round(clamp(Math.min(availH, hwD0 * 1.55), 320, 1100));
         } else {
           H = Math.round(clamp(Math.min(availH, W * 1.9), 340, 1100));
         }
-        layout.w = W; layout.h = H; layout.desktop = desktop;
+        layout.w = W; layout.h = H; layout.desktop = desktop; layout.gap = GAP; layout.pad = P;
         renderer.setSize(W, H, false);
         canvas.style.width = '100%';
         canvas.style.height = H + 'px';
         if (desktop) {
-          layout.halves = [{ x: 0, y: 0, w: W / 2, h: H }, { x: W / 2, y: 0, w: W / 2, h: H }];
-          tagA.style.left = '10px'; tagA.style.top = '8px';
-          tagB.style.left = (W / 2 + 10) + 'px'; tagB.style.top = '8px';
+          var hwD = (W - P * 2 - GAP) / 2;
+          layout.halves = [
+            { x: P, y: P, w: hwD, h: H - P * 2 },
+            { x: P + hwD + GAP, y: P, w: hwD, h: H - P * 2 }
+          ];
+          tagA.style.left = (P + 8) + 'px'; tagA.style.top = (P + 6) + 'px';
+          tagB.style.left = (P + hwD + GAP + 8) + 'px'; tagB.style.top = (P + 6) + 'px';
+          gapBand.className = 'sp3-gapband';
+          gapBand.style.left = (P + hwD) + 'px'; gapBand.style.top = P + 'px';
+          gapBand.style.width = GAP + 'px'; gapBand.style.height = (H - P * 2) + 'px';
         } else {
-          layout.halves = [{ x: 0, y: 0, w: W, h: H / 2 }, { x: 0, y: H / 2, w: W, h: H / 2 }];
-          tagA.style.left = '10px'; tagA.style.top = '8px';
-          tagB.style.left = '10px'; tagB.style.top = (H / 2 + 8) + 'px';
+          var hh = (H - P * 2 - GAP) / 2;
+          layout.halves = [
+            { x: P, y: P, w: W - P * 2, h: hh },
+            { x: P, y: P + hh + GAP, w: W - P * 2, h: hh }
+          ];
+          tagA.style.left = (P + 8) + 'px'; tagA.style.top = (P + 6) + 'px';
+          tagB.style.left = (P + 8) + 'px'; tagB.style.top = (P + hh + GAP + 6) + 'px';
+          gapBand.className = 'sp3-gapband horiz';
+          gapBand.style.left = P + 'px'; gapBand.style.top = (P + hh) + 'px';
+          gapBand.style.width = (W - P * 2) + 'px'; gapBand.style.height = GAP + 'px';
         }
-        var hw = desktop ? W / 2 : W, hh = desktop ? H : H / 2;
+        for (var fi = 0; fi < 2; fi++) {
+          var hf = layout.halves[fi], fe = frameEls[fi];
+          fe.style.left = hf.x + 'px'; fe.style.top = hf.y + 'px';
+          fe.style.width = hf.w + 'px'; fe.style.height = hf.h + 'px';
+        }
+        var hw = layout.halves[0].w, hh0 = layout.halves[0].h;
         [camA, camB].forEach(function (c) {
-          c.aspect = hw / hh; c.updateProjectionMatrix();
+          c.aspect = hw / hh0; c.updateProjectionMatrix();
         });
       }
 
@@ -909,8 +973,9 @@
         var conf = STAGES[(state.stage - 1) % STAGES.length];
         var sway = Math.sin(state.time * 0.35) * 0.045;
         var ang = camAng + sway;
-        var hw = layout.desktop ? layout.w / 2 : layout.w;
-        var hh = layout.desktop ? layout.h : layout.h / 2;
+        var half0 = layout.halves[0];
+        var hw = half0 ? half0.w : layout.w;
+        var hh = half0 ? half0.h : layout.h;
         var aspect = hh > 0 ? hw / hh : 1;
         var fit = aspect < BASE_ASPECT ? clamp(Math.pow(BASE_ASPECT / aspect, 0.85), 1, 1.85) : 1;
         var r = conf.cam[2] * fit;
@@ -925,6 +990,8 @@
       function renderFrame() {
         layoutNowIfNeeded();
         updateCameras();
+        // 2026-12-19: 장면 배경(하늘색)이 마지막 렌더의 clearColor로 남아 있어, 구분 띠와 여백은 매 프레임 어두운 색으로 다시 칠한다
+        renderer.setClearColor(0x080c24, 1);
         renderer.clear();
         renderer.setScissorTest(true);
         var hs = layout.halves;
@@ -978,13 +1045,16 @@
         if (!rect.width || !rect.height) return;
         var px = (clientX - rect.left) * (layout.w / rect.width);
         var py = (clientY - rect.top) * (layout.h / rect.height);
-        var halfIdx = px < layout.halves[1].x + (layout.desktop ? 0 : 0) ? 0 : 0;
-        if (layout.desktop) halfIdx = px >= layout.w / 2 ? 1 : 0;
-        else halfIdx = py >= layout.h / 2 ? 1 : 0;
+        // 2026-12-19: 두 화면 사이 구분 띠(간격)는 화면 밖으로 보고 클릭 무시 — 각 화면 사각형 안일 때만 판정
+        var halfIdx = -1;
+        for (var hi = 0; hi < 2; hi++) {
+          var hf = layout.halves[hi];
+          if (px >= hf.x && px <= hf.x + hf.w && py >= hf.y && py <= hf.y + hf.h) { halfIdx = hi; break; }
+        }
+        if (halfIdx < 0) return;
         var half = layout.halves[halfIdx];
         var cam = halfIdx === 0 ? camA : camB;
         var sc = halfIdx === 0 ? sceneA : sceneB;
-        if (px < half.x || px > half.x + half.w || py < half.y || py > half.y + half.h) return;
         var lx = px - half.x, ly = py - half.y;
         var ndcX = (lx / half.w) * 2 - 1;
         var ndcY = -((ly / half.h) * 2 - 1);
