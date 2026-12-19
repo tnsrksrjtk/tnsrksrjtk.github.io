@@ -2,10 +2,10 @@
 (function () {
   'use strict';
 
-  /* ── 정적 자산 버전 (index.html의 ?v=20261220c와 같은 값) ──
+  /* ── 정적 자산 버전 (index.html의 ?v=20261220d와 같은 값) ──
      게임 스크립트를 동적으로 불러올 때도 같은 버전 쿼리를 붙여
      브라우저 옛 JS 캐시 때문에 이전 버전이 실행되는 일을 막는다. */
-  var ASSET_VER = '20261220c';
+  var ASSET_VER = '20261220d';
   function versionedAsset(url) {
     if (!url || !/\.(js|css)(\?|$)/i.test(url)) return url;
     if (/([?&])v=/.test(url)) return url;
@@ -1150,6 +1150,130 @@
         '<g class="a-pulse"><rect x="176" y="12" width="56" height="20" rx="8" fill="#16a866" stroke="#fff" stroke-width="2"/><text x="204" y="26" text-anchor="middle" font-size="10.5" font-weight="900" fill="#fff" font-family="sans-serif">SAFE ZONE</text></g>' +
         '<path d="M20 112 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
       '</svg>',
+    tetris:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="ttArtBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a2270"/><stop offset="0.6" stop-color="#0c1240"/><stop offset="1" stop-color="#06091e"/></linearGradient>' +
+          '<linearGradient id="ttArtFlash" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+        '</defs>' +
+        '<rect width="240" height="140" rx="10" fill="url(#ttArtBg)"/>' +
+        '<path d="M72 10V130 M84 10V130 M96 10V130 M108 10V130 M120 10V130 M132 10V130 M144 10V130 M156 10V130 M168 10V130 M60 22H180 M60 34H180 M60 46H180 M60 58H180 M60 70H180 M60 82H180 M60 94H180 M60 106H180 M60 118H180" stroke="rgba(140,170,255,.16)" stroke-width=".8" fill="none"/>' +
+        '<rect x="57" y="7" width="126" height="126" rx="7" fill="none" stroke="rgba(125,243,255,.55)" stroke-width="2"/>' +
+        '<rect x="57" y="7" width="126" height="126" rx="7" fill="none" stroke="rgba(125,243,255,.22)" stroke-width="6" opacity=".5"/>' +
+        '<rect x="60.8" y="58.8" width="10.4" height="10.4" rx="2.2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="0.9"/>' +
+        '<rect x="62.2" y="59.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="60.8" y="70.8" width="10.4" height="10.4" rx="2.2" fill="#4ade80" stroke="#15803d" stroke-width="0.9"/>' +
+        '<rect x="62.2" y="71.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="72.8" y="70.8" width="10.4" height="10.4" rx="2.2" fill="#f43f5e" stroke="#9f1239" stroke-width="0.9"/>' +
+        '<rect x="74.2" y="71.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="84.8" y="70.8" width="10.4" height="10.4" rx="2.2" fill="#fb923c" stroke="#c2410c" stroke-width="0.9"/>' +
+        '<rect x="86.2" y="71.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="60.8" y="82.8" width="10.4" height="10.4" rx="2.2" fill="#22d3ee" stroke="#0e7490" stroke-width="0.9"/>' +
+        '<rect x="62.2" y="83.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="72.8" y="82.8" width="10.4" height="10.4" rx="2.2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="0.9"/>' +
+        '<rect x="74.2" y="83.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="84.8" y="82.8" width="10.4" height="10.4" rx="2.2" fill="#a855f7" stroke="#6b21a8" stroke-width="0.9"/>' +
+        '<rect x="86.2" y="83.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="96.8" y="82.8" width="10.4" height="10.4" rx="2.2" fill="#facc15" stroke="#a16207" stroke-width="0.9"/>' +
+        '<rect x="98.2" y="83.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="108.8" y="82.8" width="10.4" height="10.4" rx="2.2" fill="#fb923c" stroke="#c2410c" stroke-width="0.9"/>' +
+        '<rect x="110.2" y="83.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="120.8" y="82.8" width="10.4" height="10.4" rx="2.2" fill="#f43f5e" stroke="#9f1239" stroke-width="0.9"/>' +
+        '<rect x="122.2" y="83.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="132.8" y="82.8" width="10.4" height="10.4" rx="2.2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="0.9"/>' +
+        '<rect x="134.2" y="83.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="144.8" y="82.8" width="10.4" height="10.4" rx="2.2" fill="#22d3ee" stroke="#0e7490" stroke-width="0.9"/>' +
+        '<rect x="146.2" y="83.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="168.8" y="82.8" width="10.4" height="10.4" rx="2.2" fill="#facc15" stroke="#a16207" stroke-width="0.9"/>' +
+        '<rect x="170.2" y="83.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="60.8" y="94.8" width="10.4" height="10.4" rx="2.2" fill="#22d3ee" stroke="#0e7490" stroke-width="0.9"/>' +
+        '<rect x="62.2" y="95.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="72.8" y="94.8" width="10.4" height="10.4" rx="2.2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="0.9"/>' +
+        '<rect x="74.2" y="95.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="84.8" y="94.8" width="10.4" height="10.4" rx="2.2" fill="#a855f7" stroke="#6b21a8" stroke-width="0.9"/>' +
+        '<rect x="86.2" y="95.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="96.8" y="94.8" width="10.4" height="10.4" rx="2.2" fill="#facc15" stroke="#a16207" stroke-width="0.9"/>' +
+        '<rect x="98.2" y="95.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="108.8" y="94.8" width="10.4" height="10.4" rx="2.2" fill="#fb923c" stroke="#c2410c" stroke-width="0.9"/>' +
+        '<rect x="110.2" y="95.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="120.8" y="94.8" width="10.4" height="10.4" rx="2.2" fill="#f43f5e" stroke="#9f1239" stroke-width="0.9"/>' +
+        '<rect x="122.2" y="95.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="132.8" y="94.8" width="10.4" height="10.4" rx="2.2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="0.9"/>' +
+        '<rect x="134.2" y="95.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="144.8" y="94.8" width="10.4" height="10.4" rx="2.2" fill="#22d3ee" stroke="#0e7490" stroke-width="0.9"/>' +
+        '<rect x="146.2" y="95.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="168.8" y="94.8" width="10.4" height="10.4" rx="2.2" fill="#facc15" stroke="#a16207" stroke-width="0.9"/>' +
+        '<rect x="170.2" y="95.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="60.8" y="106.8" width="10.4" height="10.4" rx="2.2" fill="#22d3ee" stroke="#0e7490" stroke-width="0.9"/>' +
+        '<rect x="62.2" y="107.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="72.8" y="106.8" width="10.4" height="10.4" rx="2.2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="0.9"/>' +
+        '<rect x="74.2" y="107.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="84.8" y="106.8" width="10.4" height="10.4" rx="2.2" fill="#a855f7" stroke="#6b21a8" stroke-width="0.9"/>' +
+        '<rect x="86.2" y="107.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="96.8" y="106.8" width="10.4" height="10.4" rx="2.2" fill="#facc15" stroke="#a16207" stroke-width="0.9"/>' +
+        '<rect x="98.2" y="107.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="108.8" y="106.8" width="10.4" height="10.4" rx="2.2" fill="#fb923c" stroke="#c2410c" stroke-width="0.9"/>' +
+        '<rect x="110.2" y="107.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="120.8" y="106.8" width="10.4" height="10.4" rx="2.2" fill="#f43f5e" stroke="#9f1239" stroke-width="0.9"/>' +
+        '<rect x="122.2" y="107.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="132.8" y="106.8" width="10.4" height="10.4" rx="2.2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="0.9"/>' +
+        '<rect x="134.2" y="107.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="144.8" y="106.8" width="10.4" height="10.4" rx="2.2" fill="#22d3ee" stroke="#0e7490" stroke-width="0.9"/>' +
+        '<rect x="146.2" y="107.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="168.8" y="106.8" width="10.4" height="10.4" rx="2.2" fill="#facc15" stroke="#a16207" stroke-width="0.9"/>' +
+        '<rect x="170.2" y="107.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="60.8" y="118.8" width="10.4" height="10.4" rx="2.2" fill="#22d3ee" stroke="#0e7490" stroke-width="0.9"/>' +
+        '<rect x="62.2" y="119.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="72.8" y="118.8" width="10.4" height="10.4" rx="2.2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="0.9"/>' +
+        '<rect x="74.2" y="119.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="84.8" y="118.8" width="10.4" height="10.4" rx="2.2" fill="#a855f7" stroke="#6b21a8" stroke-width="0.9"/>' +
+        '<rect x="86.2" y="119.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="96.8" y="118.8" width="10.4" height="10.4" rx="2.2" fill="#facc15" stroke="#a16207" stroke-width="0.9"/>' +
+        '<rect x="98.2" y="119.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="108.8" y="118.8" width="10.4" height="10.4" rx="2.2" fill="#fb923c" stroke="#c2410c" stroke-width="0.9"/>' +
+        '<rect x="110.2" y="119.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="120.8" y="118.8" width="10.4" height="10.4" rx="2.2" fill="#f43f5e" stroke="#9f1239" stroke-width="0.9"/>' +
+        '<rect x="122.2" y="119.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="132.8" y="118.8" width="10.4" height="10.4" rx="2.2" fill="#3b82f6" stroke="#1d4ed8" stroke-width="0.9"/>' +
+        '<rect x="134.2" y="119.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="144.8" y="118.8" width="10.4" height="10.4" rx="2.2" fill="#22d3ee" stroke="#0e7490" stroke-width="0.9"/>' +
+        '<rect x="146.2" y="119.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="168.8" y="118.8" width="10.4" height="10.4" rx="2.2" fill="#facc15" stroke="#a16207" stroke-width="0.9"/>' +
+        '<rect x="170.2" y="119.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="157.2" y="83.2" width="9.6" height="9.6" rx="2" fill="#22d3ee" fill-opacity=".18" stroke="#a5f3fc" stroke-width="1.1" stroke-dasharray="2.4 1.8"/>' +
+        '<rect x="157.2" y="95.2" width="9.6" height="9.6" rx="2" fill="#22d3ee" fill-opacity=".18" stroke="#a5f3fc" stroke-width="1.1" stroke-dasharray="2.4 1.8"/>' +
+        '<rect x="157.2" y="107.2" width="9.6" height="9.6" rx="2" fill="#22d3ee" fill-opacity=".18" stroke="#a5f3fc" stroke-width="1.1" stroke-dasharray="2.4 1.8"/>' +
+        '<rect x="157.2" y="119.2" width="9.6" height="9.6" rx="2" fill="#22d3ee" fill-opacity=".18" stroke="#a5f3fc" stroke-width="1.1" stroke-dasharray="2.4 1.8"/>' +
+        '<rect x="155.2" y="21.2" width="13.6" height="13.6" rx="3" fill="#22d3ee" opacity=".35"/>' +
+        '<rect x="155.2" y="33.2" width="13.6" height="13.6" rx="3" fill="#22d3ee" opacity=".35"/>' +
+        '<rect x="155.2" y="45.2" width="13.6" height="13.6" rx="3" fill="#22d3ee" opacity=".35"/>' +
+        '<rect x="155.2" y="57.2" width="13.6" height="13.6" rx="3" fill="#22d3ee" opacity=".35"/>' +
+        '<rect x="156.8" y="22.8" width="10.4" height="10.4" rx="2.2" fill="#22d3ee" stroke="#0e7490" stroke-width="0.9"/>' +
+        '<rect x="158.2" y="23.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="156.8" y="34.8" width="10.4" height="10.4" rx="2.2" fill="#22d3ee" stroke="#0e7490" stroke-width="0.9"/>' +
+        '<rect x="158.2" y="35.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="156.8" y="46.8" width="10.4" height="10.4" rx="2.2" fill="#22d3ee" stroke="#0e7490" stroke-width="0.9"/>' +
+        '<rect x="158.2" y="47.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="156.8" y="58.8" width="10.4" height="10.4" rx="2.2" fill="#22d3ee" stroke="#0e7490" stroke-width="0.9"/>' +
+        '<rect x="158.2" y="59.8" width="6.4" height="3.8" rx="1.2" fill="#ffffff" opacity=".55"/>' +
+        '<rect x="60" y="119" width="120" height="10" fill="url(#ttArtFlash)" opacity=".85"/>' +
+        '<rect x="60" y="118" width="120" height="12" fill="#7df3ff" opacity=".22"/>' +
+        '<g class="a-pulse">' +
+          '<circle cx="196" cy="88" r="5" fill="#ffe27a"/>' +
+          '<circle cx="208" cy="102" r="3.4" fill="#7df3ff"/>' +
+          '<circle cx="186" cy="112" r="3" fill="#ff8bd8"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<rect x="184" y="14" width="48" height="22" rx="11" fill="#ffc83d" stroke="#fff" stroke-width="1.8"/>' +
+          '<text x="208" y="29" text-anchor="middle" font-size="10" font-weight="900" fill="#2a1502" font-family="sans-serif">TETRIS!</text>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<rect x="8" y="18" width="44" height="20" rx="10" fill="#1c2a66" stroke="#7df3ff" stroke-width="1.6"/>' +
+          '<text x="30" y="32" text-anchor="middle" font-size="9" font-weight="900" fill="#a5f3fc" font-family="sans-serif">7-BAG</text>' +
+        '</g>' +
+        '<path d="M26 62 l3.5 8 9 .9 -6.6 6 1.9 8.8 -7.8 -4.5 -7.8 4.5 1.9 -8.8 -6.6 -6 9 -.9z" fill="#ffe27a" class="a-spin"/>' +
+        '<path d="M214 52 l3 7 7.6 .8 -5.6 5 1.6 7.4 -6.6 -3.8 -6.6 3.8 1.6 -7.4 -5.6 -5 7.6 -.8z" fill="#7df3ff" class="a-pulse"/>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -1287,12 +1411,12 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (30종 · 5개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (31종 · 5개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
     { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'maze', 'crowd', 'shooter', 'defender'] },
     { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['freekick', 'homerun', 'pitching', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
     { id: 'board', label: '♟️ 보드 · 카드', tab: '♟️ 보드·카드', ids: ['janggi', 'omok', 'matgo', 'onecard'] },
-    { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'merge'] },
+    { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'merge', 'tetris' ] },
     { id: 'strategy', label: '🏰 전략 · 아케이드', tab: '🏰 전략·아케이드', ids: ['tower', 'ageofwar', 'racing', 'sled', 'brick', 'fishing', 'fortress' , 'zombieroad'] }
   ];
   var activeGenre = 'all';
@@ -1412,7 +1536,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc|ft|zr)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc|ft|zr|tt)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
@@ -1551,7 +1675,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 30종';
+    document.title = '동구 아케이드 — 무료 미니게임 31종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
