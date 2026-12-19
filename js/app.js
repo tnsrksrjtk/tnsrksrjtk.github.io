@@ -683,6 +683,60 @@
           '<text x="191" y="28" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" font-family="sans-serif">+10</text>' +
         '</g>' +
       '</svg>',
+    ageofwar:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="aow-sky" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0" stop-color="#9fd8ff"/><stop offset=".6" stop-color="#ffe4b8"/><stop offset="1" stop-color="#ffcf9a"/>' +
+          '</linearGradient>' +
+        '</defs>' +
+        '<rect x="0" y="0" width="240" height="140" rx="10" fill="url(#aow-sky)"/>' +
+        '<circle cx="120" cy="44" r="18" fill="#fff3c4" class="a-pulse"/>' +
+        '<path d="M0 92 q30 -14 56 -4 q28 10 60 2 q30 -8 62 2 q28 8 62 0 v48 h-240z" fill="#9c7a4d"/>' +
+        '<path d="M0 104 q40 -10 80 -2 q40 8 80 0 q40 -8 80 2 v36 h-240z" fill="#6b512f"/>' +
+        '<!-- 내 기지: 원시 천막 -->' +
+        '<g class="a-bob">' +
+          '<path d="M12 100 L30 62 L48 100 Z" fill="#b98544" stroke="#fff" stroke-width="2"/>' +
+          '<path d="M22 100 L30 74 L38 100 Z" fill="#8a5a2b"/>' +
+          '<rect x="6" y="100" width="50" height="6" rx="3" fill="#4a3320" opacity=".5"/>' +
+          '<circle cx="30" cy="56" r="4" fill="#efe7d2"/>' +
+        '</g>' +
+        '<!-- 적 기지: 사이버 타워 -->' +
+        '<g class="a-bob d2">' +
+          '<rect x="184" y="58" width="36" height="46" rx="5" fill="#5b6194" stroke="#fff" stroke-width="2"/>' +
+          '<path d="M194 58 L202 38 L210 58 Z" fill="#6f76b4" stroke="#fff" stroke-width="1.6"/>' +
+          '<rect x="190" y="66" width="24" height="6" rx="3" fill="#22e3ff"/>' +
+          '<rect x="190" y="80" width="24" height="6" rx="3" fill="#ff4fd8"/>' +
+          '<circle cx="202" cy="34" r="4" fill="#d8fbff" stroke="#22e3ff" stroke-width="1.6"/>' +
+        '</g>' +
+        '<!-- 유닛: 원시 전사 vs 레이저 병사 -->' +
+        '<g class="a-bob">' +
+          '<rect x="60" y="84" width="14" height="18" rx="5" fill="#9a6a33" stroke="#fff" stroke-width="1.6"/>' +
+          '<circle cx="67" cy="79" r="6" fill="#f0c8a0" stroke="#fff" stroke-width="1.4"/>' +
+          '<path d="M74 84 l16 -10" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/>' +
+          '<circle cx="91" cy="73" r="4.5" fill="#a97642" stroke="#fff" stroke-width="1.2"/>' +
+          '<path d="M60 100 l-3 6 M74 100 l3 6" stroke="#6b4a24" stroke-width="3" stroke-linecap="round"/>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+          '<rect x="164" y="84" width="14" height="18" rx="4" fill="#5a5fa8" stroke="#fff" stroke-width="1.6"/>' +
+          '<circle cx="171" cy="79" r="6" fill="#e8ccb0" stroke="#fff" stroke-width="1.4"/>' +
+          '<rect x="164" y="73" width="14" height="6" rx="3" fill="#4a5088"/>' +
+          '<path d="M160 92 l-14 -4" stroke="#22e3ff" stroke-width="3.5" stroke-linecap="round" class="a-pulse"/>' +
+          '<path d="M164 100 l-3 6 M178 100 l3 6" stroke="#3a3f6a" stroke-width="3" stroke-linecap="round"/>' +
+        '</g>' +
+        '<!-- 필살기: 운석 -->' +
+        '<g class="a-zoom">' +
+          '<path d="M126 16 l14 26" stroke="#ffb15a" stroke-width="6" stroke-linecap="round" opacity=".85"/>' +
+          '<circle cx="142" cy="48" r="8" fill="#8a5a3b" stroke="#fff" stroke-width="1.8"/>' +
+          '<circle cx="140" cy="45" r="3" fill="#c98a3a"/>' +
+        '</g>' +
+        '<!-- 골드 코인 -->' +
+        '<g class="a-pulse">' +
+          '<circle cx="120" cy="104" r="11" fill="#ffd23d" stroke="#b47a00" stroke-width="2"/>' +
+          '<text x="120" y="108" text-anchor="middle" font-size="12" font-weight="900" fill="#7a4a00" font-family="sans-serif">G</text>' +
+        '</g>' +
+        '<path d="M214 22 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -714,9 +768,9 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (20종 · 4개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (21종 · 4개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
-    { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade', 'maze'] },
+    { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade', 'maze', 'ageofwar'] },
     { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'sled', 'brick', 'fishing', 'defender'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['tower', 'word', 'spot', 'mines', 'rescue', 'merge'] },
     { id: 'board', label: '🎱 보드 · 당구', tab: '🎱 보드·당구', ids: ['janggi', 'omok', 'billiards3', 'billiards4'] }
@@ -838,7 +892,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
@@ -888,39 +942,83 @@
   function updateFsBtn() {
     var btn = $('btn-fullscreen');
     if (!btn) return;
-    var on = document.fullscreenElement === $('game-view') || document.body.classList.contains('game-zoomed');
+    var on = (fsElement() && fsElement() === $('game-view')) || document.body.classList.contains('game-zoomed');
     btn.textContent = on ? '✕ 원래 크기' : '⛶ 큰 화면';
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
   }
+  var fsSeq = 0;               // 늦게 도착한 전체화면 요청/타이머를 무효화하는 토큰
   function toggleZoomClass() {
-    document.body.classList.toggle('game-zoomed');
+    // 켜는 동작만 담당한다(이미 켜져 있어도 유지)
+    document.body.classList.add('game-zoomed');
     updateFsBtn();
+  }
+  function fsElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement ||
+      document.mozFullScreenElement || document.msFullscreenElement || null;
+  }
+  function requestFs(el) {
+    var fn = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen ||
+      el.mozRequestFullScreen || el.msRequestFullscreen;
+    if (!fn) return null;
+    try { return fn.call(el); } catch (e) { return null; }
+  }
+  function exitFs() {
+    var fn = document.exitFullscreen || document.webkitExitFullscreen ||
+      document.mozCancelFullScreen || document.msExitFullscreen;
+    if (!fn) return;
+    try {
+      var p = fn.call(document);
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
   }
   function toggleFullscreen() {
     var view = $('game-view');
     if (!view) return;
-    if (document.fullscreenElement) {
-      if (document.exitFullscreen) document.exitFullscreen();
+    if (fsElement()) {
+      fsSeq++;
+      exitFs();
+      // 네이티브 전체화면과 줌 모드가 겹쳐 있었더라도 한 번에 원래 크기로
+      document.body.classList.remove('game-zoomed');
+      // 네이티브 전체화면이 실제로 풀리지 않는 환경 대비
+      window.setTimeout(function () { if (!fsElement()) updateFsBtn(); }, 120);
       return;
     }
     if (document.body.classList.contains('game-zoomed')) {
+      fsSeq++;                 // 진행 중인 전체화면 요청·폴백 타이머 무효화
       document.body.classList.remove('game-zoomed');
       updateFsBtn();
       return;
     }
-    if (view.requestFullscreen) {
-      var p = view.requestFullscreen();
-      if (p && p.catch) p.catch(function () { toggleZoomClass(); });
+    var seq = ++fsSeq;
+    // 어떤 이유로 Fullscreen API가 없거나 조용히 실패해도 반드시 '큰 화면'이 되도록
+    var p = requestFs(view);
+    if (!p || typeof p.then !== 'function') {
+      // 프로미스를 돌려주지 않는(=성공/실패를 알 수 없는) 구현: 바로 줌 모드로
+      if (seq !== fsSeq) return;
+      if (!fsElement()) toggleZoomClass();
       else updateFsBtn();
-    } else {
-      toggleZoomClass();
+      return;
     }
+    p.then(function () {
+      if (seq !== fsSeq) return;
+      if (document.body.classList.contains('game-zoomed')) document.body.classList.remove('game-zoomed');
+      updateFsBtn();
+    }, function () {
+      if (seq !== fsSeq) return;
+      if (!fsElement()) toggleZoomClass();
+    });
+    // 프로미스가 영원히 pending이거나 조용히 무시되는 환경: 700ms 뒤에도 전체화면이 아니면 줌 모드로
+    window.setTimeout(function () {
+      if (seq !== fsSeq) return;
+      if (!fsElement() && !document.body.classList.contains('game-zoomed') && currentId && currentId !== 'home') {
+        toggleZoomClass();
+      }
+    }, 700);
   }
   function exitZoom() {
+    fsSeq++;
     document.body.classList.remove('game-zoomed');
-    if (document.fullscreenElement && document.exitFullscreen) {
-      try { document.exitFullscreen(); } catch (e) {}
-    }
+    if (fsElement()) exitFs();
     updateFsBtn();
   }
 
@@ -930,7 +1028,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 20종';
+    document.title = '동구 아케이드 — 무료 미니게임 21종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
@@ -1028,7 +1126,14 @@
 
     var fsBtn = $('btn-fullscreen');
     if (fsBtn) fsBtn.addEventListener('click', function () { toggleFullscreen(); fsBtn.blur(); });
-    document.addEventListener('fullscreenchange', updateFsBtn);
+    var onFsChange = function () {
+      // 네이티브 전체화면이 실제로 켜지면 줌 폴백 클래스는 정리(중복 상태 방지)
+      if (fsElement()) document.body.classList.remove('game-zoomed');
+      updateFsBtn();
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    document.addEventListener('msfullscreenchange', onFsChange);
     if (window.matchMedia) {
       wideQuery = window.matchMedia('(min-width: 860px)');
       if (wideQuery.addEventListener) wideQuery.addEventListener('change', placeGuide);
