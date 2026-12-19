@@ -34,14 +34,20 @@
   var DASH_SPEED = 430;
   var DASH_TIME = 0.2;
   var DASH_CD = 1.0;
-  var CHARGE_TIME = 0.8;                 // 게이지 0 → 1.0 까지
+  var CHARGE_TIME = 1.4;                 // 게이지 0 → 1.0 까지 (기존 0.8 → 약 57% 속도로 여유롭게)
   var OVER_CHARGE = 1.16;                // 이 이상이면 과충전 자동 슛
-  var FAKE_MIN = 0.26;                   // 이보다 짧게 놓으면 페이크
-  var GREEN_LO = 0.72, GREEN_HI = 0.96;  // 초록 구간(최고 성공률)
+  var FAKE_MIN = 0.18;                   // 이보다 짧게 놓으면 페이크(약 0.25초 톡)
+  var GREEN_LO = 0.72, GREEN_HI = 0.96;  // 초록 스윗스팟(최고 성공률) — 약 0.34초 창
   var HOLD_H = 146;                      // 머리 위로 든 손(공) 높이
   var BLOCK_H = 146;                     // 블록 점프 손 높이
   var JUMP_CHARGE = 0.42;                // 차지 중 이 지점에서 점프 슛 도약
-  var CHARGE_JUMP_V = 305;               // 차지 점프슛 초속
+  var CHARGE_JUMP_V = 350;               // 차지 점프슛 초속(묵직하고 느린 도약)
+  var GRAV_SHOT = 850;                   // 점프슛 전용 중력(기존 1250 → 체공 약 0.82초로 여유롭게)
+  var DEPTH_Y = 44;                      // 2.5D 코트 깊이: z=±1일 때 화면 세로 이동(px) — 위(-1)·아래(+1)
+  var Z_WORLD = 173;                     // z=±1의 월드 거리(px) — 3점 라인 타원(330×84) 비율과 일치
+  var Z_SCALE = 0.14;                    // 원근 크기 보정(위 0.86 ↔ 아래 1.14)
+  var Z_MIN = -1, Z_MAX = 1;             // 코트 위(골대 쪽·안쪽 레인) ↔ 아래(사이드라인·외곽)
+  var Z_SPEED = 1.0;                     // 위·아래 이동 속도(z/초 ≈ 월드 173px/s, 좌우 이동과 같은 페이스)
   var JUMPPASS_T = 0.17;                 // 점프 패스 공중 릴리스까지
   var JUMPPASS_V = 360;                  // 점프 패스 도약 초속
   var OPEN_TIME = 1.6;                   // 점프 패스 후 노마크 찬스 지속 시간
@@ -60,6 +66,14 @@
     c.lineTo(x + r, y + h); c.quadraticCurveTo(x, y + h, x, y + h - r);
     c.lineTo(x, y + r); c.quadraticCurveTo(x, y, x + r, y);
     c.closePath();
+  }
+
+  /* ── 2.5D 코트 깊이(z: 위 -1 ↔ 아래 +1) 도우미 ─────────────── */
+  function floorY(z) { return GROUND + (z || 0) * DEPTH_Y; }
+  function scaleAt(z) { return 1 + (z || 0) * Z_SCALE; }
+  function hoopDist(p, hoop) {
+    var dx = p.x - hoop.rimX, dz = (p.z || 0) * Z_WORLD;
+    return Math.sqrt(dx * dx + dz * dz);
   }
 
   /* ── 스테이지별 AI 난이도 ──────────────────────────────────────── */
@@ -83,20 +97,20 @@
     emoji: '🏀',
     theme: 'slamdunk',
     tags: ['농구', '스포츠'],
-    desc: '묵직하고 느긋한 2on2 코트 농구! 슛 게이지를 초록 구간에서 놓아 3점슛을 꽂고, 골밑·자유투 라인 안쪽에서는 롱 에어 슬램 덩크! R 리바운드·리바운드 덩크, 엔드라인 인바운드까지. 블록·스틸·패스로 AI를 꺾고 90초 승부를 가져오세요.',
+    desc: '↑↓←→로 코트 위·아래까지 누비는 2.5D 2on2 코트 농구! 느긋해진 슛 게이지를 초록 스윗스팟에서 놓아 3점슛을 꽂고, 골밑·자유투 라인 안쪽에서는 롱 에어 슬램 덩크! R 리바운드·리바운드 덩크, 엔드라인 인바운드까지. 블록·스틸·패스로 AI를 꺾고 90초 승부를 가져오세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) {
       if (v === null || v === undefined) return '-';
       return Arcade.fmtNumber(v) + '점';
     },
-    controls: '←→/A·D 이동 · Space: 슛 게이지(길게, 초록 구간!)·골밑/롱 슬램 덩크·수비 블록 점프 · E: 🤲 패스/스틸, 차지·점프 중엔 ⚡ 점프 패스! · R: 🖐 리바운드(공격 리바운드 후 Space = 🔥 리바운드 덩크!) · Shift: 대시',
+    controls: '←→↑↓ / WASD 이동(코트 위·아래·좌·우!) · Space: 슛 게이지(길게, 초록 구간!)·골밑/롱 슬램 덩크·수비 블록 점프 · E: 🤲 패스/스틸, 차지·점프 중엔 ⚡ 점프 패스! · R: 🖐 리바운드(공격 리바운드 후 Space = 🔥 리바운드 덩크!) · Shift: 대시',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell sd-shell">' +
           '<div class="game-head">' +
             '<div>' +
               '<h1>🏀 동구 슬램 덩크</h1>' +
-              '<p class="sub">묵직한 횡스크롤 2on2 코트 농구 — 게이지를 초록 구간에서 놓고, 골밑에선 호쾌한 슬램 덩크!</p>' +
+              '<p class="sub">묵직한 2.5D 코트 농구 — 위·아래로 누비며, 느긋한 게이지를 초록 스윗스팟에서 놓고 골밑에선 호쾌한 슬램 덩크!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">내 점수</span><span class="val" id="sd-my">0</span></div>' +
@@ -118,15 +132,18 @@
             '</div>' +
             '<div class="sd-controls">' +
               '<div class="sd-legend">' +
-                '<span class="sd-legrow"><b>🏀 슛 (Space)</b> <b>길게</b> 눌러 게이지 → <b>초록 구간</b>에서 놓기! · <b>골밑 Space</b> = <b>SLAM DUNK!</b> · 자유투 라인 안쪽 <b>Space</b> = <b>🔥 롱 덩크!</b></span>' +
+                '<span class="sd-legrow"><b>🏃 이동 (←→↑↓ / WASD)</b> 코트 <b>위(골대 쪽)·아래(사이드라인)·좌·우</b> 자유롭게! · <b>⚡ 대시 (Shift)</b> 스핀 돌파</span>' +
+                '<span class="sd-legrow"><b>🏀 슛 (Space)</b> <b>길게</b> 눌러 게이지 → <b>초록 스윗스팟</b>에서 놓기! · <b>골밑 Space</b> = <b>SLAM DUNK!</b> · 자유투 라인 안쪽 <b>Space</b> = <b>🔥 롱 덩크!</b></span>' +
                 '<span class="sd-legrow"><b>🤲 패스·스틸 (E)</b> 공격 <b>E</b> = 팀원 패스 · <b>차지 중·점프 중 E</b> = <b>⚡ 점프 패스!</b>(받은 팀원 노마크 찬스) · 수비 <b>E</b> = 스틸</span>' +
                 '<span class="sd-legrow"><b>🖐 리바운드 (R)</b> 슛이 튕기면 <b>R</b>로 가장 가까운 내 선수가 높이 점프해 <b>리바운드!</b> · 공격 리바운드 직후 <b>Space</b> = <b>🔥 리바운드 덩크!!</b></span>' +
-                '<span class="sd-legrow"><b>🛡 수비 (Space)</b> 블록 점프(타이밍!) · <b>⚡ 대시 (Shift)</b> 스핀 돌파 · 득점·스틸 뒤 <b>엔드라인 인바운드</b>로 다시 시작 · 2점·3점 라인 밖 3점 · 90초 승부!</span>' +
+                '<span class="sd-legrow"><b>🛡 수비 (Space)</b> 블록 점프(타이밍!) · 득점·스틸 뒤 <b>엔드라인 인바운드</b>로 다시 시작 · 2점·3점 라인 밖 3점 · 90초 승부!</span>' +
               '</div>' +
               '<div class="sd-padrow">' +
                 '<div class="sd-dpad" role="group" aria-label="이동 방향">' +
-                  '<button class="pad-btn sd-mv" type="button" data-k="left" id="sd-btn-left" aria-label="왼쪽 이동">◀</button>' +
-                  '<button class="pad-btn sd-mv" type="button" data-k="right" id="sd-btn-right" aria-label="오른쪽 이동">▶</button>' +
+                  '<button class="pad-btn sd-mv" type="button" data-k="up" id="sd-btn-up" aria-label="코트 위쪽(골대 쪽) 이동" style="grid-column:2;grid-row:1">▲</button>' +
+                  '<button class="pad-btn sd-mv" type="button" data-k="left" id="sd-btn-left" aria-label="왼쪽 이동" style="grid-column:1;grid-row:2">◀</button>' +
+                  '<button class="pad-btn sd-mv" type="button" data-k="down" id="sd-btn-down" aria-label="코트 아래쪽(사이드라인) 이동" style="grid-column:2;grid-row:2">▼</button>' +
+                  '<button class="pad-btn sd-mv" type="button" data-k="right" id="sd-btn-right" aria-label="오른쪽 이동" style="grid-column:3;grid-row:2">▶</button>' +
                 '</div>' +
                 '<div class="sd-btns">' +
                   '<button class="btn primary sd-shoot" type="button" id="sd-btn-shoot">🏀 슛 <b style="font-size:1.08em;color:#ffe27a;font-weight:900">(Space)</b> <small>길게: 파워</small></button>' +
@@ -139,7 +156,7 @@
               '</div>' +
               '<div class="sd-modes"><button class="btn" type="button" id="sd-new">🔄 새 게임</button></div>' +
             '</div>' +
-            '<p class="sd-hint">공격 때는 <b>공을 가진 내 선수</b>, 수비 때는 <b>공에 가까운 내 선수</b>를 조종해요. <b>Space</b>를 누르고 있으면 선수가 <b>점프슛</b> 자세로 떠오르며 <b>게이지와 포물선</b>이 자라고, <b>초록 구간</b>에서 놓으면 <b>PERFECT</b>! 아주 짧게 톡 눌렀다 놓으면 <b>페이크</b>로 수비수를 띄워요. 골밑에서 <b>Space</b>는 <b>SLAM DUNK!</b>, 자유투 라인 안쪽(림에서 225px)에서도 <b>Space</b>로 <b>🔥 롱 덩크!</b> — <b>패스/스틸 키는 E</b>, 게이지를 모으거나 점프한 공중에서 <b>E</b>를 누르면 슛을 취소하고 팀원에게 <b>⚡ 점프 패스!</b> 받은 팀원은 <b>노마크 찬스</b>예요. 슛이 림에 맞고 튕기면 <b>R</b>로 가장 가까운 내 선수가 높이 점프해 <b>🙌 리바운드!</b> 공격 리바운드 직후 골대 근처에서 <b>Space</b> = <b>🔥 리바운드 덩크!!</b> 공격권이 넘어가면 공격 팀이 <b>엔드라인에서 인바운드 패스</b>로 다시 시작하고, 수비 팀은 먼저 자기 진영에 자리 잡아요.</p>' +
+            '<p class="sd-hint">공격 때는 <b>공을 가진 내 선수</b>, 수비 때는 <b>공에 가까운 내 선수</b>를 조종해요. <b>←→↑↓ / WASD</b>로 코트 <b>위(골대 쪽·안쪽 레인)·아래(사이드라인·외곽)</b>까지 자유롭게 누빌 수 있어요. <b>Space</b>를 누르고 있으면 선수가 <b>느긋한 점프슛</b> 자세로 떠오르며 <b>게이지와 포물선</b>이 천천히 자라고, <b>커진 게이지의 초록 스윗스팟</b>에서 놓으면 <b>PERFECT</b>! 아주 짧게 톡 눌렀다 놓으면 <b>페이크</b>로 수비수를 띄워요. 골밑에서 <b>Space</b>는 <b>SLAM DUNK!</b>, 자유투 라인 안쪽(림에서 225px)에서도 <b>Space</b>로 <b>🔥 롱 덩크!</b> — <b>패스/스틸 키는 E</b>, 게이지를 모으거나 점프한 공중에서 <b>E</b>를 누르면 슛을 취소하고 팀원에게 <b>⚡ 점프 패스!</b> 받은 팀원은 <b>노마크 찬스</b>예요. 슛이 림에 맞고 튕기면 <b>R</b>로 가장 가까운 내 선수가 높이 점프해 <b>🙌 리바운드!</b> 공격 리바운드 직후 골대 근처에서 <b>Space</b> = <b>🔥 리바운드 덩크!!</b> 공격권이 넘어가면 공격 팀이 <b>엔드라인에서 인바운드 패스</b>로 다시 시작하고, 수비 팀은 먼저 자기 진영에 자리 잡아요.</p>' +
           '</div>' +
         '</div>';
 
@@ -152,6 +169,7 @@
       var retryBtn = $('sd-retry');
       var shootBtn = $('sd-btn-shoot'), secBtn = $('sd-btn-sec'), dashBtn = $('sd-btn-dash'), rebBtn = $('sd-btn-reb');
       var leftBtn = $('sd-btn-left'), rightBtn = $('sd-btn-right'), newBtn = $('sd-new');
+      var upBtn = $('sd-btn-up'), downBtn = $('sd-btn-down'), dpadEl = root.querySelector('.sd-dpad');
 
       var ac = new AbortController();
       var destroyed = false;
@@ -159,6 +177,7 @@
       var DPR = 1;
 
       var storedBest = Arcade.storage.get(BEST_KEY, null);
+      var TEST_FREEZE = false;               // 테스트 훅 전용(일반 플레이 영향 없음)
 
       /* ── 게임 상태 ─────────────────────────────────────────── */
       var S = {
@@ -179,20 +198,20 @@
         overlayMode: 'retry'
       };
 
-      var input = { left: false, right: false, space: false, shootPtr: false, touchLeft: false, touchRight: false };
+      var input = { left: false, right: false, up: false, down: false, space: false, shootPtr: false, touchLeft: false, touchRight: false, touchUp: false, touchDown: false };
 
       function makePlayer(team, idx, x, num) {
         return {
-          team: team, idx: idx, num: num, x: x, vx: 0,
+          team: team, idx: idx, num: num, x: x, vx: 0, z: 0, vz: 0,
           airY: 0, vy: 0, onGround: true, airT: 0,
           facing: team === 'blue' ? 1 : -1,
           anim: 0, dribPh: idx * 1.3,
-          charging: false, charge: 0,
+          charging: false, charge: 0, chargeJumped: false,
           shotAnim: 0, fakeT: 0,
           stealT: 0, stealCd: 0,
           dashT: 0, dashCd: 0, dashDir: 0, spin: 0,
           blockArms: 0, blockCd: 0, jumpKind: '', planJumpT: 0, contestT: 0, passCd: 0,
-          dunkT: 0, dunkDur: 0.68, dunkFrom: 0, dunkTo: 0, dunkDir: 1, dunkSide: 'R', dunkSlamDone: false,
+          dunkT: 0, dunkDur: 0.68, dunkFrom: 0, dunkFromZ: 0, dunkTo: 0, dunkDir: 1, dunkSide: 'R', dunkSlamDone: false,
           dunkKind: '', dunkPeak: 0, putbackT: 0,
           aiCharge: 0, aiWindup: 0.5,
           stunT: 0, openT: 0, jumpPassT: 0, ghosts: [], ghostT: 0
@@ -202,7 +221,7 @@
       var red = [makePlayer('red', 0, 400, 4), makePlayer('red', 1, 300, 8)];
       var all = [blue[0], blue[1], red[0], red[1]];
 
-      var ball = { mode: 'held', owner: null, x: 560, y: GROUND - 60, vx: 0, vy: 0, spin: 0, spinV: 0, shot: null, pass: null, noPick: null, noPickT: 0, rimHit: false };
+      var ball = { mode: 'held', owner: null, x: 560, y: GROUND - 60, z: 0, vx: 0, vy: 0, spin: 0, spinV: 0, shot: null, pass: null, noPick: null, noPickT: 0, rimHit: false };
 
       /* ── HUD / 배너 / 효과 ─────────────────────────────────── */
       function updateHud() {
@@ -256,26 +275,29 @@
       }
 
       /* ── 소유권 / 컨트롤 전환 ──────────────────────────────── */
-      function nearestBlue(x) {
-        return Math.abs(blue[0].x - x) <= Math.abs(blue[1].x - x) ? blue[0] : blue[1];
+      function nearestBlue(x, z) {
+        var zz = z || 0;
+        var d0 = Math.sqrt(Math.pow(blue[0].x - x, 2) + Math.pow((blue[0].z - zz) * Z_WORLD, 2));
+        var d1 = Math.sqrt(Math.pow(blue[1].x - x, 2) + Math.pow((blue[1].z - zz) * Z_WORLD, 2));
+        return d0 <= d1 ? blue[0] : blue[1];
       }
       function afterPossessionChange() {
         var o = ball.owner;
-        if (o) S.ctrl = (o.team === 'blue') ? o : nearestBlue(o.x);
-        else S.ctrl = nearestBlue(ball.x);
+        if (o) S.ctrl = (o.team === 'blue') ? o : nearestBlue(o.x, o.z);
+        else S.ctrl = nearestBlue(ball.x, ball.z);
         S.charging = false; S.chargeHold = false; S.charge = 0;
         for (var i = 0; i < all.length; i++) {
-          all[i].charging = false; all[i].charge = 0; all[i].aiCharge = 0;
+          all[i].charging = false; all[i].charge = 0; all[i].aiCharge = 0; all[i].chargeJumped = false;
         }
         updateLabels();
       }
       function inDunkRange(p) {
         var hoop = p.team === 'blue' ? HOOP_R : HOOP_L;
-        return Math.abs(p.x - hoop.rimX) <= DUNK_RANGE;
+        return hoopDist(p, hoop) <= DUNK_RANGE;
       }
       function inLongDunkRange(p) {
         var hoop = p.team === 'blue' ? HOOP_R : HOOP_L;
-        return Math.abs(p.x - hoop.rimX) <= LONG_DUNK_RANGE;
+        return hoopDist(p, hoop) <= LONG_DUNK_RANGE;
       }
       // 슛이 림·백보드에 맞고 튕겨 나온 순간부터 리바운드(R) 가능
       function canReboundNow() {
@@ -290,7 +312,7 @@
         if (!p || ball.mode !== 'held' || ball.owner !== p) return;
         var hoop = p.team === 'blue' ? HOOP_R : HOOP_L;
         p.facing = hoop.rimX >= p.x ? 1 : -1;
-        var dist = Math.abs(p.x - hoop.rimX);
+        var dist = hoopDist(p, hoop);
         var three = dist > THREE_DIST;
         var isUserShot = charge >= 0;
         var acc;
@@ -310,7 +332,7 @@
         for (var i = 0; i < all.length; i++) {
           var o = all[i];
           if (o.team === p.team) continue;
-          if (!o.onGround && o.airY > 14 && Math.abs(o.x - p.x) < 98) contested = true;
+          if (!o.onGround && o.airY > 14 && Math.abs(o.x - p.x) < 98 && Math.abs(o.z - p.z) * Z_WORLD < 86) contested = true;
         }
         if (contested && !openShot) acc -= (p.team === 'blue' ? 0.30 : 0.20);
         acc = clamp(acc, 0.03, 0.96);
@@ -320,7 +342,7 @@
         if (p === S.ctrl) { S.charging = false; S.chargeHold = false; S.charge = 0; }
 
         var hx = p.x + p.facing * 14;
-        var hy = GROUND - p.airY - HOLD_H;
+        var hy = floorY(p.z) - p.airY - HOLD_H;
         var T = 0.62 + dist / 1300;
         var tx, ty;
         if (made) { tx = hoop.rimX; ty = hoop.rimY + 3; }
@@ -331,7 +353,7 @@
         }
         var vx = (tx - hx) / T;
         var vy = (ty - hy - 0.5 * G * T * T) / T;
-        ball.mode = 'flight'; ball.owner = null; ball.x = hx; ball.y = hy; ball.vx = vx; ball.vy = vy;
+        ball.mode = 'flight'; ball.owner = null; ball.x = hx; ball.y = hy; ball.z = p.z || 0; ball.vx = vx; ball.vy = vy;
         ball.spin = 0; ball.spinV = (vx >= 0 ? 1 : -1) * 7;
         ball.shot = { by: p, team: p.team, three: three, made: made, hoopSide: hoop.side, t: 0, scored: false, acc: acc };
         ball.rimHit = false;
@@ -355,7 +377,7 @@
         if (!p || p.dunkT > 0) return;
         if (ball.mode !== 'held' || ball.owner !== p) return;
         var hoop = p.team === 'blue' ? HOOP_R : HOOP_L;
-        var dist = Math.abs(p.x - hoop.rimX);
+        var dist = hoopDist(p, hoop);
         var isPut = kind === 'putback';                      // 리바운드 직후 공중 풋백 덩크
         var isLong = !isPut && dist > DUNK_RANGE;            // 자유투 라인~3점 라인 안쪽 롱 덩크
         if (!isPut && !p.onGround) return;
@@ -366,7 +388,7 @@
         p.dunkDur = isPut ? 0.5 : (isLong ? 0.68 + (dist - DUNK_RANGE) / 900 : 0.68);
         p.dunkPeak = isPut ? 126 : (isLong ? Math.min(156, 120 + (dist - DUNK_RANGE) * 0.34) : 116);
         p.dunkT = 0.0001;
-        p.dunkFrom = p.x; p.dunkTo = clamp(hoop.rimX - dir * 30, P_MIN, P_MAX);
+        p.dunkFrom = p.x; p.dunkFromZ = p.z || 0; p.dunkTo = clamp(hoop.rimX - dir * 30, P_MIN, P_MAX);
         p.dunkDir = dir; p.dunkSide = hoop.side; p.dunkSlamDone = false;
         p.putbackT = 0;
         p.onGround = false; if (!isPut) p.airY = 0.01; p.vy = 0; p.charging = false; p.charge = 0; p.aiCharge = 0; p.fakeT = 0;
@@ -376,7 +398,7 @@
         for (var i = 0; i < all.length; i++) {
           var o = all[i];
           if (o.team === p.team || o === S.ctrl) continue;
-          if (Math.abs(o.x - hoop.rimX) < 150 && o.onGround && o.blockCd <= 0) {
+          if (Math.abs(o.x - hoop.rimX) < 150 && Math.abs(o.z) * Z_WORLD < 110 && o.onGround && o.blockCd <= 0) {
             if (Math.random() < 0.85) o.planJumpT = Math.max(0.05, S.cfg.aiReact * 0.45);
           }
         }
@@ -390,7 +412,7 @@
           var o = all[i];
           if (o.team === p.team) continue;
           if (o.onGround || o.blockArms <= 0) continue;
-          if (Math.abs(o.x - hoop.rimX) < 104 && o.airY > 20) {
+          if (Math.abs(o.x - hoop.rimX) < 104 && Math.abs(o.z) * Z_WORLD < 90 && o.airY > 20) {
             var ch = (o === S.ctrl) ? 0.82 : 0.42;
             if (Math.random() < ch) { blocker = o; break; }
           }
@@ -426,6 +448,7 @@
         var t = clamp(p.dunkT / p.dunkDur, 0, 1);
         var s = t < 0.62 ? 1 - Math.pow(1 - t / 0.62, p.dunkKind === 'long' ? 1.6 : 2) : 1;
         p.x = clamp(lerp(p.dunkFrom, p.dunkTo, s), P_MIN, P_MAX);
+        p.z = lerp(p.dunkFromZ || 0, 0, s);                          // 덩크하며 골대 정면 깊이(z=0)로 날아든다
         var t0 = p.dunkKind === 'putback' ? 0.34 : 0;                 // 공중에서 잡아 바로 찍어 내리는 풋백
         p.airY = Math.sin((t0 + (1 - t0) * t) * Math.PI) * (p.dunkPeak || 116);
         p.anim += dt * 10;
@@ -433,11 +456,12 @@
         if (ball.mode === 'held' && ball.owner === p) {
           if (!p.dunkSlamDone) {
             ball.x = p.x + p.dunkDir * 14;
-            ball.y = GROUND - p.airY - HOLD_H - 4;
+            ball.z = p.z;
+            ball.y = floorY(p.z) - p.airY - HOLD_H - 4;
             ball.spin += 8 * dt;
           }
         }
-        if (t >= 1) { p.dunkT = 0; p.airY = 0; p.onGround = true; p.vy = 0; p.dunkKind = ''; p.dunkPeak = 0; }
+        if (t >= 1) { p.dunkT = 0; p.airY = 0; p.onGround = true; p.vy = 0; p.z = 0; p.vz = 0; p.dunkKind = ''; p.dunkPeak = 0; }
       }
 
       function addScore(team, pts, kind) {
@@ -493,7 +517,7 @@
         var picker = null;
         for (var i = 0; i < opps.length; i++) {
           var r = opps[i];
-          if (r.x > lo + 12 && r.x < hi - 12 && r.onGround && r.dunkT <= 0) {
+          if (r.x > lo + 12 && r.x < hi - 12 && r.onGround && r.dunkT <= 0 && Math.abs(r.z - (from.z + mate.z) / 2) * Z_WORLD < 62) {
             var chance = from.team === 'blue' ? (0.28 + (S.stage - 1) * 0.03) : 0.22;
             if (air) chance *= 0.35;
             if (Math.random() < chance) { picker = r; break; }
@@ -506,7 +530,7 @@
           picker.dribPh = 0;
           showBanner('🚫 가로채기!', 'sd-block', 0.85);
           SND.play('pickup');
-          addPop(picker.x, GROUND - picker.airY - 150, 'STEAL!', '#7df3ff');
+          addPop(picker.x, floorY(picker.z) - picker.airY - 150, 'STEAL!', '#7df3ff');
           S.lastPossTeam = picker.team;
           if (S.phase === 'play') { beginInbound(picker.team); return; }
           afterPossessionChange();
@@ -514,10 +538,11 @@
         }
         ball.mode = 'pass'; ball.owner = null; ball.shot = null;
         ball.x = from.x + from.facing * 16;
-        ball.y = air ? (GROUND - from.airY - HOLD_H + 4) : (GROUND - 92);
-        var dist = Math.abs(mate.x - from.x);
+        ball.z = from.z || 0;
+        ball.y = air ? (floorY(from.z) - from.airY - HOLD_H + 4) : (floorY(from.z) - 92);
+        var dist = Math.sqrt(Math.pow(mate.x - from.x, 2) + Math.pow((mate.z - from.z) * Z_WORLD, 2));
         var dur = air ? clamp(dist / 900, 0.15, 0.34) : clamp(dist / 640, 0.18, 0.42);
-        ball.pass = { from: from, to: mate, t: 0, dur: dur, x0: ball.x, y0: ball.y, air: !!air };
+        ball.pass = { from: from, to: mate, t: 0, dur: dur, x0: ball.x, y0: ball.y, z0: from.z || 0, air: !!air };
         from.passCd = 0.5;
         SND.play('whoosh');
         updateLabels();
@@ -542,7 +567,7 @@
         from.jumpKind = 'pass'; from.blockArms = 0;
         SND.play('jump');
         showBanner('⚡ 점프 패스!', 'sd-jumppass', 0.95);
-        addPop(from.x, GROUND - from.airY - 164, '⚡ 점프 패스!', '#ffe27a');
+        addPop(from.x, floorY(from.z) - from.airY - 164, '⚡ 점프 패스!', '#ffe27a');
         updateLabels();
       }
 
@@ -557,7 +582,7 @@
         newOwner.dribPh = 0;
         SND.play('pickup');
         showBanner('🤲 스틸!', '', 0.8);
-        addPop(newOwner.x, GROUND - newOwner.airY - 150, 'STEAL!', '#7df3ff');
+        addPop(newOwner.x, floorY(newOwner.z) - newOwner.airY - 150, 'STEAL!', '#7df3ff');
         S.lastPossTeam = newOwner.team;
         if (S.phase === 'play') { beginInbound(newOwner.team); return; }
         afterPossessionChange();
@@ -616,7 +641,7 @@
         for (var i = 0; i < blue.length; i++) {
           var p = blue[i];
           if (p.dunkT > 0 || p.stunT > 0 || !p.onGround) continue;
-          var d = Math.abs(p.x - ball.x);
+          var d = Math.sqrt(Math.pow(p.x - ball.x, 2) + Math.pow((p.z - (ball.z || 0)) * Z_WORLD, 2));
           if (d < bd) { bd = d; best = p; }
         }
         if (!best) return;
@@ -624,7 +649,7 @@
           best.charging = false; best.charge = 0;
           if (best === S.ctrl) { S.charging = false; S.chargeHold = false; S.charge = 0; }
         }
-        best.onGround = false; best.airY = 0.01; best.vy = REBOUND_V; best.airT = 0;
+        best.onGround = false; best.airY = 0.01; best.vy = REBOUND_V; best.airT = 0; best.vz = 0;
         best.jumpKind = 'rebound'; best.blockArms = 0; best.vx = 0; best.facing = ball.x >= best.x ? 1 : -1;
         SND.play('jump');
       }
@@ -634,7 +659,7 @@
         ball.vx = 0; ball.vy = 0; ball.noPick = null; ball.noPickT = 0; ball.rimHit = false;
         p.dribPh = 0; p.jumpKind = ''; p.blockArms = 0; p.vx = 0;
         SND.play('pickup');
-        addPop(p.x, Math.min(GROUND - 120, GROUND - p.airY - 176), '🙌 리바운드!', '#ffe27a');
+        addPop(p.x, Math.min(floorY(p.z) - 120, floorY(p.z) - p.airY - 176), '🙌 리바운드!', '#ffe27a');
         S.lastPossTeam = p.team;
         if (!wasOffense) {                       // 수비 리바운드 → 공격권 전환 인바운드
           beginInbound(p.team);
@@ -648,9 +673,10 @@
         for (var i = 0; i < all.length; i++) {
           var p = all[i];
           if (p.onGround || p.jumpKind !== 'rebound') continue;
-          var top = GROUND - p.airY - HOLD_H;
+          var top = floorY(p.z) - p.airY - HOLD_H;
           var dx = Math.abs(p.x - ball.x);
-          if (dx <= REBOUND_REACH_X && ball.y >= top - 26 && ball.y <= GROUND - p.airY + 46) { grabRebound(p); return true; }
+          var dzc = Math.abs(p.z - (ball.z || 0)) * Z_WORLD;
+          if (dx <= REBOUND_REACH_X && dzc <= REBOUND_REACH_X && ball.y >= top - 26 && ball.y <= floorY(p.z) - p.airY + 46) { grabRebound(p); return true; }
         }
         return false;
       }
@@ -663,12 +689,12 @@
           p = ball.owner;
           if (p.dunkT > 0 || p.stunT > 0) return;
           // 공격 리바운드 직후 골대 근처(공중 포함) → 🔥 리바운드 덩크!!
-          if (p.putbackT > 0 && Math.abs(p.x - HOOP_R.rimX) <= LONG_DUNK_RANGE && !S.charging) { startDunk(p, 'putback'); return; }
+          if (p.putbackT > 0 && hoopDist(p, HOOP_R) <= LONG_DUNK_RANGE && !S.charging) { startDunk(p, 'putback'); return; }
           if (p.onGround && inDunkRange(p)) { startDunk(p); return; }
           if (p.onGround && inLongDunkRange(p)) { startDunk(p, 'long'); return; }   // 🔥 롱 에어 덩크
           if (p.onGround && !S.charging) {
             S.charging = true; S.chargeHold = true; S.charge = 0;
-            p.charging = true; p.charge = 0;
+            p.charging = true; p.charge = 0; p.chargeJumped = false;
             p.facing = HOOP_R.rimX >= p.x ? 1 : -1;
             SND.play('select');
           }
@@ -730,15 +756,19 @@
 
       function updateUser(dt) {
         var p = S.ctrl; if (!p) return;
-        if (p.dunkT > 0 || p.stunT > 0) return;
-        if (!p.onGround && p.jumpKind === 'rebound') { p.vx = 0; return; }
-        if (p.jumpPassT > 0) { p.vx = 0; return; }
-        if (S.charging && S.chargeHold) { p.vx = 0; return; }
-        if (p.dashT > 0) return;
+        if (p.dunkT > 0 || p.stunT > 0) { p.vz = 0; return; }
+        if (!p.onGround && p.jumpKind === 'rebound') { p.vx = 0; p.vz = 0; return; }
+        if (p.jumpPassT > 0) { p.vx = 0; p.vz = 0; return; }
+        if (S.charging && S.chargeHold) { p.vx = 0; p.vz = 0; return; }
+        if (p.dashT > 0) { p.vz = 0; return; }
         var l = input.left || input.touchLeft;
         var r = input.right || input.touchRight;
+        var up = input.up || input.touchUp;
+        var dn = input.down || input.touchDown;
         var dir = (r ? 1 : 0) - (l ? 1 : 0);
-        if (dir !== 0) { p.vx = dir * MOVE_SPEED; p.facing = dir; }
+        var dz = (dn ? 1 : 0) - (up ? 1 : 0);
+        var norm = (dir !== 0 && dz !== 0) ? 0.72 : 1;        // 대각선 이동은 살짝 느리게
+        if (dir !== 0) { p.vx = dir * MOVE_SPEED * norm; p.facing = dir; }
         else {
           p.vx = 0;
           var o = ball.owner;
@@ -746,24 +776,30 @@
           else if (o && o.team === 'blue') p.facing = HOOP_R.rimX >= p.x ? 1 : -1;
           else p.facing = ball.x >= p.x ? 1 : -1;
         }
+        p.vz = dz * Z_SPEED * norm;                            // 위로(-z, 골대 쪽) / 아래로(+z, 사이드라인)
       }
 
       /* ── AI ─────────────────────────────────────────────────── */
-      function moveTo(p, tx, speed) {
+      function moveTo(p, tx, speed, tz) {
         var d = tx - p.x;
-        if (Math.abs(d) < 5) { p.vx = 0; return; }
-        p.vx = (d > 0 ? 1 : -1) * Math.min(speed, Math.abs(d) * 8);
-        p.facing = d > 0 ? 1 : -1;
+        if (Math.abs(d) < 5) p.vx = 0;
+        else { p.vx = (d > 0 ? 1 : -1) * Math.min(speed, Math.abs(d) * 8); p.facing = d > 0 ? 1 : -1; }
+        if (tz === undefined || tz === null) { p.vz = 0; return; }
+        var dzz = clamp(tz, Z_MIN, Z_MAX) - p.z;
+        if (Math.abs(dzz) < 0.03) p.vz = 0;
+        else p.vz = (dzz > 0 ? 1 : -1) * Math.min(Z_SPEED * (speed / MOVE_SPEED), Math.abs(dzz) * 8);
       }
       function chaseBall(p, dt, speed) {
-        moveTo(p, clamp(ball.x, P_MIN, P_MAX), speed);
+        moveTo(p, clamp(ball.x, P_MIN, P_MAX), speed, clamp(ball.z || 0, Z_MIN, Z_MAX));
         if (p.vx === 0) p.facing = ball.x >= p.x ? 1 : -1;
       }
       function aiRedHandler(p, dt) {
         var cfg = S.cfg, h = HOOP_L;
-        var dist = Math.abs(p.x - h.rimX);
+        var dist = hoopDist(p, h);
+        var zd = 0 - (p.z || 0);                               // 공격 시 골대 정면 깊이(z=0)로 슬슬 이동
+        p.vz = Math.abs(zd) < 0.02 ? 0 : (zd > 0 ? 1 : -1) * Math.min(Z_SPEED * 0.7, Math.abs(zd) * 3);
         var near = 999;
-        for (var i = 0; i < blue.length; i++) near = Math.min(near, Math.abs(blue[i].x - p.x));
+        for (var i = 0; i < blue.length; i++) near = Math.min(near, Math.sqrt(Math.pow(blue[i].x - p.x, 2) + Math.pow((blue[i].z - p.z) * Z_WORLD, 2)));
         // 골밑이면 덩크 시도
         if (dist < DUNK_RANGE - 14 && near > 44 && p.onGround) {
           if (Math.random() < cfg.aiDunk * dt * 2.2) { startDunk(p); return; }
@@ -773,7 +809,7 @@
           var want = (near > 40 ? 1.15 : 0.25) * (0.5 + (300 - dist) / 420);
           if (Math.random() < want * dt) {
             p.aiCharge = 0.001; p.aiWindup = cfg.aiWindup; p.charging = true; p.charge = 0.85;
-            p.vx = 0; p.facing = -1;
+            p.vx = 0; p.vz = 0; p.facing = -1;
             return;
           }
         }
@@ -802,21 +838,23 @@
         var spot = 450;
         if (o && o.x > 420) spot = 300;
         else if (o && o.x < 380) spot = 450;
-        moveTo(p, clamp(spot + (p.idx ? 24 : -18), P_MIN, P_MAX), S.cfg.aiSpeed * 0.85);
+        moveTo(p, clamp(spot + (p.idx ? 24 : -18), P_MIN, P_MAX), S.cfg.aiSpeed * 0.85, p.idx ? 0.36 : -0.34);
         if (p.vx === 0 && o) p.facing = o.x >= p.x ? 1 : -1;
       }
       function aiRedDefend(p, dt) {
         var o = ball.owner; if (!o) return;
         var cfg = S.cfg;
         var r0 = red[0], r1 = red[1];
-        var onBall = (Math.abs(r0.x - o.x) <= Math.abs(r1.x - o.x)) ? r0 : r1;
+        var d0 = Math.sqrt(Math.pow(r0.x - o.x, 2) + Math.pow((r0.z - o.z) * Z_WORLD, 2));
+        var d1 = Math.sqrt(Math.pow(r1.x - o.x, 2) + Math.pow((r1.z - o.z) * Z_WORLD, 2));
+        var onBall = (d0 <= d1) ? r0 : r1;
         if (p === onBall) {
           var target = o.x + 34;
           // 슛 차지를 보고 반응 시간 뒤 블록 점프
           if (o.dunkT <= 0 && (o.charging || o.aiCharge > 0)) {
-            if (Math.abs(p.x - o.x) < 104 && p.onGround && p.blockCd <= 0 && p.planJumpT <= 0) {
+            if (Math.abs(p.x - o.x) < 104 && Math.abs(p.z - o.z) * Z_WORLD < 70 && p.onGround && p.blockCd <= 0 && p.planJumpT <= 0) {
               p.contestT = (p.contestT || 0) + dt;
-              if (p.contestT >= cfg.aiReact) {
+              if (p.contestT >= cfg.aiReact * (CHARGE_TIME / 0.8)) {   // 느려진 게이지에 맞춰 반응 시점도 같은 비율로
                 p.contestT = 0;
                 if (o.charge > 0.3 || o.aiCharge > 0.15) doJump(p, 'block');
               }
@@ -825,7 +863,7 @@
             p.contestT = 0;
           }
           // 스틸 시도
-          if (Math.abs(p.x - o.x) < 58 && p.stealCd <= 0 && o.dashT <= 0 && o.dunkT <= 0) {
+          if (Math.abs(p.x - o.x) < 58 && Math.abs(p.z - o.z) * Z_WORLD < 44 && p.stealCd <= 0 && o.dashT <= 0 && o.dunkT <= 0) {
             if (Math.random() < dt * 1.4) {
               p.stealT = 0.26; p.stealCd = cfg.aiStealCd;
               p.facing = o.x >= p.x ? 1 : -1;
@@ -833,11 +871,11 @@
               else SND.play('whoosh');
             }
           }
-          moveTo(p, clamp(target, P_MIN, P_MAX), cfg.aiSpeed);
+          moveTo(p, clamp(target, P_MIN, P_MAX), cfg.aiSpeed, o.z);
           if (p.vx === 0) p.facing = o.x >= p.x ? 1 : -1;
         } else {
           var mate = (o === blue[0]) ? blue[1] : blue[0];
-          moveTo(p, clamp(mate.x + 30, P_MIN, P_MAX), cfg.aiSpeed * 0.92);
+          moveTo(p, clamp(mate.x + 30, P_MIN, P_MAX), cfg.aiSpeed * 0.92, mate.z);
           if (p.vx === 0) p.facing = o.x >= p.x ? 1 : -1;
         }
       }
@@ -849,22 +887,23 @@
           else spot = 760;
           if (Math.abs(o.x - spot) < 70) spot = (spot === 760) ? 640 : 550;
         }
-        moveTo(p, clamp(spot, P_MIN, P_MAX), S.cfg.aiSpeed * 0.9);
+        moveTo(p, clamp(spot, P_MIN, P_MAX), S.cfg.aiSpeed * 0.9, p.idx ? 0.42 : -0.3);
         if (p.vx === 0 && o) p.facing = o.x >= p.x ? 1 : -1;
       }
       function aiBlueMateDef(p, dt) {
         var o = ball.owner; if (!o) return;
         var mate = (o === red[0]) ? red[1] : red[0];
-        moveTo(p, clamp(mate.x - 30, P_MIN, P_MAX), S.cfg.aiSpeed * 0.95);
+        moveTo(p, clamp(mate.x - 30, P_MIN, P_MAX), S.cfg.aiSpeed * 0.95, mate.z);
         if (p.vx === 0) p.facing = o.x >= p.x ? 1 : -1;
       }
       function updateAI(p, dt) {
         if (p === S.ctrl) return;
-        if (p.stunT > 0) { p.vx = 0; return; }
+        if (p.stunT > 0) { p.vx = 0; p.vz = 0; return; }
         if (p.dunkT > 0) return;
-        if (!p.onGround && p.jumpKind === 'rebound') { p.vx = 0; return; }
+        if (!p.onGround && p.jumpKind === 'rebound') { p.vx = 0; p.vz = 0; return; }
         var cfg = S.cfg;
         var o = ball.owner;
+        p.vz = 0;
 
         if (p.planJumpT > 0) {
           p.planJumpT -= dt;
@@ -875,7 +914,7 @@
         }
         if (p.aiCharge > 0) {
           p.aiCharge += dt;
-          p.vx = 0;
+          p.vx = 0; p.vz = 0;
           var hoopW = p.team === 'blue' ? HOOP_R : HOOP_L;
           p.facing = hoopW.rimX >= p.x ? 1 : -1;
           p.charging = true; p.charge = 0.85;
@@ -940,19 +979,23 @@
           if (S.inbound && p === S.inbound.passer) { cl = 20; cr = W - 20; }
           if (!p.charging && p.stunT <= 0 && p.dashT <= 0) {
             p.x = clamp(p.x + p.vx * dt, cl, cr);
+            p.z = clamp(p.z + (p.vz || 0) * dt, Z_MIN, Z_MAX);       // 코트 위·아래(깊이) 이동
           } else if (p.dashT > 0) {
             p.x = clamp(p.x + p.vx * dt, P_MIN, P_MAX);
           }
-          // 리바운드 점프: 공 쪽으로 날아가 잡는다
+          // 리바운드 점프: 공 쪽으로 날아가 잡는다 (위·아래 깊이도 따라간다)
           if (!p.onGround && p.jumpKind === 'rebound' && (ball.mode === 'loose' || (ball.mode === 'flight' && ball.shot && ball.rimHit))) {
             var rdx = ball.x - p.x, rstep = REBOUND_LEAP * dt;
             p.x = clamp(Math.abs(rdx) <= rstep ? ball.x : p.x + (rdx >= 0 ? rstep : -rstep), P_MIN, P_MAX);
+            var rdz = (ball.z || 0) - p.z, rstepZ = (REBOUND_LEAP / Z_WORLD) * dt;
+            p.z = clamp(Math.abs(rdz) <= rstepZ ? (ball.z || 0) : p.z + (rdz >= 0 ? rstepZ : -rstepZ), Z_MIN, Z_MAX);
             p.facing = rdx >= 0 ? 1 : -1;
           }
           if (!p.onGround) {
             p.airT += dt;
-            p.airY += p.vy * dt - 0.5 * GRAV_J * dt * dt;
-            p.vy -= GRAV_J * dt;
+            var grv = p.jumpKind === 'shotjump' ? GRAV_SHOT : GRAV_J;    // 점프슛은 더 느긋하게(체공 길게)
+            p.airY += p.vy * dt - 0.5 * grv * dt * dt;
+            p.vy -= grv * dt;
             if (p.airY <= 0) { p.airY = 0; p.vy = 0; p.onGround = true; p.airT = 0; p.blockArms = 0; p.jumpKind = ''; }
           }
           if (p.blockArms > 0) p.blockArms -= dt;
@@ -970,7 +1013,7 @@
           p.ghostT -= dt;
           if (fastMove && p.ghostT <= 0) {
             p.ghostT = 0.04;
-            p.ghosts.push({ x: p.x, airY: p.airY, facing: p.facing, life: 0.18, max: 0.18, kind: p.jumpKind || 'run', armUp: p.blockArms > 0 || p.dunkT > 0 || p.jumpPassT > 0 || (!p.onGround && (p.jumpKind === 'shot' || p.jumpKind === 'shotjump' || p.jumpKind === 'pass' || p.jumpKind === 'block' || p.jumpKind === 'rebound')) });
+            p.ghosts.push({ x: p.x, z: p.z, airY: p.airY, facing: p.facing, life: 0.18, max: 0.18, kind: p.jumpKind || 'run', armUp: p.blockArms > 0 || p.dunkT > 0 || p.jumpPassT > 0 || (!p.onGround && (p.jumpKind === 'shot' || p.jumpKind === 'shotjump' || p.jumpKind === 'pass' || p.jumpKind === 'block' || p.jumpKind === 'rebound')) });
             if (p.ghosts.length > 7) p.ghosts.shift();
           }
         }
@@ -981,28 +1024,30 @@
         var o = ball.owner;
         if (!o) { ball.mode = 'loose'; return; }
         if (o.dunkT > 0) return;                      // 덩크 중 공은 updateDunk가 배치
+        ball.z = o.z || 0;                            // 공은 선수와 같은 깊이(위·아래 코트 위치)
+        var fy = floorY(o.z);
         var ibHeld = S.inbound && !S.inbound.thrown && S.inbound.passer === o;
         if (ibHeld) {
           // 엔드라인 인바운더: 머리 위로 공을 들어 인바운드 준비
           ball.x = o.x + o.facing * 10;
-          ball.y = GROUND - o.airY - HOLD_H;
+          ball.y = fy - o.airY - HOLD_H;
         } else if (o.charging) {
           ball.x = o.x + o.facing * 10;
-          ball.y = GROUND - o.airY - HOLD_H;
+          ball.y = fy - o.airY - HOLD_H;
         } else if (o.jumpPassT > 0) {
           ball.x = o.x + o.facing * 12;
-          ball.y = GROUND - o.airY - HOLD_H;
+          ball.y = fy - o.airY - HOLD_H;
         } else if (o.fakeT > 0) {
           ball.x = o.x + o.facing * 15;
-          ball.y = GROUND - o.airY - 100;
+          ball.y = fy - o.airY - 100;
         } else if (!o.onGround) {
           ball.x = o.x + o.facing * 12;
-          ball.y = GROUND - o.airY - HOLD_H;
+          ball.y = fy - o.airY - HOLD_H;
         } else {
           var dir = o.facing;
           var handX = o.x + dir * 27;
-          var topY = GROUND - o.airY - 86;
-          var botY = GROUND - BALL_R;
+          var topY = fy - o.airY - 86;
+          var botY = fy - BALL_R;
           var b = Math.abs(Math.sin(o.dribPh));
           var bs = b * b * (3 - 2 * b);
           ball.x = handX;
@@ -1047,15 +1092,15 @@
       function tryPickups(dt) {
         if (S.celebrate > 0 || S.phase !== 'play' || S.introT > 0) return;
         if (ball.noPickT > 0) ball.noPickT -= dt;
-        if (ball.y < GROUND - 132) return;
+        if (ball.y < floorY(ball.z) - 132) return;
         var best = null, bestD = 1e9;
         for (var i = 0; i < all.length; i++) {
           var p = all[i];
           if (p.dunkT > 0 || p.stunT > 0) continue;
           if (p.jumpKind === 'rebound' && !p.onGround) continue;    // 리바운드 점프 중엔 R 캐치(tryReboundCatch)가 우선
           if (ball.noPick === p && ball.noPickT > 0) continue;
-          var d = Math.abs(p.x - ball.x);
-          if (d < 36 && p.airY < 84 && d < bestD) { best = p; bestD = d; }
+          var d = Math.abs(p.x - ball.x), dzb = Math.abs(p.z - (ball.z || 0)) * Z_WORLD;
+          if (d < 36 && dzb < 44 && p.airY < 84 && d + dzb < bestD) { best = p; bestD = d + dzb; }
         }
         if (best) pickupBall(best);
       }
@@ -1067,7 +1112,9 @@
           ps.t += dt;
           var k = clamp(ps.t / ps.dur, 0, 1);
           var to = ps.to;
-          var tx = to.x + to.facing * 8, ty = GROUND - 92;
+          var tx = to.x + to.facing * 8, ty = floorY(to.z) - 92;
+          var pz0 = ps.z0 || 0;
+          ball.z = lerp(pz0, to.z || 0, k);
           ball.x = lerp(ps.x0, tx, k);
           ball.y = lerp(ps.y0, ty, k) - Math.sin(k * Math.PI) * (ps.air ? 58 : 26);
           ball.spin += dt * (ps.air ? 20 : 14);
@@ -1083,7 +1130,7 @@
             }
             if (ps.air && to.team === 'blue') {          // 점프 패스 → 받자마자 노마크 찬스!
               to.openT = OPEN_TIME;
-              addPop(to.x, GROUND - to.airY - 168, '노마크 찬스!', '#7dffa8');
+              addPop(to.x, floorY(to.z) - to.airY - 168, '노마크 찬스!', '#7dffa8');
               SND.play('select');
             }
             SND.play('pickup');
@@ -1120,8 +1167,8 @@
               var def = all[i];
               if (def.team === ball.shot.team) continue;
               if (def.onGround || def.blockArms <= 0) continue;
-              var hx = def.x + def.facing * 6, hy = GROUND - def.airY - BLOCK_H;
-              if (Math.abs(ball.x - hx) < 46 && Math.abs(ball.y - hy) < 48) { blockBall(def); return; }
+              var hx = def.x + def.facing * 6, hy = floorY(def.z) - def.airY - BLOCK_H;
+              if (Math.abs(ball.x - hx) < 46 && Math.abs(ball.y - hy) < 48 && Math.abs((def.z || 0) - (ball.z || 0)) * Z_WORLD < 60) { blockBall(def); return; }
             }
           }
           if (!ball.shot.scored && ball.vy > 0) {
@@ -1137,8 +1184,9 @@
         if (!(ball.shot && ball.shot.scored)) {
           collideRim(HOOP_R); collideRim(HOOP_L);
         }
-        if (ball.y + BALL_R >= GROUND) {
-          ball.y = GROUND - BALL_R;
+        var bfy = floorY(ball.z);
+        if (ball.y + BALL_R >= bfy) {
+          ball.y = bfy - BALL_R;
           if (ball.vy > 0) {
             ball.vy = -ball.vy * 0.58; ball.vx *= 0.88;
             if (Math.abs(ball.vy) < 100) ball.vy = 0;
@@ -1156,9 +1204,10 @@
         ball.mode = 'held'; ball.shot = null; ball.pass = null; ball.noPick = null; ball.noPickT = 0; ball.vx = 0; ball.vy = 0; ball.rimHit = false;
         for (var i = 0; i < all.length; i++) {
           var p = all[i];
-          p.vx = 0; p.airY = 0; p.vy = 0; p.onGround = true; p.charging = false; p.charge = 0; p.aiCharge = 0;
+          p.vx = 0; p.vz = 0; p.z = 0; p.airY = 0; p.vy = 0; p.onGround = true; p.charging = false; p.charge = 0; p.aiCharge = 0;
+          p.dunkFromZ = 0;
           p.dunkT = 0; p.stunT = 0; p.stealT = 0; p.fakeT = 0; p.dashT = 0; p.blockArms = 0; p.planJumpT = 0;
-          p.contestT = 0; p.shotAnim = 0; p.dunkSlamDone = false; p.dunkKind = ''; p.dunkPeak = 0; p.putbackT = 0; p.jumpKind = ''; p.stealCd = 0; p.blockCd = 0; p.passCd = 0;
+          p.contestT = 0; p.shotAnim = 0; p.dunkSlamDone = false; p.dunkKind = ''; p.dunkPeak = 0; p.putbackT = 0; p.jumpKind = ''; p.stealCd = 0; p.blockCd = 0; p.passCd = 0; p.chargeJumped = false;
           p.openT = 0; p.jumpPassT = 0; p.ghosts.length = 0; p.ghostT = 0;
         }
         S.charging = false; S.chargeHold = false; S.charge = 0;
@@ -1172,7 +1221,7 @@
         blue[0].facing = 1; blue[1].facing = 1; red[0].facing = -1; red[1].facing = -1;
         var owner = team === 'blue' ? blue[0] : red[0];
         ball.owner = owner; owner.dribPh = 0;
-        ball.x = owner.x + owner.facing * 20; ball.y = GROUND - 60;
+        ball.x = owner.x + owner.facing * 20; ball.z = owner.z || 0; ball.y = floorY(owner.z) - 60;
         S.lastPossTeam = team;
         afterPossessionChange();
       }
@@ -1196,12 +1245,12 @@
           passer.facing = -1; receiver.facing = -1; def[0].facing = 1; def[1].facing = 1;
         }
         ball.owner = passer; passer.dribPh = 0;
-        ball.x = passer.x + passer.facing * 10; ball.y = GROUND - HOLD_H;
+        ball.x = passer.x + passer.facing * 10; ball.z = passer.z || 0; ball.y = floorY(passer.z) - HOLD_H;
         S.lastPossTeam = team;
         S.inbound = { team: team, passer: passer, receiver: receiver, t: 0, thrown: false };
-        S.ctrl = team === 'blue' ? receiver : nearestBlue(receiver.x);
+        S.ctrl = team === 'blue' ? receiver : nearestBlue(receiver.x, receiver.z);
         updateLabels();
-        addPop(clamp(passer.x, 70, W - 70), GROUND - 182, '🏀 인바운드!', '#ffe27a');
+        addPop(clamp(passer.x, 70, W - 70), floorY(passer.z) - 182, '🏀 인바운드!', '#ffe27a');
         SND.play('select');
       }
       function throwInbound() {
@@ -1212,21 +1261,22 @@
         from.facing = ib.team === 'blue' ? 1 : -1;
         ball.mode = 'pass'; ball.owner = null; ball.shot = null;
         ball.x = from.x + from.facing * 14;
-        ball.y = GROUND - 108;
-        var dist = Math.abs(to.x - ball.x);
+        ball.z = from.z || 0;
+        ball.y = floorY(from.z) - 108;
+        var dist = Math.sqrt(Math.pow(to.x - ball.x, 2) + Math.pow((to.z - from.z) * Z_WORLD, 2));
         var dur = clamp(dist / 640, 0.22, 0.42);
-        ball.pass = { from: from, to: to, t: 0, dur: dur, x0: ball.x, y0: ball.y, air: false, inbound: true };
+        ball.pass = { from: from, to: to, t: 0, dur: dur, x0: ball.x, y0: ball.y, z0: from.z || 0, air: false, inbound: true };
         from.passCd = 0.5;
         ib.thrown = true;
         SND.play('whoosh');
-        addPop((from.x + to.x) / 2, GROUND - 156, '🏀 인바운드 패스!', '#ffe27a');
+        addPop((from.x + to.x) / 2, floorY(from.z) - 156, '🏀 인바운드 패스!', '#ffe27a');
         updateLabels();
       }
       function updateInbound(dt) {
         var ib = S.inbound;
         if (!ib) return;
         ib.t += dt;
-        for (var i = 0; i < all.length; i++) all[i].vx = 0;
+        for (var i = 0; i < all.length; i++) { all[i].vx = 0; all[i].vz = 0; }
         stepPlayers(dt);
         updateBall(dt);
         if (!ib.thrown && ib.t >= INBOUND_TIME) throwInbound();
@@ -1278,6 +1328,7 @@
 
       /* ── 프레임 업데이트 ───────────────────────────────────── */
       function update(dt) {
+        if (TEST_FREEZE) return;
         S.t += dt;
         updateFx(dt);
         if (S.shake > 0.2) S.shake *= Math.pow(0.0015, dt); else S.shake = 0;
@@ -1294,7 +1345,7 @@
 
         if (S.celebrate > 0) {
           S.celebrate -= dt;
-          for (var c = 0; c < all.length; c++) all[c].vx = 0;
+          for (var c = 0; c < all.length; c++) { all[c].vx = 0; all[c].vz = 0; }
           stepPlayers(dt);
           updateBall(dt);
           if (S.celebrate <= 0) resetForPossession(S.nextPoss);
@@ -1333,9 +1384,9 @@
           if (o) {
             o.charging = true; o.charge = S.charge; o.facing = HOOP_R.rimX >= o.x ? 1 : -1;
             // 슛 점프: 차지가 일정 지점을 넘으면 몸이 떠오른다 (공중에서 E = 점프 패스)
-            if (o.onGround && S.charge >= JUMP_CHARGE && o.dunkT <= 0) {
+            if (o.onGround && S.charge >= JUMP_CHARGE && o.dunkT <= 0 && !o.chargeJumped) {
               o.onGround = false; o.airY = 0.01; o.vy = CHARGE_JUMP_V; o.airT = 0;
-              o.jumpKind = 'shotjump'; o.blockArms = 0;
+              o.jumpKind = 'shotjump'; o.blockArms = 0; o.chargeJumped = true;
               SND.play('jump');
             }
           }
@@ -1350,7 +1401,7 @@
           updateUser(dt);
           for (var i = 0; i < all.length; i++) updateAI(all[i], dt);
         } else {
-          for (var j = 0; j < all.length; j++) { all[j].vx = 0; }
+          for (var j = 0; j < all.length; j++) { all[j].vx = 0; all[j].vz = 0; }
         }
         stepPlayers(dt);
         updateBall(dt);
@@ -1963,18 +2014,19 @@
       }
 
       function drawPlayer(c, p) {
-        var feetY = GROUND - p.airY;
+        var pz = p.z || 0, psz = scaleAt(pz), pfy = floorY(pz);
+        var feetY = pfy - p.airY;
         var f = p.facing || 1;
         var look = lookOf(p);
         var isBlue = p.team === 'blue';
         var teamCol = isBlue ? '#3f78ff' : '#ff4a5c';
 
-        // 바닥 그림자
+        // 바닥 그림자 (깊이에 맞는 위치·크기)
         var sc = clamp(1 - p.airY / 300, 0.3, 1);
         c.save();
         c.globalAlpha = 0.32 * sc;
         c.fillStyle = '#3a1d06';
-        c.beginPath(); c.ellipse(p.x, GROUND + 9, (30 + p.airY * 0.035) * sc, 8 * sc, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(p.x, pfy + 9 * psz, (30 + p.airY * 0.035) * sc * psz, 8 * sc * psz, 0, 0, Math.PI * 2); c.fill();
         c.restore();
 
         // 대시 스피드 라인 (지면)
@@ -1994,7 +2046,7 @@
         c.translate(p.x, feetY);
         var spinScale = 1;
         if (p.dashT > 0) spinScale = Math.abs(Math.cos(p.spin)) * 0.68 + 0.32;
-        c.scale(f * spinScale, 1);
+        c.scale(f * spinScale * psz, psz);            // 깊이(z)에 따른 원근 크기
 
         var run = Math.abs(p.vx) > 20 && p.onGround && !p.charging;
         var air = !p.onGround && p.dunkT <= 0;
@@ -2048,8 +2100,8 @@
         var fArm = { ex: -8, ey: shY + 15, hx: -12, hy: shY + 28 };
         var inboundHold = !!(S.inbound && !S.inbound.thrown && S.inbound.passer === p);
         var highHold = holding && (chargingNow || faking || jpWind || dunking || inboundHold || !p.onGround);
-        var bhx = (ball.x - p.x) * f / (spinScale || 1);
-        var bhy = ball.y - feetY + 2;
+        var bhx = (ball.x - p.x) * f / ((spinScale || 1) * psz);
+        var bhy = (ball.y - feetY) / psz + 2;
         if (highHold) {
           // 머리 위로 공을 든 자세 (점프슛·차지·페이크·덩크·점프 패스 준비)
           nArm = { ex: 18, ey: shY - 13, hx: bhx, hy: bhy };
@@ -2124,10 +2176,11 @@
       /* 모션 잔상 실루엣 */
       function drawGhost(c, teamCol, g) {
         var a = clamp(g.life / g.max, 0, 1) * 0.30;
+        var gs = scaleAt(g.z || 0);
         c.save();
         c.globalAlpha = a;
-        c.translate(g.x, GROUND - g.airY);
-        c.scale((g.facing || 1), 1);
+        c.translate(g.x, floorY(g.z || 0) - g.airY);
+        c.scale((g.facing || 1) * gs, gs);
         c.fillStyle = teamCol;
         rr(c, -18, -104, 36, 52, 12); c.fill();
         c.beginPath(); c.arc(3, -120, 15, 0, Math.PI * 2); c.fill();
@@ -2145,15 +2198,17 @@
       /* ── 그리기: 공 ────────────────────────────────────────── */
       function drawBall(c) {
         var x = ball.x, y = ball.y;
-        var hgt = clamp((GROUND - BALL_R - y) / 380, 0, 1);
+        var bz = ball.z || 0, bsz = scaleAt(bz), bfy = floorY(bz);
+        var hgt = clamp((bfy - BALL_R - y) / 380, 0, 1);
         c.save();
         c.globalAlpha = 0.32 * (1 - hgt * 0.7);
         c.fillStyle = '#3a1d06';
-        c.beginPath(); c.ellipse(x, GROUND + 8, BALL_R * (1.25 - hgt * 0.5), BALL_R * 0.42, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(x, bfy + 8 * bsz, BALL_R * (1.25 - hgt * 0.5) * bsz, BALL_R * 0.42 * bsz, 0, 0, Math.PI * 2); c.fill();
         c.restore();
         c.save();
         c.translate(x, y);
         c.rotate(ball.spin);
+        c.scale(bsz, bsz);
         var g = c.createRadialGradient(-BALL_R * 0.35, -BALL_R * 0.4, BALL_R * 0.15, 0, 0, BALL_R * 1.1);
         g.addColorStop(0, '#ffd694'); g.addColorStop(0.45, '#ff9436'); g.addColorStop(1, '#c05610');
         c.beginPath(); c.arc(0, 0, BALL_R, 0, Math.PI * 2); c.fillStyle = g; c.fill();
@@ -2170,42 +2225,104 @@
       /* ── 그리기: 게이지 · 포물선 미리보기 ─────────────────── */
       function drawGauge(c, p) {
         var hoop = p.team === 'blue' ? HOOP_R : HOOP_L;
-        var gx = p.x, gy = GROUND - p.airY - 186;
-        var w = 96, h = 13;
-        var x0 = clamp(gx - w / 2, 10, W - w - 10), y0 = gy;
+        var fy = floorY(p.z);
+        var gx = p.x, gy = fy - p.airY - 204;
+        var w = 176, h = 24;
+        var x0 = clamp(gx - w / 2, 12, W - w - 12), y0 = gy;
+        var cx = x0 + w / 2;
         var maxC = OVER_CHARGE;
-        rr(c, x0 - 4, y0 - 4, w + 8, h + 8, 9); c.fillStyle = 'rgba(8,12,36,.85)'; c.fill();
-        var zones = [[0, FAKE_MIN, '#5b6488'], [FAKE_MIN, 0.55, '#ff9f43'], [0.55, GREEN_LO, '#ffd23d'], [GREEN_LO, GREEN_HI, '#2fe07a'], [GREEN_HI, maxC, '#ff5c7a']];
+        var inGreen = S.charge >= GREEN_LO && S.charge <= GREEN_HI;
+        var over = S.charge > GREEN_HI;
+        var soon = !inGreen && !over && S.charge >= GREEN_LO - 0.1;
+        var pulse = 0.5 + 0.5 * Math.sin(S.t * 18);
+
+        // 바깥 프레임 — 크고 굵게, 스윗스팟에 들어오면 초록빛으로 번쩍
+        c.save();
+        c.shadowColor = inGreen ? 'rgba(92,255,157,' + (0.75 + 0.25 * pulse).toFixed(3) + ')' : 'rgba(0,0,0,.55)';
+        c.shadowBlur = inGreen ? 22 : 8;
+        rr(c, x0 - 7, y0 - 7, w + 14, h + 14, 13);
+        c.fillStyle = 'rgba(6,10,30,.94)';
+        c.fill();
+        c.restore();
+        c.save();
+        c.lineWidth = inGreen ? 4.5 : 3;
+        c.strokeStyle = inGreen ? 'rgba(170,255,205,' + (0.85 + 0.15 * pulse).toFixed(3) + ')' : 'rgba(255,255,255,.6)';
+        rr(c, x0 - 7, y0 - 7, w + 14, h + 14, 13);
+        c.stroke();
+        c.restore();
+
+        // 구간 색 — 페이크 / 2점 / 3점 / 초록 스윗스팟 / 과충전
+        var zones = [[0, FAKE_MIN, '#4a5378'], [FAKE_MIN, 0.55, '#ff9f43'], [0.55, GREEN_LO, '#ffd23d'], [GREEN_LO, GREEN_HI, '#2fe07a'], [GREEN_HI, maxC, '#ff5c7a']];
         for (var i = 0; i < zones.length; i++) {
           var z = zones[i];
           var zx = x0 + w * z[0] / maxC, zw = w * (z[1] - z[0]) / maxC;
-          rr(c, zx + 1, y0 + 1, Math.max(1, zw - 2), h - 2, 3); c.fillStyle = z[2]; c.globalAlpha = 0.92; c.fill(); c.globalAlpha = 1;
+          rr(c, zx + 1.5, y0 + 1.5, Math.max(1, zw - 3), h - 3, 4); c.fillStyle = z[2]; c.globalAlpha = 0.95; c.fill(); c.globalAlpha = 1;
         }
+
+        // 초록 스윗스팟 — 빛나는 밴드 + 흰 테두리
         var gx0 = x0 + w * GREEN_LO / maxC, gw = w * (GREEN_HI - GREEN_LO) / maxC;
-        c.strokeStyle = '#ffffff'; c.lineWidth = 2; rr(c, gx0, y0 - 1, gw, h + 2, 4); c.stroke();
+        c.save();
+        c.shadowColor = '#5cff9d'; c.shadowBlur = inGreen ? 26 : 14;
+        c.fillStyle = 'rgba(190,255,215,' + (inGreen ? (0.35 + 0.55 * pulse) : 0.22).toFixed(3) + ')';
+        rr(c, gx0 - 2, y0 - 3, gw + 4, h + 6, 5); c.fill();
+        c.strokeStyle = inGreen ? '#ffffff' : 'rgba(255,255,255,.9)';
+        c.lineWidth = inGreen ? 3.4 : 2.6;
+        rr(c, gx0 - 2, y0 - 3, gw + 4, h + 6, 5); c.stroke();
+        c.restore();
+        // 스윗스팟을 가리키는 화살표
+        var gcx = gx0 + gw / 2;
+        var ay = y0 - 12 - (inGreen ? Math.sin(S.t * 22) * 1.5 : 0);
+        c.fillStyle = inGreen ? '#c9ffdd' : '#7dffa8';
+        c.strokeStyle = 'rgba(4,26,14,.9)'; c.lineWidth = 3;
+        c.beginPath(); c.moveTo(gcx - 8, ay - 9); c.lineTo(gcx + 8, ay - 9); c.lineTo(gcx, ay); c.closePath();
+        c.stroke(); c.fill();
+
+        // 굵은 니들(마커)
         var cw = clamp(S.charge / maxC, 0, 1);
         var nx = x0 + w * cw;
-        c.fillStyle = '#ffffff';
-        c.fillRect(nx - 1.6, y0 - 5, 3.2, h + 10);
-        c.beginPath(); c.moveTo(nx - 6, y0 - 6); c.lineTo(nx + 6, y0 - 6); c.lineTo(nx, y0 + 1); c.closePath(); c.fill();
-        var inGreen = S.charge >= GREEN_LO && S.charge <= GREEN_HI;
-        var label = inGreen ? '지금 놓아라! PERFECT' : (S.charge > GREEN_HI ? '과충전! 빨리 놓기' : '초록 구간에서 놓기');
-        c.font = '900 12.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.save();
+        c.shadowColor = inGreen ? '#fff59a' : 'rgba(0,0,0,.7)';
+        c.shadowBlur = inGreen ? 14 : 5;
+        c.fillStyle = inGreen ? '#fffbd0' : '#ffffff';
+        c.strokeStyle = 'rgba(6,10,30,.9)'; c.lineWidth = 2;
+        rr(c, nx - 3.2, y0 - 9, 6.4, h + 18, 3); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(nx - 10, y0 - 22); c.lineTo(nx + 10, y0 - 22); c.lineTo(nx, y0 - 9); c.closePath();
+        c.fill(); c.stroke();
+        c.restore();
+
+        // 안내 문구 — 스윗스팟일 때 큼직하게 '지금!'
         c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-        c.lineWidth = 4; c.strokeStyle = 'rgba(6,10,30,.85)';
-        c.strokeText(label, gx, y0 - 12);
-        c.fillStyle = inGreen ? '#7dffa8' : (S.charge > GREEN_HI ? '#ff7f96' : '#ffe27a');
-        c.fillText(label, gx, y0 - 12);
+        c.lineJoin = 'round';
+        if (inGreen) {
+          var big = '지금! Space 놓기!';
+          var tcx = clamp(cx, 130, W - 130);
+          c.font = '900 26px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+          c.lineWidth = 7; c.strokeStyle = 'rgba(4,30,16,.95)';
+          c.strokeText(big, tcx, y0 - 34);
+          c.save();
+          c.shadowColor = '#5cff9d'; c.shadowBlur = 16;
+          c.fillStyle = pulse > 0.5 ? '#eafff2' : '#8dffb6';
+          c.fillText(big, tcx, y0 - 34);
+          c.restore();
+        } else {
+          var label = over ? '과충전! 빨리 놓기' : (soon ? '곧 그린존! 준비…' : '초록 구간에서 놓기');
+          var tcx2 = clamp(cx, 100, W - 100);
+          c.font = '900 16px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+          c.lineWidth = 5; c.strokeStyle = 'rgba(6,10,30,.9)';
+          c.strokeText(label, tcx2, y0 - 34);
+          c.fillStyle = over ? '#ff7f96' : (soon ? '#fff08a' : '#ffe27a');
+          c.fillText(label, tcx2, y0 - 34);
+        }
         // 공중 점프 패스 안내
-        c.font = '900 11.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.font = '900 12px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
         c.lineWidth = 4; c.strokeStyle = 'rgba(6,10,30,.88)';
-        c.strokeText('E = ⚡ 점프 패스!', gx, y0 + h + 17);
+        c.strokeText('E = ⚡ 점프 패스!', cx, y0 + h + 18);
         c.fillStyle = '#ffd27a';
-        c.fillText('E = ⚡ 점프 패스!', gx, y0 + h + 17);
+        c.fillText('E = ⚡ 점프 패스!', cx, y0 + h + 18);
 
         // 포물선 미리보기 — 게이지가 차오르는 만큼 골대 쪽으로 자란다
-        var hx = p.x + p.facing * 12, hy = GROUND - p.airY - HOLD_H;
-        var dist = Math.abs(p.x - hoop.rimX);
+        var hx = p.x + p.facing * 12, hy = fy - p.airY - HOLD_H;
+        var dist = hoopDist(p, hoop);
         var T = 0.62 + dist / 1300;
         var tx = hoop.rimX, ty = hoop.rimY;
         var vx = (tx - hx) / T;
@@ -2217,7 +2334,7 @@
           if (k > kMax) break;
           var t = T * k;
           var px = hx + vx * t, py = hy + vy * t + 0.5 * G * t * t;
-          c.beginPath(); c.arc(px, py, inGreen ? 3.2 : 2.4, 0, Math.PI * 2);
+          c.beginPath(); c.arc(px, py, inGreen ? 3.6 : 2.6, 0, Math.PI * 2);
           c.fillStyle = inGreen ? 'rgba(125,255,168,.95)' : 'rgba(255,255,255,.62)';
           c.fill();
         }
@@ -2255,16 +2372,17 @@
         if (!p) return;
         c.save();
         var rs = clamp(1 - p.airY / 420, 0.4, 1);
+        var pfyI = floorY(p.z), pszI = scaleAt(p.z);
         c.strokeStyle = '#ffe27a'; c.lineWidth = 3.2; c.globalAlpha = 0.9;
         c.setLineDash([8, 7]); c.lineDashOffset = -S.t * 26;
-        c.beginPath(); c.ellipse(p.x, GROUND + 8, 32 * rs, 9 * rs, 0, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.ellipse(p.x, pfyI + 8 * pszI, 32 * rs * pszI, 9 * rs * pszI, 0, 0, Math.PI * 2); c.stroke();
         c.restore();
         // 인바운드 중: 인바운더·리시버 안내
         if (S.inbound) {
           var ib = S.inbound;
           if (!ib.thrown) {
-            drawKeyBadge(c, ib.passer.x, GROUND + 19, '🏀', '인바운드', '#ffe27a');
-            drawKeyBadge(c, ib.receiver.x, GROUND + 19, '✋', '패스 받기', '#7df3ff');
+            drawKeyBadge(c, ib.passer.x, floorY(ib.passer.z) + 19, '🏀', '인바운드', '#ffe27a');
+            drawKeyBadge(c, ib.receiver.x, floorY(ib.receiver.z) + 19, '✋', '패스 받기', '#7df3ff');
           }
           return;
         }
@@ -2272,15 +2390,15 @@
         var heldBlue = (ball.mode === 'held' && ball.owner && ball.owner.team === 'blue');
         if (heldBlue) {
           var bh = ball.owner;
-          var putReady = bh.putbackT > 0 && bh.dunkT <= 0 && Math.abs(bh.x - HOOP_R.rimX) <= LONG_DUNK_RANGE;
+          var putReady = bh.putbackT > 0 && bh.dunkT <= 0 && hoopDist(bh, HOOP_R) <= LONG_DUNK_RANGE;
           var jpReady = (S.charging && S.chargeHold) || (!bh.onGround && bh.dunkT <= 0 && bh.jumpKind !== 'rebound');
-          if (putReady) drawKeyBadge(c, bh.x, GROUND + 19, 'Space', '🔥 리바운드 덩크!', '#ffb347');
-          else drawKeyBadge(c, bh.x, GROUND + 19, 'E', jpReady ? '⚡ 점프 패스!' : '패스', jpReady ? '#ffb84d' : '#ffe27a');
+          if (putReady) drawKeyBadge(c, bh.x, floorY(bh.z) + 19, 'Space', '🔥 리바운드 덩크!', '#ffb347');
+          else drawKeyBadge(c, bh.x, floorY(bh.z) + 19, 'E', jpReady ? '⚡ 점프 패스!' : '패스', jpReady ? '#ffb84d' : '#ffe27a');
         } else if (ball.mode === 'held' && ball.owner && ball.owner.team === 'red') {
-          drawKeyBadge(c, p.x, GROUND + 19, 'E', '스틸', '#7df3ff');
+          drawKeyBadge(c, p.x, floorY(p.z) + 19, 'E', '스틸', '#7df3ff');
         } else if (canReboundNow()) {
-          var rb = nearestBlue(ball.x);
-          drawKeyBadge(c, rb.x, GROUND + 19, 'R', '리바운드!', '#ffe27a');
+          var rb = nearestBlue(ball.x, ball.z);
+          drawKeyBadge(c, rb.x, floorY(rb.z) + 19, 'R', '리바운드!', '#ffe27a');
         }
         // 점프 패스로 노마크 찬스가 열린 선수 표시
         for (var bi = 0; bi < blue.length; bi++) {
@@ -2290,9 +2408,10 @@
             c.save();
             c.strokeStyle = 'rgba(125,255,168,' + (0.55 + 0.4 * pulse).toFixed(3) + ')';
             c.lineWidth = 3.4; c.setLineDash([6, 5]); c.lineDashOffset = S.t * 30;
-            c.beginPath(); c.ellipse(bp.x, GROUND + 8, 35 + pulse * 5, 10 + pulse * 2, 0, 0, Math.PI * 2); c.stroke();
+            var bps = scaleAt(bp.z), bpf = floorY(bp.z);
+            c.beginPath(); c.ellipse(bp.x, bpf + 8 * bps, (35 + pulse * 5) * bps, (10 + pulse * 2) * bps, 0, 0, Math.PI * 2); c.stroke();
             c.setLineDash([]);
-            var oy = GROUND - bp.airY - 168 + Math.sin(S.t * 8) * 2;
+            var oy = bpf - bp.airY - 168 + Math.sin(S.t * 8) * 2;
             var ox = Math.min(W - 62, Math.max(62, bp.x));
             c.font = '900 13px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
             c.textAlign = 'center'; c.textBaseline = 'alphabetic';
@@ -2304,15 +2423,15 @@
         }
         var chargingNow = S.charging && S.chargeHold && ball.owner === p;
         if (!chargingNow) {
-          var cy = GROUND - p.airY - 156 + Math.sin(S.t * 6) * 3;
+          var cy = floorY(p.z) - p.airY - 156 + Math.sin(S.t * 6) * 3;
           c.fillStyle = '#ffe27a'; c.strokeStyle = '#1c2258'; c.lineWidth = 2.5;
           c.beginPath(); c.moveTo(p.x - 9, cy); c.lineTo(p.x + 9, cy); c.lineTo(p.x, cy + 11); c.closePath(); c.fill(); c.stroke();
         }
         if (ball.mode === 'held' && ball.owner === p && !chargingNow && p.dunkT <= 0 && p.onGround &&
             inLongDunkRange(p) && S.introT <= 0 && S.celebrate <= 0) {
-          var nearD = Math.abs(p.x - HOOP_R.rimX) <= DUNK_RANGE;
+          var nearD = hoopDist(p, HOOP_R) <= DUNK_RANGE;
           var slamTxt = nearD ? 'SLAM DUNK! Space' : '🔥 LONG DUNK! Space';
-          var dy = GROUND - p.airY - 174 + Math.sin(S.t * 9) * 3;
+          var dy = floorY(p.z) - p.airY - 174 + Math.sin(S.t * 9) * 3;
           c.font = '900 15px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
           c.textAlign = 'center'; c.textBaseline = 'alphabetic';
           c.lineWidth = 5; c.strokeStyle = 'rgba(8,12,36,.9)';
@@ -2359,11 +2478,13 @@
         ctx.drawImage(bgCanvas, 0, 0, W, H);
         drawHoop(ctx, HOOP_L);
         drawHoop(ctx, HOOP_R);
-        // 그리는 순서: 컨트롤 선수를 맨 위로
-        var order = [];
-        for (var i = 0; i < all.length; i++) if (all[i] !== S.ctrl) order.push(all[i]);
-        if (S.ctrl) order.push(S.ctrl);
-        for (i = 0; i < order.length; i++) {
+        // 그리는 순서: 위(먼 쪽 z=-1) → 아래(가까운 쪽 z=+1), 같은 깊이면 컨트롤 선수를 위로
+        var order = all.slice().sort(function (a, b) {
+          var dz = (a.z || 0) - (b.z || 0);
+          if (Math.abs(dz) > 0.001) return dz;
+          return (a === S.ctrl ? 1 : 0) - (b === S.ctrl ? 1 : 0);
+        });
+        for (var i = 0; i < order.length; i++) {
           var gp = order[i], gcol = gp.team === 'blue' ? '#5b92ff' : '#ff5c6e';
           for (var gk = 0; gk < gp.ghosts.length; gk++) drawGhost(ctx, gcol, gp.ghosts[gk]);
         }
@@ -2380,6 +2501,8 @@
         var k = e.key;
         if (k === 'ArrowLeft' || k === 'a' || k === 'A') { input.left = true; e.preventDefault(); }
         else if (k === 'ArrowRight' || k === 'd' || k === 'D') { input.right = true; e.preventDefault(); }
+        else if (k === 'ArrowUp' || k === 'w' || k === 'W') { input.up = true; e.preventDefault(); }
+        else if (k === 'ArrowDown' || k === 's' || k === 'S') { input.down = true; e.preventDefault(); }
         else if (k === ' ' || k === 'Spacebar') { e.preventDefault(); input.space = true; if (!e.repeat) onShootDown(); }
         else if (k === 'e' || k === 'E') { e.preventDefault(); if (!e.repeat) onPassSteal(); }
         else if (k === 'r' || k === 'R') { e.preventDefault(); if (!e.repeat) onRebound(); }
@@ -2389,6 +2512,8 @@
         var k = e.key;
         if (k === 'ArrowLeft' || k === 'a' || k === 'A') input.left = false;
         else if (k === 'ArrowRight' || k === 'd' || k === 'D') input.right = false;
+        else if (k === 'ArrowUp' || k === 'w' || k === 'W') input.up = false;
+        else if (k === 'ArrowDown' || k === 's' || k === 'S') input.down = false;
         else if (k === ' ' || k === 'Spacebar') { input.space = false; if (!input.shootPtr) releaseCharged(); }
       }
       window.addEventListener('keydown', onKeyDown, { signal: ac.signal });
@@ -2408,6 +2533,8 @@
       }
       holdBtn(leftBtn, function () { input.touchLeft = true; }, function () { input.touchLeft = false; });
       holdBtn(rightBtn, function () { input.touchRight = true; }, function () { input.touchRight = false; });
+      holdBtn(upBtn, function () { input.touchUp = true; }, function () { input.touchUp = false; });
+      holdBtn(downBtn, function () { input.touchDown = true; }, function () { input.touchDown = false; });
       holdBtn(shootBtn, function () { input.shootPtr = true; onShootDown(); }, function () { input.shootPtr = false; if (!input.space) releaseCharged(); });
       holdBtn(secBtn, function () { onPassSteal(); }, function () {});
       holdBtn(dashBtn, function () { onDash(); }, function () {});
@@ -2424,8 +2551,18 @@
         canvas.width = Math.round(W * DPR);
         canvas.height = Math.round(H * DPR);
       }
+      // 위·아래 버튼이 들어간 4방향 패드 레이아웃 (PC 우측 패널은 폭 가득 3열, 모바일은 컴팩트 3열)
+      function layoutDpad() {
+        if (!dpadEl) return;
+        var wide = !!(window.matchMedia && window.matchMedia('(min-width:860px)').matches);
+        dpadEl.style.cssText = wide
+          ? 'display:grid !important;grid-template-columns:repeat(3,minmax(0,1fr)) !important;grid-template-rows:repeat(2,36px) !important;gap:5px !important;width:100% !important;align-content:center !important'
+          : 'display:grid !important;grid-template-columns:repeat(3,46px) !important;grid-template-rows:repeat(2,44px) !important;gap:4px !important;width:auto !important;align-content:center !important';
+      }
+      function onResize() { applyCanvasSize(); layoutDpad(); }
       applyCanvasSize();
-      window.addEventListener('resize', applyCanvasSize, { signal: ac.signal });
+      layoutDpad();
+      window.addEventListener('resize', onResize, { signal: ac.signal });
 
       /* ── 프레임 루프 ───────────────────────────────────────── */
       function frame(ts) {
@@ -2449,14 +2586,14 @@
               phase: S.phase, introT: S.introT, celebrate: S.celebrate, stage: S.stage,
               my: S.myScore, ai: S.aiScore, total: S.total, timeLeft: S.timeLeft,
               cfg: S.cfg, charging: S.charging, charge: S.charge, chargeHold: S.chargeHold,
-              ctrl: S.ctrl ? { team: S.ctrl.team, idx: S.ctrl.idx, x: S.ctrl.x, airY: S.ctrl.airY } : null,
+              ctrl: S.ctrl ? { team: S.ctrl.team, idx: S.ctrl.idx, x: S.ctrl.x, z: S.ctrl.z, airY: S.ctrl.airY } : null,
               ball: {
-                mode: ball.mode, x: ball.x, y: ball.y, vx: ball.vx, vy: ball.vy,
+                mode: ball.mode, x: ball.x, y: ball.y, z: ball.z, vx: ball.vx, vy: ball.vy,
                 owner: ball.owner ? { team: ball.owner.team, idx: ball.owner.idx, x: ball.owner.x } : null,
                 shot: ball.shot ? { team: ball.shot.team, three: ball.shot.three, made: ball.shot.made, scored: ball.shot.scored, acc: ball.shot.acc } : null
               },
               players: all.map(function (p) {
-                return { team: p.team, idx: p.idx, x: Math.round(p.x), airY: Math.round(p.airY), onGround: p.onGround, charging: p.charging, dunkT: p.dunkT, stealT: p.stealT, dashT: p.dashT, stunT: p.stunT, blockArms: p.blockArms, aiCharge: p.aiCharge, jumpKind: p.jumpKind, jumpPassT: p.jumpPassT, openT: p.openT, vy: Math.round(p.vy), putbackT: p.putbackT, dunkKind: p.dunkKind };
+                return { team: p.team, idx: p.idx, x: Math.round(p.x), z: Math.round((p.z || 0) * 100) / 100, vz: Math.round((p.vz || 0) * 100) / 100, airY: Math.round(p.airY), onGround: p.onGround, charging: p.charging, dunkT: p.dunkT, stealT: p.stealT, dashT: p.dashT, stunT: p.stunT, blockArms: p.blockArms, aiCharge: p.aiCharge, jumpKind: p.jumpKind, jumpPassT: p.jumpPassT, openT: p.openT, vy: Math.round(p.vy), putbackT: p.putbackT, dunkKind: p.dunkKind };
               }),
               pass: ball.pass ? { air: !!ball.pass.air, inbound: !!ball.pass.inbound, from: ball.pass.from ? ball.pass.from.idx : -1, to: ball.pass.to ? ball.pass.to.idx : -1, t: ball.pass.t, dur: ball.pass.dur } : null,
               inbound: S.inbound ? { team: S.inbound.team, t: S.inbound.t, thrown: S.inbound.thrown, passer: S.inbound.passer.idx, receiver: S.inbound.receiver.idx, passerX: Math.round(S.inbound.passer.x), receiverX: Math.round(S.inbound.receiver.x) } : null,
@@ -2469,17 +2606,18 @@
             };
           },
           hoops: { R: HOOP_R, L: HOOP_L },
-          consts: { GROUND: GROUND, THREE_DIST: THREE_DIST, DUNK_RANGE: DUNK_RANGE, LONG_DUNK_RANGE: LONG_DUNK_RANGE, PUTBACK_TIME: PUTBACK_TIME, INBOUND_TIME: INBOUND_TIME, P_MIN: P_MIN, P_MAX: P_MAX, GREEN_LO: GREEN_LO, GREEN_HI: GREEN_HI },
+          consts: { GROUND: GROUND, THREE_DIST: THREE_DIST, DUNK_RANGE: DUNK_RANGE, LONG_DUNK_RANGE: LONG_DUNK_RANGE, PUTBACK_TIME: PUTBACK_TIME, INBOUND_TIME: INBOUND_TIME, P_MIN: P_MIN, P_MAX: P_MAX, GREEN_LO: GREEN_LO, GREEN_HI: GREEN_HI, CHARGE_TIME: CHARGE_TIME, JUMP_CHARGE: JUMP_CHARGE, CHARGE_JUMP_V: CHARGE_JUMP_V, GRAV_SHOT: GRAV_SHOT, FAKE_MIN: FAKE_MIN, OVER_CHARGE: OVER_CHARGE, DEPTH_Y: DEPTH_Y, Z_WORLD: Z_WORLD, Z_SCALE: Z_SCALE, Z_MIN: Z_MIN, Z_MAX: Z_MAX, Z_SPEED: Z_SPEED },
           startStage: startStage, startRun: startRun, endStage: endStage,
+          freeze: function (v) { TEST_FREEZE = !!v; },
           setTime: function (v) { S.timeLeft = v; updateHud(); },
           setCharge: function (v) { S.charge = v; if (ball.owner) ball.owner.charge = v; },
           pressShoot: onShootDown, releaseShoot: releaseCharged, passSteal: onPassSteal, dash: onDash,
           releaseShot: function (ch) { if (ball.owner) doReleaseShot(ball.owner, ch == null ? -1 : ch); },
           startDunk: function () { if (ball.owner) startDunk(ball.owner); },
           rebound: onRebound, beginInbound: beginInbound, throwInbound: throwInbound,
-          looseBall: function (x, y, vx, vy) {
+          looseBall: function (x, y, vx, vy, z) {
             ball.mode = 'loose'; ball.owner = null; ball.shot = null; ball.pass = null; ball.rimHit = false;
-            ball.x = x; ball.y = y; ball.vx = vx || 0; ball.vy = vy || 0; ball.noPick = null; ball.noPickT = 0;
+            ball.x = x; ball.y = y; ball.vx = vx || 0; ball.vy = vy || 0; ball.noPick = null; ball.noPickT = 0; if (z !== undefined && z !== null) ball.z = z;
             afterPossessionChange();
           },
           setLastPoss: function (t) { S.lastPossTeam = t; },
@@ -2493,8 +2631,9 @@
             S.lastPossTeam = team; S.inbound = null;
             afterPossessionChange();
           },
-          place: function (team, idx, x) { (team === 'blue' ? blue[idx] : red[idx]).x = x; },
-          placeCtrl: function (x) { if (S.ctrl) S.ctrl.x = x; },
+          place: function (team, idx, x, z) { var p = (team === 'blue' ? blue[idx] : red[idx]); p.x = x; if (z !== undefined && z !== null) p.z = z; },
+          placeCtrl: function (x, z) { if (S.ctrl) { S.ctrl.x = x; if (z !== undefined && z !== null) S.ctrl.z = z; } },
+          setBallZ: function (z) { ball.z = z; },
           setPlayer: function (team, idx, o) { var p = team === 'blue' ? blue[idx] : red[idx]; for (var k in o) p[k] = o[k]; },
           resetPossession: resetForPossession,
           skipIntro: function () { S.introT = 0; },
