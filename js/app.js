@@ -944,6 +944,56 @@
         '<text x="197" y="26" text-anchor="middle" font-size="13" font-weight="900" fill="#1c1226" font-family="sans-serif">STRIKE!</text></g>' +
         '<path d="M30 104 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
       '</svg>',
+    matgo:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="mgFelt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2aa36c"/><stop offset="1" stop-color="#0a3a2a"/></linearGradient>' +
+          '<linearGradient id="mgPaper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fffaf0"/><stop offset="1" stop-color="#f0e2c2"/></linearGradient>' +
+        '</defs>' +
+        '<rect x="4" y="4" width="232" height="132" rx="12" fill="url(#mgFelt)"/>' +
+        '<ellipse cx="120" cy="80" rx="102" ry="54" fill="rgba(0,0,0,.18)"/>' +
+        '<g stroke="rgba(255,215,120,.35)" stroke-width="2" fill="none"><rect x="10" y="10" width="220" height="120" rx="9"/></g>' +
+        /* 2월 매조 열끗 (뒤) */
+        '<g transform="rotate(-17 62 80)">' +
+          '<rect x="34" y="40" width="54" height="78" rx="6" fill="url(#mgPaper)" stroke="#1f2430" stroke-width="2"/>' +
+          '<rect x="34" y="40" width="54" height="42" rx="6" fill="#f5a8c0"/>' +
+          '<circle cx="46" cy="51" r="8" fill="#c2265a" stroke="#fff" stroke-width="1.3"/>' +
+          '<text x="46" y="55" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="sans-serif">2</text>' +
+          '<text x="64" y="68" text-anchor="middle" font-size="22">🌸</text>' +
+          '<rect x="52" y="80" width="22" height="13" rx="4" fill="#5b2bb8"/>' +
+          '<text x="63" y="90" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">열</text>' +
+        '</g>' +
+        /* 1월 송학 광 (가운데) */
+        '<g transform="rotate(3 122 68)">' +
+          '<rect x="92" y="28" width="62" height="88" rx="7" fill="url(#mgPaper)" stroke="#d9a514" stroke-width="2.6"/>' +
+          '<rect x="92" y="28" width="62" height="46" rx="7" fill="#9fce7a"/>' +
+          '<circle cx="105" cy="41" r="8.5" fill="#1f7a3a" stroke="#fff" stroke-width="1.3"/>' +
+          '<text x="105" y="45" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="sans-serif">1</text>' +
+          '<text x="124" y="60" text-anchor="middle" font-size="24">🌲</text>' +
+          '<circle cx="141" cy="42" r="9" fill="#c81e1e" stroke="#ffe27a" stroke-width="1.4"/>' +
+          '<text x="141" y="46" text-anchor="middle" font-size="10" font-weight="900" fill="#fff" font-family="sans-serif">光</text>' +
+          '<rect x="98" y="78" width="50" height="12" fill="#e2334c" transform="rotate(-4 123 84)"/>' +
+          '<text x="123" y="87" text-anchor="middle" font-size="8.5" font-weight="900" fill="#fff" font-family="sans-serif">홍단</text>' +
+          '<text x="122" y="108" text-anchor="middle" font-size="10" font-weight="800" fill="#2a2f45" font-family="sans-serif">송학</text>' +
+        '</g>' +
+        /* 11월 오동 쌍피 (앞) */
+        '<g transform="rotate(19 188 88)">' +
+          '<rect x="160" y="48" width="52" height="76" rx="6" fill="url(#mgPaper)" stroke="#1f2430" stroke-width="2"/>' +
+          '<rect x="160" y="48" width="52" height="40" rx="6" fill="#c79ae8"/>' +
+          '<circle cx="172" cy="59" r="8" fill="#6a2c9c" stroke="#fff" stroke-width="1.2"/>' +
+          '<text x="172" y="62.5" text-anchor="middle" font-size="9" font-weight="900" fill="#fff" font-family="sans-serif">11</text>' +
+          '<text x="188" y="80" text-anchor="middle" font-size="22">🪷</text>' +
+          '<circle cx="198" cy="96" r="11" fill="#d81b60" stroke="#fff" stroke-width="1.4"/>' +
+          '<text x="198" y="100" text-anchor="middle" font-size="9.5" font-weight="900" fill="#fff" font-family="sans-serif">쌍×2</text>' +
+        '</g>' +
+        /* 쪽! 배지 */
+        '<g class="a-pulse">' +
+          '<rect x="146" y="10" width="84" height="27" rx="11" fill="#ffd23d" stroke="#fff" stroke-width="2.2"/>' +
+          '<text x="188" y="28.5" text-anchor="middle" font-size="15" font-weight="900" fill="#3a1a04" font-family="sans-serif">쪽! 피1장</text>' +
+        '</g>' +
+        '<path d="M20 112 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+        '<path d="M226 40 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#fff5b8" class="a-pulse"/>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -1078,12 +1128,12 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (26종 · 4개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (27종 · 4개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
     { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade', 'maze', 'ageofwar'] },
     { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'sled', 'brick', 'fishing', 'defender'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['tower', 'word', 'spot', 'mines', 'rescue', 'merge'] },
-    { id: 'board', label: '🎱 보드 · 당구 · 스포츠', tab: '🎱 보드·당구·스포츠', ids: ['janggi', 'omok', 'billiards3', 'billiards4', 'freekick', 'homerun', 'pingpong', 'slamdunk', 'pitching' ] }
+    { id: 'board', label: '🎱 보드 · 당구 · 스포츠', tab: '🎱 보드·당구·스포츠', ids: ['janggi', 'omok', 'billiards3', 'billiards4', 'freekick', 'homerun', 'pingpong', 'slamdunk', 'pitching', 'matgo' ] }
   ];
   var activeGenre = 'all';
 
@@ -1202,7 +1252,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
@@ -1341,7 +1391,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 26종';
+    document.title = '동구 아케이드 — 무료 미니게임 27종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
