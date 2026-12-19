@@ -1,4 +1,4 @@
-/* 동구 아케이드 — 게임 20: 4구 당구 (빨간 공 2개 · 흰 공 · 노란 공 · 목표 100점) */
+/* 동구 아케이드 — 게임 20: 4구 당구 (빨간 공 2개 · 흰 공 · 노란 공 · 목표 10·20·30점 · 점수 리셋 후 쓰리쿠션 마무리) */
 (function () {
   'use strict';
 
@@ -10,8 +10,11 @@
   var L = 42, T = 52, R = 638, B = 368;
   var RAD = 11.5;
   var DT = 0.004;
-  var DEFAULT_TARGET = 100;       // 2026-12-19: 목표 점수제 (100~1000점 선택)
-  var TARGET_OPTIONS = [100, 150, 200, 250, 300, 500, 1000];
+  var DEFAULT_TARGET = 10;        // 2026-12-19: 목표 점수제 (10 / 20 / 30점)
+  var SCORE_STEP = 1;             // 빨간 공 2개 성공 1회 = +1점
+  var MISS_PENALTY = 1;           // 못 맞히거나 상대 공 파울 = -1점
+  var FINISH_CUSHIONS = 3;        // 마무리 대기(점수 리셋 후) 승리 조건: 쓰리쿠션(3쿠션 이상) + 빨간 공 2개
+  var TARGET_OPTIONS = [10, 20, 30];
   var BEST_KEY = 'best_billiards4';
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -21,9 +24,9 @@
        · 실제 당구 물리: 왼쪽 당점(spinX<0)=시계 회전(위에서 볼 때 왼쪽→오른쪽)은 쿠션에서 진행 방향 왼쪽으로 꺾인다(오른쪽 쿠션에서는 러닝이라 반사각이 더 길게 뻗는다).
        · 오른쪽 당점(spinX>0)=반시계 회전(오른쪽→왼쪽)은 쿠션에서 진행 방향 오른쪽으로 꺾인다(왼쪽 쿠션에서 러닝).
        · 살살(느리게) 칠수록 쿠션 회전이 크게 먹고, 세게 치면 직진성이 강해 덜 꺾인다. */
-  var CUSHION_BOUNCE = 0.84;      // 쿠션 수직 반발 계수
-  var CUSHION_TANGENT = 0.95;     // 쿠션 접선(마찰) 유지
-  var SPIN_REF_SPEED = 620;       // 이 속도에서 회전 효과 1.0배 (느릴수록 강하게!)
+  var CUSHION_BOUNCE = 0.90;      // 쿠션 수직 반발 계수 (2026-12-19: 풀파워로 두 바퀴 이상 호쾌하게 — 0.84→0.90)
+  var CUSHION_TANGENT = 0.97;     // 쿠션 접선(마찰) 유지 (0.95→0.97)
+  var SPIN_REF_SPEED = 1900;      // 이 속도에서 회전 효과 1.0배 (느릴수록 강하게! — 상향된 샷 속도에 맞춰 620→1900)
   var SPIN_MIN_FACTOR = 0.28;     // 세게 칠 때 최소 배율 (직진성)
   var SPIN_MAX_FACTOR = 1.75;     // 살살 칠 때 최대 배율
   var CUSHION_SPIN_MAX = 0.86;    // 당점 100% 회전이 기준 속도에서 꺾는 각도(rad, 약 49°)
@@ -34,7 +37,15 @@
   var HIT_SPIN_KEEP_X = 0.92;     // 적구 충돌 후 사이드 스핀 잔존
   var HIT_SPIN_KEEP_Y = 0.5;      // 적구 충돌 후 상하 스핀 잔존
   var FOLLOW_DRAW_K = 0.62;       // 밀어치기(+)/끌어치기(−) 충돌 후 가속 비율
-  var SWERVE_MAX = 0.07;          // 자유 주행 중 사이드 스핀 커브(rad/s, 기준 속도)
+  var SWERVE_MAX = 0.023;         // 자유 주행 중 사이드 스핀 커브(rad/s, 기준 속도) — 상향된 속도에서도 휘는 정도는 그대로
+  /* 2026-12-19: 최대 샷 파워 대폭 상향 — 풀파워(100%)로 살짝 맞혀도 수구가 당구대를 2바퀴 이상 돌 정도의 호쾌한 힘!
+     파워² 항을 더해 낮은 파워는 잔잔하게, 풀파워 상단은 확 세게(100% = 4240px/s, 65% ≈ 2160px/s). */
+  var SHOT_BASE_SPEED = 240;
+  var SHOT_SPEED_PER_POWER = 10;
+  var SHOT_SPEED_QUAD = 0.30;
+  function shotSpeed(pw) { return SHOT_BASE_SPEED + pw * SHOT_SPEED_PER_POWER + pw * pw * SHOT_SPEED_QUAD; }
+  var DRAG_RATE = 0.55;           // 구름 마찰(1/s) — 2026-12-19: 0.82→0.55로 낮춰 풀파워가 훨씬 멀리 굴러간다
+  var SUBSTEP_MAX_MOVE = 4;       // 한 서브스텝 최대 이동(px) — 고속에서도 '살짝 맞히기'를 놓치지 않게 잘게 나눈다
 
   function cushionEvent(b, nx, ny, ev, idx) {
     if (idx !== ev.cue) return;
@@ -85,9 +96,9 @@
     }
   }
 
-  function physicsStep(bs, dt, ev) {
+  function physicsSub(bs, dt, ev) {
     var i, j, b;
-    var decay = Math.exp(-0.82 * dt);
+    var decay = Math.exp(-DRAG_RATE * dt);
     for (i = 0; i < bs.length; i++) {
       b = bs[i];
       var sp2 = b.vx * b.vx + b.vy * b.vy;
@@ -155,6 +166,19 @@
     }
   }
 
+  function physicsStep(bs, dt, ev) {
+    // 2026-12-19: 풀파워 고속 구간에서도 공을 살짝 스치는 얇은 맞힘을 놓치지 않도록 속도에 비례해 잘게 나눠 계산
+    var mx = 0;
+    for (var k = 0; k < bs.length; k++) {
+      var s2 = bs[k].vx * bs[k].vx + bs[k].vy * bs[k].vy;
+      if (s2 > mx) mx = s2;
+    }
+    var n = Math.ceil(Math.sqrt(mx) * dt / SUBSTEP_MAX_MOVE);
+    if (n <= 1) { physicsSub(bs, dt, ev); return; }
+    var sub = dt / n;
+    for (var k2 = 0; k2 < n; k2++) physicsSub(bs, sub, ev);
+  }
+
   function moving(bs) {
     for (var i = 0; i < bs.length; i++) {
       if (bs[i].vx * bs[i].vx + bs[i].vy * bs[i].vy > 16) return true;
@@ -210,7 +234,7 @@
     emoji: '🔴',
     theme: 'billiards',
     tags: ['당구', '스포츠'],
-    desc: '빨간 공 2개를 모두 맞히면 +10점! 상대 공(노란 공)을 건드리면 파울 -10점. 쿠션 보너스와 AI 대전, 목표 100점.',
+    desc: '빨간 공 2개를 모두 맞히면 +1점! 못 맞히거나 상대 공(노란 공)을 먼저 맞히면 -1점. 목표 10·20·30점을 채우면 점수가 0으로 리셋되고, 그다음 쓰리쿠션(3쿠션 이상 + 빨간 공 2개)을 성공해야 최종 승리! AI 대전까지.',
     bestKey: BEST_KEY,
     formatBest: function (v) {
       if (v === null || v === undefined) return '-';
@@ -223,7 +247,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>🔴 4구 당구</h1>' +
-              '<p class="sub">빨간 공 2개 +10점 · 상대 공 파울 -10점 · 목표 100점!</p>' +
+              '<p class="sub">빨간 공 2개 +1점 · 미스/상대 공 파울 -1점 · 목표 10·20·30점 → 점수 리셋 후 쓰리쿠션 마무리!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">내 점수</span><span class="val" id="b4-score">0</span></div>' +
@@ -263,22 +287,18 @@
               '</div>' +
               '<div class="b4-modes b4-targetrow" id="b4-targets">' +
                 '<span class="b4-lbl">목표 점수</span>' +
-                '<button class="btn b4-tg is-active" type="button" data-tg="100">100</button>' +
-                '<button class="btn b4-tg" type="button" data-tg="150">150</button>' +
-                '<button class="btn b4-tg" type="button" data-tg="200">200</button>' +
-                '<button class="btn b4-tg" type="button" data-tg="250">250</button>' +
-                '<button class="btn b4-tg" type="button" data-tg="300">300</button>' +
-                '<button class="btn b4-tg" type="button" data-tg="500">500</button>' +
-                '<button class="btn b4-tg" type="button" data-tg="1000">1000</button>' +
+                '<button class="btn b4-tg is-active" type="button" data-tg="10">10점</button>' +
+                '<button class="btn b4-tg" type="button" data-tg="20">20점</button>' +
+                '<button class="btn b4-tg" type="button" data-tg="30">30점</button>' +
               '</div>' +
-              '<p class="b4-rule" id="b4-rule">목표 100점 · 마무리는 쓰리쿠션(3쿠션)으로!</p>' +
+              '<p class="b4-rule" id="b4-rule">목표 10점 · 성공 +1점 · 미스/파울 -1점 · 목표 달성 시 점수 리셋 → 쓰리쿠션 마무리!</p>' +
               '<div class="b4-modes" id="b4-modes">' +
                 '<button class="btn b4-opt is-active" type="button" data-mode="solo">혼자 도전</button>' +
                 '<button class="btn b4-opt" type="button" data-mode="ai">AI 대전</button>' +
                 '<button class="btn" type="button" id="b4-new">🔄 새 게임</button>' +
               '</div>' +
             '</div>' +
-            '<p class="b4-hint">마우스로 <b>조준</b> → 큐대를 뒤로 <b>당겼다 놓으면 샷!</b> · 당점 패드 클릭/드래그 · <b>방향키/WASD</b>로 당점 미세 조절 · 당점 가운데 클릭 = 무회전 · <b>살살 칠수록 쿠션에서 회전이 더 크게 꺾여요!</b> · 빨간 공 2개 = <b>+10점</b>(쿠션 보너스 최대 +6) · 상대 공을 먼저 맞히면 <b>-10점</b>!</p>' +
+            '<p class="b4-hint">마우스로 <b>조준</b> → 큐대를 뒤로 <b>당겼다 놓으면 샷!</b> · 당점 패드 클릭/드래그 · <b>방향키/WASD</b>로 당점 미세 조절 · 당점 가운데 클릭 = 무회전 · <b>살살 칠수록 쿠션에서 회전이 더 크게 꺾여요!</b> · 빨간 공 2개 = <b>+1점</b> · 못 맞히거나 상대 공을 먼저 맞히면 <b>-1점</b>! · 목표 점수를 채우면 점수가 0으로 리셋되고, 그다음 <b>쓰리쿠션(3쿠션 이상 + 빨간 공 2개)</b>을 성공해야 최종 승리!</p>' +
           '</div>' +
         '</div>';
 
@@ -313,6 +333,7 @@
       var phase = 'aim'; // aim | rolling | ai | over
       var turn = 'player';
       var scoreP = 0, scoreA = 0, innings = 1;
+      var finishWaitP = false, finishWaitA = false;   // 2026-12-19: 목표 달성 후 점수 리셋 → 쓰리쿠션 마무리 대기 상태
       var aimAngle = 0;
       var power = 65;
       var spin = { x: 0, y: 0 };
@@ -354,17 +375,17 @@
       function simulateShot(angle, pw) {
         var bs = cloneBalls();
         var ev = { cue: cueIndex(), cushions: 0, hitR1: false, hitR2: false, secondCushions: -1, foul: false, silent: true };
-        var speed = 240 + pw * 10;
+        var speed = shotSpeed(pw);
         bs[ev.cue].vx = Math.cos(angle) * speed;
         bs[ev.cue].vy = Math.sin(angle) * speed;
         var t = 0;
-        while (t < 9) {
+        while (t < 15) {
           physicsStep(bs, DT, ev);
           t += DT;
           if (ev.foul) break;
           if (!moving(bs)) break;
         }
-        ev.points = (!ev.foul && ev.hitR1 && ev.hitR2) ? (10 + Math.min(Math.max(ev.secondCushions, 0), 3) * 2) : 0;
+        ev.points = (!ev.foul && ev.hitR1 && ev.hitR2) ? SCORE_STEP : 0;
         return ev;
       }
 
@@ -375,8 +396,14 @@
         if (Math.random() < cfg.sloppy) {
           return { angle: Math.random() * Math.PI * 2, power: 45 + Math.random() * 45 };
         }
+        var needFinish = finishWaitA;   // AI가 마무리 대기 상태면 쓰리쿠션(3쿠션 이상) 성공 샷을 최우선으로 찾는다
         function quality(ev) {
           if (ev.foul) return -20;
+          if (needFinish) {
+            if (ev.points > 0 && ev.secondCushions >= FINISH_CUSHIONS) return 160;
+            if (ev.points > 0) return 60 + Math.min(Math.max(ev.secondCushions, 0), 2);
+            return (ev.hitR1 ? 2 : 0) + (ev.hitR2 ? 2 : 0) + Math.min(ev.cushions, 3) * 0.4;
+          }
           if (ev.points > 0) return 100 + ev.points;
           return (ev.hitR1 ? 2 : 0) + (ev.hitR2 ? 2 : 0) + Math.min(ev.cushions, 3) * 0.4;
         }
@@ -387,7 +414,7 @@
             var pw = cfg.powers[pi];
             var ev = simulateShot(ang, pw);
             var q = quality(ev);
-            var cand = { angle: ang, power: pw, q: q, good: ev.points > 0 };
+            var cand = { angle: ang, power: pw, q: q, good: needFinish ? (ev.points > 0 && ev.secondCushions >= FINISH_CUSHIONS) : ev.points > 0 };
             if (cand.good) pool.push(cand);
             if (!best || q > best.q) best = cand;
           }
@@ -678,17 +705,23 @@
 
       function updateRuleLine() {
         if (!ruleEl) return;
-        var finishZone = Math.max(scoreP, mode === 'ai' ? scoreA : 0) >= targetScore - 10;
-        ruleEl.innerHTML = '목표 <b>' + targetScore + '점</b> · 빨간 공 2개 = 기본 +10(쿠션 보너스 최대 +6) · ' +
+        var anyFinish = finishWaitP || (mode === 'ai' && finishWaitA);
+        if (anyFinish) {
+          var who = (finishWaitP && finishWaitA) ? '나·AI' : (finishWaitP ? '나' : 'AI');
+          ruleEl.innerHTML = '🏁 <b class="b4-finish">마무리 대기(' + who + ')!</b> 점수 리셋 완료 · <b>쓰리쿠션(3쿠션 이상 + 빨간 공 2개)</b>을 성공하면 최종 승리!';
+          return;
+        }
+        var finishZone = Math.max(scoreP, mode === 'ai' ? scoreA : 0) >= targetScore - SCORE_STEP;
+        ruleEl.innerHTML = '목표 <b>' + targetScore + '점</b> · 성공 <b>+1점</b> · 미스/파울 <b>-1점</b> · ' +
           (finishZone
-            ? '<b class="b4-finish">🏁 마무리 구간! 마지막 득점은 반드시 쓰리쿠션(3쿠션 이상)으로!</b>'
-            : '마무리 샷은 쓰리쿠션 필수');
+            ? '<b class="b4-finish">🏁 목표까지 -1점! 채우면 점수 0으로 리셋 → 쓰리쿠션 마무리 대기!</b>'
+            : '목표를 채우면 점수 리셋 → 쓰리쿠션 마무리');
       }
 
       function updateHud() {
         updateRuleLine();
-        scoreEl.textContent = scoreP + '/' + targetScore;
-        aiScoreEl.textContent = mode === 'ai' ? String(scoreA) : '-';
+        scoreEl.textContent = finishWaitP ? '🏁마무리' : (scoreP + '/' + targetScore);
+        aiScoreEl.textContent = mode === 'ai' ? (finishWaitA ? '🏁마무리' : String(scoreA)) : '-';
         innEl.textContent = String(innings);
         bestEl.textContent = best === null ? '-' : best + '이닝';
       }
@@ -707,7 +740,7 @@
         var cue = balls[ci];
         cue.x = clamp(cue.x, L + RAD, R - RAD);
         cue.y = clamp(cue.y, T + RAD, B - RAD);
-        var speed = 240 + pw * 10;
+        var speed = shotSpeed(pw);
         cue.vx = Math.cos(angle) * speed;
         cue.vy = Math.sin(angle) * speed;
         cue.spinX = sx; cue.spinY = sy;
@@ -736,8 +769,8 @@
         phase = 'over';
         var sub = '이닝 ' + innings;
         if (mode === 'solo') {
-          ovTitle.textContent = '🎉 목표 달성! ' + targetScore + '점 (쓰리쿠션 마무리)';
-          ovSub.textContent = sub + ' 만에 클리어!';
+          ovTitle.textContent = '🎉 목표 달성! ' + targetScore + '점 · 쓰리쿠션 마무리 성공!';
+          ovSub.textContent = sub + ' 만에 클리어! (목표 ' + targetScore + '점 → 점수 리셋 → 쓰리쿠션 마무리)';
           var isNew = best === null || innings < best;
           if (isNew) {
             best = innings;
@@ -747,75 +780,108 @@
           newRecEl.hidden = !isNew;
           newRecEl.textContent = '🏆 새 최단 기록 ' + innings + '이닝!';
         } else {
-          ovTitle.textContent = won ? '🎉 승리! ' + scoreP + ' : ' + scoreA : '😢 패배 ' + scoreP + ' : ' + scoreA;
-          ovSub.textContent = sub + ' · AI ' + scoreA + '점';
+          ovTitle.textContent = won ? '🎉 승리! 쓰리쿠션 마무리 성공!' : '😢 패배! AI가 쓰리쿠션 마무리 성공';
+          ovSub.textContent = sub + ' · 목표 ' + targetScore + '점 · 점수 리셋 후 쓰리쿠션 마무리';
           newRecEl.hidden = true;
         }
         overlay.classList.add('show');
+      }
+
+      /* 턴 넘김 (혼자 모드에서도 다음 샷으로 이어짐) */
+      function passTurn() {
+        if (mode === 'solo') {
+          innings++;
+          phase = 'aim';
+          updateHud();
+        } else if (turn === 'player') {
+          turn = 'ai';
+          updateHud();
+          scheduleAI(850);
+        } else {
+          turn = 'player';
+          innings++;
+          phase = 'aim';
+          updateHud();
+        }
       }
 
       function finishRoll() {
         for (var i = 0; i < balls.length; i++) { balls[i].vx = 0; balls[i].vy = 0; balls[i].spinX = 0; balls[i].spinY = 0; }
         var ev = shot;
         var scored = ev && !ev.foul && ev.hitR1 && ev.hitR2;
-        var points = scored ? (10 + Math.min(Math.max(ev.secondCushions, 0), 3) * 2) : 0;
         var foul = ev && ev.foul;
+        var cushions = ev ? Math.max(ev.secondCushions, 0) : 0;
+        var isPlayer = turn === 'player';
+        var inFinish = isPlayer ? finishWaitP : finishWaitA;
+        var tag = isPlayer ? '' : 'AI ';
 
-        // 2026-12-19: 마무리(목표 도달) 득점은 반드시 쓰리쿠션(secondCushions ≥ 3)으로 성공해야 승리
-        var nowScore = turn === 'player' ? scoreP : scoreA;
-        var isFinishShot = points > 0 && (nowScore + points >= targetScore);
-        if (isFinishShot && Math.max(ev.secondCushions, 0) < 3) {
-          SND.play('wrong');
-          showBanner('🏁 마무리 실패! 3쿠션 이상으로 끝내야 승리합니다', 'boss', 1500);
-          updateHud();
-          if (mode === 'solo') { innings++; phase = 'aim'; updateHud(); draw(); return; }
-          if (turn === 'player') { turn = 'ai'; updateHud(); scheduleAI(850); }
-          else { turn = 'player'; innings++; phase = 'aim'; updateHud(); }
+        if (inFinish) {
+          // ── 2026-12-19 마무리 대기: 목표 달성 후 점수는 0으로 리셋된 상태, 마지막은 반드시 쓰리쿠션(3쿠션 이상 + 빨간 공 2개) 성공으로 승리! ──
+          if (scored && cushions >= FINISH_CUSHIONS) {
+            SND.play('score');
+            showBanner(tag + '🏁 쓰리쿠션 마무리 성공!!', 'clear', 1400);
+            updateHud();
+            endGame(isPlayer);
+            return;
+          }
+          if (foul) {
+            if (isPlayer) scoreP = Math.max(0, scoreP - MISS_PENALTY);
+            else scoreA = Math.max(0, scoreA - MISS_PENALTY);
+            SND.play('wrong');
+            showBanner(tag + '-' + MISS_PENALTY + '점! 파울 (상대 공)', 'boss', 1000);
+            updateHud();
+            passTurn();
+          } else if (scored) {
+            SND.play('wrong');
+            showBanner('🏁 마무리 실패! 쓰리쿠션(3쿠션 이상)이어야 승리' + (cushions > 0 ? ' · 쿠션 ' + cushions + '/3' : ' · 쿠션 0/3'), 'boss', 1400);
+            updateHud();
+            // 득점 샷은 턴 유지 → 마무리 대기 상태 그대로 한 번 더 도전
+            if (turn === 'ai') scheduleAI(700);
+            else phase = 'aim';
+          } else {
+            if (isPlayer) scoreP = Math.max(0, scoreP - MISS_PENALTY);
+            else scoreA = Math.max(0, scoreA - MISS_PENALTY);
+            SND.play('wrong');
+            showBanner(tag + '-' + MISS_PENALTY + '점! ' + (ev && (ev.hitR1 || ev.hitR2) ? '빨간 공 하나만' : '노 포인트'), 'boss', 1000);
+            updateHud();
+            passTurn();
+          }
           draw();
           return;
         }
+
         if (foul) {
           SND.play('wrong');
-          if (turn === 'player') scoreP = Math.max(0, scoreP - 10);
-          else scoreA = Math.max(0, scoreA - 10);
-          showBanner('-10 파울!', 'boss', 1000);
-        } else if (points > 0) {
+          if (isPlayer) scoreP = Math.max(0, scoreP - MISS_PENALTY);
+          else scoreA = Math.max(0, scoreA - MISS_PENALTY);
+          showBanner(tag + '-' + MISS_PENALTY + '점! 파울 (상대 공)', 'boss', 1000);
+        } else if (scored) {
           SND.play('score');   // 득점!
-          if (turn === 'player') scoreP += points;
-          else scoreA += points;
-          var bonus = Math.min(Math.max(ev.secondCushions, 0), 3);
-          showBanner('+' + points + '점!' + (bonus > 0 ? ' (기본 10 + 쿠션 ' + bonus + '×2)' : '') +
-            (isFinishShot ? ' 🏁 쓰리쿠션 마무리!' : ''), 'clear', 1050);
+          if (isPlayer) scoreP += SCORE_STEP;
+          else scoreA += SCORE_STEP;
+          var ns = isPlayer ? scoreP : scoreA;
+          if (ns >= targetScore) {
+            // 2026-12-19: 목표 점수를 다 채우면 점수를 모두 빼고(0으로 리셋) '마무리 대기' 상태로!
+            if (isPlayer) { scoreP = 0; finishWaitP = true; }
+            else { scoreA = 0; finishWaitA = true; }
+            showBanner(tag + '🏁 목표 ' + targetScore + '점 달성! 점수 리셋 → 마무리 쓰리쿠션 대기!', 'clear', 1700);
+          } else {
+            showBanner(tag + '+' + SCORE_STEP + '점!', 'clear', 900);
+          }
         } else {
-          showBanner(ev && (ev.hitR1 || ev.hitR2) ? '빨간 공 하나만! 0점' : '노 포인트', '', 900);
+          SND.play('wrong');
+          if (isPlayer) scoreP = Math.max(0, scoreP - MISS_PENALTY);
+          else scoreA = Math.max(0, scoreA - MISS_PENALTY);
+          showBanner(tag + '-' + MISS_PENALTY + '점! ' + (ev && (ev.hitR1 || ev.hitR2) ? '빨간 공 하나만' : '노 포인트'), 'boss', 1000);
         }
 
         updateHud();
-        if (points > 0) {
-          if (scoreP >= targetScore) { endGame(true); return; }
-          if (mode === 'ai' && scoreA >= targetScore) { endGame(false); return; }
-        }
-
-        var keepTurn = points > 0;
+        var keepTurn = scored && !foul;
         if (keepTurn) {
           if (turn === 'ai') scheduleAI(700);
           else phase = 'aim';
         } else {
-          // 턴 넘김 (혼자 모드에서도 다음 샷으로 이어짐)
-          if (mode === 'solo') {
-            innings++;
-            phase = 'aim';
-            updateHud();
-          } else if (turn === 'player') {
-            turn = 'ai';
-            updateHud();
-            scheduleAI(850);
-          } else {
-            turn = 'player';
-            innings++;
-            phase = 'aim';
-            updateHud();
-          }
+          passTurn();
         }
         draw();
       }
@@ -845,6 +911,7 @@
         clearTimeout(aiTimer2);
         resetBalls();
         scoreP = 0; scoreA = 0; innings = 1;
+        finishWaitP = false; finishWaitA = false;
         turn = 'player'; phase = 'aim'; over = false; shot = null;
         strike = null; drag = null;
         power = 65; powerEl.value = '65'; powValEl.textContent = '65%';

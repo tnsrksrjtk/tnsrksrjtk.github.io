@@ -1,4 +1,4 @@
-/* 동구 아케이드 — 게임 19: 3구 당구 (3쿠션 · 당점 · 물리 엔진) */
+/* 동구 아케이드 — 게임 19: 3구 당구 (3쿠션 · 쿠션 출발 2점 · 당점 · 물리 엔진) */
 (function () {
   'use strict';
 
@@ -10,9 +10,11 @@
   var L = 42, T = 52, R = 638, B = 368;
   var RAD = 11.5;
   var DT = 0.004;
-  var DEFAULT_TARGET = 100;       // 2026-12-19: 목표 점수제 (100~1000점 선택)
-  var SCORE_STEP = 10;           // 성공 1회 = 10점
-  var TARGET_OPTIONS = [100, 150, 200, 250, 300, 500, 1000];
+  var DEFAULT_TARGET = 10;        // 2026-12-19: 목표 점수제 (10 / 20 / 30점)
+  var SCORE_STEP = 1;             // 일반 쓰리쿠션 성공 1회 = +1점
+  var BANK_BONUS = 2;             // 첫 적구를 맞히기 전에 쿠션을 먼저 맞히고(쿠션 출발) 성공 = +2점
+  var MISS_PENALTY = 1;           // 못 맞히거나 쿠션 부족(득점 실패) = -1점
+  var TARGET_OPTIONS = [10, 20, 30];
   var BEST_KEY = 'best_billiards3';
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -22,9 +24,9 @@
        · 실제 당구 물리: 왼쪽 당점(spinX<0)=시계 회전(위에서 볼 때 왼쪽→오른쪽)은 쿠션에서 진행 방향 왼쪽으로 꺾인다(오른쪽 쿠션에서는 러닝이라 반사각이 더 길게 뻗는다).
        · 오른쪽 당점(spinX>0)=반시계 회전(오른쪽→왼쪽)은 쿠션에서 진행 방향 오른쪽으로 꺾인다(왼쪽 쿠션에서 러닝).
        · 살살(느리게) 칠수록 쿠션 회전이 크게 먹고, 세게 치면 직진성이 강해 덜 꺾인다. */
-  var CUSHION_BOUNCE = 0.84;      // 쿠션 수직 반발 계수
-  var CUSHION_TANGENT = 0.95;     // 쿠션 접선(마찰) 유지
-  var SPIN_REF_SPEED = 620;       // 이 속도에서 회전 효과 1.0배 (느릴수록 강하게!)
+  var CUSHION_BOUNCE = 0.90;      // 쿠션 수직 반발 계수 (2026-12-19: 풀파워로 두 바퀴 이상 호쾌하게 — 0.84→0.90)
+  var CUSHION_TANGENT = 0.97;     // 쿠션 접선(마찰) 유지 (0.95→0.97)
+  var SPIN_REF_SPEED = 1900;      // 이 속도에서 회전 효과 1.0배 (느릴수록 강하게! — 상향된 샷 속도에 맞춰 620→1900)
   var SPIN_MIN_FACTOR = 0.28;     // 세게 칠 때 최소 배율 (직진성)
   var SPIN_MAX_FACTOR = 1.75;     // 살살 칠 때 최대 배율
   var CUSHION_SPIN_MAX = 0.86;    // 당점 100% 회전이 기준 속도에서 꺾는 각도(rad, 약 49°)
@@ -35,7 +37,15 @@
   var HIT_SPIN_KEEP_X = 0.92;     // 적구 충돌 후 사이드 스핀 잔존
   var HIT_SPIN_KEEP_Y = 0.5;      // 적구 충돌 후 상하 스핀 잔존
   var FOLLOW_DRAW_K = 0.62;       // 밀어치기(+)/끌어치기(−) 충돌 후 가속 비율
-  var SWERVE_MAX = 0.07;          // 자유 주행 중 사이드 스핀 커브(rad/s, 기준 속도)
+  var SWERVE_MAX = 0.023;         // 자유 주행 중 사이드 스핀 커브(rad/s, 기준 속도) — 상향된 속도에서도 휘는 정도는 그대로
+  /* 2026-12-19: 최대 샷 파워 대폭 상향 — 풀파워(100%)로 살짝 맞혀도 수구가 당구대를 2바퀴 이상 돌 정도의 호쾌한 힘!
+     파워² 항을 더해 낮은 파워는 잔잔하게, 풀파워 상단은 확 세게(100% = 4240px/s, 65% ≈ 2160px/s). */
+  var SHOT_BASE_SPEED = 240;
+  var SHOT_SPEED_PER_POWER = 10;
+  var SHOT_SPEED_QUAD = 0.30;
+  function shotSpeed(pw) { return SHOT_BASE_SPEED + pw * SHOT_SPEED_PER_POWER + pw * pw * SHOT_SPEED_QUAD; }
+  var DRAG_RATE = 0.55;           // 구름 마찰(1/s) — 2026-12-19: 0.82→0.55로 낮춰 풀파워가 훨씬 멀리 굴러간다
+  var SUBSTEP_MAX_MOVE = 4;       // 한 서브스텝 최대 이동(px) — 고속에서도 '살짝 맞히기'를 놓치지 않게 잘게 나눈다
 
   function cushionEvent(b, nx, ny, ev, idx) {
     if (idx !== 0) return;
@@ -78,15 +88,17 @@
     if (id === 'yellow' && !ev.hitY) ev.hitY = true;
     else if (id === 'red' && !ev.hitR) ev.hitR = true;
     else return;
+    // 2026-12-19: 첫 번째 적구를 맞히기 전까지 수구가 친 쿠션 횟수(1회 이상이면 '쿠션 출발' = 2점!)
+    if (ev.firstHitCushions === undefined || ev.firstHitCushions < 0) ev.firstHitCushions = ev.cushions;
     if (ev.hitY && ev.hitR && ev.secondCushions < 0) {
       ev.secondCushions = ev.cushions;
       ev.scored = ev.cushions >= 3;
     }
   }
 
-  function physicsStep(bs, dt, ev) {
+  function physicsSub(bs, dt, ev) {
     var i, j, b;
-    var decay = Math.exp(-0.82 * dt);
+    var decay = Math.exp(-DRAG_RATE * dt);
     for (i = 0; i < bs.length; i++) {
       b = bs[i];
       var sp2 = b.vx * b.vx + b.vy * b.vy;
@@ -154,6 +166,19 @@
     }
   }
 
+  function physicsStep(bs, dt, ev) {
+    // 2026-12-19: 풀파워 고속 구간에서도 공을 살짝 스치는 얇은 맞힘을 놓치지 않도록 속도에 비례해 잘게 나눠 계산
+    var mx = 0;
+    for (var k = 0; k < bs.length; k++) {
+      var s2 = bs[k].vx * bs[k].vx + bs[k].vy * bs[k].vy;
+      if (s2 > mx) mx = s2;
+    }
+    var n = Math.ceil(Math.sqrt(mx) * dt / SUBSTEP_MAX_MOVE);
+    if (n <= 1) { physicsSub(bs, dt, ev); return; }
+    var sub = dt / n;
+    for (var k2 = 0; k2 < n; k2++) physicsSub(bs, sub, ev);
+  }
+
   function moving(bs) {
     for (var i = 0; i < bs.length; i++) {
       if (bs[i].vx * bs[i].vx + bs[i].vy * bs[i].vy > 16) return true;
@@ -209,7 +234,7 @@
     emoji: '🎱',
     theme: 'billiards',
     tags: ['당구', '스포츠'],
-    desc: '3쿠션 정통 규칙! 흰 공으로 빨강·노랑을 맞히기 전에 쿠션 3회 이상. 당점(회전)과 파워, AI 대전까지.',
+    desc: '3쿠션 정통 규칙! 목표 10·20·30점 · 쓰리쿠션 성공 +1점(쿠션을 먼저 맞히고 성공하면 +2점!) · 미스는 -1점. 당점(회전)과 파워, AI 대전까지.',
     bestKey: BEST_KEY,
     formatBest: function (v) {
       if (v === null || v === undefined) return '-';
@@ -222,7 +247,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>🎱 3구 당구</h1>' +
-              '<p class="sub">3쿠션 정통 규칙 · 당점(회전)과 파워로 쿠션 3번을 만들어 보세요!</p>' +
+              '<p class="sub">3쿠션 정통 규칙 · 목표 10·20·30점 · 쓰리쿠션 성공 +1점(쿠션 출발 +2점) · 미스 -1점!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">내 점수</span><span class="val" id="b3-score">0</span></div>' +
@@ -262,22 +287,18 @@
               '</div>' +
               '<div class="b3-modes b3-targetrow" id="b3-targets">' +
                 '<span class="b3-lbl">목표 점수</span>' +
-                '<button class="btn b3-tg is-active" type="button" data-tg="100">100</button>' +
-                '<button class="btn b3-tg" type="button" data-tg="150">150</button>' +
-                '<button class="btn b3-tg" type="button" data-tg="200">200</button>' +
-                '<button class="btn b3-tg" type="button" data-tg="250">250</button>' +
-                '<button class="btn b3-tg" type="button" data-tg="300">300</button>' +
-                '<button class="btn b3-tg" type="button" data-tg="500">500</button>' +
-                '<button class="btn b3-tg" type="button" data-tg="1000">1000</button>' +
+                '<button class="btn b3-tg is-active" type="button" data-tg="10">10점</button>' +
+                '<button class="btn b3-tg" type="button" data-tg="20">20점</button>' +
+                '<button class="btn b3-tg" type="button" data-tg="30">30점</button>' +
               '</div>' +
-              '<p class="b3-rule" id="b3-rule">목표 100점 · 마무리는 쿠션을 동반해야 승리!</p>' +
+              '<p class="b3-rule" id="b3-rule">목표 10점 · 성공 +1점(쿠션 출발 +2점) · 미스 -1점 · 마무리 샷은 쿠션 필수!</p>' +
               '<div class="b3-modes" id="b3-modes">' +
                 '<button class="btn b3-opt is-active" type="button" data-mode="solo">혼자 도전</button>' +
                 '<button class="btn b3-opt" type="button" data-mode="ai">AI 대전</button>' +
                 '<button class="btn" type="button" id="b3-new">🔄 새 게임</button>' +
               '</div>' +
             '</div>' +
-            '<p class="b3-hint">마우스로 <b>조준</b> → 큐대를 뒤로 <b>당겼다 놓으면 샷!</b> · 당점 패드 클릭/드래그 · <b>방향키/WASD</b>로 당점 미세 조절 · 당점 가운데 클릭 = 무회전 · <b>살살 칠수록 쿠션에서 회전이 더 크게 꺾여요!</b> · 쿠션 3회 이상 후 두 적구를 맞히면 +10점!</p>' +
+            '<p class="b3-hint">마우스로 <b>조준</b> → 큐대를 뒤로 <b>당겼다 놓으면 샷!</b> · 당점 패드 클릭/드래그 · <b>방향키/WASD</b>로 당점 미세 조절 · 당점 가운데 클릭 = 무회전 · <b>살살 칠수록 쿠션에서 회전이 더 크게 꺾여요!</b> · 쿠션 3회 이상 후 두 적구를 맞히면 <b>+1점</b>(첫 적구 전에 쿠션을 먼저 맞히면 <b>쿠션 출발 +2점!</b>) · 못 맞히면 <b>-1점</b>!</p>' +
           '</div>' +
         '</div>';
 
@@ -347,12 +368,12 @@
 
       function simulateShot(angle, pw) {
         var bs = cloneBalls();
-        var speed = 240 + pw * 10;
+        var speed = shotSpeed(pw);
         bs[0].vx = Math.cos(angle) * speed;
         bs[0].vy = Math.sin(angle) * speed;
-        var ev = { cushions: 0, hitY: false, hitR: false, secondCushions: -1, scored: false, silent: true };
+        var ev = { cushions: 0, hitY: false, hitR: false, secondCushions: -1, firstHitCushions: -1, scored: false, silent: true };
         var t = 0;
-        while (t < 9) {
+        while (t < 15) {
           physicsStep(bs, DT, ev);
           t += DT;
           if (ev.scored) return ev;
@@ -370,7 +391,7 @@
           return { angle: Math.random() * Math.PI * 2, power: 45 + Math.random() * 45 };
         }
         function quality(ev) {
-          if (ev.scored) return 100 + Math.min(ev.cushions, 6) * 2;
+          if (ev.scored) return 100 + (ev.firstHitCushions >= 1 ? 20 : 0) + Math.min(ev.cushions, 6) * 2;
           return (ev.hitY ? 3 : 0) + (ev.hitR ? 3 : 0) + Math.min(ev.cushions, 5) * 0.6;
         }
         var pool = [], best = null;
@@ -676,8 +697,8 @@
 
       function updateRuleLine() {
         if (!ruleEl) return;
-        var finishZone = scoreP >= targetScore - SCORE_STEP;
-        ruleEl.innerHTML = '목표 <b>' + targetScore + '점</b> · 성공 1회 +' + SCORE_STEP + '점 · ' +
+        var finishZone = Math.max(scoreP, mode === 'ai' ? scoreA : 0) >= targetScore - BANK_BONUS;
+        ruleEl.innerHTML = '목표 <b>' + targetScore + '점</b> · 성공 <b>+1점</b>(쿠션 출발 <b>+2점</b>) · 실패/미스 <b>-1점</b> · ' +
           (finishZone
             ? '<b class="b3-finish">🏁 마무리 구간! 마지막 득점은 반드시 쿠션을 동반해야 승리!</b>'
             : '마무리 샷은 쿠션 필수');
@@ -700,11 +721,11 @@
 
       /* ── 게임 흐름 ─────────────────────────────── */
       function startRoll(angle, pw, sx, sy) {
-        shot = { cushions: 0, hitY: false, hitR: false, secondCushions: -1, scored: false };
+        shot = { cushions: 0, hitY: false, hitR: false, secondCushions: -1, firstHitCushions: -1, scored: false };
         var cue = balls[0];
         cue.x = clamp(cue.x, L + RAD, R - RAD);
         cue.y = clamp(cue.y, T + RAD, B - RAD);
-        var speed = 240 + pw * 10;
+        var speed = shotSpeed(pw);
         cue.vx = Math.cos(angle) * speed;
         cue.vy = Math.sin(angle) * speed;
         cue.spinX = sx; cue.spinY = sy;
@@ -745,14 +766,18 @@
       function finishRoll() {
         for (var i = 0; i < balls.length; i++) { balls[i].vx = 0; balls[i].vy = 0; balls[i].spinX = 0; balls[i].spinY = 0; }
         var scored = shot && shot.scored;
+        // 2026-12-19: 첫 적구 전에 쿠션을 먼저 맞혔으면 '쿠션 출발' 성공 = +2점, 일반 쓰리쿠션 성공 = +1점
+        var isBank = scored && shot.firstHitCushions >= 1;
+        var points = scored ? (isBank ? BANK_BONUS : SCORE_STEP) : 0;
         var scoreNow = turn === 'player' ? scoreP : scoreA;
         // 마무리(목표 도달) 샷은 쿠션을 동반해야 인정된다
-        var isFinishShot = scored && (scoreNow + SCORE_STEP >= targetScore);
+        var isFinishShot = points > 0 && (scoreNow + points >= targetScore);
         var finishOk = !isFinishShot || ((shot && shot.cushions) || 0) >= 1;
-        if (scored && isFinishShot && !finishOk) {
+        if (isFinishShot && !finishOk) {
           SND.play('wrong');
-          showBanner('🏁 마무리 실패! 쿠션 없이 끝낼 수 없어요', 'boss', 1400);
-          if (turn === 'player') run = 0;
+          if (turn === 'player') { scoreP = Math.max(0, scoreP - MISS_PENALTY); run = 0; }
+          else scoreA = Math.max(0, scoreA - MISS_PENALTY);
+          showBanner((turn === 'ai' ? 'AI ' : '') + '🏁 마무리 실패! 쿠션 없이 끝낼 수 없어요 · -' + MISS_PENALTY + '점', 'boss', 1400);
           if (mode === 'solo') { innings++; phase = 'aim'; updateHud(); }
           else if (turn === 'player') { turn = 'ai'; updateHud(); scheduleAI(850); }
           else { turn = 'player'; innings++; phase = 'aim'; updateHud(); }
@@ -761,18 +786,19 @@
         }
         if (scored) {
           if (turn === 'player') {
-            scoreP += SCORE_STEP;
-            run++;
+            scoreP = Math.min(targetScore, scoreP + points);
+            run += points;
             if (run > highRun) {
               highRun = run;
               if (highRun > best) { best = highRun; Arcade.storage.set(BEST_KEY, best); }
             }
           } else {
-            scoreA += SCORE_STEP;
+            scoreA = Math.min(targetScore, scoreA + points);
           }
           SND.play('score');   // 득점!
-          showBanner('+' + SCORE_STEP + '점!' + (turn === 'player' && run >= 2 ? ' ' + run + '연속' : '') +
-            (isFinishShot ? ' 🏁 쿠션 마무리!' : ''), 'clear', 950);
+          showBanner((turn === 'ai' ? 'AI ' : '') + '+' + points + '점!' + (isBank ? ' 🎱 쿠션 출발 2점!' : '') +
+            (turn === 'player' && run >= 2 ? ' ' + run + '점 연속' : '') +
+            (isFinishShot ? ' 🏁 쿠션 마무리!' : ''), 'clear', 1150);
           updateHud();
           if (scoreP >= targetScore || scoreA >= targetScore) { endGame(); return; }
           if (turn === 'ai') scheduleAI(700);
@@ -781,8 +807,10 @@
           var reason = (!shot || !shot.hitY || !shot.hitR)
             ? '적구 미스'
             : ('쿠션 부족 ' + (shot.secondCushions >= 0 ? shot.secondCushions : 0) + '/3');
-          if (turn === 'player') run = 0;
-          showBanner('노 포인트 · ' + reason, '', 900);
+          if (turn === 'player') { scoreP = Math.max(0, scoreP - MISS_PENALTY); run = 0; }
+          else scoreA = Math.max(0, scoreA - MISS_PENALTY);
+          SND.play('wrong');
+          showBanner((turn === 'ai' ? 'AI ' : '') + '-' + MISS_PENALTY + '점! ' + reason, 'boss', 1000);
           if (mode === 'solo') {
             innings++;
             phase = 'aim';
