@@ -1492,13 +1492,65 @@
       }
 
       /* ── 화살 ───────────────────────────────── */
+      // 2026-12-19: 화살 가시성 확대 — 굵고 긴 몸통 · 금빛 화살촉 · 하늘색 깃털 · 발광 꼬리
+      var cwArrowShaftGeo = K.geo('cwArrow', function () {
+        var c = new THREE.CylinderGeometry(0.105, 0.105, 1.12, 8);
+        c.rotateX(Math.PI / 2);        // 축을 +Z(발사 방향)로
+        c.translate(0, 0, -0.14);      // z = -0.70 ~ +0.42
+        return c;
+      });
+      var cwArrowHeadGeo = K.geo('cwArrowHead', function () {
+        var c = new THREE.ConeGeometry(0.26, 0.54, 8);
+        c.rotateX(Math.PI / 2);        // 뾰족한 끝이 +Z
+        c.translate(0, 0, 0.65);       // z = 0.38 ~ 0.92
+        return c;
+      });
+      var cwArrowFletchGeo = K.geo('cwArrowFletch', function () {
+        var s = new THREE.Shape();
+        s.moveTo(0, 0.24); s.lineTo(0.30, 0.06); s.lineTo(0.30, -0.22);
+        s.lineTo(0, -0.08); s.lineTo(-0.30, -0.22); s.lineTo(-0.30, 0.06);
+        s.closePath();
+        var g = new THREE.ShapeGeometry(s);
+        g.rotateX(Math.PI / 2);        // 도형 y → 화살축(+Z), 도형 x → 좌우(+X)
+        return g;
+      });
+      var cwArrowFletchGeo2 = K.geo('cwArrowFletch2', function () {
+        var g = cwArrowFletchGeo.clone();
+        g.rotateZ(Math.PI / 2);        // 십자 깃털
+        return g;
+      });
+      // 꼬리 발광은 가운데가 투명한 고리 모양(화살 몸통을 가리지 않음)
+      function cwArrowHalo(inner, mid, edge) {
+        return K.canvasTex(64, 64, function (g) {
+          var gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+          gr.addColorStop(0, 'rgba(255,255,255,0)');
+          gr.addColorStop(0.26, inner);
+          gr.addColorStop(0.62, mid);
+          gr.addColorStop(1, edge);
+          g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+        });
+      }
+      var cwArrowMat = {
+        shaft: K.mat(0x2f78ff, { basic: true }), head: K.mat(0xffd93a, { basic: true }),
+        fletch: K.mat(0x9fe9ff, { basic: true, side: THREE.DoubleSide }),
+        fireShaft: K.mat(0xff5a14, { basic: true }), fireHead: K.mat(0xfff59a, { basic: true }),
+        fireFletch: K.mat(0xff2000, { basic: true, side: THREE.DoubleSide }),
+        glow: new THREE.SpriteMaterial({ map: cwArrowHalo('rgba(255,236,150,.9)', 'rgba(255,205,80,.42)', 'rgba(255,180,60,0)'), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending }),
+        fireGlow: new THREE.SpriteMaterial({ map: cwArrowHalo('rgba(255,170,50,.95)', 'rgba(255,90,15,.55)', 'rgba(255,60,0,0)'), transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending })
+      };
       (function makeArrows() {
-        var geo = K.geo('cwArrow', function () { var c = new THREE.CylinderGeometry(0.03, 0.03, 0.56, 6); c.rotateX(Math.PI / 2); return c; });
+        var M = cwArrowMat;
         for (var i = 0; i < 32; i++) {
-          var m = new THREE.Mesh(geo, K.mat(0xffe9a8, { basic: true }));
-          m.visible = false;
-          scene.add(m);
-          arrows.push({ mesh: m, active: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, target: null, dmg: 1 });
+          var g = new THREE.Group();
+          var shaft = new THREE.Mesh(cwArrowShaftGeo, M.shaft); g.add(shaft);
+          var head = new THREE.Mesh(cwArrowHeadGeo, M.head); g.add(head);
+          var fletchA = new THREE.Mesh(cwArrowFletchGeo, M.fletch); fletchA.position.z = -0.46; g.add(fletchA);
+          var fletchB = new THREE.Mesh(cwArrowFletchGeo2, M.fletch); fletchB.position.z = -0.46; g.add(fletchB);
+          var glow = new THREE.Sprite(M.glow); glow.position.z = -0.46; glow.scale.set(1.05, 1.05, 1); g.add(glow);
+          g.visible = false;
+          scene.add(g);
+          arrows.push({ mesh: g, shaft: shaft, head: head, fletchA: fletchA, fletchB: fletchB, glow: glow,
+            active: false, fire: false, trailT: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, target: null, dmg: 1 });
         }
       })();
 
@@ -1552,11 +1604,18 @@
           a.vz = dz / len * sp;
           a.target = tgt;
           a.dmg = arrowDmg;
-          a.mesh.material = st.fireT > 0 ? K.mat(0xff7a2a, { basic: true }) : K.mat(0xffe9a8, { basic: true });
-          a.mesh.scale.set(st.fireT > 0 ? 1.6 : 1, st.fireT > 0 ? 1.6 : 1, st.fireT > 0 ? 1.3 : 1);
+          // 2026-12-19: 화살 외형 — 불화살이면 더 크고 밝은 주황·금빛 화염 화살로
+          var fire = st.fireT > 0;
+          a.fire = fire;
+          a.shaft.material = fire ? cwArrowMat.fireShaft : cwArrowMat.shaft;
+          a.head.material = fire ? cwArrowMat.fireHead : cwArrowMat.head;
+          a.fletchA.material = a.fletchB.material = fire ? cwArrowMat.fireFletch : cwArrowMat.fletch;
+          a.glow.material = fire ? cwArrowMat.fireGlow : cwArrowMat.glow;
+          a.glow.scale.set(fire ? 1.95 : 1.05, fire ? 1.95 : 1.05, 1);
+          a.mesh.scale.setScalar(fire ? 1.5 : 1);
           a.mesh.position.set(a.x, a.y, a.z);
-          a.mesh.rotation.y = Math.atan2(a.vx, a.vz);
-          a.mesh.rotation.x = Math.PI / 2;
+          a.mesh.rotation.set(0, Math.atan2(a.vx, a.vz), 0);   // 비행 방향(+Z)으로 눕힘 (기존 rotation.x가 화살을 세워 보이지 않던 문제 수정)
+          a.trailT = 0;
         }
       }
 
@@ -1567,6 +1626,19 @@
           a.x += a.vx * dt;
           a.z += a.vz * dt;
           a.mesh.position.set(a.x, a.y, a.z);
+          // 발광 꼬리·불꽃 궤적 (시각 효과)
+          a.trailT += dt;
+          if (a.fire) {
+            var gp = 1.95 + Math.sin((state.time + i) * 24) * 0.22;
+            a.glow.scale.set(gp, gp, 1);
+            if (a.trailT > 0.042) {
+              a.trailT = 0;
+              fx.burst(a.x - a.vx * 0.011, a.y, a.z - a.vz * 0.011, (i % 2) ? 0xff9f1c : 0xffd23a, 1, 1.1, { life: 0.5, min: 0.2, max: 0.34, spreadY: 0.6, spreadZ: 0.7 });
+            }
+          } else if (a.trailT > 0.075) {
+            a.trailT = 0;
+            fx.burst(a.x - a.vx * 0.008, a.y, a.z - a.vz * 0.008, 0xffe9a8, 1, 0.6, { life: 0.32, min: 0.1, max: 0.17, spreadY: 0.5, spreadZ: 0.5 });
+          }
           var tgt = a.target;
           var done = false;
           if (!tgt || tgt.dead || (tgt.hp !== undefined && tgt.hp <= 0)) {
