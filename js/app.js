@@ -41,31 +41,52 @@
   var ART = {
     td:
       '<svg viewBox="0 0 240 140" aria-hidden="true">' +
-        '<g stroke="rgba(255,255,255,.7)" stroke-width="4" stroke-linecap="round">' +
-          '<line x1="10" y1="34" x2="46" y2="34" class="a-dash"/>' +
-          '<line x1="4" y1="52" x2="34" y2="52" class="a-dash d2"/>' +
-          '<line x1="196" y1="26" x2="232" y2="26" class="a-dash d3"/>' +
-        '</g>' +
-        '<g class="a-bob">' +
-          '<rect x="82" y="98" width="76" height="26" rx="8" fill="#0e8a4a"/>' +
-          '<rect x="82" y="90" width="76" height="26" rx="8" fill="#5fe08f" stroke="#fff" stroke-width="2.5"/>' +
-          '<rect x="104" y="58" width="32" height="40" rx="9" fill="#12a35a"/>' +
-          '<ellipse cx="120" cy="58" rx="16" ry="7" fill="#8ff5b6" stroke="#fff" stroke-width="2"/>' +
-          '<circle cx="120" cy="46" r="14" fill="#ffb020" stroke="#fff" stroke-width="3"/>' +
-          '<rect x="128" y="40" width="34" height="12" rx="6" fill="#78350f" stroke="#fff" stroke-width="1.5"/>' +
-          '<circle cx="120" cy="46" r="5" fill="#fff7cc"/>' +
-        '</g>' +
-        '<circle cx="178" cy="42" r="8" fill="#ffe27a" class="a-zoom"/>' +
-        '<circle cx="196" cy="34" r="4" fill="#fff3c4" class="a-zoom d2"/>' +
+        '<path d="M4 52 H200 V76 H28 V102 H216" fill="none" stroke="#6b7686" stroke-width="14" stroke-linejoin="round" stroke-linecap="round"/>' +
+        '<path d="M4 52 H200 V76 H28 V102 H216" fill="none" stroke="#ffd65a" stroke-width="2.2" stroke-dasharray="7 8" stroke-linejoin="round" stroke-linecap="round" class="a-dash"/>' +
         '<g class="a-bob d2">' +
-          '<ellipse cx="50" cy="106" rx="14" ry="12" fill="#34d399" stroke="#fff" stroke-width="2.5"/>' +
-          '<circle cx="45" cy="103" r="2.4" fill="#123"/><circle cx="55" cy="103" r="2.4" fill="#123"/>' +
+          '<rect x="18" y="38" width="12" height="16" rx="4" fill="#dc2626" stroke="#fff" stroke-width="1.8"/>' +
+          '<circle cx="24" cy="32" r="6" fill="#991b1b" stroke="#fff" stroke-width="1.6"/>' +
+          '<rect x="29" y="43" width="13" height="3.4" rx="1.7" fill="#1f2937"/>' +
         '</g>' +
         '<g class="a-bob d3">' +
-          '<ellipse cx="24" cy="116" rx="10" ry="9" fill="#a78bfa" stroke="#fff" stroke-width="2"/>' +
-          '<circle cx="20" cy="114" r="1.8" fill="#123"/><circle cx="28" cy="114" r="1.8" fill="#123"/>' +
+          '<rect x="44" y="64" width="12" height="16" rx="4" fill="#dc2626" stroke="#fff" stroke-width="1.8"/>' +
+          '<circle cx="50" cy="58" r="6" fill="#991b1b" stroke="#fff" stroke-width="1.6"/>' +
+          '<rect x="55" y="69" width="13" height="3.4" rx="1.7" fill="#1f2937"/>' +
         '</g>' +
-        '<path d="M208 86 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+        '<g class="a-pulse">' +
+          '<circle cx="110" cy="76" r="5.6" fill="#e11d48" stroke="#fff" stroke-width="1.6"/>' +
+          '<line x1="101" y1="69" x2="119" y2="83" stroke="#fff" stroke-width="2.2"/><line x1="101" y1="83" x2="119" y2="69" stroke="#fff" stroke-width="2.2"/>' +
+          '<circle cx="101" cy="69" r="2.6" fill="#fde047"/><circle cx="119" cy="69" r="2.6" fill="#fde047"/><circle cx="101" cy="83" r="2.6" fill="#fde047"/><circle cx="119" cy="83" r="2.6" fill="#fde047"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<ellipse cx="70" cy="114" rx="21" ry="7.5" fill="#b8955a" stroke="#fff" stroke-width="2"/>' +
+          '<rect x="59" y="96" width="22" height="18" rx="7" fill="#4d7c0f" stroke="#fff" stroke-width="2"/>' +
+          '<circle cx="70" cy="89" r="8.5" fill="#65a30d" stroke="#fff" stroke-width="2"/>' +
+          '<rect x="76" y="85" width="24" height="6.4" rx="3" fill="#28303f" stroke="#fff" stroke-width="1.4"/>' +
+          '<circle cx="102" cy="88" r="5.4" fill="#fff3b0" class="a-zoom"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<rect x="82" y="124" width="52" height="9" rx="4" fill="#1f2937"/>' +
+          '<rect x="87" y="111" width="42" height="15" rx="5" fill="#38bdf8" stroke="#fff" stroke-width="2"/>' +
+          '<circle cx="112" cy="115" r="7.5" fill="#bae6fd" stroke="#fff" stroke-width="1.6"/>' +
+          '<rect x="116" y="112" width="26" height="5.4" rx="2.7" fill="#1e293b"/>' +
+        '</g>' +
+        '<g class="a-zoom">' +
+          '<path d="M138 104 L166 72" stroke="rgba(255,180,80,.85)" stroke-width="7" stroke-linecap="round"/>' +
+          '<path d="M164 74 l13 -15 5 9 -9 11z" fill="#f8fafc" stroke="#fff" stroke-width="1.4"/>' +
+          '<circle cx="180" cy="56" r="4.4" fill="#ef4444"/>' +
+          '<circle cx="152" cy="88" r="10" fill="rgba(255,220,120,.55)" class="a-pulse"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<rect x="176" y="86" width="54" height="42" rx="6" fill="#eef2f8" stroke="#fff" stroke-width="2.2"/>' +
+          '<rect x="172" y="78" width="62" height="11" rx="4" fill="#3d5a45" stroke="#fff" stroke-width="2"/>' +
+          '<rect x="184" y="94" width="10" height="9" rx="2" fill="#7df3ff"/><rect x="199" y="94" width="10" height="9" rx="2" fill="#7df3ff"/><rect x="214" y="94" width="10" height="9" rx="2" fill="#7df3ff"/>' +
+          '<rect x="196" y="110" width="16" height="18" rx="3" fill="#25314c"/>' +
+          '<line x1="220" y1="78" x2="220" y2="56" stroke="#fff" stroke-width="2.4"/>' +
+          '<path d="M220 56 l17 5 -17 7z" fill="#ff5c5c" stroke="#fff" stroke-width="1.4"/>' +
+          '<circle cx="220" cy="52" r="3.4" fill="#ff5c5c" class="a-pulse"/>' +
+        '</g>' +
+        '<path d="M34 14 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
       '</svg>',
     shooter:
       '<svg viewBox="0 0 240 140" aria-hidden="true">' +
