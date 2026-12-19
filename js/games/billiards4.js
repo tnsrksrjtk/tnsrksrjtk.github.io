@@ -21,15 +21,16 @@
     if (!ev.silent && (Math.abs(b.vx) + Math.abs(b.vy)) > 50) SND.play('cushion');
     ev.cushions++;
     // 좌/우 회전(English): 쿠션에서 나가는 방향을 '공의 진행 방향 기준' 좌/우로 꺾는다.
-    //  · spinX>0(우회전) → 진행 방향 기준 오른쪽으로, spinX<0(좌회전) → 왼쪽으로 (화면 y가 아래이므로 +각도=시계방향)
+    //  · spinX>0(우회전=시계 방향) → 진행 방향 기준 오른쪽으로, spinX<0(좌회전=반시계) → 왼쪽으로
+    //    (화면 y가 아래이므로 +각도 = 시계 방향 = 진행 방향 기준 오른쪽 회전)
     if (Math.abs(b.spinX) > 0.02) {
       var spd = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
       if (spd > 1) {
-        var ang2 = Math.atan2(b.vy, b.vx) + b.spinX * 0.62;
+        var ang2 = Math.atan2(b.vy, b.vx) + b.spinX * 0.68;
         b.vx = Math.cos(ang2) * spd;
         b.vy = Math.sin(ang2) * spd;
       }
-      b.spinX *= 0.82;
+      b.spinX *= 0.86;
     }
   }
 
@@ -55,11 +56,14 @@
       b = bs[i];
       var sp2 = b.vx * b.vx + b.vy * b.vy;
       if (sp2 < 4) { b.vx = 0; b.vy = 0; continue; }
+      // 좌/우 회전(English): 진행 방향 기준 오른쪽(spinX>0, 시계 방향)으로 휘게 한다.
+      //  · 힘을 속도에 비례하게 줘서 속도와 무관하게 일정한 회전 각속도(0.42 rad/s)로 휜다.
       if (i === ev.cue && b.spinX && sp2 > 3600) {
         var sp = Math.sqrt(sp2);
         var px = -b.vy / sp, py = b.vx / sp;
-        b.vx += px * b.spinX * 55 * dt;
-        b.vy += py * b.spinX * 55 * dt;
+        var curve = b.spinX * sp * 0.42;
+        b.vx += px * curve * dt;
+        b.vy += py * curve * dt;
       }
       b.vx *= decay; b.vy *= decay;
       b.x += b.vx * dt; b.y += b.vy * dt;
@@ -96,7 +100,7 @@
         // 2026-12-19: 상단 당점=밀어치기(Follow) / 하단 당점=끌어치기(Draw)
         if (involvesCue && preSp > 60 && Math.abs(bs[ev.cue].spinY) > 0.02) {
           var ux = preVx / preSp, uy = preVy / preSp;
-          var mag = preSp * bs[ev.cue].spinY * 0.5;
+          var mag = preSp * bs[ev.cue].spinY * 0.55;
           bs[ev.cue].vx += ux * mag; bs[ev.cue].vy += uy * mag;
           var nsp = Math.sqrt(bs[ev.cue].vx * bs[ev.cue].vx + bs[ev.cue].vy * bs[ev.cue].vy);
           if (nsp > preSp) { bs[ev.cue].vx *= preSp / nsp; bs[ev.cue].vy *= preSp / nsp; }
@@ -114,6 +118,48 @@
     return false;
   }
 
+  /* ── 공 회전(스핀) 비주얼: 구 표면의 점 3개를 3D 쿼터니언으로 굴려서 그린다 ──
+     · 우회전(spinX>0)이면 화면에서 시계 방향, 좌회전이면 반시계 방향으로 점이 빙글빙글 돈다.
+     · 굴러갈 때는 진행 방향으로 굴러가는(탑스핀/백스핀 포함) 모습이 함께 보인다. */
+  var BALL_DOTS = [
+    [0.90, 0, 0.44],
+    [-0.45, 0.7794, 0.44],
+    [-0.45, -0.7794, 0.44]
+  ];
+  function quatFromZ(theta) {
+    return [Math.cos(theta / 2), 0, 0, Math.sin(theta / 2)];
+  }
+  function rotateBallQuat(b, wx, wy, wz, dt) {
+    var q = b.q;
+    if (!q) { q = b.q = [1, 0, 0, 0]; }
+    var hx = wx * dt * 0.5, hy = wy * dt * 0.5, hz = wz * dt * 0.5;
+    var qw = q[0], qx = q[1], qy = q[2], qz = q[3];
+    var nw = -hx * qx - hy * qy - hz * qz;
+    var nx = qw * hx + hy * qz - hz * qy;
+    var ny = qw * hy + hz * qx - hx * qz;
+    var nz = qw * hz + hx * qy - hy * qx;
+    qw += nw; qx += nx; qy += ny; qz += nz;
+    var m = Math.sqrt(qw * qw + qx * qx + qy * qy + qz * qz) || 1;
+    q[0] = qw / m; q[1] = qx / m; q[2] = qy / m; q[3] = qz / m;
+  }
+  function spinVisualStep(bs, dt) {
+    if (dt <= 0) return;
+    for (var i = 0; i < bs.length; i++) {
+      var b = bs[i];
+      var sp2 = b.vx * b.vx + b.vy * b.vy;
+      var wx = 0, wy = 0, wz = 0;
+      if (sp2 > 4) {
+        var sp = Math.sqrt(sp2);
+        var roll = sp * 0.02;                 // 굴러가는 회전(화면에서 보기 좋게 속도 비례)
+        if (b.spinY) roll += b.spinY * 14;    // 밀어치기=더 앞으로 굴러감 · 끌어치기=역회전
+        wx = (b.vy / sp) * roll;              // (x 오른쪽 · y 화면 아래 · z 공 위쪽) 기준 굴림축
+        wy = (b.vx / sp) * roll;
+      }
+      if (b.spinX) wz = -b.spinX * 11;        // 우회전(+) = 화면 위에서 시계 방향
+      if (wx || wy || wz) rotateBallQuat(b, wx, wy, wz, dt);
+    }
+  }
+
   Arcade.register({
     id: 'billiards4',
     title: '4구 당구',
@@ -126,7 +172,7 @@
       if (v === null || v === undefined) return '-';
       return '최단 ' + Arcade.fmtNumber(v) + '이닝';
     },
-    controls: '화면을 뒤로 당겼다 놓아 샷(드래그) · ←→ 조준 · ↑↓ 파워 · Space 발사 · 당점 패드',
+    controls: '화면을 뒤로 당겼다 놓아 샷(드래그) · ←→ 조준 · ↑↓ 파워 · Space 샷 · 당점 패드',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
@@ -162,12 +208,8 @@
                 '<div class="b4-powerwrap">' +
                   '<label class="b4-lbl" for="b4-power">파워 <span id="b4-powval">65%</span></label>' +
                   '<input class="b4-power" id="b4-power" type="range" min="10" max="100" step="5" value="65" />' +
-                  '<span class="b4-spininfo" id="b4-spininfo">무회전 (가운데)</span>' +
+                  '<span class="b4-spininfo" id="b4-spininfo">무회전 (중앙)</span>' +
                 '</div>' +
-              '</div>' +
-              '<div class="b4-btns">' +
-                '<button class="btn primary b4-shoot" type="button" id="b4-shoot">🎯 발사</button>' +
-                '<button class="btn b4-reset-spin" type="button" id="b4-spincenter">가운데</button>' +
               '</div>' +
               '<div class="b4-modes b4-diffrow" id="b4-diff">' +
                 '<span class="b4-lbl">AI 난이도</span>' +
@@ -192,7 +234,7 @@
                 '<button class="btn" type="button" id="b4-new">🔄 새 게임</button>' +
               '</div>' +
             '</div>' +
-            '<p class="b4-hint">화면을 <b>누르거나 드래그</b>해 조준 → 파워·당점 조절 → <b>발사</b> · 빨간 공 2개 = <b>+10점</b>(쿠션 보너스 최대 +6) · 상대 공을 먼저 맞히면 <b>-10점</b>!</p>' +
+            '<p class="b4-hint">화면을 <b>누르거나 드래그</b>해 조준 → 뒤로 <b>당겼다 놓으면 샷!</b> · 당점 패드로 회전 조절 · 빨간 공 2개 = <b>+10점</b>(쿠션 보너스 최대 +6) · 상대 공을 먼저 맞히면 <b>-10점</b>!</p>' +
           '</div>' +
         '</div>';
 
@@ -211,8 +253,6 @@
       var ovSub = $('b4-ovsub');
       var newRecEl = $('b4-newrec');
       var retryBtn = $('b4-retry');
-      var shootBtn = $('b4-shoot');
-      var spinCenterBtn = $('b4-spincenter');
       var powerEl = $('b4-power');
       var powValEl = $('b4-powval');
       var spinInfoEl = $('b4-spininfo');
@@ -252,10 +292,10 @@
 
       function resetBalls() {
         balls = [
-          { id: 'white', x: 150, y: 210, vx: 0, vy: 0, spinX: 0, spinY: 0 },
-          { id: 'yellow', x: 530, y: 285, vx: 0, vy: 0, spinX: 0, spinY: 0 },
-          { id: 'red1', red: true, x: 310, y: 180, vx: 0, vy: 0, spinX: 0, spinY: 0 },
-          { id: 'red2', red: true, x: 370, y: 240, vx: 0, vy: 0, spinX: 0, spinY: 0 }
+          { id: 'white', x: 150, y: 210, vx: 0, vy: 0, spinX: 0, spinY: 0, q: [1, 0, 0, 0] },
+          { id: 'yellow', x: 530, y: 285, vx: 0, vy: 0, spinX: 0, spinY: 0, q: quatFromZ(1.2) },
+          { id: 'red1', red: true, x: 310, y: 180, vx: 0, vy: 0, spinX: 0, spinY: 0, q: quatFromZ(0.6) },
+          { id: 'red2', red: true, x: 370, y: 240, vx: 0, vy: 0, spinX: 0, spinY: 0, q: quatFromZ(2.4) }
         ];
         aimAngle = -0.185;
       }
@@ -389,7 +429,7 @@
         c.restore();
       }
 
-      function drawBall(b) {
+      function drawBall(b, aimCue) {
         var c = ctx;
         c.beginPath(); c.ellipse(b.x + 2, b.y + 4, RAD, RAD * 0.9, 0, 0, Math.PI * 2);
         c.fillStyle = 'rgba(0,30,15,.35)'; c.fill();
@@ -402,12 +442,34 @@
         c.lineWidth = 1.2;
         c.strokeStyle = b.id === 'white' ? '#8994ab' : (b.id === 'yellow' ? '#b47a00' : '#7d0b20');
         c.stroke();
-        if (b.id === 'white') {
-          drawSpinDotOnBall(c, b, aimAngle);
-        } else if (b.id === 'yellow') {
-          c.beginPath(); c.arc(b.x + 4, b.y + 3, 2.2, 0, Math.PI * 2);
-          c.fillStyle = 'rgba(28,34,88,.55)'; c.fill();
+        drawBallDots(c, b);
+        if (aimCue) drawSpinDotOnBall(c, b, aimAngle);
+      }
+
+      /* 공 표면의 점 3개 — 공이 굴러가고 좌우 회전이 걸리면 점이 빙글빙글 돌아간다 */
+      function drawBallDots(c, b) {
+        var q = b.q || [1, 0, 0, 0];
+        var qw = q[0], qx = q[1], qy = q[2], qz = q[3];
+        var col = b.id === 'white' ? '28,86,196' : (b.id === 'yellow' ? '96,54,6' : '255,246,250');
+        c.save();
+        c.beginPath(); c.arc(b.x, b.y, RAD - 0.6, 0, Math.PI * 2); c.clip();
+        for (var k = 0; k < BALL_DOTS.length; k++) {
+          var p = BALL_DOTS[k];
+          var tx = 2 * (qy * p[2] - qz * p[1]);
+          var ty = 2 * (qz * p[0] - qx * p[2]);
+          var tz = 2 * (qx * p[1] - qy * p[0]);
+          var rx = p[0] + qw * tx + (qy * tz - qz * ty);
+          var ry = p[1] + qw * ty + (qz * tx - qx * tz);
+          var rz = p[2] + qw * tz + (qx * ty - qy * tx);
+          if (rz <= 0.03) continue;            // 공 뒤(아래) 반구는 가려져 안 보인다
+          var px = b.x + rx * RAD * 0.80;
+          var py = b.y - ry * RAD * 0.80;
+          var rr = 2.2 + 1.5 * rz;
+          c.beginPath(); c.arc(px, py, rr, 0, Math.PI * 2);
+          c.fillStyle = 'rgba(' + col + ',' + (0.45 + 0.45 * rz).toFixed(2) + ')';
+          c.fill();
         }
+        c.restore();
       }
 
       function predict(angle) {
@@ -508,15 +570,8 @@
       function draw() {
         drawTable();
         drawAim();
-        for (var i = 0; i < balls.length; i++) drawBall(balls[i]);
-        if (phase === 'aim' && turn === 'player' && !over) {
-          var cue = balls[cueIndex()];
-          ctx.save();
-          // 당점 패드와 같은 좌표계(오른쪽 +x · 위쪽 +y)
-          ctx.beginPath(); ctx.arc(cue.x + spin.x * 7, cue.y - spin.y * 7, 2.6, 0, Math.PI * 2);
-          ctx.fillStyle = 'rgba(255,90,120,.9)'; ctx.fill();
-          ctx.restore();
-        }
+        var aimCue = (phase === 'aim' && turn === 'player' && !over) ? balls[cueIndex()] : null;
+        for (var i = 0; i < balls.length; i++) drawBall(balls[i], balls[i] === aimCue);
       }
 
       function drawSpin() {
@@ -551,9 +606,9 @@
         var my = Math.abs(spin.y), mx = Math.abs(spin.x);
         if (spin.y > 0.22) { parts.push('밀어치기(상단)'); tips.push('적구를 맞힌 뒤 앞으로 밀려 나갑니다'); }
         else if (spin.y < -0.22) { parts.push('끌어치기(하단)'); tips.push('적구를 맞힌 뒤 수구가 뒤로 끌려옵니다'); }
-        if (spin.x < -0.22) { parts.push('좌회전'); tips.push('쿠션에서 왼쪽으로 꺾입니다'); }
-        else if (spin.x > 0.22) { parts.push('우회전'); tips.push('쿠션에서 오른쪽으로 꺾입니다'); }
-        if (!parts.length) { spinInfoEl.textContent = '무회전 (가운데)'; return; }
+        if (spin.x < -0.22) { parts.push('좌회전(반시계)'); tips.push('공이 반시계 방향으로 돌며 쿠션에서 진행 방향 왼쪽으로 꺾입니다'); }
+        else if (spin.x > 0.22) { parts.push('우회전(시계)'); tips.push('공이 시계 방향으로 돌며 쿠션에서 진행 방향 오른쪽으로 꺾입니다'); }
+        if (!parts.length) { spinInfoEl.textContent = '무회전 (중앙)'; return; }
         spinInfoEl.textContent = parts.join(' · ') + ' (강도 ' + Math.round(Math.max(my, mx) * 100) + '%) — ' + tips.join(' · ');
       }
 
@@ -824,17 +879,12 @@
         e.preventDefault(); spinFromEvent(e);
       }, { signal: ac.signal });
 
-      spinCenterBtn.addEventListener('click', function () {
-        spin.x = 0; spin.y = 0; updateSpinLabel(); drawSpin(); draw(); spinCenterBtn.blur();
-      }, { signal: ac.signal });
-
       powerEl.addEventListener('input', function () {
         power = Number(powerEl.value) || 65;
         powValEl.textContent = power + '%';
         draw();
       }, { signal: ac.signal });
 
-      shootBtn.addEventListener('click', function () { shootPlayer(); shootBtn.blur(); }, { signal: ac.signal });
       newBtn.addEventListener('click', function () { newGame(); newBtn.blur(); }, { signal: ac.signal });
       retryBtn.addEventListener('click', function () { newGame(); retryBtn.blur(); }, { signal: ac.signal });
 
@@ -900,9 +950,13 @@
             physicsStep(balls, DT, shot);
             acc -= DT; steps++;
           }
+          spinVisualStep(balls, dt);
           if (!moving(balls) || !shot) {
             if (shot) finishRoll(); else phase = 'aim';
           }
+        } else if (phase === 'aim' && turn === 'player' && !over && Math.abs(spin.x) > 0.02) {
+          // 당점 패드에서 좌/우 회전을 고르는 동안 수구가 그 방향으로 천천히 돌며 미리 보여 준다
+          rotateBallQuat(balls[cueIndex()], 0, 0, -spin.x * 2.6, dt);
         }
         draw();
         raf = window.requestAnimationFrame(frame);
