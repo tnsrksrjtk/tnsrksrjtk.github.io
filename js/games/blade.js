@@ -40,15 +40,16 @@
     bladeBaseSpeed: 3.0,
     bladeDmg: 2.6,
     bladeCd: 0.4,
-    expBase: 6
+    expBase: 6,
+    enemyMaxSpdRatio: 0.98
   };
 
   var ENEMY = {
-    slime: { hp: 3.4, spd: 3.9, r: 0.85, h: 0.7, score: 12, exp: 1, fx: 0x5fe08f, name: '슬라임' },
-    goblin: { hp: 5.0, spd: 5.2, r: 0.8, h: 0.95, score: 18, exp: 1, fx: 0x9ad86a, name: '고블린' },
-    spike: { hp: 6.2, spd: 4.2, r: 0.95, h: 0.8, score: 28, exp: 2, breaks: true, fx: 0xff6f86, name: '가시 슬라임' },
-    shield: { hp: 12, spd: 3.4, r: 1.05, h: 1.15, score: 40, exp: 3, breaks: true, armor: 0.5, fx: 0xa9c0f0, name: '방패병' },
-    saw: { hp: 18, spd: 4.7, r: 1.15, h: 1.0, score: 65, exp: 4, breaks: true, armor: 0.6, fx: 0xffb020, name: '회전톱날' }
+    slime: { hp: 3.4, spd: 5.4, r: 0.85, h: 0.7, score: 12, exp: 1, fx: 0x5fe08f, name: '슬라임' },
+    goblin: { hp: 5.0, spd: 6.9, r: 0.8, h: 0.95, score: 18, exp: 1, fx: 0x9ad86a, name: '고블린' },
+    spike: { hp: 6.2, spd: 5.8, r: 0.95, h: 0.8, score: 28, exp: 2, breaks: true, fx: 0xff6f86, name: '가시 슬라임' },
+    shield: { hp: 12, spd: 4.7, r: 1.05, h: 1.15, score: 40, exp: 3, breaks: true, armor: 0.5, fx: 0xa9c0f0, name: '방패병' },
+    saw: { hp: 18, spd: 6.4, r: 1.15, h: 1.0, score: 65, exp: 4, breaks: true, armor: 0.6, fx: 0xffb020, name: '회전톱날' }
   };
 
   /* ── 속성 검 (스테이지마다 해금) ────────────────── */
@@ -1787,7 +1788,7 @@
         var hp = 80 + st.stage * 60;
         var b = {
           x: bx, z: bz, r: 1.85 + st.stage * 0.07, hp: hp, maxHp: hp,
-          t: 0, speed: 2.2 + st.stage * 0.14,
+          t: 0, speed: Math.min(3.0 + st.stage * 0.19, TUNE.playerSpeed * TUNE.enemyMaxSpdRatio),
           chargeT: 0, chargeCd: 3.8, shockT: 5.2, summonT: 7.4,
           cvx: 0, cvz: 0, hitT: 0, bcd: [], dead: false,
           melee: { st: 'idle', t: 0, cd: 1.7, hit: false }, warn: null,
@@ -2522,7 +2523,7 @@
           var dx = p.x - e.x, dz = p.z - e.z;
           var d = Math.sqrt(dx * dx + dz * dz) || 0.001;
           var ux = dx / d, uz = dz / d;
-          var spd = e.def.spd * (1 + (st.stage - 1) * 0.06);
+          var spd = Math.min(e.def.spd * (1 + (st.stage - 1) * 0.07), TUNE.playerSpeed * TUNE.enemyMaxSpdRatio);
           var wob = e.kind === 'goblin' ? Math.sin(e.t * 3.4) * 0.35 : 0;
           var stopR = st.blades > 0 ? Math.max(1.0, orbitRadius() - 0.45) : 0;
           if (d > stopR + 0.22) {
