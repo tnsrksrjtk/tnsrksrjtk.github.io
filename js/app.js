@@ -1042,6 +1042,30 @@
     }
   }
 
+  // 모든 게임 공통: 핵심 HUD를 게임 화면 바로 위 상단 바 하나로 모은다.
+  // (각 게임의 .hud를 .game-head 밖으로 꺼내고, 화면 구석의 보조 HUD도 같은 바에 합침)
+  function enhanceHudLayout(scope) {
+    if (!scope) return;
+    var shell = scope.querySelector('.game-shell');
+    if (!shell) return;
+    var hud = shell.querySelector('.hud');
+    if (!hud) return;
+    hud.classList.add('game-hudbar');
+    var head = shell.querySelector('.game-head');
+    if (hud.parentNode !== shell) {
+      shell.insertBefore(hud, head ? head.nextSibling : shell.firstChild);
+    }
+    // 화면 위에 겹쳐 있던 속도·시간 등 보조 HUD도 상단 HUD 바 안으로 이동
+    var extras = scope.querySelectorAll('.rc-hudmini, .cw-hudmini');
+    for (var i = 0; i < extras.length; i++) {
+      var ex = extras[i];
+      hud.appendChild(ex);
+      ex.classList.add('hud-extra');
+      // 왕좌 러너의 미니 HUD는 상단 HUD의 스테이지·거리와 중복 → 값 갱신은 유지하고 숨김
+      if (ex.classList.contains('cw-hudmini')) ex.classList.add('hide-extra');
+    }
+  }
+
   function showGame(id) {
     var def = registry.get(id);
     if (!def) { showHome(); return; }
@@ -1060,6 +1084,7 @@
     if (mountEl) {
       try {
         currentGame = def.mount(mountEl) || null;
+        enhanceHudLayout(mountEl);
       } catch (e) {
         if (window.console) console.error(e);
         mountEl.innerHTML = '<div class="doc"><h1>게임을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
