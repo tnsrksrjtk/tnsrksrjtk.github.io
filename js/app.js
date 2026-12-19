@@ -1101,6 +1101,8 @@
       id = hash.slice(2).replace(/\/+$/, '');
       if (!id) id = 'home';
     }
+    // 옛/별칭 주소(#/ninja)도 동구 닌자 액션(#/action)으로 연결
+    if (id === 'ninja') id = 'action';
     if (!registry.has(id)) id = 'home';
 
     if (id === currentId) return;
