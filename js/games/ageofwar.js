@@ -12,6 +12,7 @@
   var SPAWN = { p: 194, e: 806 };
   var LIMIT = 14;
   var MAX_ERA = 5; // 0 원시 ~ 5 우주·은하
+  var GAME_SPEED = 0.82; // 전체 진행 속도(유닛·투사체·쿨다운·골드·AI) — 기존보다 약 18% 천천히
   var BEST_KEY = 'best_ageofwar';
   var WINS_KEY = 'aow_wins';
 
@@ -23,7 +24,7 @@
   var ERAS = [
     {
       name: '원시 시대', short: '원시', icon: '🦴', tint: '#c98a3a',
-      base: 1200, need: 180,
+      base: 1200, need: 420,
       baseName: '뼈 야영지',
       units: [
         { k: 'club', name: '몽둥이 전사', cost: 50, hp: 130, dmg: 13, range: 36, speed: 56, cd: 0.9, kind: 'melee', art: 'club', icon: '🪵', size: 1 },
@@ -39,7 +40,7 @@
     },
     {
       name: '중세 기사 시대', short: '중세', icon: '🏰', tint: '#c8324a',
-      base: 1800, need: 430,
+      base: 1800, need: 950,
       baseName: '기사 성채',
       units: [
         { k: 'sword', name: '검방패 보병', cost: 70, hp: 210, dmg: 18, range: 38, speed: 58, cd: 0.85, kind: 'melee', art: 'sword', icon: '🛡️', size: 1 },
@@ -55,7 +56,7 @@
     },
     {
       name: '근대 화약 시대', short: '근대', icon: '💣', tint: '#d9a13b',
-      base: 2500, need: 760,
+      base: 2500, need: 1700,
       baseName: '화약 요새',
       units: [
         { k: 'musket', name: '머스킷 총병', cost: 110, hp: 250, dmg: 26, range: 105, speed: 52, cd: 1.5, kind: 'ranged', art: 'musket', icon: '💂', pkind: 'bullet', size: 1 },
@@ -71,7 +72,7 @@
     },
     {
       name: '현대 밀리터리 시대', short: '현대', icon: '🪖', tint: '#4f7d3a',
-      base: 3300, need: 1150,
+      base: 3300, need: 2600,
       baseName: '밀리터리 기지',
       units: [
         { k: 'rifle', name: '돌격소총병', cost: 135, hp: 320, dmg: 22, range: 110, speed: 56, cd: 0.55, kind: 'ranged', art: 'rifle', icon: '🪖', pkind: 'bullet', size: 1 },
@@ -87,7 +88,7 @@
     },
     {
       name: '미래 사이버 시대', short: '미래', icon: '🌌', tint: '#22e3ff',
-      base: 4200, need: 1900,
+      base: 4200, need: 4200,
       baseName: '사이버 요새',
       units: [
         { k: 'laser', name: '레이저 병사', cost: 165, hp: 400, dmg: 30, range: 118, speed: 58, cd: 0.5, kind: 'ranged', art: 'laser', icon: '🔫', pkind: 'laser', size: 1 },
@@ -129,8 +130,25 @@
     hard: { label: '고급', gold: 1.9, spawn: 0.95, evoMul: 0.58, evoWait: 0.2, stat: 1.26, baseMul: 1.16, turMul: 0.3, spCd: 0.8, wave: 20, burst: 5, turChance: 0.9, spMin: 2 }
   };
 
-  var SLOT_COST = [150, 210, 270];
+  var SLOT_COST = [150, 210, 280, 360];        // 층별 포탑 설치 비용 (1층→4층)
   var TURRET_MAX = 3;
+  /* ── 기지 층수(방어구 높이) 확장 — 원작 Age of War 감성 ──
+     기지를 골드로 위층까지 확장하고, 높은 층에 단 포탑일수록 사거리가 길어진다. */
+  var MAX_FLOORS = 4;
+  var FLOOR_COST = [0, 240, 430, 660];        // n층으로 기지 확장 비용 (인덱스 = 늘어날 층)
+  var FLOOR_ROLE = [0, 1, 2, 2];              // 층별 포탑 역할 (시대 turrets 배열 인덱스: 속사/중화력/특수)
+  var FLOOR_RANGE_MUL = [0.70, 0.86, 1.05, 1.28]; // 낮은 층은 짧게 · 중간 층은 중간 · 높은 층은 멀리
+  var FLOOR_SURF = [84, 166, 248, 330];       // 층별 포탑이 올라앉는 높이 (지면 기준 px)
+  var FLOOR_DX = [-20, 18, -14, 12];          // 층별 좌우 엇갈림 (탑 위로 솟는 모양)
+  var FLOOR_HW = [68, 58, 48, 40];            // 층별 발코니 반폭
+  var TOWER_PAL = [
+    { wall: ['#b07a3e', '#8a5c30', '#6a4522'], edge: '#42280f', lip: '#c8924a', lipEdge: '#4a2e14', trim: '#e8dcc0', glow: '#ffb347' },
+    { wall: ['#d7d2c4', '#b6b0a0', '#8a857a'], edge: '#55514a', lip: '#ded9cc', lipEdge: '#5a564e', trim: '#ffd84a', glow: '#ffcf6a' },
+    { wall: ['#c98a5e', '#b06a44', '#7a4428'], edge: '#4a2a12', lip: '#c9bfa8', lipEdge: '#5a3014', trim: '#ffd84a', glow: '#ffb347' },
+    { wall: ['#a7af9e', '#8a9382', '#5c6456'], edge: '#2f3628', lip: '#96a08c', lipEdge: '#3e4638', trim: '#ffd84a', glow: '#7df3ff' },
+    { wall: ['#7a83c8', '#4f5698', '#2a2e5e'], edge: '#161a44', lip: '#7a83c8', lipEdge: '#1c2050', trim: '#22e3ff', glow: '#22e3ff' },
+    { wall: ['#7e88d8', '#4a519e', '#272a5e'], edge: '#14163e', lip: '#a3adf0', lipEdge: '#1a1c46', trim: '#a78bfa', glow: '#7df3ff' }
+  ];
 
   /* ── 화면 팔레트 ─────────────────────────────── */
   var SKY = [
@@ -212,7 +230,7 @@
       if (v === null || v === undefined) return '-';
       return '최단 ' + Arcade.fmtTime(v);
     },
-    controls: '1·2·3 유닛 생산 · 4 포탑 · Space/Q 필살기 · E 시대 진화 (모바일: 버튼)',
+    controls: '1·2·3 유닛 생산 · 4 포탑 · 5 기지 확장(층 높이↑) · Space/Q 필살기 · E 시대 진화 (높은 층 포탑일수록 사거리 ↑)',
     mount: function (root) {
       var unitRows = ERAS[0].units;
       root.innerHTML =
@@ -253,6 +271,7 @@
                 '<button class="btn primary ao-evolve" type="button" id="ao-evolve">⬆️ 시대 진화</button>' +
               '</div>' +
               '<div class="ao-turwrap">' +
+                '<button class="btn ao-tbtn ao-basebtn" type="button" id="ao-baseup">🏰 기지 확장 (5)</button>' +
                 '<button class="btn ao-tbtn" type="button" id="ao-turret">🏹 포탑 설치</button>' +
                 '<div class="ao-slots" id="ao-slots"></div>' +
               '</div>' +
@@ -265,9 +284,9 @@
               '<button class="btn ao-new" type="button" id="ao-new">🔄 새 게임</button>' +
             '</div>' +
             '<p class="ao-hint">' +
-              '<span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> 유닛 · <span class="kbd">4</span> 포탑 · ' +
+              '<span class="kbd">1</span><span class="kbd">2</span><span class="kbd">3</span> 유닛 · <span class="kbd">4</span> 포탑 · <span class="kbd">5</span> 기지 확장 · ' +
               '<span class="kbd">Space</span>/<span class="kbd">Q</span> 필살기 · <span class="kbd">E</span> 시대 진화 — ' +
-              '골드로 병력을 뽑고, XP를 모아 진화하고, 적 기지를 부수세요!' +
+              '기지를 위로 확장해 높은 층에 포탑을 달면 사거리가 더 멀리 나가요!' +
             '</p>' +
           '</div>' +
         '</div>';
@@ -288,6 +307,7 @@
       var unitsEl = $('ao-units');
       var slotsEl = $('ao-slots');
       var turretBtn = $('ao-turret');
+      var baseBtn = $('ao-baseup');
       var specialBtn = $('ao-special');
       var evolveBtn = $('ao-evolve');
       var modesEl = $('ao-modes');
@@ -304,7 +324,7 @@
       var units = [], projs = [], fx = [], floats = [], strikes = [];
       var my = { hp: 1200, max: 1200, flash: 0 };
       var en = { hp: 1200, max: 1200, flash: 0 };
-      var tur = { p: [null, null, null], e: [null, null, null] };
+      var tur = { p: [null, null, null, null], e: [null, null, null, null] };
       var diff = 'mid';
       var destroyed = false;
       var raf = 0, lastTs = 0, hudAcc = 0, bannerT = 0;
@@ -315,19 +335,39 @@
       if (best !== null && !isFinite(best)) best = null;
       var wins = Number(Arcade.storage.get(WINS_KEY, 0)) || 0;
 
+      /* ── 기지 층수·포탑 도우미 ─────────────────── */
+      function floorCount(side) { return side === 'p' ? st.floorP : st.floorE; }
+      function baseMaxFor(side, era) {
+        var base = ERAS[era].base * (side === 'e' ? DIFFS[diff].baseMul : 1);
+        var fl = side === 'e' ? st.floorE : st.floorP;
+        return Math.round(base * (1 + 0.10 * (fl - 1)));
+      }
+      function turretDef(era, floor) {
+        var defs = ERAS[era].turrets;
+        return defs[FLOOR_ROLE[floor]] || defs[0];
+      }
+      function turretRange(era, floor) {
+        return Math.round(turretDef(era, floor).range * FLOOR_RANGE_MUL[floor]);
+      }
+      function turretPos(side, floor, era) {
+        var dx = FLOOR_DX[floor] || 0;
+        return { x: BX[side] + (side === 'p' ? dx : -dx), y: GY - (FLOOR_SURF[floor] + 45) };
+      }
+
       /* ── 상태 초기화 ─────────────────────────── */
       function newGame() {
         var d = DIFFS[diff];
         st = {
-          gold: 130, xp: 0, era: 0, goldE: 120, aiXp: 0, eraE: 0,
+          gold: 130, xp: 0, era: 0, goldE: 120, goldD: 30, aiXp: 0, eraE: 0,
           time: 0, spCd: 10, aiSpCd: 22 * d.spCd, over: false, win: null,
-          aiTimer: d.spawn * 2.4, aiTurT: 10 + d.turMul * 12, aiEvoT: 0, aiWaveT: Math.min(18, d.wave * 0.6), evoFlash: 0,
-          killsP: 0, killsE: 0, dmgDealt: 0
+          aiTimer: d.spawn * 2.4, aiTurT: 4 + d.turMul * 6, aiEvoT: 0, aiWaveT: Math.min(18, d.wave * 0.6), evoFlash: 0,
+          killsP: 0, killsE: 0, dmgDealt: 0,
+          floorP: 1, floorE: 1
         };
         units = []; projs = []; fx = []; floats = []; strikes = [];
-        my.max = ERAS[0].base; my.hp = my.max; my.flash = 0;
-        en.max = Math.round(ERAS[0].base * d.baseMul); en.hp = en.max; en.flash = 0;
-        tur.p = [null, null, null]; tur.e = [null, null, null];
+        my.max = baseMaxFor('p', 0); my.hp = my.max; my.flash = 0;
+        en.max = baseMaxFor('e', 0); en.hp = en.max; en.flash = 0;
+        tur.p = [null, null, null, null]; tur.e = [null, null, null, null];
         overlay.classList.remove('show');
         bannerEl.classList.remove('show');
         buildUnitButtons();
@@ -349,18 +389,25 @@
       }
 
       function renderSlots() {
-        var defs = ERAS[st.era].turrets;
-        slotsEl.innerHTML = tur.p.map(function (t, i) {
-          var def = defs[i];
+        var n = st.floorP;
+        slotsEl.style.gridTemplateColumns = 'repeat(' + n + ', 1fr)';
+        var html = '';
+        for (var i = 0; i < n; i++) {
+          var def = turretDef(st.era, i);
           var ico = ROLE_ICON[def.k] || '🛠️';
+          var fl = (i + 1) + '층';
+          var rg = turretRange(st.era, i);
+          var t = tur.p[i];
           if (!t) {
-            return '<button class="ao-slot empty" type="button" data-slot="' + i + '" title="' + def.name + ' — 설치 ' + SLOT_COST[i] + ' 골드">' +
-              '<span class="ao-slot-ico">' + ico + '</span><span class="ao-slot-txt">' + SLOT_COST[i] + '</span></button>';
+            html += '<button class="ao-slot empty" type="button" data-slot="' + i + '" title="' + fl + ' · ' + def.name + ' — 설치 ' + SLOT_COST[i] + ' 골드 · 사거리 ' + rg + ' (높은 층일수록 길음)">' +
+              '<span class="ao-slot-ico">' + ico + '</span><span class="ao-slot-txt">' + fl + ' ' + SLOT_COST[i] + '</span></button>';
+          } else {
+            html += '<button class="ao-slot lv" type="button" data-slot="' + i + '" title="' + fl + ' · ' + def.name + ' Lv.' + t.lv + ' — 사거리 ' + rg + ' · 누르면 업그레이드, Shift/우클릭하면 철거">' +
+              '<span class="ao-slot-ico">' + ico + '</span>' +
+              '<span class="ao-slot-txt">' + fl + ' Lv.' + t.lv + '</span></button>';
           }
-          return '<button class="ao-slot lv" type="button" data-slot="' + i + '" title="' + def.name + ' Lv.' + t.lv + ' — 누르면 업그레이드, 길게 누르면 철거">' +
-            '<span class="ao-slot-ico">' + ico + '</span>' +
-            '<span class="ao-slot-txt">Lv.' + t.lv + '</span></button>';
-        }).join('');
+        }
+        slotsEl.innerHTML = html;
       }
 
       function updateHud(force) {
@@ -368,7 +415,7 @@
         goldEl.textContent = Math.floor(st.gold);
         var need = ERAS[st.era].need;
         if (st.era >= MAX_ERA) xpEl.textContent = 'MAX';
-        else xpEl.textContent = Math.floor(st.xp) + ' / ' + need;
+        else xpEl.textContent = Math.floor(st.xp) + '/' + need;
         eraEl.textContent = ERAS[st.era].short;
         eeraEl.textContent = ERAS[st.eraE].short;
         bestEl.textContent = best === null ? '-' : Arcade.fmtTime(best);
@@ -402,18 +449,30 @@
           evolveBtn.disabled = st.xp < need;
         }
         // 포탑
-        var empty = tur.p.indexOf(null);
+        var empty = -1;
+        for (var fi = 0; fi < st.floorP; fi++) if (!tur.p[fi]) { empty = fi; break; }
         turretBtn.textContent = empty >= 0
-          ? '🛠️ ' + ERAS[st.era].turrets[empty].name + ' 설치 (4)'
+          ? '🛠️ ' + (empty + 1) + '층 포탑 설치 (' + SLOT_COST[empty] + '💰)'
           : '🛠️ 포탑 업그레이드 (4)';
         turretBtn.classList.toggle('poor', empty >= 0 && st.gold < SLOT_COST[empty]);
+        // 기지 확장
+        if (st.floorP >= MAX_FLOORS) {
+          baseBtn.textContent = '🏰 기지 최고 층수 (4층)';
+          baseBtn.classList.add('poor');
+          baseBtn.disabled = true;
+        } else {
+          var fc = FLOOR_COST[st.floorP];
+          baseBtn.disabled = st.over;
+          baseBtn.textContent = '🏰 기지 확장 → ' + (st.floorP + 1) + '층 (' + fc + '💰 · 5)';
+          baseBtn.classList.toggle('poor', st.gold < fc);
+        }
         renderSlotState();
       }
 
       var slotStateCache = '';
       function renderSlotState() {
         var arr = tur.p;
-        var sig = arr.map(function (t) { return t ? t.lv : 0; }).join(',') + '|' + st.gold;
+        var sig = arr.map(function (t) { return t ? t.lv : 0; }).join(',') + '|' + st.gold + '|' + st.floorP;
         if (sig === slotStateCache) return;
         slotStateCache = sig;
         Array.prototype.forEach.call(slotsEl.querySelectorAll('.ao-slot'), function (b) {
@@ -605,6 +664,7 @@
           floats.push({ x: u.x, y: GY - (ART_H[u.art] || 56) * US * u.size - 10, text: '+' + reward + '💰', t: 0, life: 1.0, color: '#ffd84a' });
         } else {
           st.goldE += reward;
+          st.goldD = Math.min(9999, st.goldD + reward * 0.5); // 적 처치 보상 일부는 적 기지 방어 기금으로
           if (st.eraE < MAX_ERA) st.aiXp += xp;
           st.killsE++;
         }
@@ -638,12 +698,11 @@
         SND.play('evolve');
         var need = ERAS[st.era].need;
         if (st.xp < need) { flashBanner('⚡ XP가 아직 부족해요 (' + Math.floor(st.xp) + '/' + need + ')', 1.3); return false; }
-        var prev = ERAS[st.era].base;
+        var prev = my.max;
         st.era++;
         st.xp = 0;
-        var nm = ERAS[st.era].base;
-        my.max = nm;
-        my.hp = Math.min(my.max, my.hp + (nm - prev) * 0.9 + 80);
+        my.max = baseMaxFor('p', st.era);
+        my.hp = Math.min(my.max, my.hp + (my.max - prev) * 0.9 + 80);
         st.gold += 45 + st.era * 15;
         st.spCd = Math.min(st.spCd, 3);
         st.evoFlash = 1.1;
@@ -658,13 +717,12 @@
       function evolveEnemy() {
         if (st.eraE >= MAX_ERA) return;
         SND.play('alert');
-        var prev = ERAS[st.eraE].base;
+        var prev = en.max;
         st.eraE++;
         st.aiXp = 0;
         st.aiEvoT = 0;
-        var nm = Math.round(ERAS[st.eraE].base * DIFFS[diff].baseMul);
-        en.max = nm;
-        en.hp = Math.min(en.max, en.hp + (nm - prev) * 0.9 + 80);
+        en.max = baseMaxFor('e', st.eraE);
+        en.hp = Math.min(en.max, en.hp + (en.max - prev) * 0.9 + 80);
         fx.push({ kind: 'evolve', x: BX.e, y: GY - 70, t: 0, life: 1.0, side: 'e' });
         flashBanner('⚠️ 적 기지가 ' + ERAS[st.eraE].name + '(으)로 진화했습니다!', 1.8);
       }
@@ -685,24 +743,26 @@
         SND.play(sp.key === 'blackhole' ? 'blackhole' : sp.key === 'arrows' ? 'arrow' : sp.key === 'meteor' ? 'special' : 'cannon');   // 필살기!
         var mx = function (x) { return isP ? x : W - x; };
         var i, n, x0;
+        // 2026-12-19 동규 님 요청: 필살기는 적 기지에 피해를 주지 않고(양쪽 기지 모두 무적) 비워 두며,
+        // 유닛 타격 범위는 넓히고 데미지는 조금만 낮춘다.
         if (sp.key === 'meteor') {
-          for (i = 0; i < 5; i++) pushStrike(mx(rnd(BX.e - 200, BX.e - 10)), i * 0.24, 'meteor', 120, 92, 0.55, side);
+          for (i = 0; i < 5; i++) pushStrike(mx(rnd(BX.e - 310, BX.e - 40)), i * 0.24, 'meteor', 80, 152, 0.55, side);
         } else if (sp.key === 'arrows') {
           for (i = 0; i < 7; i++) {
             n = 3 + Math.floor(Math.random() * 2);
             for (var j = 0; j < n; j++) {
-              x0 = rnd(BX.e - 320, BX.e + 20);
-              pushStrike(mx(x0), 0.15 + i * 0.26 + j * 0.05, 'arrow', 34, 52, 0.32, side);
+              x0 = rnd(BX.e - 400, BX.e - 40);
+              pushStrike(mx(x0), 0.15 + i * 0.26 + j * 0.05, 'arrow', 45, 78, 0.32, side);
             }
           }
         } else if (sp.key === 'barrage') {
-          for (i = 0; i < 6; i++) pushStrike(mx(BX.e - 60 - i * 46), i * 0.22, 'shell', 170, 108, 0.5, side);
+          for (i = 0; i < 6; i++) pushStrike(mx(BX.e - 50 - i * 58), i * 0.22, 'shell', 94, 150, 0.5, side);
         } else if (sp.key === 'bombing') {
-          for (i = 0; i < 9; i++) pushStrike(mx(BX.e - 30 - i * 32 + rnd(-12, 12)), 0.3 + i * 0.18, 'bomb', 150, 100, 0.42, side);
+          for (i = 0; i < 9; i++) pushStrike(mx(BX.e - 30 - i * 40 + rnd(-14, 14)), 0.3 + i * 0.18, 'bomb', 87, 142, 0.42, side);
         } else if (sp.key === 'orbital') {
-          for (i = 0; i < 3; i++) pushStrike(mx(BX.e - 210 + i * 95), 0.25 + i * 0.3, 'orbital', 300, 96, 0.4, side);
+          for (i = 0; i < 3; i++) pushStrike(mx(BX.e - 90 - i * 110), 0.25 + i * 0.3, 'orbital', 84, 140, 0.4, side);
         } else if (sp.key === 'blackhole') {
-          // 상대 병사 무리 한가운데에 소용돌이치는 블랙홀을 연다
+          // 상대 병사 무리 한가운데에 소용돌이치는 블랙홀을 연다 (기지는 끌지도 않는다)
           var sum = 0, cnt = 0, foeSide = isP ? 'e' : 'p';
           for (i = 0; i < units.length; i++) {
             var v = units[i];
@@ -710,8 +770,8 @@
             sum += v.x; cnt++;
           }
           var hx = cnt > 0 ? sum / cnt : (isP ? BX.e - 150 : BX.p + 150);
-          hx = clamp(hx, 250, W - 250);
-          strikes.push({ kind: 'blackhole', side: side, x: hx, t: 0.45, fall: 0.45, age: 0, life: 3.6, r: 235, dmg: 78, tickT: 0.1, tick: 0.2 });
+          hx = isP ? clamp(hx, 230, BX.e - 150) : clamp(hx, BX.p + 150, W - 230);
+          strikes.push({ kind: 'blackhole', side: side, x: hx, t: 0.45, fall: 0.45, age: 0, life: 3.6, r: 300, dmg: 68, tickT: 0.1, tick: 0.2 });
           fx.push({ kind: 'spawn', x: hx, y: GY - 70, t: 0, life: 0.5, side: side });
         }
         if (isP) { flashBanner(sp.icon + ' ' + sp.name + '!', 1.4); updateHud(); }
@@ -780,6 +840,7 @@
 
       function turretBuildOrUpgrade(i) {
         if (!st || st.over) return false;
+        if (i < 0 || i >= st.floorP) { flashBanner('🏰 먼저 기지를 확장해 층을 늘리세요 (5)', 1.1); return false; }
         var t = tur.p[i];
         var cost = turretUpCost(i);
         if (t && t.lv >= TURRET_MAX) { flashBanner('🔧 포탑이 최고 레벨이에요', 1.0); return false; }
@@ -788,7 +849,8 @@
         SND.play(t ? 'upgrade' : 'build');
         if (t) t.lv++;
         else tur.p[i] = { lv: 1, cd: 0.4, ang: 0 };
-        fx.push({ kind: 'spawn', x: BX.p + slotOffset(i), y: GY - 130, t: 0, life: 0.4, side: 'p' });
+        var tp = turretPos('p', i, st.era);
+        fx.push({ kind: 'spawn', x: tp.x, y: tp.y, t: 0, life: 0.4, side: 'p' });
         renderSlots();
         updateHud(true);
         return true;
@@ -806,7 +868,39 @@
         return true;
       }
 
-      function slotOffset(i) { return -36 + i * 36; }
+      /* ── 기지 확장: 위로 층을 올려 방어구 높이를 높인다 ── */
+      function expandBase(side) {
+        if (!st || st.over) return false;
+        var isP = side !== 'e';
+        var fl = floorCount(side);
+        if (fl >= MAX_FLOORS) {
+          if (isP) flashBanner('🏰 기지가 이미 최고 층수(4층)예요', 1.0);
+          return false;
+        }
+        var cost = FLOOR_COST[fl];
+        if (isP) {
+          if (st.gold < cost) { flashBanner('💰 골드가 부족해요 (기지 확장 ' + cost + ' 필요)', 1.1); return false; }
+          st.gold -= cost;
+          st.floorP++;
+          var prev = my.max;
+          my.max = baseMaxFor('p', st.era);
+          my.hp = Math.min(my.max, my.hp + (my.max - prev) + 40);
+          SND.play('build');
+          flashBanner('🏰 기지 확장! ' + st.floorP + '층 개방 — ' + st.floorP + '층 포탑은 사거리 ' + turretRange(st.era, st.floorP - 1) + ', 높은 층일수록 멀리!', 1.9);
+          renderSlots();
+          updateHud(true);
+        } else {
+          if (st.goldE < cost) return false;
+          st.goldE -= cost;
+          st.floorE++;
+          var prevE = en.max;
+          en.max = baseMaxFor('e', st.eraE);
+          en.hp = Math.min(en.max, en.hp + (en.max - prevE) + 40);
+          flashBanner('⚠️ 적 기지가 ' + st.floorE + '층으로 확장됐습니다!', 1.4);
+        }
+        fx.push({ kind: 'evolve', x: BX[side], y: GY - 70, t: 0, life: 0.8, side: side });
+        return true;
+      }
 
       var TURRET_SPD = { bullet: 860, laser: 1100, plasma: 640, shell: 560, arrow: 720, bolt: 780, rocket: 640, grenade: 520, stone: 520, frost: 560, tesla: 900, grav: 560, pulse: 1300, turbo: 900 };
 
@@ -815,22 +909,23 @@
           var side = s === 0 ? 'p' : 'e';
           var arr = tur[side];
           var eraI = side === 'p' ? st.era : st.eraE;
-          var defs = ERAS[eraI].turrets;
-          for (var i = 0; i < arr.length; i++) {
+          var nf = floorCount(side);
+          for (var i = 0; i < nf; i++) {
             var t = arr[i];
             if (!t) continue;
-            var base = defs[i];
+            var base = turretDef(eraI, i);
             if (!base) continue;
             t.cd = Math.max(0, t.cd - dt);
             if (t.cd > 0) continue;
-            var tx = BX[side] + (side === 'p' ? slotOffset(i) : -slotOffset(i));
-            var ty = GY - (eraI === 0 ? 142 : 136);
+            var tp0 = turretPos(side, i, eraI);
+            var tx = tp0.x, ty = tp0.y + 6;
+            var range = base.range * FLOOR_RANGE_MUL[i]; // 높은 층일수록 사거리가 길다
             var best = null, bd = 1e9;
             for (var j = 0; j < units.length; j++) {
               var v = units[j];
               if (v.dead || v.side === side) continue;
               var d = Math.abs(v.x - tx);
-              if (d <= base.range && d < bd) { bd = d; best = v; }
+              if (d <= range && d < bd) { bd = d; best = v; }
             }
             if (!best) continue;
             var dmg = base.dmg * (1 + 0.6 * (t.lv - 1));
@@ -920,6 +1015,15 @@
       function aiUpdate(dt) {
         var d = DIFFS[diff];
         st.goldE = Math.min(9999, st.goldE + (7.8 + st.eraE * 3.0) * d.gold * dt);
+        // 아군 병사가 적 기지 앞(420px 이내)에 다가왔는지 — 위협이 크면 방어 기금이 더 빨리 모인다
+        var threat = 0;
+        for (var ti = 0; ti < units.length; ti++) {
+          var tu2 = units[ti];
+          if (!tu2.dead && tu2.side === 'p' && tu2.x > BX.e - 420) threat++;
+        }
+        // 적 AI의 방어 기금: 유닛 생산 골드와 별도로 모아 기지 확장·포탑 건설에 쓴다(적도 기지를 지킨다)
+        var defShare = threat > 0 ? 0.72 : 0.42;
+        st.goldD = Math.min(9999, st.goldD + (7.8 + st.eraE * 3.0) * d.gold * defShare * dt);
 
         // 적 AI 필살기: 아군 병사가 모여 있을 때만, 기지에는 절대 피해 없음
         st.aiSpCd = Math.max(0, st.aiSpCd - dt);
@@ -976,25 +1080,41 @@
           st.aiWaveT = d.wave * rnd(0.85, 1.2);
         }
 
-        // 포탑 건설
-        st.aiTurT -= dt;
+        // 기지 방어: 적 AI도 골드·시간·시대에 따라 기지 층수를 올리고 포탑을 달아 아군 유닛을 요격한다
+        st.aiTurT -= dt * (threat > 0 ? 2.2 : 1);
         if (st.aiTurT <= 0) {
-          st.aiTurT = d.turMul * rnd(11, 18);
-          var empty = tur.e.indexOf(null);
-          if (empty >= 0) {
-            var cost = SLOT_COST[empty];
-            if (st.goldE > cost * 1.6 && Math.random() < d.turChance) {
-              st.goldE -= cost;
+          var empty = -1;
+          for (var fi = 0; fi < st.floorE; fi++) if (!tur.e[fi]) { empty = fi; break; }
+          var wantExpand = empty < 0 && st.floorE < MAX_FLOORS && st.floorE <= st.eraE + 1;
+          var defCost = empty >= 0 ? SLOT_COST[empty] : (wantExpand ? FLOOR_COST[st.floorE] : 0);
+          if (!defCost) {
+            var minLv = 99;
+            for (var k0 = 0; k0 < st.floorE; k0++) {
+              var tt0 = tur.e[k0];
+              if (tt0 && tt0.lv < TURRET_MAX && tt0.lv < minLv) { minLv = tt0.lv; defCost = 140 * tt0.lv + 60; }
+            }
+          }
+          // 위협을 받으면 방어 기금이 모자라도 남은 유닛 골드에서 조금 보태 급히 지킨다
+          var purse = st.goldD + (threat > 0 ? Math.max(0, st.goldE - 80) * 0.7 : 0);
+          if (defCost > 0 && purse >= defCost && (threat > 0 || Math.random() < d.turChance)) {
+            var paid = Math.min(st.goldD, defCost);
+            st.goldD -= paid;
+            st.goldE -= (defCost - paid);
+            if (empty >= 0) {
               tur.e[empty] = { lv: 1, cd: 0.6, ang: 0 };
-            }
-          } else {
-            for (var k = 0; k < tur.e.length; k++) {
-              var tt = tur.e[k];
-              if (tt && tt.lv < TURRET_MAX) {
-                var uc = 140 * tt.lv + 60;
-                if (st.goldE > uc * 1.9) { st.goldE -= uc; tt.lv++; break; }
+            } else if (wantExpand) {
+              expandBase('e');
+            } else {
+              var upI = -1, upLv = 99;
+              for (var k = 0; k < st.floorE; k++) {
+                var tt = tur.e[k];
+                if (tt && tt.lv < TURRET_MAX && tt.lv < upLv) { upLv = tt.lv; upI = k; }
               }
+              if (upI >= 0) tur.e[upI].lv++;
             }
+            st.aiTurT = d.turMul * rnd(5.5, 9.5);
+          } else {
+            st.aiTurT = 0.7; // 아직 모자라면 곧 다시 확인
           }
         }
       }
@@ -1302,12 +1422,16 @@
         var b = side === 'p' ? my : en;
         var sgn = side === 'p' ? 1 : -1;
         var tt = st.time;
+        var floors = floorCount(side);
         ctx.save();
         ctx.translate(x, GY);
         ctx.scale(sgn, 1);
 
         // 그림자
         ell(ctx, 0, 4, 104, 15, 'rgba(15,22,50,.25)');
+
+        // 기지 확장으로 위로 솟는 탑(본체 뒤에 그린다)
+        drawTowerShaft(era, floors);
 
         var roofY = -150;
         if (era === 0) roofY = drawBasePrimitive(tt);
@@ -1317,10 +1441,14 @@
         else if (era === 4) roofY = drawBaseCyber(tt);
         else roofY = drawBaseSpace(tt);
 
+        // 층별 발코니(포탑 마운트) — 본체 앞에 그려 탑에 층이 달린 것처럼
+        drawFloorPlatforms(era, floors);
+
         // 기지 피격 섬광
+        var topY = Math.min(roofY, -FLOOR_SURF[floors - 1] - 24);
         if (b.flash > 0) {
           ctx.globalAlpha = b.flash * 2.0;
-          rr(ctx, -96, roofY + 26, 192, -roofY - 26, 14, '#fff');
+          rr(ctx, -96, topY + 26, 192, -topY - 26, 14, '#fff');
           ctx.globalAlpha = 1;
         }
         ctx.restore();
@@ -1340,15 +1468,95 @@
         ctx.font = 'bold 11px system-ui, sans-serif';
         ctx.fillStyle = 'rgba(255,255,255,.92)';
         ctx.textAlign = 'center';
-        ctx.fillText((side === 'p' ? '🏠 내 기지 · ' : '🏴 적 기지 · ') + ERAS[era].short, x, GY + 42);
+        ctx.fillText((side === 'p' ? '🏠 내 기지 · ' : '🏴 적 기지 · ') + ERAS[era].short + ' · ' + floors + '층', x, GY + 42);
         ctx.textAlign = 'left';
 
-        // 포탑
+        // 포탑 — 층별 위치(높이)와 사거리가 다르다
         var slots = tur[side];
-        for (var i = 0; i < slots.length; i++) {
+        for (var i = 0; i < floors; i++) {
           if (!slots[i]) continue;
-          var tx = x + (side === 'p' ? slotOffset(i) : -slotOffset(i));
-          drawTurret(tx, GY, era, slots[i], side, i);
+          var tp = turretPos(side, i, era);
+          drawTurret(tp.x, tp.y, era, slots[i], side, i);
+        }
+      }
+
+      /* ── 기지 확장 탑(샤프트)과 층별 발코니 ── */
+      function drawTowerShaft(era, floors) {
+        if (floors <= 1) return;
+        var pal = TOWER_PAL[era];
+        var bot = 92;
+        var top = FLOOR_SURF[floors - 1] + 12;
+        ctx.save();
+        // 뒤쪽 그림자 탑
+        ctx.globalAlpha = 0.22;
+        poly(ctx, [[-FLOOR_HW[0] + 10, -bot], [-FLOOR_HW[floors - 1] + 16, -top + 8], [FLOOR_HW[floors - 1] - 16, -top + 8], [FLOOR_HW[0] - 10, -bot]], '#0a1030');
+        ctx.globalAlpha = 1;
+        // 탑 몸체 (위로 갈수록 좁아지는 사다리꼴)
+        var bw = FLOOR_HW[0] - 6, tw = FLOOR_HW[floors - 1] - 8;
+        poly(ctx, [[-bw, -bot], [-tw, -top], [tw, -top], [bw, -bot]], lg(0, -top, 0, -bot, [[0, pal.wall[0]], [0.5, pal.wall[1]], [1, pal.wall[2]]]), pal.edge, 3);
+        // 좌우 기둥 라인
+        line(ctx, -bw + 6, -bot, -tw + 4, -top + 6, 'rgba(255,255,255,.22)', 2);
+        line(ctx, bw - 6, -bot, tw - 4, -top + 6, 'rgba(0,0,0,.18)', 2);
+        for (var f = 1; f < floors; f++) {
+          var h = FLOOR_SURF[f];
+          var w = FLOOR_HW[f] - 8;
+          // 층 구분 띠
+          line(ctx, -w, -(h - 20), w, -(h - 20), 'rgba(0,0,0,.18)', 2.4);
+          // 층별 창/발광 슬릿
+          var wy = -(h - 40);
+          if (era >= 4) {
+            ctx.globalAlpha = 0.55 + Math.sin(st.time * 3 + f + tx0Noise(era)) * 0.25;
+            rr(ctx, -13, wy, 26, 7, 3.5, pal.glow);
+            ctx.globalAlpha = 1;
+          } else if (era === 3) {
+            rr(ctx, -10, wy, 20, 9, 3, '#1e2a34', pal.edge, 1.4);
+            rr(ctx, -6.5, wy + 2, 13, 4, 2, pal.glow);
+          } else if (era === 0) {
+            rr(ctx, -10, wy, 20, 9, 3, '#3a2a18', pal.edge, 1.4);
+            cir(ctx, -5, wy + 4.5, 1.7, pal.glow); cir(ctx, 5, wy + 4.5, 1.7, pal.glow);
+          } else {
+            rr(ctx, -9, wy, 18, 11, 4.5, '#2a241c', pal.edge, 1.4);
+            rr(ctx, -5.5, wy + 2, 11, 6.6, 3, pal.glow);
+          }
+        }
+        ctx.restore();
+      }
+      function tx0Noise(era) { return era * 0.7; }
+
+      function drawFloorPlatforms(era, floors) {
+        var pal = TOWER_PAL[era];
+        for (var f = 0; f < floors; f++) {
+          var h = FLOOR_SURF[f];
+          var hw = FLOOR_HW[f];
+          // 받침 브래킷
+          poly(ctx, [[-hw + 12, -h + 10], [-hw + 26, -h + 26], [-hw + 10, -h + 26]], pal.edge);
+          poly(ctx, [[hw - 12, -h + 10], [hw - 26, -h + 26], [hw - 10, -h + 26]], pal.edge);
+          // 상판 슬래브
+          rr(ctx, -hw, -h, hw * 2, 10, 3, pal.lip, pal.lipEdge, 2.2);
+          rr(ctx, -hw + 4, -h + 2, hw * 2 - 8, 2.8, 1.4, 'rgba(255,255,255,.30)');
+          // 시대별 장식
+          if (era >= 4) {
+            rr(ctx, -hw + 9, -h + 5.2, hw * 2 - 18, 2.4, 1.2, pal.trim);
+          } else if (era === 1 || era === 2) {
+            for (var k = 0; k < 5; k++) rr(ctx, -hw + 10 + k * (hw * 2 - 20) / 4 - 3, -h - 4, 6, 5, 1.5, pal.lip, pal.lipEdge, 1.2);
+          } else {
+            for (var k2 = 0; k2 < 4; k2++) cir(ctx, -hw + 12 + k2 * (hw * 2 - 24) / 3, -h + 5, 1.6, pal.trim);
+          }
+        }
+        // 다음 층 자리 (아직 잠긴 층) — 옅은 점선으로 확장 가능 표시
+        if (floors < MAX_FLOORS) {
+          var nh = FLOOR_SURF[floors], nhw = FLOOR_HW[floors];
+          ctx.save();
+          ctx.globalAlpha = 0.30;
+          ctx.setLineDash([6, 5]);
+          ctx.strokeStyle = pal.trim; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(-nhw, -nh); ctx.lineTo(nhw, -nh); ctx.stroke();
+          ctx.setLineDash([]);
+          // 잠금 자물쇠
+          ctx.globalAlpha = 0.55;
+          rr(ctx, -7, -nh - 14, 14, 11, 3, 'rgba(10,14,40,.55)');
+          ctx.beginPath(); ctx.arc(0, -nh - 14, 5, Math.PI, 0); ctx.stroke();
+          ctx.restore();
         }
       }
 
@@ -1819,10 +2027,9 @@
       }
 
       /* ── 포탑 (시대 × 3역할) ─────────────── */
-      function drawTurret(tx, gy, era, t, side, type) {
-        var y = gy - (era === 0 ? 128 : 144);
+      function drawTurret(tx, y, era, t, side, type) {
         var lv = t.lv;
-        var cfg = ERAS[era].turrets[type] || ERAS[era].turrets[0];
+        var cfg = turretDef(era, type);
         var role = cfg.k;
         var pal = [
           { body: '#a97642', body2: '#8a5c30', dark: '#4a2e14', trim: '#e8dcc0', glow: '#ffb347', glow2: '#fff3c0', barrel: '#7a5228', metal: '#c9b48a' },
@@ -3760,11 +3967,11 @@
       function frame(ts) {
         if (destroyed) return;
         if (!lastTs) lastTs = ts;
-        var dt = Math.min(0.05, (ts - lastTs) / 1000);
+        var rdt = Math.min(0.05, (ts - lastTs) / 1000);
         lastTs = ts;
-        update(dt);
+        update(rdt * GAME_SPEED);
         draw();
-        hudAcc += dt;
+        hudAcc += rdt;
         if (hudAcc > 0.12) { hudAcc = 0; updateHud(); }
         raf = window.requestAnimationFrame(frame);
       }
@@ -3793,12 +4000,13 @@
       }, { signal: ac.signal });
 
       turretBtn.addEventListener('click', function () {
-        var i = tur.p.indexOf(null);
+        var i = -1;
+        for (var fi = 0; fi < st.floorP; fi++) if (!tur.p[fi]) { i = fi; break; }
         if (i >= 0) turretBuildOrUpgrade(i);
         else {
           // 가장 낮은 레벨 업그레이드
           var bestI = -1, bestLv = 99;
-          for (var k = 0; k < tur.p.length; k++) {
+          for (var k = 0; k < st.floorP; k++) {
             if (tur.p[k] && tur.p[k].lv < TURRET_MAX && tur.p[k].lv < bestLv) { bestLv = tur.p[k].lv; bestI = k; }
           }
           if (bestI >= 0) turretBuildOrUpgrade(bestI);
@@ -3806,6 +4014,8 @@
         }
         turretBtn.blur();
       }, { signal: ac.signal });
+
+      baseBtn.addEventListener('click', function () { expandBase('p'); baseBtn.blur(); }, { signal: ac.signal });
 
       specialBtn.addEventListener('click', function () { castSpecial(); specialBtn.blur(); }, { signal: ac.signal });
       evolveBtn.addEventListener('click', function () { evolve(); evolveBtn.blur(); }, { signal: ac.signal });
@@ -3833,6 +4043,7 @@
         var k = e.key;
         if (k === '1' || k === '2' || k === '3') { produce(Number(k) - 1); e.preventDefault(); }
         else if (k === '4') { turretBtn.click(); e.preventDefault(); }
+        else if (k === '5') { expandBase('p'); e.preventDefault(); }
         else if (k === ' ' || k === 'Spacebar' || k === 'q' || k === 'Q') { castSpecial(); e.preventDefault(); }
         else if (k === 'e' || k === 'E') { evolve(); e.preventDefault(); }
         else if (k === 'r' || k === 'R') { newGame(); e.preventDefault(); }
