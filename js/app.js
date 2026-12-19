@@ -2,6 +2,27 @@
 (function () {
   'use strict';
 
+  /* ── 정적 자산 버전 (index.html의 ?v=20261219c와 같은 값) ──
+     게임 스크립트를 동적으로 불러올 때도 같은 버전 쿼리를 붙여
+     브라우저 옛 JS 캐시 때문에 이전 버전이 실행되는 일을 막는다. */
+  var ASSET_VER = '20261219c';
+  function versionedAsset(url) {
+    if (!url || !/\.(js|css)(\?|$)/i.test(url)) return url;
+    if (/([?&])v=/.test(url)) return url;
+    return url + (url.indexOf('?') >= 0 ? '&' : '?') + 'v=' + ASSET_VER;
+  }
+  function loadGameScript(id) {
+    return new Promise(function (resolve, reject) {
+      var src = versionedAsset('js/games/' + id + '.js');
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = function () { resolve(src); };
+      s.onerror = function () { reject(new Error('game script load failed: ' + id)); };
+      document.head.appendChild(s);
+    });
+  }
+
   var PREFIX = 'dg_arcade_v1:';
   var storage = {
     get: function (key, fallback) {
@@ -1148,6 +1169,9 @@
   }
 
   var Arcade = window.Arcade = {
+    assetVersion: ASSET_VER,
+    versionedAsset: versionedAsset,
+    loadGameScript: loadGameScript,
     storage: storage,
     fmtTime: fmtTime,
     fmtNumber: fmtNumber,
@@ -1177,12 +1201,13 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (28종 · 4개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (28종 · 5개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
-    { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade', 'maze', 'ageofwar'] },
-    { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'sled', 'brick', 'fishing', 'defender'] },
-    { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['tower', 'word', 'spot', 'mines', 'rescue', 'merge'] },
-    { id: 'board', label: '🎱 보드 · 당구 · 스포츠', tab: '🎱 보드·당구·스포츠', ids: ['janggi', 'omok', 'billiards3', 'billiards4', 'freekick', 'homerun', 'pingpong', 'slamdunk', 'pitching', 'matgo', 'onecard' ] }
+    { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'maze', 'crowd', 'shooter', 'defender'] },
+    { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['freekick', 'homerun', 'pitching', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
+    { id: 'board', label: '♟️ 보드 · 카드', tab: '♟️ 보드·카드', ids: ['janggi', 'omok', 'matgo', 'onecard'] },
+    { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'merge'] },
+    { id: 'strategy', label: '🏰 전략 · 아케이드', tab: '🏰 전략·아케이드', ids: ['tower', 'ageofwar', 'racing', 'sled', 'brick', 'fishing'] }
   ];
   var activeGenre = 'all';
 
