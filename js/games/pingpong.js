@@ -1,4 +1,4 @@
-/* 동구 아케이드 — 동구 스매시 탁구 (선수 눈높이 백뷰 3D 원근 · 스윙 세기 강약 · 빗겨치기 바운드 꺾임 · AI 랠리) */
+/* 동구 아케이드 — 동구 스매시 탁구 (선수 눈높이 백뷰 3D 원근 · 스윙 세기 강약 · 빗겨치기 바운드 꺾임 · AI 랠리 · 🏆 토너먼트 8강→4강→결승) */
 (function () {
   'use strict';
 
@@ -26,6 +26,7 @@
   var WIN_SCORE = 11;                                // 11점제(듀스 포함)
   var SETS_TO_WIN = 2;                               // 3판 2선승
   var BEST_KEY = 'best_pingpong';
+  var TOUR_WIN_KEY = 'tour_wins_pingpong';        // 🏆 토너먼트 우승 횟수(localStorage)
   var FONT = 'system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
 
   /* ── 선수 눈높이 백뷰 3D 원근 카메라 ───────────────────────────────
@@ -41,10 +42,20 @@
   var RACKET_MIN = TX0, RACKET_MAX = TX1;     // 내 라켓 좌우 범위(탁구대 폭)
 
   var DIFFS = {
-    easy: { label: '초급', desc: '느린 반응 · 잦은 실수', react: 0.34, move: 280, reach: 48, noise: 140, spinRead: 0.20, spinAmt: 0.14, smash: 0.02, speed: 600, err: 0.18 },
-    mid:  { label: '중급', desc: '안정적인 랠리 · 가끔 스매시', react: 0.22, move: 420, reach: 52, noise: 98, spinRead: 0.55, spinAmt: 0.34, smash: 0.10, speed: 660, err: 0.08 },
-    hard: { label: '고급', desc: '빠른 반응 · 강력한 스매시', react: 0.08, move: 600, reach: 56, noise: 76, spinRead: 0.85, spinAmt: 0.50, smash: 0.24, speed: 720, err: 0.02 }
+    easy: { label: '초급', desc: '느린 반응 · 잦은 실수', react: 0.34, move: 280, reach: 48, noise: 140, spinRead: 0.20, spinAmt: 0.14, smash: 0.02, speed: 600, smashSpeed: 1000, err: 0.18 },
+    mid:  { label: '중급', desc: '안정적인 랠리 · 가끔 스매시', react: 0.22, move: 420, reach: 52, noise: 98, spinRead: 0.55, spinAmt: 0.34, smash: 0.10, speed: 660, smashSpeed: 1000, err: 0.08 },
+    hard: { label: '고급', desc: '빠른 반응 · 강력한 스매시', react: 0.08, move: 600, reach: 56, noise: 76, spinRead: 0.85, spinAmt: 0.50, smash: 0.24, speed: 720, smashSpeed: 1060, err: 0.02 }
   };
+
+  /* ── 🏆 토너먼트 대진 (8강 → 4강 → 결승) — 라운드가 올라갈수록 상대 AI가 강해진다 ── */
+  var TOUR = [
+    { key: 'r8',    name: '8강전', opp: '신입 도전자',     tag: '초급+', desc: '리턴율·구속 적당 · 스핀 약함',                 color: '#7ef0ff',
+      cfg: { label: '초급+', desc: '신입 도전자',     react: 0.30, move: 315, reach: 50, noise: 122, spinRead: 0.30, spinAmt: 0.20, smash: 0.04, speed: 615, smashSpeed: 1010, err: 0.15 } },
+    { key: 'r4',    name: '4강전', opp: '동네 고수',       tag: '중급+', desc: '빠른 랠리 · 스핀 구사',                        color: '#ffd166',
+      cfg: { label: '중급+', desc: '동네 고수',       react: 0.17, move: 470, reach: 54, noise: 86,  spinRead: 0.68, spinAmt: 0.42, smash: 0.15, speed: 690, smashSpeed: 1040, err: 0.06 } },
+    { key: 'final', name: '결승전', opp: '국가대표 챔피언', tag: '고급+', desc: '빠른 반응 · 강력한 강스매시 · 날카로운 빗겨치기', color: '#ff8fa8',
+      cfg: { label: '고급+', desc: '국가대표 챔피언', react: 0.05, move: 665, reach: 58, noise: 60,  spinRead: 0.95, spinAmt: 0.62, smash: 0.32, speed: 765, smashSpeed: 1100, err: 0.012 } }
+  ];
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rr(c, x, y, w, h, r) {
@@ -63,7 +74,7 @@
     emoji: '🏓',
     theme: 'pingpong',
     tags: ['탁구', '스포츠'],
-    desc: '선수 눈높이 3D 원근 시점에서 마우스 휘두르는 힘으로 강약을 조절하고, 빗겨치면 바운드 후 반대로 꺾이는 회전 탁구! 초급·중급·고급 AI와 11점제 3판 2선승 랠리 승부.',
+    desc: '선수 눈높이 3D 원근 시점에서 마우스 휘두르는 힘으로 강약을 조절하고, 빗겨치면 바운드 후 반대로 꺾이는 회전 탁구! 🏆 토너먼트(8강→4강→결승)에서 점점 강해지는 상대를 꺾고 우승에 도전! 초급·중급·고급 AI 자유 대전도 11점제 3판 2선승.',
     bestKey: BEST_KEY,
     formatBest: function (v) {
       if (v === null || v === undefined) return '-';
@@ -72,6 +83,30 @@
     controls: '마우스·터치 드래그로 라켓 이동 · 빠르게 휘두르면 자동 강스매시(천천히는 드롭샷) · 빗겨치면 바운드 후 반대로 꺾임 · 클릭/Space 강스매시 · Esc 일시정지',
     mount: function (root) {
       root.innerHTML =
+        '<style>' +
+          /* 토너먼트 UI — pingpong.js 단독 배포용으로 범위를 .pp-로 한정해 주입 */
+          '.pp-mode{display:flex;gap:6px}' +
+          '.pp-mode .pp-modebtn{flex:1 1 0;min-height:42px;font-size:12.5px;font-weight:900;padding:6px 8px}' +
+          '.pp-mode .pp-modebtn.is-active{background:linear-gradient(180deg,#ffe88f 0%,#ffc83d 48%,#ff9f1c 100%);border-color:#fff0c0;color:#1c1226;box-shadow:0 4px 0 #9a5600,inset 0 1px 0 rgba(255,255,255,.6)}' +
+          '.pp-tour{display:flex;flex-direction:column;gap:6px;padding:8px 9px;border-radius:11px;background:rgba(10,18,54,.82);border:1.5px solid rgba(255,214,110,.42)}' +
+          '.pp-tour-rounds{display:flex;gap:5px;align-items:stretch}' +
+          '.pp-rchip{flex:1 1 0;text-align:center;font-size:11px;font-weight:900;padding:5px 2px;border-radius:8px;border:1.5px solid rgba(140,170,255,.3);background:rgba(12,20,56,.72);color:#93a6da;letter-spacing:-.01em;white-space:nowrap}' +
+          '.pp-rchip.is-cur{border-color:#ffe27a;color:#1c1226;background:linear-gradient(180deg,#ffe88f,#ffc83d);box-shadow:0 0 10px rgba(255,200,61,.5)}' +
+          '.pp-rchip.is-done{border-color:#5ee6a8;color:#00311f;background:linear-gradient(180deg,#9bf7cf,#39d99a)}' +
+          '.pp-rchip.is-lost{border-color:#ff8fa3;color:#40030f;background:linear-gradient(180deg,#ffb9c4,#ff6a86)}' +
+          '.pp-tour-opp{display:flex;align-items:center;justify-content:space-between;gap:6px}' +
+          '.pp-tour-name{font-size:13px;font-weight:900;color:#fff;letter-spacing:-.01em}' +
+          '.pp-tour-tag{flex:none;font-size:10.5px;font-weight:900;color:#1c1226;padding:2px 7px;border-radius:99px;background:linear-gradient(180deg,#bff4ff,#7dd8ff);font-family:var(--mono)}' +
+          '.pp-tour-desc{font-size:10.5px;font-weight:800;color:#bfd0ff;line-height:1.4;word-break:keep-all}' +
+          '.pp-tour-wins{font-size:11px;font-weight:900;color:#ffe27a;text-align:right;font-family:var(--mono)}' +
+          '.pp-trophy{font-size:60px;line-height:1;margin:0 0 4px;filter:drop-shadow(0 0 18px rgba(255,214,90,.85));animation:ppTrophyBounce 1s ease-in-out infinite}' +
+          '@keyframes ppTrophyBounce{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-8px) scale(1.06)}}' +
+          '@media (prefers-reduced-motion:reduce){.pp-trophy{animation:none}}' +
+          '.pp-stage-wrap .result-overlay.pp-round-win{background:radial-gradient(circle at 50% 36%,rgba(10,54,42,.93),rgba(6,9,26,.92) 72%);box-shadow:inset 0 0 0 2px rgba(94,230,168,.62)}' +
+          '.pp-stage-wrap .result-overlay.pp-tour-win{background:radial-gradient(circle at 50% 36%,rgba(70,50,6,.95),rgba(8,10,34,.93) 72%);box-shadow:inset 0 0 0 2px rgba(255,214,110,.85)}' +
+          '.pp-stage-wrap .result-overlay.pp-tour-win h3{color:#ffe88f;text-shadow:0 0 20px rgba(255,200,61,.9),0 2px 0 rgba(60,36,0,.7)}' +
+          '.pp-stage-wrap .result-overlay.pp-tour-win p{color:#ffeec2}' +
+        '</style>' +
         '<div class="game-shell">' +
           '<div class="game-head">' +
             '<div>' +
@@ -82,6 +117,7 @@
               '<div class="pill hot"><span class="lbl">내 점수</span><span class="val" id="pp-score">0</span></div>' +
               '<div class="pill"><span class="lbl">AI 점수</span><span class="val" id="pp-aiscore">0</span></div>' +
               '<div class="pill"><span class="lbl">세트</span><span class="val" id="pp-sets">0 : 0</span></div>' +
+              '<div class="pill" id="pp-roundpill" style="display:none"><span class="lbl">🏆 라운드</span><span class="val" id="pp-round">8강전</span></div>' +
               '<div class="pill"><span class="lbl">최고</span><span class="val" id="pp-best">0</span></div>' +
             '</div>' +
           '</div>' +
@@ -90,18 +126,36 @@
               '<canvas class="pp-canvas" id="pp-canvas" width="' + W + '" height="' + H + '" role="img" aria-label="동구 스매시 탁구 게임 화면"></canvas>' +
               '<div class="ac-banner" id="pp-banner" aria-live="polite"></div>' +
               '<div class="result-overlay" id="pp-overlay" role="dialog" aria-label="경기 결과">' +
+                '<div class="pp-trophy" id="pp-trophy" aria-hidden="true" hidden>🏆</div>' +
                 '<h3 id="pp-ovtitle"></h3>' +
                 '<p id="pp-ovsub"></p>' +
                 '<div class="new-record" id="pp-newrec" hidden></div>' +
-                '<div class="ov-actions"><button class="btn primary" type="button" id="pp-retry">다시 도전</button></div>' +
+                '<div class="ov-actions">' +
+                  '<button class="btn primary" type="button" id="pp-retry">다시 도전</button>' +
+                  '<button class="btn" type="button" id="pp-alt" hidden>↩ 8강부터 새 토너먼트</button>' +
+                '</div>' +
               '</div>' +
             '</div>' +
             '<div class="pp-controls">' +
               '<div class="pp-diffhead">' +
-                '<span class="pp-lbl">AI 난이도</span>' +
-                '<span class="pp-diffinfo" id="pp-diffinfo">중급 · 안정적인 랠리</span>' +
+                '<span class="pp-lbl" id="pp-modelbl">토너먼트 대진</span>' +
+                '<span class="pp-diffinfo" id="pp-diffinfo">8강전 · 신입 도전자</span>' +
               '</div>' +
-              '<div class="pp-diff" id="pp-diff">' +
+              '<div class="pp-mode" id="pp-mode">' +
+                '<button class="btn pp-modebtn is-active" type="button" data-mode="tournament" id="pp-mode-tour" title="새 토너먼트 시작 (8강부터)">🏆 토너먼트</button>' +
+                '<button class="btn pp-modebtn" type="button" data-mode="free" id="pp-mode-free" title="자유 대전 (초급·중급·고급)">🎯 자유 대전</button>' +
+              '</div>' +
+              '<div class="pp-tour" id="pp-tour">' +
+                '<div class="pp-tour-rounds" id="pp-rounds">' +
+                  '<span class="pp-rchip is-cur" data-r="0">8강</span>' +
+                  '<span class="pp-rchip" data-r="1">4강</span>' +
+                  '<span class="pp-rchip" data-r="2">결승</span>' +
+                '</div>' +
+                '<div class="pp-tour-opp"><span class="pp-tour-name" id="pp-oppname">신입 도전자</span><span class="pp-tour-tag" id="pp-opptag">초급+</span></div>' +
+                '<div class="pp-tour-desc" id="pp-oppdesc">리턴율·구속 적당 · 스핀 약함</div>' +
+                '<div class="pp-tour-wins" id="pp-tourwins">🏆 우승 0회</div>' +
+              '</div>' +
+              '<div class="pp-diff" id="pp-diff" style="display:none">' +
                 '<button class="btn pp-dif" type="button" data-diff="easy">초급</button>' +
                 '<button class="btn pp-dif is-active" type="button" data-diff="mid">중급</button>' +
                 '<button class="btn pp-dif" type="button" data-diff="hard">고급</button>' +
@@ -112,13 +166,14 @@
                 '<button class="btn pp-move" type="button" id="pp-right" aria-label="라켓 오른쪽으로">▶</button>' +
               '</div>' +
               '<div class="pp-rule" id="pp-rule">' +
+                '🏆 <b>토너먼트</b>: 8강(초급+) → 4강(중급+) → 결승(고급+)으로 갈수록 상대 AI가 강해져요. · 자유 대전은 초급·중급·고급.<br />' +
                 '<b>11점제</b>(10-10 이후 2점 차) · <b>3판 2선승</b> · 2점마다 서브 교대.<br />마우스를 <b>빠르게 휘두르면 자동 강스매시</b>, 천천히 갖다 대면 <b>드롭샷</b>! 라켓을 <b>오른쪽으로 빗겨치면 바운드 후 왼쪽(←)</b>, <b>왼쪽으로 빗겨치면 오른쪽(→)</b>으로 공이 팍 꺾여요.' +
               '</div>' +
               '<div class="pp-modes">' +
                 '<button class="btn" type="button" id="pp-new">🔄 새 경기</button>' +
               '</div>' +
             '</div>' +
-            '<p class="pp-hint">선수 눈높이 <b>3D 원근 시점</b>에서 옆으로 눕힌 라켓을 마우스·터치 <b>드래그</b>(또는 <b>← →</b>)로 움직이세요. <b>빠르게 휘두르면(위로 밀거나 옆으로)</b> 자동으로 <b>강스매시</b>, <b>천천히 갖다 대면 드롭샷</b>으로 강약이 조절돼요. 라켓을 <b>오른쪽으로 빗겨치면</b> 상대 코트에 바운드된 공이 <b>왼쪽(←)</b>으로, <b>왼쪽으로 빗겨치면 오른쪽(→)</b>으로 팍 꺾여요. <b>클릭 · Space · 💥 강스매시</b> 보조도 그대로! 상대 코트를 벗어나면 <b>아웃</b>, 네트에 걸리면 <b>실점</b>입니다.</p>' +
+            '<p class="pp-hint">선수 눈높이 <b>3D 원근 시점</b>에서 옆으로 눕힌 라켓을 마우스·터치 <b>드래그</b>(또는 <b>← →</b>)로 움직이세요. <b>빠르게 휘두르면(위로 밀거나 옆으로)</b> 자동으로 <b>강스매시</b>, <b>천천히 갖다 대면 드롭샷</b>으로 강약이 조절돼요. 라켓을 <b>오른쪽으로 빗겨치면</b> 상대 코트에 바운드된 공이 <b>왼쪽(←)</b>으로, <b>왼쪽으로 빗겨치면 오른쪽(→)</b>으로 팍 꺾여요. <b>클릭 · Space · 💥 강스매시</b> 보조도 그대로! 상대 코트를 벗어나면 <b>아웃</b>, 네트에 걸리면 <b>실점</b>입니다. <b>🏆 토너먼트</b>는 8강→4강→결승, <b>결승까지 이기면 우승 트로피</b>!</p>' +
           '</div>' +
         '</div>';
 
@@ -143,6 +198,18 @@
       var leftBtn = $('pp-left');
       var rightBtn = $('pp-right');
       var newBtn = $('pp-new');
+      var roundPillEl = $('pp-roundpill');
+      var roundEl = $('pp-round');
+      var modeEl = $('pp-mode');
+      var tourEl = $('pp-tour');
+      var roundsEl = $('pp-rounds');
+      var oppNameEl = $('pp-oppname');
+      var oppTagEl = $('pp-opptag');
+      var oppDescEl = $('pp-oppdesc');
+      var tourWinsEl = $('pp-tourwins');
+      var modelblEl = $('pp-modelbl');
+      var altBtn = $('pp-alt');
+      var trophyEl = $('pp-trophy');
 
       var ac = new AbortController();
       var destroyed = false;
@@ -152,12 +219,18 @@
 
       var storedBest = Arcade.storage.get(BEST_KEY, null);
       var bestInit = (storedBest === null || storedBest === undefined) ? 0 : Number(storedBest) || 0;
+      var storedWins = Arcade.storage.get(TOUR_WIN_KEY, null);
+      var tourWinsInit = (storedWins === null || storedWins === undefined) ? 0 : Number(storedWins) || 0;
 
       var S = {
         time: 0,
         lastHitPower: 0,
         phase: 'serve',            // serve | rally | point | over
         diff: 'mid',
+        mode: 'tournament',        // tournament | free — 🏆 토너먼트가 기본 모드
+        round: 0,                  // 토너먼트 라운드 (0=8강, 1=4강, 2=결승)
+        tourWins: tourWinsInit,    // 누적 우승 횟수(localStorage 저장)
+        roundIntro: false,         // 라운드 시작 배너 표시 대기
         scoreP: 0, scoreA: 0,
         setsP: 0, setsA: 0,
         setNum: 1,
@@ -183,6 +256,11 @@
       function pushEvent(type, who, extra) {
         S.events.push({ t: Math.round(S.time * 1000) / 1000, type: type, who: who || null, extra: extra || '' });
         if (S.events.length > 60) S.events.shift();
+      }
+
+      /* 현재 모드의 AI 설정: 자유 대전은 DIFFS[S.diff], 토너먼트는 라운드별 TOUR[S.round].cfg */
+      function curCfg() {
+        return S.mode === 'tournament' ? TOUR[S.round].cfg : DIFFS[S.diff];
       }
 
       /* ── 3D 원근 투영: 선수 눈높이 백뷰 ─────────────────────────────
@@ -569,12 +647,13 @@
         }
         c.restore();
 
-        // 이름표
-        c.font = '900 11px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.lineWidth = 3.5; c.strokeStyle = 'rgba(8,12,40,.78)';
-        c.strokeText('AI', hx, headY - headR - 12);
-        c.fillStyle = '#bfe9ff';
-        c.fillText('AI', hx, headY - headR - 12);
+        // 이름표 (토너먼트에서는 라운드 상대 이름)
+        var tagName = S.mode === 'tournament' ? TOUR[S.round].opp : 'AI';
+        c.font = '900 ' + (S.mode === 'tournament' ? 13 : 11) + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.lineWidth = 3.8; c.strokeStyle = 'rgba(8,12,40,.82)';
+        c.strokeText(tagName, hx, headY - headR - 12);
+        c.fillStyle = S.mode === 'tournament' ? TOUR[S.round].color : '#bfe9ff';
+        c.fillText(tagName, hx, headY - headR - 12);
       }
 
       /* ── 그리기: 내 라켓(옆으로 눕힌 셰이크핸드 자세 · 아담한 크기 · 반투명) ── */
@@ -864,13 +943,47 @@
         setsEl.textContent = S.setsP + ' : ' + S.setsA;
         bestEl.textContent = String(S.best);
         bestEl.title = '최고 랠리 ' + S.best + '회';
+        if (S.mode === 'tournament') roundEl.textContent = TOUR[S.round].name;
       }
-      function updateDiffUi() {
+      function updateModeUi() {
+        var isTour = S.mode === 'tournament';
+        var i;
+        var mbtns = modeEl.querySelectorAll('.pp-modebtn');
+        for (i = 0; i < mbtns.length; i++) {
+          mbtns[i].classList.toggle('is-active', mbtns[i].getAttribute('data-mode') === S.mode);
+        }
         var btns = diffEl.querySelectorAll('.pp-dif');
-        for (var i = 0; i < btns.length; i++) {
+        for (i = 0; i < btns.length; i++) {
           btns[i].classList.toggle('is-active', btns[i].getAttribute('data-diff') === S.diff);
         }
-        diffInfoEl.textContent = DIFFS[S.diff].label + ' · ' + DIFFS[S.diff].desc;
+        diffEl.style.display = isTour ? 'none' : '';
+        tourEl.style.display = isTour ? '' : 'none';
+        roundPillEl.style.display = isTour ? '' : 'none';
+        if (isTour) {
+          var t = TOUR[S.round];
+          modelblEl.textContent = '토너먼트 대진';
+          diffInfoEl.textContent = t.name + ' · ' + t.opp;
+          oppNameEl.textContent = t.opp;
+          oppTagEl.textContent = t.tag;
+          oppDescEl.textContent = t.desc;
+          tourWinsEl.textContent = '🏆 우승 ' + S.tourWins + '회';
+          roundEl.textContent = t.name;
+          var chips = roundsEl.querySelectorAll('.pp-rchip');
+          var names = ['8강', '4강', '결승'];
+          for (i = 0; i < chips.length; i++) {
+            var won = S.matchOver && S.matchWinner === 'player' && i === S.round;
+            var lost = S.matchOver && S.matchWinner === 'ai' && i === S.round;
+            var done = i < S.round || won;
+            var cur = i === S.round && !done && !lost;
+            chips[i].classList.toggle('is-done', done);
+            chips[i].classList.toggle('is-cur', cur);
+            chips[i].classList.toggle('is-lost', lost);
+            chips[i].textContent = (done ? '✓ ' : lost ? '✕ ' : '') + names[i];
+          }
+        } else {
+          modelblEl.textContent = 'AI 난이도';
+          diffInfoEl.textContent = DIFFS[S.diff].label + ' · ' + DIFFS[S.diff].desc;
+        }
       }
       function showBanner(text, cls, ms) {
         clearTimeout(bannerTimer);
@@ -918,13 +1031,19 @@
         S.trail.length = 0;
         acc = 0;
         pushEvent('serve-ready', S.server);
-        showBanner(S.server === 'player' ? '내 서브!' : 'AI 서브', '', 800);
+        if (S.roundIntro) {
+          S.roundIntro = false;
+          var tr0 = TOUR[S.round];
+          showBanner('🏆 ' + tr0.name + ' · ' + tr0.opp, 'clear', 1400);
+        } else {
+          showBanner(S.server === 'player' ? '내 서브!' : 'AI 서브', '', 800);
+        }
       }
 
       function launchServe(fast) {
         if (S.phase !== 'serve') return;
         var server = S.server;
-        var cfg = DIFFS[S.diff];
+        var cfg = curCfg();
         var x0 = server === 'player' ? S.racket.x : S.ai.x;
         var y0 = server === 'player' ? PR_Y - 6 : AIR_Y + 6;
         var yB = server === 'player' ? NY + 150 : NY - 150;   // 자기 코트 바운드 지점
@@ -1001,7 +1120,7 @@
         S.rally++;
         updateRallyBest();
         // AI 반응 준비(난이도별 반응 지연·예측 오차)
-        var cfg = DIFFS[S.diff];
+        var cfg = curCfg();
         S.ai.react = 0;
         S.ai.reactDelay = cfg.react + Math.random() * 0.05;
         S.ai.noise = (Math.random() * 2 - 1) * cfg.noise;
@@ -1038,7 +1157,7 @@
       }
 
       function aiHit() {
-        var b = S.ball, a = S.ai, cfg = DIFFS[S.diff];
+        var b = S.ball, a = S.ai, cfg = curCfg();
         a.hitFlash = 1;
         var isSmash = Math.random() < cfg.smash;
         var spin = (Math.random() * 2 - 1) * cfg.spinAmt;
@@ -1051,7 +1170,7 @@
         if (isSmash) {
           ty = TY1 - 80 - Math.random() * 60;
           tx = clamp(b.x + off * 95 - spin * 84, TX0 + 50, TX1 - 50);
-          speed = S.diff === 'hard' ? 1060 : 1000;
+          speed = cfg.smashSpeed || 1000;
         }
         // 난이도별 실수: 가끔 아웃/폴트
         if (Math.random() < cfg.err) {
@@ -1166,8 +1285,27 @@
             S.matchOver = true;
             S.matchWinner = S.setsP >= SETS_TO_WIN ? 'player' : 'ai';
             S.pointTimer = 1.9;
-            showBanner(S.matchWinner === 'player' ? '🏆 경기 승리!' : '😢 경기 패배…', S.matchWinner === 'player' ? 'clear' : 'boss', 1700);
-            sfx(S.matchWinner === 'player' ? 'fanfare' : 'lose');
+            if (S.mode === 'tournament') {
+              var trm = TOUR[S.round];
+              if (S.matchWinner === 'player') {
+                if (S.round < TOUR.length - 1) {
+                  showBanner('🎉 ' + trm.name + ' 승리! → ' + TOUR[S.round + 1].name + ' 진출!', 'clear', 1750);
+                } else {
+                  S.tourWins++;
+                  Arcade.storage.set(TOUR_WIN_KEY, S.tourWins);
+                  showBanner('🏆 토너먼트 우승!!', 'clear', 1900);
+                  pushEvent('tour-champion', 'player', String(S.tourWins));
+                }
+                sfx('fanfare');
+              } else {
+                showBanner('😢 ' + trm.name + ' 탈락…', 'boss', 1750);
+                sfx('lose');
+              }
+            } else {
+              showBanner(S.matchWinner === 'player' ? '🏆 경기 승리!' : '😢 경기 패배…', S.matchWinner === 'player' ? 'clear' : 'boss', 1700);
+              sfx(S.matchWinner === 'player' ? 'fanfare' : 'lose');
+            }
+            updateModeUi();
             pushEvent('match-end', S.matchWinner, S.setsP + '-' + S.setsA);
           } else {
             showBanner(leader === 'player' ? '세트 획득!' : '세트 내줌…', leader === 'player' ? 'clear' : 'boss', 1400);
@@ -1180,9 +1318,42 @@
 
       function showOverlay() {
         var won = S.matchWinner === 'player';
-        ovTitle.textContent = won ? '🏆 경기 승리!' : '😢 경기 패배…';
-        ovSub.textContent = '세트 ' + S.setsP + ' : ' + S.setsA + ' · ' + DIFFS[S.diff].label + ' AI · 최고 랠리 ' + S.best + '회';
-        if (S.best > S.bestBefore && S.best > 0) {
+        var isTour = S.mode === 'tournament';
+        var tr = isTour ? TOUR[S.round] : null;
+        overlay.classList.remove('pp-round-win', 'pp-tour-win');
+        trophyEl.hidden = true;
+        altBtn.hidden = true;
+        altBtn.textContent = '↩ 8강부터 새 토너먼트';
+        if (!isTour) {
+          ovTitle.textContent = won ? '🏆 경기 승리!' : '😢 경기 패배…';
+          ovSub.textContent = '세트 ' + S.setsP + ' : ' + S.setsA + ' · ' + DIFFS[S.diff].label + ' AI · 최고 랠리 ' + S.best + '회';
+          retryBtn.textContent = '다시 도전';
+        } else if (won) {
+          if (S.round < TOUR.length - 1) {
+            var next = TOUR[S.round + 1];
+            ovTitle.textContent = '🎉 ' + tr.name + ' 승리! → ' + next.name + ' 진출!';
+            ovSub.textContent = '세트 ' + S.setsP + ' : ' + S.setsA + ' · ' + tr.opp + ' 격파! 다음 상대: ' + next.opp + ' (' + next.tag + ') · 최고 랠리 ' + S.best + '회';
+            retryBtn.textContent = '▶ ' + next.name + ' 도전!';
+            overlay.classList.add('pp-round-win');
+          } else {
+            ovTitle.textContent = '🏆 토너먼트 우승!!';
+            ovSub.textContent = '8강 → 4강 → 결승 전승! · 세트 ' + S.setsP + ' : ' + S.setsA + ' · ' + tr.opp + ' 격파 · 최고 랠리 ' + S.best + '회';
+            retryBtn.textContent = '🏆 새 토너먼트 도전';
+            trophyEl.hidden = false;
+            overlay.classList.add('pp-tour-win');
+          }
+        } else {
+          ovTitle.textContent = '😢 ' + tr.name + ' 탈락…';
+          ovSub.textContent = '세트 ' + S.setsP + ' : ' + S.setsA + ' · ' + tr.opp + ' (' + tr.tag + ')에게 패배 · 최고 랠리 ' + S.best + '회';
+          retryBtn.textContent = '🔄 ' + tr.name + ' 재도전';
+          if (S.round > 0) altBtn.hidden = false;
+        }
+        if (isTour && won && S.round === TOUR.length - 1) {
+          newRecEl.hidden = false;
+          var rec = '🏆 우승 ' + S.tourWins + '회 달성!';
+          if (S.best > S.bestBefore && S.best > 0) rec += ' · 🔥 최고 랠리 ' + S.best + '회';
+          newRecEl.textContent = rec;
+        } else if (S.best > S.bestBefore && S.best > 0) {
           newRecEl.hidden = false;
           newRecEl.textContent = '🏆 최고 랠리 ' + S.best + '회!';
         } else {
@@ -1191,6 +1362,7 @@
         }
         overlay.classList.add('show');
         updateHud();
+        updateModeUi();
       }
 
       function afterPoint() {
@@ -1212,8 +1384,7 @@
         startServe();
       }
 
-      function newMatch(diff) {
-        if (diff && DIFFS[diff]) S.diff = diff;
+      function resetMatchCore() {
         S.scoreP = 0; S.scoreA = 0;
         S.setsP = 0; S.setsA = 0;
         S.setNum = 1;
@@ -1228,16 +1399,36 @@
         S.ball.kickPow = 1; S.lastHitPower = 0;
         S.shake = 0; S.netShake = 0;
         overlay.classList.remove('show');
+        overlay.classList.remove('pp-round-win', 'pp-tour-win');
         hideBanner();
-        updateDiffUi();
+      }
+
+      function newMatch(diff) {
+        if (diff && DIFFS[diff]) { S.diff = diff; S.mode = 'free'; }
+        S.roundIntro = false;
+        resetMatchCore();
+        updateModeUi();
         updateHud();
-        pushEvent('new-match', null, S.diff);
+        pushEvent('new-match', null, S.mode === 'tournament' ? ('tournament:' + TOUR[S.round].key) : S.diff);
         startServe();
       }
 
+      /* 🏆 토너먼트 라운드 시작: 0=8강, 1=4강, 2=결승 */
+      function startRound(round) {
+        S.mode = 'tournament';
+        S.round = clamp(round === undefined ? 0 : round, 0, TOUR.length - 1);
+        S.roundIntro = true;
+        resetMatchCore();
+        updateModeUi();
+        updateHud();
+        pushEvent('new-round', null, TOUR[S.round].key);
+        startServe();
+      }
+      function startTournament() { startRound(0); }
+
       /* ── AI 예측(도착 x) ── */
       function predictArrivalX() {
-        var b = S.ball, cfg = DIFFS[S.diff];
+        var b = S.ball, cfg = curCfg();
         var x = b.x, y = b.y, z = b.z, vx = b.vx, vy = b.vy, vz = b.vz;
         var spin = b.spin * cfg.spinRead;
         var kp = b.kickPow === undefined ? 1 : b.kickPow;
@@ -1283,7 +1474,7 @@
       }
 
       function updateAI(dt) {
-        var a = S.ai, cfg = DIFFS[S.diff];
+        var a = S.ai, cfg = curCfg();
         var px = a.x;
         var target;
         if (S.phase === 'rally' && S.hitter === 'player' && S.ball.vy < 0) {
@@ -1354,7 +1545,7 @@
 
       /* ── 물리 스텝 ── */
       function physicsStep(dt) {
-        var b = S.ball, cfg = DIFFS[S.diff];
+        var b = S.ball, cfg = curCfg();
         var prevY = b.y;
         // 수직 운동(중력)
         if (b.z > 0 || b.vz > 0) {
@@ -1488,6 +1679,66 @@
         }
       }
 
+      /* ── 🏆 토너먼트 라운드 배지(화면 왼쪽 위 — 전광판·스윙 게이지와 겹치지 않게) ── */
+      function drawTrophyIcon(c, cx, cy, s) {
+        c.save();
+        c.translate(cx, cy); c.scale(s, s);
+        var g = c.createLinearGradient(0, -14, 0, 12);
+        g.addColorStop(0, '#fff6c2'); g.addColorStop(0.5, '#ffd24a'); g.addColorStop(1, '#e09612');
+        c.fillStyle = g; c.strokeStyle = '#6e4204'; c.lineWidth = 1.7;
+        c.beginPath();
+        c.moveTo(-8, -12); c.lineTo(8, -12);
+        c.quadraticCurveTo(8, 0, 3, 2); c.lineTo(-3, 2); c.quadraticCurveTo(-8, 0, -8, -12);
+        c.closePath(); c.fill(); c.stroke();
+        c.beginPath(); c.arc(-8, -7, 4.6, Math.PI * 0.5, Math.PI * 1.5); c.stroke();
+        c.beginPath(); c.arc(8, -7, 4.6, -Math.PI * 0.5, Math.PI * 0.5); c.stroke();
+        c.fillRect(-2, 2, 4, 5); c.strokeRect(-2, 2, 4, 5);
+        c.fillRect(-6.5, 7, 13, 4); c.strokeRect(-6.5, 7, 13, 4);
+        c.restore();
+      }
+
+      function drawTourBadge(c) {
+        if (S.mode !== 'tournament') return;
+        var t = TOUR[S.round];
+        var x = 10, y = 18, w = 162, h = 76;
+        c.save();
+        c.fillStyle = 'rgba(6,12,38,.9)';
+        rr(c, x, y, w, h, 12); c.fill();
+        c.strokeStyle = t.color; c.lineWidth = 2.2;
+        rr(c, x, y, w, h, 12); c.stroke();
+        drawTrophyIcon(c, x + 21, y + 16, 0.72);
+        c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.font = '900 15px ' + FONT;
+        c.fillStyle = t.color;
+        c.fillText(t.name, x + 36, y + 16);
+        c.textAlign = 'right';
+        c.font = '800 10.5px ' + FONT;
+        c.fillStyle = '#9fb6ee';
+        c.fillText((S.round + 1) + ' / ' + TOUR.length, x + w - 9, y + 16);
+        c.textAlign = 'left';
+        c.font = '900 12.5px ' + FONT;
+        c.fillStyle = '#f2f7ff';
+        c.fillText(t.opp, x + 12, y + 37);
+        // 라운드 진행 핍 3개 (완료=금색 · 현재=하늘색 펄스 · 탈락=분홍 · 예정=어두움)
+        var pipW = 42, pipGap = 6, pipX = x + 11, pipY = y + 60;
+        for (var i = 0; i < TOUR.length; i++) {
+          var done = i < S.round || (S.matchOver && S.matchWinner === 'player' && i === S.round);
+          var lost = S.matchOver && S.matchWinner === 'ai' && i === S.round;
+          var cur = i === S.round && !done && !lost;
+          var px = pipX + i * (pipW + pipGap);
+          c.fillStyle = done ? '#ffd24a' : lost ? '#ff6a86' : 'rgba(140,170,255,.22)';
+          rr(c, px, pipY - 4, pipW, 8, 4); c.fill();
+          if (cur) {
+            var pulse = 0.5 + 0.5 * Math.sin(S.time * 6);
+            c.fillStyle = 'rgba(126,240,255,' + (0.45 + 0.4 * pulse).toFixed(2) + ')';
+            rr(c, px, pipY - 4, pipW * (0.45 + 0.25 * pulse), 8, 4); c.fill();
+            c.strokeStyle = 'rgba(126,240,255,.85)'; c.lineWidth = 1.3;
+            rr(c, px, pipY - 4, pipW, 8, 4); c.stroke();
+          }
+        }
+        c.restore();
+      }
+
       /* ── 스윙 힘 게이지(화면 오른쪽 위) ── */
       function drawPowerGauge(c) {
         var pw = racketPower();
@@ -1530,6 +1781,7 @@
         drawPlayerRacket(c);
         drawEffects(c);
         drawPowerGauge(c);
+        drawTourBadge(c);
         // 서브 대기 안내
         if (S.phase === 'serve') {
           var msg = S.server === 'player' ? '내 서브! (Space/클릭)' : 'AI 서브…';
@@ -1638,13 +1890,47 @@
         sfx('select');
         newMatch(d);
       }, { signal: ac.signal });
-      newBtn.addEventListener('click', function () { sfx('select'); newMatch(); newBtn.blur(); }, { signal: ac.signal });
-      retryBtn.addEventListener('click', function () { newMatch(); retryBtn.blur(); }, { signal: ac.signal });
+      modeEl.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('.pp-modebtn') : null;
+        if (!btn || !modeEl.contains(btn)) return;
+        var m = btn.getAttribute('data-mode');
+        sfx('select');
+        btn.blur();
+        if (m === 'tournament') {
+          startTournament();          // 클릭할 때마다 8강부터 새 토너먼트
+        } else if (m === 'free') {
+          S.mode = 'free';
+          newMatch();
+        }
+      }, { signal: ac.signal });
+      newBtn.addEventListener('click', function () {
+        sfx('select'); newBtn.blur();
+        if (S.mode === 'tournament') {
+          if (S.matchOver && S.matchWinner === 'player' && S.round < TOUR.length - 1) startRound(S.round + 1);
+          else if (S.matchOver && S.matchWinner === 'player') startTournament();
+          else startRound(S.round);
+        } else newMatch();
+      }, { signal: ac.signal });
+      retryBtn.addEventListener('click', function () {
+        sfx('select'); retryBtn.blur();
+        if (S.mode === 'tournament') {
+          if (S.matchOver && S.matchWinner === 'player') {
+            if (S.round < TOUR.length - 1) startRound(S.round + 1);
+            else startTournament();
+          } else {
+            startRound(S.round);
+          }
+        } else newMatch();
+      }, { signal: ac.signal });
+      altBtn.addEventListener('click', function () {
+        sfx('select'); altBtn.blur();
+        if (S.mode === 'tournament') startTournament(); else newMatch();
+      }, { signal: ac.signal });
 
-      /* ── 시작 ── */
-      updateDiffUi();
+      /* ── 시작: 기본 모드 = 🏆 토너먼트 8강전 (자유 대전은 🎯 자유 대전 버튼) ── */
+      updateModeUi();
       updateHud();
-      newMatch('mid');
+      startTournament();
       draw();
       raf = window.requestAnimationFrame(frame);
 
