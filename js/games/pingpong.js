@@ -1,4 +1,4 @@
-/* 동구 아케이드 — 동구 스매시 탁구 (선수 눈높이 백뷰 3D 원근 · 스핀·드라이브·강스매시 AI 랠리) */
+/* 동구 아케이드 — 동구 스매시 탁구 (선수 눈높이 백뷰 3D 원근 · 스윙 세기 강약 · 빗겨치기 바운드 꺾임 · AI 랠리) */
 (function () {
   'use strict';
 
@@ -12,11 +12,16 @@
   var NY = 460;                                      // 네트(y)
   var NET_H = 34;                                    // 네트 높이
   var PR_Y = 876, AIR_Y = 60;                        // 내 라켓 · AI 라켓 y
-  var RACKET_HALF = 56;
+  var RACKET_HALF = 56;                              // 타구 판정 리치(물리) — 시각 크기는 RACKET_VIS로 따로 줄인다
   var BALL_R = 11;
   var GRAV = 900;                                    // 중력(px/s²)
-  var SPIN_ACC = 340;                                // 좌우 스핀(마그누스) 가속도
+  var SPIN_AIR = 150;                                // 좌우 스핀(마그누스): 공중에서 살짝 호를 그리는 정도
+  var BOUNCE_KICK = 780;                             // 탁구대 바운드 순간 스핀 방향으로 팍 꺾이는 양(px/s)
+  var BOUNCE_KICK_LOSS = 0.82;                       // 바운드 후 남는 스핀 비율
   var BOUNCE_E = 0.76;                               // 테이블 바운드 탄성
+  var RACKET_VIS = 0.60;                             // 내 라켓 시각 크기(기존 대비 60% — 아담하게)
+  var RACKET_POSE = -0.82;                           // 기본 자세(rad): 손잡이가 오른쪽 아래로 — 옆으로 눕혀 들기
+  var SWING_SLOW = 220, SWING_FAST = 1250;           // 마우스 휘두름 속도(px/s) → 약(0)~강(1)
   var DT = 1 / 120;                                  // 물리 고정 스텝
   var WIN_SCORE = 11;                                // 11점제(듀스 포함)
   var SETS_TO_WIN = 2;                               // 3판 2선승
@@ -26,7 +31,8 @@
   /* ── 선수 눈높이 백뷰 3D 원근 카메라 ───────────────────────────────
      내 라켓(PR_Y) 뒤쪽, 탁구대 표면(z=0) 위 눈높이에서 먼 쪽(-y)을 바라본다.
      project(x,y,z)로 3D 월드 → 2D 화면(사다리꼴 원근)으로 투영한다. */
-  var CAM = { x: 340, y: 1350, z: 330, f: 600, px: 340, py: 286 };
+  /* 탁구대가 캔버스를 훨씬 크게 채우도록: 카메라를 탁구대 가까이·조금 높게, 초점거리 확대(근접 폭 630 · 먼 쪽 279 · 세로 340px) */
+  var CAM = { x: 340, y: 1448, z: 480, f: 770, px: 340, py: 186 };
   var FLOOR_Z = -72;                          // 코트 바닥 높이(탁구대 표면 기준)
   var TABLE_TH = 16;                          // 탁구대 상판 두께
   var NET_VIS = NET_H;                        // 네트 시각 높이 = 물리 높이
@@ -55,20 +61,20 @@
     emoji: '🏓',
     theme: 'pingpong',
     tags: ['탁구', '스포츠'],
-    desc: '선수 눈높이 3D 원근 시점에서 마우스 스윙으로 드라이브·커트 스핀을 걸고, 타이밍 맞춰 강스매시! 초급·중급·고급 AI와 11점제 3판 2선승 랠리 승부.',
+    desc: '선수 눈높이 3D 원근 시점에서 마우스 휘두르는 힘으로 강약을 조절하고, 빗겨치면 바운드 후 반대로 꺾이는 회전 탁구! 초급·중급·고급 AI와 11점제 3판 2선승 랠리 승부.',
     bestKey: BEST_KEY,
     formatBest: function (v) {
       if (v === null || v === undefined) return '-';
       return '랠리 ' + Arcade.fmtNumber(v) + '회';
     },
-    controls: '마우스·터치 드래그/←→ 라켓 이동 · 좌우 스윙으로 스핀 · 클릭/Space 강스매시 · Esc 일시정지',
+    controls: '마우스·터치 드래그로 라켓 이동 · 빠르게 휘두르면 자동 강스매시(천천히는 드롭샷) · 빗겨치면 바운드 후 반대로 꺾임 · 클릭/Space 강스매시 · Esc 일시정지',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
           '<div class="game-head">' +
             '<div>' +
               '<h1>🏓 동구 스매시 탁구</h1>' +
-              '<p class="sub">마우스 스윙으로 드라이브·커트 스핀을 걸고, 타이밍 맞춰 강스매시!</p>' +
+              '<p class="sub">마우스 휘두르는 힘으로 강약 조절, 빗겨치면 바운드 후 반대로 꺾이는 회전 탁구!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">내 점수</span><span class="val" id="pp-score">0</span></div>' +
@@ -104,13 +110,13 @@
                 '<button class="btn pp-move" type="button" id="pp-right" aria-label="라켓 오른쪽으로">▶</button>' +
               '</div>' +
               '<div class="pp-rule" id="pp-rule">' +
-                '<b>11점제</b>(10-10 이후 2점 차) · <b>3판 2선승</b> · 2점마다 서브 교대.<br />공이 내 코트에 한 번 바운드한 뒤 라켓 앞으로 오면, <b>좌우 스윙</b>으로 스핀을 걸고 <b>타이밍</b>에 클릭·Space로 <b>강스매시</b>!' +
+                '<b>11점제</b>(10-10 이후 2점 차) · <b>3판 2선승</b> · 2점마다 서브 교대.<br />마우스를 <b>빠르게 휘두르면 자동 강스매시</b>, 천천히 갖다 대면 <b>드롭샷</b>! 라켓을 <b>오른쪽으로 빗겨치면 바운드 후 왼쪽(←)</b>, <b>왼쪽으로 빗겨치면 오른쪽(→)</b>으로 공이 팍 꺾여요.' +
               '</div>' +
               '<div class="pp-modes">' +
                 '<button class="btn" type="button" id="pp-new">🔄 새 경기</button>' +
               '</div>' +
             '</div>' +
-            '<p class="pp-hint">선수 눈높이 <b>3D 원근 시점</b>에서 마우스·터치 <b>드래그</b>(또는 <b>← →</b>)로 라켓을 움직이고, 공을 칠 때 <b>좌우로 휘두르면</b> 드라이브·커트 스핀이 걸려 공이 휘며 날아가요. 공이 바운드해 다가올 때 <b>클릭 · Space · 💥 강스매시</b>를 누르면 빠른 <b>강스매시</b>! 상대 코트를 벗어나면 <b>아웃</b>, 네트에 걸리면 <b>실점</b>입니다.</p>' +
+            '<p class="pp-hint">선수 눈높이 <b>3D 원근 시점</b>에서 옆으로 눕힌 라켓을 마우스·터치 <b>드래그</b>(또는 <b>← →</b>)로 움직이세요. <b>빠르게 휘두르면(위로 밀거나 옆으로)</b> 자동으로 <b>강스매시</b>, <b>천천히 갖다 대면 드롭샷</b>으로 강약이 조절돼요. 라켓을 <b>오른쪽으로 빗겨치면</b> 상대 코트에 바운드된 공이 <b>왼쪽(←)</b>으로, <b>왼쪽으로 빗겨치면 오른쪽(→)</b>으로 팍 꺾여요. <b>클릭 · Space · 💥 강스매시</b> 보조도 그대로! 상대 코트를 벗어나면 <b>아웃</b>, 네트에 걸리면 <b>실점</b>입니다.</p>' +
           '</div>' +
         '</div>';
 
@@ -145,6 +151,7 @@
 
       var S = {
         time: 0,
+        lastHitPower: 0,
         phase: 'serve',            // serve | rally | point | over
         diff: 'mid',
         scoreP: 0, scoreA: 0,
@@ -159,11 +166,11 @@
         hitter: null,              // 마지막으로 공을 친 쪽 ('player' | 'ai')
         landedValid: false,        // 마지막 타구가 상대 코트에 유효하게 바운드했는지
         isServe: false, serveOwnBounced: false,
-        ball: { x: 340, y: PR_Y - 26, z: 24, vx: 0, vy: 0, vz: 0, spin: 0 },
-        racket: { x: 340, targetX: 340, vx: 0, armed: 0, swingAnim: 0, hitFlash: 0, swingDir: 1 },
+        ball: { x: 340, y: PR_Y - 26, z: 24, vx: 0, vy: 0, vz: 0, spin: 0, kickPow: 1 },
+        racket: { x: 340, targetX: 340, vx: 0, armed: 0, swingAnim: 0, hitFlash: 0, swingDir: 1, vy: 0, mvx: 0 },
         ai: { x: 340, targetX: 340, vx: 0, react: 0, reactDelay: 0, noise: 0, predTimer: 0, hitFlash: 0, swingDir: 1 },
         pointer: { keyL: false, keyR: false },
-        trail: [], rings: [], sparks: [], pops: [],
+        trail: [], rings: [], sparks: [], pops: [], kicks: [],
         shake: 0, netShake: 0,
         lastPoint: null,
         events: []
@@ -529,7 +536,7 @@
         var rz = 46;
         if (S.phase === 'rally' && S.ball.vy < 0 && S.ball.y < NY + 170) rz = clamp(S.ball.z * 0.65 + 18, 28, 112);
         var rp = project(a.x, AIR_Y, rz);
-        var atilt = clamp((a.vx || 0) / 900, -0.5, 0.5) * 0.55 + (a.hitFlash > 0 ? (a.swingDir || 1) * 0.35 * a.hitFlash : 0);
+        var atilt = -0.52 + clamp((a.vx || 0) / 900, -0.5, 0.5) * 0.5 - (a.hitFlash > 0 ? (a.swingDir || 1) * 0.30 * a.hitFlash : 0);
         var sx = hx + (rp.x >= hx ? 1 : -1) * pxH * 0.17;
         var sy = shoulderY + pxH * 0.10;
         c.strokeStyle = '#f2c79a'; c.lineWidth = Math.max(3, pxH * 0.07); c.lineCap = 'round';
@@ -539,8 +546,8 @@
         c.save();
         c.translate(rp.x, rp.y);
         c.rotate(atilt);
-        var rhw = Math.max(20, 52 * rp.s * 1.75);
-        var rhh = Math.max(9, rhw * 0.44);
+        var rhw = Math.max(16, 42 * rp.s * 1.90);
+        var rhh = Math.max(8, rhw * 0.46);
         c.fillStyle = '#d9a55b'; c.strokeStyle = '#6b3d12'; c.lineWidth = 1.5;
         rr(c, -rhw * 0.14, rhh * 0.55, rhw * 0.28, rhh * 1.2, 3); c.fill(); c.stroke();
         var rg = c.createLinearGradient(0, -rhh, 0, rhh);
@@ -566,48 +573,85 @@
         c.fillText('AI', hx, headY - headR - 12);
       }
 
-      /* ── 그리기: 내 라켓(반투명, 선수 시점) ── */
+      /* ── 그리기: 내 라켓(옆으로 눕힌 셰이크핸드 자세 · 아담한 크기 · 반투명) ── */
+      function racketPower() {
+        var r = S.racket;
+        var sx = Math.abs(r.mvx) > Math.abs(r.vx) ? r.mvx : r.vx;
+        var spd = Math.sqrt(sx * sx + r.vy * r.vy * 1.10);
+        return clamp((spd - SWING_SLOW) / (SWING_FAST - SWING_SLOW), 0, 1);
+      }
+      function kickColorOf(spin) {
+        return spin >= 0 ? '120,226,255' : '255,150,180';   // +spin = 오른쪽(+x) 꺾임(하늘), -spin = 왼쪽(-x) 꺾임(분홍)
+      }
+
       function drawPlayerRacket(c) {
         var r = S.racket;
         var b = S.ball;
         var pz = 30;
         if (S.phase === 'rally' && b.vy > 0 && b.y > NY) pz = clamp(28 + (b.z - 30) * 0.30, 14, 66);
         var p = project(r.x, PR_Y, pz);
-        var k = p.s / 1.293;
-        var rx = RACKET_HALF * p.s * 1.02;     // ≈74px (물리 리치와 일치)
-        var ry = rx * 0.50;
-        var mv = clamp(r.vx / 1000, -1, 1);
-        var tilt = mv * 0.34 + (r.swingAnim > 0 ? (r.swingDir || 1) * 0.34 * r.swingAnim : 0);
-        var swingShift = (r.swingAnim > 0 ? (r.swingDir || 1) * 15 * r.swingAnim : 0);
+        var rx = RACKET_HALF * p.s * RACKET_VIS;      // 블레이드 긴 반지름 ≈ 45px (기존 72px → 아담)
+        var ry = rx * 0.62;
+        var mv = clamp(r.vx / 950, -1, 1);
+        var fwd = clamp(r.vy / 1300, -1, 1);
+        var pose = RACKET_POSE - mv * 0.34 + fwd * 0.10 - (r.swingAnim > 0 ? (r.swingDir || 1) * 0.40 * r.swingAnim : 0);
+        var swingShift = (r.swingAnim > 0 ? (r.swingDir || 1) * 10 * r.swingAnim : 0);
+        var lunge = clamp(r.vy / 1400, -1, 1) * 12;
         var pulse = 0.5 + 0.5 * Math.sin(S.time * 22);
+        var pw = racketPower();
 
         c.save();
-        c.translate(p.x + swingShift, p.y + 8);
-        c.rotate(tilt);
+        c.translate(p.x + swingShift, p.y + 6 - lunge);
+        c.rotate(pose);
 
-        // 강스매시 준비 오라
+        // 강스매시 준비 오라 (Space/버튼)
         if (r.armed > 0) {
+          c.save();
+          c.rotate(-pose * 0.55);
           c.strokeStyle = 'rgba(255,216,90,' + (0.5 + 0.4 * pulse).toFixed(2) + ')';
           c.lineWidth = 5;
-          c.beginPath(); c.ellipse(0, 0, rx + 16 + pulse * 5, ry + 13 + pulse * 3, 0, 0, Math.PI * 2); c.stroke();
+          c.beginPath(); c.ellipse(0, 0, rx + 20 + pulse * 5, ry + 17 + pulse * 3, 0, 0, Math.PI * 2); c.stroke();
           c.strokeStyle = 'rgba(255,240,180,' + (0.25 + 0.25 * pulse).toFixed(2) + ')';
           c.lineWidth = 2.5;
-          c.beginPath(); c.ellipse(0, 0, rx + 28 + pulse * 8, ry + 21 + pulse * 4, 0, 0, Math.PI * 2); c.stroke();
+          c.beginPath(); c.ellipse(0, 0, rx + 33 + pulse * 8, ry + 27 + pulse * 4, 0, 0, Math.PI * 2); c.stroke();
+          c.restore();
         }
+
         // 옅은 그림자
         c.fillStyle = 'rgba(0,0,0,.20)';
-        c.beginPath(); c.ellipse(2, 10, rx * 0.94, ry * 0.88, 0, 0, Math.PI * 2); c.fill();
-        // 손잡이(플레이어 쪽 = 아래로)
-        c.fillStyle = 'rgba(217,165,91,.80)'; c.strokeStyle = 'rgba(107,61,18,.9)'; c.lineWidth = 2.2;
-        rr(c, -11 * k, ry * 0.55, 22 * k, ry * 1.55 + 16 * k, 7); c.fill(); c.stroke();
+        c.beginPath(); c.ellipse(3, 9, rx * 0.95, ry * 0.85, 0, 0, Math.PI * 2); c.fill();
+
+        // 팔(오른손 — 화면 오른쪽 아래에서 옆으로 눕힌 라켓을 쥐고 있음)
+        var hl = ry * 0.55 + rx * 1.02;               // 손잡이 끝(로컬 y)
+        var armLen = rx * 2.6;
+        var armG = c.createLinearGradient(0, hl, 0, hl + armLen);
+        armG.addColorStop(0, 'rgba(244,203,160,.96)'); armG.addColorStop(0.55, 'rgba(226,170,118,.92)'); armG.addColorStop(1, 'rgba(180,120,76,.85)');
+        c.fillStyle = armG; c.strokeStyle = 'rgba(90,50,20,.65)'; c.lineWidth = 2;
+        rr(c, -rx * 0.30, hl + rx * 0.30, rx * 0.60, armLen, rx * 0.24); c.fill(); c.stroke();
+        // 손목 밴드
+        c.fillStyle = 'rgba(245,248,255,.95)';
+        rr(c, -rx * 0.34, hl + rx * 0.34, rx * 0.68, rx * 0.24, rx * 0.10); c.fill();
+        c.fillStyle = 'rgba(226,49,76,.92)';
+        rr(c, -rx * 0.34, hl + rx * 0.40, rx * 0.68, rx * 0.07, rx * 0.03); c.fill();
+
+        // 손잡이(우드)
+        var hg = c.createLinearGradient(-rx * 0.2, 0, rx * 0.2, 0);
+        hg.addColorStop(0, 'rgba(226,180,110,.95)'); hg.addColorStop(0.5, 'rgba(205,150,82,.95)'); hg.addColorStop(1, 'rgba(160,104,48,.95)');
+        c.fillStyle = hg; c.strokeStyle = 'rgba(107,61,18,.92)'; c.lineWidth = 2;
+        rr(c, -rx * 0.20, ry * 0.55, rx * 0.40, rx * 1.05, rx * 0.12); c.fill(); c.stroke();
+
+        // 손(그립을 감싼 손가락)
+        c.fillStyle = 'rgba(243,200,155,.96)'; c.strokeStyle = 'rgba(120,70,30,.6)'; c.lineWidth = 1.5;
+        rr(c, -rx * 0.30, ry * 0.60, rx * 0.60, rx * 0.52, rx * 0.20); c.fill(); c.stroke();
+
         // 블레이드(빨간 러버, 반투명)
         var rg = c.createLinearGradient(0, -ry, 0, ry);
-        rg.addColorStop(0, 'rgba(255,107,120,.80)');
-        rg.addColorStop(0.55, 'rgba(226,49,76,.68)');
-        rg.addColorStop(1, 'rgba(179,24,48,.62)');
+        rg.addColorStop(0, 'rgba(255,107,120,.82)');
+        rg.addColorStop(0.55, 'rgba(226,49,76,.70)');
+        rg.addColorStop(1, 'rgba(179,24,48,.64)');
         c.fillStyle = rg;
         c.beginPath(); c.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); c.fill();
-        c.lineWidth = 3.2; c.strokeStyle = 'rgba(255,227,231,.92)'; c.stroke();
+        c.lineWidth = 3.0; c.strokeStyle = 'rgba(255,227,231,.94)'; c.stroke();
         // 러버 질감 링
         c.beginPath(); c.ellipse(0, 0, rx * 0.80, ry * 0.72, 0, 0, Math.PI * 2);
         c.strokeStyle = 'rgba(255,255,255,.24)'; c.lineWidth = 1.6; c.stroke();
@@ -616,6 +660,14 @@
         // 하이라이트
         c.beginPath(); c.ellipse(-rx * 0.28, -ry * 0.34, rx * 0.42, ry * 0.22, -0.35, 0, Math.PI * 2);
         c.fillStyle = 'rgba(255,255,255,.22)'; c.fill();
+        // 스윙 세기 오라(빠르게 휘두를수록 뜨거워짐)
+        if (pw > 0.12 && S.phase === 'rally') {
+          c.save();
+          c.strokeStyle = pw >= 0.78 ? 'rgba(255,190,80,' + (0.35 + 0.5 * pw).toFixed(2) + ')' : 'rgba(255,236,150,' + (0.16 + 0.42 * pw).toFixed(2) + ')';
+          c.lineWidth = 2 + pw * 4;
+          c.beginPath(); c.ellipse(0, 0, rx + 8 + pw * 12, ry + 7 + pw * 9, 0, 0, Math.PI * 2); c.stroke();
+          c.restore();
+        }
         // 타격 플래시
         if (r.hitFlash > 0) {
           c.globalAlpha = Math.min(1, r.hitFlash) * 0.9;
@@ -625,11 +677,27 @@
         }
         c.restore();
 
+        // 빗겨치기 방향 미리보기(스윙 중): 오른쪽 스윙 → 바운드 후 왼쪽 꺾임 / 왼쪽 스윙 → 오른쪽 꺾임
+        var sw = Math.abs(r.mvx) > Math.abs(r.vx) ? r.mvx : r.vx;
+        sw = clamp(sw / 950, -1, 1);
+        if (Math.abs(sw) > 0.22 && S.phase === 'rally' && r.hitFlash <= 0.12) {
+          var kd = -sw >= 0 ? 1 : -1;
+          var kcol = kd > 0 ? '#9fe8ff' : '#ffb3c7';
+          var kx = clamp(p.x + kd * (rx + 58), 70, W - 70), ky = clamp(p.y - ry - 40, 40, H - 40);
+          c.save();
+          c.globalAlpha = Math.min(1, Math.abs(sw) * 1.4);
+          c.font = '900 13px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.lineWidth = 4; c.strokeStyle = 'rgba(8,12,40,.75)';
+          var lbl = kd > 0 ? '바운드 후 →' : '← 바운드 후';
+          c.strokeText(lbl, kx, ky); c.fillStyle = kcol; c.fillText(lbl, kx, ky);
+          c.restore();
+        }
+
         // 이름표 '나'
         c.font = '900 13px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.lineWidth = 4; c.strokeStyle = 'rgba(8,12,40,.72)';
-        var ly = p.y + ry + 84;
-        c.strokeText('나', p.x, ly); c.fillStyle = '#ffe0e4'; c.fillText('나', p.x, ly);
+        var lx = clamp(p.x - rx - 22, 16, W - 16), ly = clamp(p.y + 34, 20, H - 16);
+        c.strokeText('나', lx, ly); c.fillStyle = '#ffe0e4'; c.fillText('나', lx, ly);
       }
 
       /* ── 그리기: 공(입체 높이 + 바닥 그림자 + 궤적) — 네트 앞/뒤 레이어 분리 ── */
@@ -661,7 +729,7 @@
           if (ta <= 0.02) continue;
           pp = project(t.x, t.y, t.z);
           tr = clamp(BALL_R * 1.18 * pp.s * (0.35 + 0.55 * t.life), 1.4, 13);
-          var tc = t.spin > 0.2 ? '120,226,255' : t.spin < -0.2 ? '255,150,180' : '255,240,200';
+          var tc = t.spin > 0.2 ? '120,226,255' : t.spin < -0.2 ? '255,150,180' : '255,240,200';   // +스핀=오른쪽 꺾임(하늘), -스핀=왼쪽 꺾임(분홍)
           c.fillStyle = 'rgba(' + tc + ',' + ta.toFixed(3) + ')';
           c.beginPath(); c.arc(pp.x, pp.y, tr, 0, Math.PI * 2); c.fill();
         }
@@ -708,6 +776,32 @@
           c.strokeStyle = r.color; c.lineWidth = 3;
           c.beginPath(); c.ellipse(p.x, p.y, rx, Math.max(1.2, rx * flat), 0, 0, Math.PI * 2); c.stroke();
         }
+        // 빗겨치기 바운드 꺾임 화살표(탁구대 위 곡선 화살표 — 공이 꺾여 나가는 방향)
+        for (i = 0; i < S.kicks.length; i++) {
+          var k = S.kicks[i];
+          var ka = clamp(k.life, 0, 1);
+          if (ka <= 0.02) continue;
+          var ydir = k.who === 'ai' ? 1 : -1;
+          var len = 150 * k.str;
+          var q0 = project(k.x, k.y, 0);
+          var qc = project(k.x + k.dir * len * 0.10, k.y + ydir * len * 0.62, 0);
+          var q1 = project(k.x + k.dir * len, k.y + ydir * len * 0.80, 0);
+          var kc = k.dir > 0 ? '120,226,255' : '255,150,180';
+          c.save();
+          c.globalAlpha = ka * 0.92;
+          c.strokeStyle = 'rgba(' + kc + ',1)';
+          c.lineWidth = 6 + 4 * k.str; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(q0.x, q0.y); c.quadraticCurveTo(qc.x, qc.y, q1.x, q1.y); c.stroke();
+          var kang = Math.atan2(q1.y - qc.y, q1.x - qc.x);
+          var hw = 12 + 6 * k.str;
+          c.fillStyle = 'rgba(' + kc + ',1)';
+          c.beginPath();
+          c.moveTo(q1.x + Math.cos(kang) * hw, q1.y + Math.sin(kang) * hw);
+          c.lineTo(q1.x + Math.cos(kang + 2.5) * hw * 0.85, q1.y + Math.sin(kang + 2.5) * hw * 0.85);
+          c.lineTo(q1.x + Math.cos(kang - 2.5) * hw * 0.85, q1.y + Math.sin(kang - 2.5) * hw * 0.85);
+          c.closePath(); c.fill();
+          c.restore();
+        }
         for (i = 0; i < S.sparks.length; i++) {
           var sp = S.sparks[i];
           c.globalAlpha = clamp(sp.life, 0, 1);
@@ -743,6 +837,20 @@
       function addPop(x, y, text, color, size) {
         S.pops.push({ x: clamp(x, 70, W - 70), y: y, text: text, color: color || '#fff', size: size || 18, life: 1, max: 1, vy: -38 });
         if (S.pops.length > 14) S.pops.shift();
+      }
+      /* 바운드 순간 탁구대 마찰로 공이 스핀 방향으로 팍 꺾일 때의 연출 */
+      function bounceKickFx(x, y, impulse) {
+        var dir = impulse >= 0 ? 1 : -1;
+        var str = clamp(Math.abs(impulse) / 560, 0.35, 1.3);
+        var col = dir > 0 ? 'rgba(120,226,255,.95)' : 'rgba(255,150,180,.95)';
+        S.kicks.push({ x: x, y: y, dir: dir, str: str, who: S.hitter, life: 1 });
+        if (S.kicks.length > 6) S.kicks.shift();
+        addRing(x, y, 0, 10, 46 + 36 * str, col);
+        var p = project(x, y, 0);
+        addPop(clamp(p.x + dir * 54, 78, W - 78), p.y - 30, dir > 0 ? '꺾임! →' : '← 꺾임!', dir > 0 ? '#9fe8ff' : '#ffb3c7', Math.round(18 + 5 * str));
+        addSparks(p.x, p.y, 8, dir > 0 ? '#9fe8ff' : '#ffb3c7');
+        sfx('cushion');
+        pushEvent('bounce-kick', S.hitter, (dir > 0 ? 'R' : 'L') + ' ' + Math.round(Math.abs(impulse)));
       }
 
       /* ── HUD / 배너 / 오버레이 ── */
@@ -802,7 +910,7 @@
         var b = S.ball;
         b.x = S.server === 'player' ? S.racket.x : S.ai.x;
         b.y = S.server === 'player' ? PR_Y - 26 : AIR_Y + 26;
-        b.z = 24; b.vx = 0; b.vy = 0; b.vz = 0; b.spin = 0;
+        b.z = 24; b.vx = 0; b.vy = 0; b.vz = 0; b.spin = 0; b.kickPow = 1;
         S.trail.length = 0;
         acc = 0;
         pushEvent('serve-ready', S.server);
@@ -817,13 +925,15 @@
         var y0 = server === 'player' ? PR_Y - 6 : AIR_Y + 6;
         var yB = server === 'player' ? NY + 150 : NY - 150;   // 자기 코트 바운드 지점
         var t1 = 0.40;
-        var xB = clamp(x0 + (Math.random() - 0.5) * 50, TX0 + 70, TX1 - 70);
         var spin;
-        if (server === 'player') spin = clamp(S.racket.vx / 1100, -1, 1) * 0.8;
-        else spin = (Math.random() < 0.5 ? -1 : 1) * cfg.spinAmt * 0.6;
+        if (server === 'player') {
+          var svx = Math.abs(S.racket.mvx) > Math.abs(S.racket.vx) ? S.racket.mvx : S.racket.vx;
+          spin = -clamp(svx / 1100, -1, 1) * 0.30;              // 오른쪽 스윙 서브 → 바운드 후 왼쪽으로 꺾임
+        } else spin = (Math.random() < 0.5 ? -1 : 1) * cfg.spinAmt * 0.6;
+        var xB = clamp(x0 + (Math.random() - 0.5) * 50 - spin * 95, TX0 + 85, TX1 - 85);
         var z0 = 90;
         var b = S.ball;
-        b.x = x0; b.y = y0; b.z = z0; b.spin = spin;
+        b.x = x0; b.y = y0; b.z = z0; b.spin = spin; b.kickPow = 0.45;
         b.vx = (xB - x0) / t1;
         b.vy = (yB - y0) / t1;
         b.vz = (0.5 * GRAV * t1 * t1 - z0) / t1;
@@ -844,7 +954,7 @@
       }
 
       /* ── 라켓 타격 ── */
-      function launchFrom(x0, y0, z0, tx, ty, speed, spin, who) {
+      function launchFrom(x0, y0, z0, tx, ty, speed, spin, who, kickPow) {
         var b = S.ball;
         var dx = tx - x0, dy = ty - y0;
         var t = Math.max(0.16, Math.abs(dy) / speed);
@@ -852,6 +962,7 @@
         b.vx = dx / t; b.vy = dy / t;
         b.vz = (0.5 * GRAV * t * t - z0) / t;
         b.spin = spin || 0;
+        b.kickPow = kickPow === undefined ? 1 : kickPow;
         S.hitter = who;
         S.landedValid = false;
         S.isServe = false;
@@ -865,22 +976,24 @@
         var isSmash = r.armed > 0;
         r.armed = 0;
         r.hitFlash = 1; r.swingAnim = 1;
-        var swing = clamp(r.vx / 950, -1, 1);
+        // 좌우 빗겨치기: + = 오른쪽으로 빗겨치기. 바운드 꺾임(spin)은 그 반대 방향!
+        var swx = Math.abs(r.mvx) > Math.abs(r.vx) ? r.mvx : r.vx;
+        var swing = clamp(swx / 950, -1, 1);
         r.swingDir = swing >= 0 ? 1 : -1;
-        var spin = Math.abs(swing) < 0.10 ? 0 : clamp(swing, -1, 1);
+        var spin = Math.abs(swing) < 0.12 ? 0 : -swing;       // +spin = 바운드 후 +x(오른쪽)으로 꺾임
+        // 마우스·터치를 휘두른 속도(앞뒤 vy + 좌우 vx)로 강약 자동 조절
+        var power = racketPower();
+        if (isSmash) power = Math.max(power, 0.95);
+        S.lastHitPower = power;
         var off = clamp((b.x - r.x) / RACKET_HALF, -1, 1);
-        var speed = isSmash ? 1040 : 720;
-        var ty, tx;
-        if (isSmash) {
-          ty = TY0 + 70 + Math.random() * 60;            // 깊숙한 상대 코트
-          tx = b.x + off * 42 + spin * 40;
-          speed += Math.abs(spin) * 50;
-        } else {
-          ty = NY - 150 - Math.random() * 60;            // 상대 코트 중~깊숙
-          tx = b.x + off * 45 + spin * 50;
-        }
+        var speed = 450 + power * 630;                         // 450(약) ~ 1080(강)
+        if (isSmash) speed = Math.max(speed, 1060);
+        // 깊이: 약한 스윙은 네트 앞 드롭샷, 강한 스윙은 상대 코트 깊숙이
+        var ty = (NY - 66) - power * 165 - Math.random() * (16 + power * 44);
+        // 빗겨치기: 바운드 전에는 꺾일 반대쪽에 살짝 겨냥 → 바운드 순간 spin 방향으로 팍 꺾인다
+        var tx = b.x + off * 42 - spin * (58 + 34 * power);
         tx = clamp(tx, TX0 + 46, TX1 - 46);
-        launchFrom(b.x, PR_Y, 34, tx, ty, speed, spin, 'player');
+        launchFrom(b.x, PR_Y, 34, tx, ty, speed, spin, 'player', 1);
         S.rally++;
         updateRallyBest();
         // AI 반응 준비(난이도별 반응 지연·예측 오차)
@@ -893,17 +1006,30 @@
         var hp = project(b.x, PR_Y, 34);
         sfx('clack');
         addRing(b.x, PR_Y, 30, 12, 52, 'rgba(255,222,120,.9)');
-        if (isSmash) {
+        if (power >= 0.78) {
           sfx('special');
-          S.shake = 9;
-          addSparks(hp.x, hp.y, 18, '#ffe27a');
-          addPop(hp.x, hp.y - 56, '강스매시!!', '#ffe27a', 27);
-        } else if (spin > 0.28) {
-          addPop(hp.x, hp.y - 46, '드라이브 →', '#8be9ff', 18);
-        } else if (spin < -0.28) {
-          addPop(hp.x, hp.y - 46, '← 커트', '#ffb3c7', 18);
+          S.shake = 8 + 4 * power;
+          addSparks(hp.x, hp.y, 22, '#ffe27a');
+          addPop(hp.x, hp.y - 58, isSmash ? '강스매시!!' : '자동 강스매시!!', '#ffe27a', 27);
+          pushEvent('player-smash', 'player', isSmash ? '1' : 'auto');
+        } else if (power >= 0.45) {
+          S.shake = Math.max(S.shake, 2.5);
+          addSparks(hp.x, hp.y, 8, '#ffe27a');
+          addPop(hp.x, hp.y - 48, '강타!', '#ffe27a', 21);
+          pushEvent('player-smash', 'player', '0');
+        } else if (power >= 0.18) {
+          addPop(hp.x, hp.y - 46, '리턴', '#cfe0ff', 17);
+          pushEvent('player-smash', 'player', '0');
+        } else {
+          addPop(hp.x, hp.y - 46, '드롭샷!', '#a8ffcf', 17);
+          pushEvent('player-smash', 'player', '0');
         }
-        pushEvent('player-smash', 'player', isSmash ? '1' : '0');
+        // 빗겨치기 방향 안내(방향이 뚜렷할 때)
+        if (Math.abs(spin) >= 0.28) {
+          var kd = spin >= 0 ? 1 : -1;
+          addPop(hp.x + kd * 30, hp.y - 26, kd > 0 ? '빗겨치기! → 꺾임' : '빗겨치기! ← 꺾임', kd > 0 ? '#9fe8ff' : '#ffb3c7', 15);
+        }
+        pushEvent('hit-power', 'player', 'p=' + Math.round(power * 100) + ' spin=' + Math.round(spin * 100) / 100 + ' v=' + Math.round(speed));
         updateHud();
       }
 
@@ -915,12 +1041,12 @@
         a.swingDir = spin >= 0 ? 1 : -1;
         var off = clamp((b.x - a.x) / cfg.reach, -1, 1);
         // 자기 스핀으로 공이 휘는 양을 미리 보정해 아웃을 줄인다
-        var tx = clamp(b.x + off * 105 + (Math.random() * 2 - 1) * cfg.noise * 0.3 - spin * 60, TX0 + 44, TX1 - 44);
+        var tx = clamp(b.x + off * 105 + (Math.random() * 2 - 1) * cfg.noise * 0.3 - spin * 96, TX0 + 50, TX1 - 50);
         var ty = NY + 190 + Math.random() * 80;
         var speed = cfg.speed;
         if (isSmash) {
           ty = TY1 - 80 - Math.random() * 60;
-          tx = clamp(b.x + off * 95 - spin * 42, TX0 + 44, TX1 - 44);
+          tx = clamp(b.x + off * 95 - spin * 84, TX0 + 50, TX1 - 50);
           speed = S.diff === 'hard' ? 1060 : 1000;
         }
         // 난이도별 실수: 가끔 아웃/폴트
@@ -939,7 +1065,7 @@
           }
         }
         tx = clamp(tx, 24, W - 24);
-        launchFrom(b.x, AIR_Y, 32, tx, ty, speed, spin, 'ai');
+        launchFrom(b.x, AIR_Y, 32, tx, ty, speed, spin, 'ai', 1);
         S.rally++;
         updateRallyBest();
         var hp = project(b.x, AIR_Y, 44);
@@ -1092,9 +1218,10 @@
         S.rally = 0;
         S.bestBefore = S.best;
         S.lastPoint = null;
-        S.racket.x = 340; S.racket.targetX = 340; S.racket.vx = 0; S.racket.armed = 0; S.racket.swingAnim = 0; S.racket.hitFlash = 0; S.racket.swingDir = 1;
+        S.racket.x = 340; S.racket.targetX = 340; S.racket.vx = 0; S.racket.armed = 0; S.racket.swingAnim = 0; S.racket.hitFlash = 0; S.racket.swingDir = 1; S.racket.vy = 0; S.racket.mvx = 0;
         S.ai.x = 340; S.ai.targetX = 340; S.ai.vx = 0; S.ai.hitFlash = 0; S.ai.swingDir = 1;
-        S.rings.length = 0; S.sparks.length = 0; S.pops.length = 0; S.trail.length = 0;
+        S.rings.length = 0; S.sparks.length = 0; S.pops.length = 0; S.trail.length = 0; S.kicks.length = 0;
+        S.ball.kickPow = 1; S.lastHitPower = 0;
         S.shake = 0; S.netShake = 0;
         overlay.classList.remove('show');
         hideBanner();
@@ -1109,15 +1236,17 @@
         var b = S.ball, cfg = DIFFS[S.diff];
         var x = b.x, y = b.y, z = b.z, vx = b.vx, vy = b.vy, vz = b.vz;
         var spin = b.spin * cfg.spinRead;
-        var dt = 1 / 60;
-        for (var i = 0; i < 220; i++) {
+        var kp = b.kickPow === undefined ? 1 : b.kickPow;
+        var dt = 1 / 120;
+        for (var i = 0; i < 460; i++) {
           var py = y;
-          if (z > 0 || vz > 0) { vz -= GRAV * dt; z += vz * dt; }
-          if (z > 0 && spin) { vx += spin * SPIN_ACC * dt; spin *= Math.exp(-0.42 * dt); }
+          if (z > 0 || vz > 0) { vz -= GRAV * dt; z += vz * dt; if (z < 0) z = 0; }
+          if (z > 0 && spin) { vx += spin * SPIN_AIR * dt; spin *= Math.exp(-0.30 * dt); }
           x += vx * dt; y += vy * dt;
           if (z <= 0 && vz < 0) {
-            z = 0; vz = -vz * BOUNCE_E;
-            if (Math.abs(spin) > 0.01) { vx += spin * 110; spin *= 0.78; }
+            z = 0; vz = Math.max(40, -vz * BOUNCE_E);
+            if (Math.abs(spin) > 0.01) { vx += spin * BOUNCE_KICK * kp; spin *= BOUNCE_KICK_LOSS; }
+            vx *= 0.985; vy *= 0.985;
           }
           if (py > AIR_Y && y <= AIR_Y) return x;
           if (y < -60 || x < -80 || x > W + 80) return x;
@@ -1139,6 +1268,11 @@
         nx = clamp(px + v * dt, RACKET_MIN, RACKET_MAX);
         r.vx = r.vx * 0.70 + v * 0.30;
         r.x = nx;
+        // 마우스·터치 휘두름(앞뒤 vy · 좌우 mvx)은 잠깐 기억했다 서서히 식는다
+        var dk = Math.exp(-dt * 2.4);
+        r.vy *= dk; r.mvx *= dk;
+        if (r.vy < 3 && r.vy > -3) r.vy = 0;
+        if (r.mvx < 3 && r.mvx > -3) r.mvx = 0;
         if (r.armed > 0) r.armed = Math.max(0, r.armed - dt);
         if (r.swingAnim > 0) r.swingAnim = Math.max(0, r.swingAnim - dt * 3.2);
         if (r.hitFlash > 0) r.hitFlash = Math.max(0, r.hitFlash - dt * 4);
@@ -1200,6 +1334,10 @@
           p.life -= dt * 1.35;
           if (p.life <= 0) S.pops.splice(i, 1);
         }
+        for (i = S.kicks.length - 1; i >= 0; i--) {
+          S.kicks[i].life -= dt * 1.45;
+          if (S.kicks[i].life <= 0) S.kicks.splice(i, 1);
+        }
         if (S.shake > 0.2) S.shake *= Math.pow(0.0012, dt); else S.shake = 0;
         if (S.netShake > 0) S.netShake = Math.max(0, S.netShake - dt * 2.2);
         // 공 궤적 기록
@@ -1220,10 +1358,10 @@
           b.z += b.vz * dt;
           if (b.z < 0) b.z = 0;
         }
-        // 좌우 스핀(마그누스 효과): 공중에서 좌우로 휜다
+        // 좌우 스핀(마그누스): 공중에서 바운드 후 꺾일 방향으로 살짝 호를 그린다
         if (b.z > 0 && Math.abs(b.spin) > 0.001) {
-          b.vx += b.spin * SPIN_ACC * dt;
-          b.spin *= Math.exp(-0.42 * dt);
+          b.vx += b.spin * SPIN_AIR * dt;
+          b.spin *= Math.exp(-0.30 * dt);
         }
         b.x += b.vx * dt;
         b.y += b.vy * dt;
@@ -1250,8 +1388,11 @@
             if (!tableBounce()) return;
             b.vz = Math.max(40, -b.vz * BOUNCE_E);
             if (Math.abs(b.spin) > 0.01) {
-              b.vx += b.spin * 110;             // 스핀 킥
-              b.spin *= 0.78;
+              var kp = b.kickPow === undefined ? 1 : b.kickPow;
+              var impulse = b.spin * BOUNCE_KICK * kp;   // 탁구대 마찰: 바운드 순간 스핀 방향으로 팍!
+              b.vx += impulse;
+              b.spin *= BOUNCE_KICK_LOSS;
+              if (Math.abs(impulse) > 150 && S.phase === 'rally') bounceKickFx(b.x, b.y, impulse);
             }
             b.vx *= 0.985; b.vy *= 0.985;
           } else {
@@ -1343,6 +1484,26 @@
         }
       }
 
+      /* ── 스윙 힘 게이지(화면 오른쪽 위) ── */
+      function drawPowerGauge(c) {
+        var pw = racketPower();
+        var gw = 164, gh = 24, gx = W - gw - 16, gy = 16;
+        c.save();
+        c.fillStyle = 'rgba(8,14,42,.72)';
+        rr(c, gx, gy, gw, gh, 12); c.fill();
+        c.strokeStyle = 'rgba(140,180,255,.45)'; c.lineWidth = 1.5; rr(c, gx, gy, gw, gh, 12); c.stroke();
+        c.font = '800 11px ' + FONT; c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.fillStyle = 'rgba(220,232,255,.95)';
+        c.fillText('스윙 힘', gx + 10, gy + gh / 2 + 1);
+        var bx = gx + 58, bw = gw - 68, bh = 10, by = gy + (gh - bh) / 2;
+        c.fillStyle = 'rgba(255,255,255,.14)'; rr(c, bx, by, bw, bh, 5); c.fill();
+        var g = c.createLinearGradient(bx, 0, bx + bw, 0);
+        g.addColorStop(0, '#7ef0ff'); g.addColorStop(0.55, '#ffe27a'); g.addColorStop(1, '#ff7a5c');
+        c.fillStyle = g;
+        if (pw > 0.02) { rr(c, bx, by, Math.max(6, bw * pw), bh, 5); c.fill(); }
+        c.restore();
+      }
+
       /* ── 배경 캔버스 ── */
       var bgCanvas = buildBackground();
 
@@ -1364,10 +1525,11 @@
         drawBall(c, 'front');
         drawPlayerRacket(c);
         drawEffects(c);
+        drawPowerGauge(c);
         // 서브 대기 안내
         if (S.phase === 'serve') {
           var msg = S.server === 'player' ? '내 서브! (Space/클릭)' : 'AI 서브…';
-          var mw = 240, mx = 340 - mw / 2, my = 716;
+          var mw = 240, mx = 340 - mw / 2, my = 872;
           c.fillStyle = 'rgba(8,12,40,.62)';
           rr(c, mx, my - 17, mw, 34, 17); c.fill();
           c.strokeStyle = S.server === 'player' ? 'rgba(255,226,122,.75)' : 'rgba(170,200,255,.6)';
@@ -1392,23 +1554,40 @@
       }
 
       /* ── 입력 연결 ── */
-      function pointerToCanvasX(e) {
+      function pointerToCanvasPos(e) {
         var rect = canvas.getBoundingClientRect();
-        if (!rect.width) return S.racket.targetX;
-        return (e.clientX - rect.left) / rect.width * W;
+        if (!rect.width || !rect.height) return { x: CAM.px, y: H / 2 };
+        return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
+      }
+      var ptrTrace = { t: 0, x: 0, y: 0, has: false };
+      function tracePointer(e, pos) {
+        var now = (window.performance && performance.now) ? performance.now() : Date.now();
+        var dtp = (now - ptrTrace.t) / 1000;
+        if (ptrTrace.has && dtp > 0.003 && dtp < 0.30) {
+          var sR = CAM.f / (CAM.y - PR_Y);
+          var wvx = clamp((pos.x - ptrTrace.x) / sR / dtp, -2200, 2200);
+          var wvy = clamp(-(pos.y - ptrTrace.y) / sR / dtp, -2200, 2200);   // 위로(탁구대 쪽) 밀면 +
+          S.racket.mvx = S.racket.mvx * 0.30 + wvx * 0.70;
+          S.racket.vy = S.racket.vy * 0.30 + wvy * 0.70;
+        }
+        ptrTrace.t = now; ptrTrace.x = pos.x; ptrTrace.y = pos.y; ptrTrace.has = true;
       }
       canvas.addEventListener('pointermove', function (e) {
         if (e.pointerType === 'touch' && e.buttons === 0 && !e.pressure) return;
-        var x = pointerToCanvasX(e);
-        S.racket.targetX = screenToRacketX(x);
+        var pos = pointerToCanvasPos(e);
+        S.racket.targetX = screenToRacketX(pos.x);
+        tracePointer(e, pos);
       }, { signal: ac.signal });
       canvas.addEventListener('pointerdown', function (e) {
         e.preventDefault();
-        var x = pointerToCanvasX(e);
-        S.racket.targetX = screenToRacketX(x);
+        var pos = pointerToCanvasPos(e);
+        S.racket.targetX = screenToRacketX(pos.x);
+        ptrTrace.has = false;
+        tracePointer(e, pos);
         triggerSmash();
         try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
       }, { signal: ac.signal });
+      canvas.addEventListener('pointerleave', function () { ptrTrace.has = false; }, { signal: ac.signal });
       canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); }, { signal: ac.signal });
 
       window.addEventListener('keydown', function (e) {
