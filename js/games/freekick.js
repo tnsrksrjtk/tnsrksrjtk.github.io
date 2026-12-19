@@ -23,6 +23,11 @@
   var DT = 1 / 120;                       // 물리 고정 스텝
   var BALLS_PER_STAGE = 3;                // 스테이지당 남은 볼
   var BEST_KEY = 'best_freekick';
+  var H_LO = 6, H_HI = CROSS_H - 8;       // 조준 목표 높이(골대 하단 ~ 크로스바 아래)
+  var SPIN_H = 36;                        // 당점 로빙/드라이브의 목표 높이 보정(px)
+  var AIM_PEAK_CAP = 150;                 // 예상 궤적 최고점 상한(px, 화면 밖으로 솟지 않게)
+  var ELEV_DEFAULT = 0.5;                 // 기본 조준 높이(0=땅볼 ~ 1=탑 코너)
+  var AIM_ZONE_Y = 268;                   // 화면에서 골대 조준 영역(골대 문 안쪽)의 아래 끝(960×600 기준)
 
   /* ── 낮은 백뷰 카메라(차는 선수 눈높이 부근의 낮은 시점) ───────── */
   var CAM = { focal: 600, horizon: 160, h: 76, zSpot: 130, zGoal: 470, span: 340 };
@@ -176,7 +181,7 @@
       if (v === null || v === undefined) return '-';
       return Arcade.fmtNumber(v) + '점';
     },
-    controls: '공 아래를 뒤로 당겼다 놓아 슛(드래그) · ←→ 조준 · ↑↓ 파워 · Space 슛 · 당점 패드로 커브/높이(가운데 클릭 = 초기화)',
+    controls: '골대 위 마우스 커서로 좌우·높이 조준 · 골대(또는 공)를 누른 채 아래로 당겼다 놓아 슛 · ←→ 좌우 · ↑↓ 높이 · Space 슛 · 당점 패드로 커브/드라이브(가운데 클릭 = 초기화)',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
@@ -223,7 +228,7 @@
               '<p class="fk-rule" id="fk-rule"></p>' +
               '<div class="fk-modes"><button class="btn" type="button" id="fk-new">🔄 새 게임</button></div>' +
             '</div>' +
-            '<p class="fk-hint">공 <b>아래를 뒤로 당겼다 놓으면 키커가 도움닫기 후 슛!</b> (위쪽을 누르면 그쪽으로 조준) · 오른쪽 <b>당점 패드</b>에서 찰 지점을 골라 <b>커브·드라이브·로빙</b>을 걸고, 수비벽과 골키퍼를 피해 <b>골대 구석</b>을 노리세요. 탑 코너 골은 보너스!</p>' +
+            '<p class="fk-hint"><b>골대 위에서 마우스 커서를 움직이면 좌우·높이가 함께 조준</b>되고, <b>그 자리(또는 공)를 누른 채 아래로 당겼다 놓으면 키커가 도움닫기 후 슛!</b> (키보드 ←→ 좌우 · ↑↓ 높이 · Space 슛) 오른쪽 <b>당점 패드</b>에서 찰 지점을 골라 <b>커브·드라이브·로빙</b>을 걸어 수비벽과 골키퍼를 피해 <b>탑 코너</b>를 노리세요. 탑 코너 골은 보너스!</p>' +
           '</div>' +
         '</div>';
 
@@ -265,12 +270,13 @@
         spot: { x: GOAL_CX, y: 468 },
         cam: { x: GOAL_CX, k: 340 / 318, tan: 0 },
         aimAngle: -Math.PI / 2,
+        elev: ELEV_DEFAULT,
         power: 60,
         spin: { x: 0, y: 0 },
         wind: { dir: 0, lvl: 0, ax: 0 },
         wall: { n: 2, cx: GOAL_CX, y: 358, half: 20, jump: false, jumpH: 0, jumpStart: 0, jumpDur: 0.5 },
         keeper: { x: GOAL_CX, target: GOAL_CX, react: 0.3, speed: 120, read: 0.1, timer: 0, leanTarget: 0, leanAmt: 0, saveAnim: 0 },
-        ball: { gx: GOAL_CX, gy: 468, h: 0, vx: 0, vy: 0, vz: 0, spinX: 0, spinY: 0, q: Q0.slice() },
+        ball: { gx: GOAL_CX, gy: 468, h: 0, vx: 0, vy: 0, vz: 0, grav: G_GRAV, spinX: 0, spinY: 0, q: Q0.slice() },
         shotTime: 0, tflightEst: 0.5,
         shotFlags: { wall: false, bounces: 0 },
         resultTimer: 0, pendingAction: null,
@@ -1155,74 +1161,114 @@
         drawSoccerBall(c, bs.x, bs.y, bs.R, b.q);
       }
 
-      /* ── 그리기: 조준선 · 커브 미리보기 · 드래그 파워 링 · 당점 칩 ── */
+      /* ── 그리기: 예상 궤적 1개 · 목표 링 · 드래그 파워 링 · 당점 칩 ── */
       function shootSpeed(pw) { return 420 + pw * 3.8; }
-      function simulatePreview(bx, by, ang, pw, sx, sy, dur) {
+      /* 목표 높이(px): elev(0=땅볼 ~ 1=크로스바 바로 아래) + 당점 로빙/드라이브 보정 */
+      function aimTargetHeight(sy, elev) {
+        var base = H_LO + (H_HI - H_LO) * clamp(elev === undefined ? S.elev : elev, 0, 1);
+        return Math.max(2, base - sy * SPIN_H);
+      }
+      /* 슛 발사 파라미터 — 골라인에서 목표 높이(hT)에 정확히 닿도록 vz를 풀고,
+         장거리·저파워에서 궤적이 화면 위로 너무 솟으면 중력을 살짝 낮춰 최고점을 AIM_PEAK_CAP 아래로 묶는다. */
+      function shotParams(ang, pw, sy, elev) {
         var spd = shootSpeed(pw);
-        var st = {
-          gx: bx, gy: by, h: 0, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-          vz: 740 + pw * 0.5 + (-sy) * 90
-        };
-        var tflight = Math.max(0.2, (by - GOAL_Y) / Math.max(60, -st.vy));
-        var pts = [{ x: st.gx, y: st.gy, h: 0 }];
-        var dt = dur / 20, t = 0;
-        for (var i = 0; i < 20; i++) {
-          var p = Math.min(1.3, t / tflight);
-          var az = -G_GRAV;
+        var vy = Math.sin(ang) * spd;
+        var T = Math.max(0.2, (S.spot.y - GOAL_Y) / Math.max(60, -vy));
+        var hT = aimTargetHeight(sy, elev);
+        var drive = sy > 0 ? sy * 300 * (4 / 35) * 1.06 * T * T : 0;   // 드라이브 추가 하강 이동량
+        var A = hT + drive;
+        var g = G_GRAV;
+        var cap = Math.max(AIM_PEAK_CAP, hT + 24);
+        var qa = T * T / 4, qb = A - 2 * cap, qc = A * A / (T * T);
+        var disc = qb * qb - 4 * qa * qc;
+        if (qa > 0 && disc > 0) {
+          var gCap = (-qb + Math.sqrt(disc)) / (2 * qa);
+          if (gCap > 0 && gCap < g) g = gCap;
+        }
+        var vz = (A + 0.5 * g * T * (T + DT)) / T;                     // 반암시적 오일러 보정
+        return { spd: spd, vy: vy, T: T, hT: hT, g: g, vz: vz };
+      }
+      /* 발사와 똑같은 물리(중력·드라이브·커브·바람)로 골라인 횡단점까지 미리 시뮬레이션 */
+      function simulateShot(bx, by, ang, pw, sx, sy, elev) {
+        var sp = shotParams(ang, pw, sy, elev);
+        var st = { gx: bx, gy: by, h: 0, vx: Math.cos(ang) * sp.spd, vy: sp.vy, vz: sp.vz };
+        var pts = [{ x: bx, y: by, h: 0 }];
+        var t = 0, cross = null;
+        var maxT = sp.T * 1.2 + 0.08;
+        for (var i = 0; i < 320 && t < maxT; i++) {
+          var pgx = st.gx, pgy = st.gy, ph = st.h;
+          t += DT;
+          var p = Math.min(1.3, t / sp.T);
+          var az = -sp.g;
           if (sy > 0) az -= sy * 300 * Math.pow(p, 1.5);
-          st.vz += az * dt; st.h += st.vz * dt;
+          st.vz += az * DT; st.h += st.vz * DT;
           if (st.h < 0) st.h = 0;
           var cf = Math.max(0.45, Math.min(1.15, -st.vy / 600));
-          st.vx += (sx * CURVE_K * cf + S.wind.ax) * dt;
-          st.gx += st.vx * dt; st.gy += st.vy * dt;
-          t += dt;
+          st.vx += (sx * CURVE_K * cf + S.wind.ax) * DT;
+          st.gx += st.vx * DT; st.gy += st.vy * DT;
+          if (pgy > GOAL_Y && st.gy <= GOAL_Y) {
+            var f = (pgy - GOAL_Y) / (pgy - st.gy);
+            var ch = Math.max(0, ph + (st.h - ph) * f);
+            cross = { x: pgx + (st.gx - pgx) * f, h: ch };
+            pts.push({ x: cross.x, y: GOAL_Y, h: ch });
+            break;
+          }
           pts.push({ x: st.gx, y: st.gy, h: st.h });
         }
-        return pts;
+        if (!cross) cross = { x: st.gx, h: Math.max(0, st.h) };
+        return { pts: pts, cross: cross, params: sp };
+      }
+      /* 궤적 위 점(x,y,h)을 공 중심 화면 좌표로 (공은 지면에서 반지름만큼 떠 보인다) */
+      function shotPointScreen(x, y, h) {
+        var p = proj(x, y, h);
+        return { x: p.x, y: p.y - ballRadiusAt(p.z) * 0.9, z: p.z };
       }
       function drawAim(c) {
         if (S.phase !== 'aim' || S.over) return;
-        var bx = S.spot.x, by = S.spot.y;
-        var dx = Math.cos(S.aimAngle), dy = Math.sin(S.aimAngle);
-        var tEnd = 560, i;
-        if (dy < -0.001) tEnd = Math.min(tEnd, (GOAL_Y - by) / dy);
+        var bx = S.spot.x, by = S.spot.y, i;
+        var bp = ballScreen(S.ball);
+        var sim = simulateShot(bx, by, S.aimAngle, S.power, S.spin.x, S.spin.y, S.elev);
+        var cr = sim.cross;
         c.save();
-        // 지면 조준 점선(원근)
-        var steps = 16;
-        c.strokeStyle = 'rgba(255,255,255,.82)'; c.lineWidth = 2.4; c.setLineDash([10, 8]);
-        c.beginPath();
-        for (i = 0; i <= steps; i++) {
-          var tt = tEnd * i / steps;
-          var pp = proj(bx + dx * tt, by + dy * tt, 0);
-          if (i === 0) c.moveTo(pp.x, pp.y); else c.lineTo(pp.x, pp.y);
+        // ① 예상 궤적 점선 1개 — 공에서 골라인 횡단점까지 (커브·높이·바람·드라이브 모두 반영)
+        var lx0 = bp.x, ly0 = bp.y;
+        function tracePath() {
+          c.beginPath();
+          c.moveTo(lx0, ly0);
+          for (var k = 1; k < sim.pts.length; k++) {
+            var q = shotPointScreen(sim.pts[k].x, sim.pts[k].y, sim.pts[k].h);
+            c.lineTo(q.x, q.y);
+          }
+          c.stroke();
         }
-        c.stroke(); c.setLineDash([]);
-        // 골라인 목표 링
-        if (dy < -0.001) {
-          var tx = bx + dx * tEnd;
-          var tp = proj(tx, GOAL_Y, 0);
-          var inGoal = tx >= GOAL_X0 && tx <= GOAL_X1;
-          var rr0 = Math.max(8, 13 * tp.s / 1.28);
-          c.beginPath(); c.ellipse(tp.x, tp.y, rr0 * 1.2, rr0 * 0.55, 0, 0, Math.PI * 2);
-          c.strokeStyle = inGoal ? '#7df3ff' : '#ffb15a'; c.lineWidth = 2.6; c.stroke();
-          // 목표 높이 표시(작은 점)
-          c.fillStyle = inGoal ? 'rgba(125,243,255,.9)' : 'rgba(255,177,90,.9)';
-          c.beginPath(); c.arc(tp.x, tp.y, 3, 0, Math.PI * 2); c.fill();
-        }
-        // 커브·높이 미리보기(0.30초)
-        var prev = simulatePreview(bx, by, S.aimAngle, S.power, S.spin.x, S.spin.y, 0.30);
-        c.setLineDash([5, 6]);
-        c.strokeStyle = 'rgba(255,226,122,.85)'; c.lineWidth = 2.4;
-        c.beginPath();
-        for (i = 0; i < prev.length; i++) {
-          var sp = proj(prev[i].x, prev[i].y, prev[i].h);
-          var yq = sp.y - Math.max(2, ballRadiusAt(sp.z) * 0.6);
-          if (i === 0) c.moveTo(sp.x, yq); else c.lineTo(sp.x, yq);
-        }
-        c.stroke(); c.setLineDash([]);
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        c.setLineDash([9, 7]);
+        c.strokeStyle = 'rgba(255,226,122,.26)'; c.lineWidth = 6.5; tracePath();
+        c.strokeStyle = 'rgba(255,240,168,.95)'; c.lineWidth = 2.6; tracePath();
+        c.setLineDash([]);
+        // ② 목표 링 — 골라인 지면(z=0)이 아니라 실제 조준한 골대 높이 위치에 띄운다
+        var tp = shotPointScreen(cr.x, GOAL_Y, cr.h);
+        var inGoal = cr.x >= GOAL_X0 && cr.x <= GOAL_X1 && cr.h <= CROSS_H;
+        var col = inGoal ? '#7df3ff' : '#ffb15a';
+        var r0 = 14 * (1 + 0.06 * Math.sin(S.time * 5));
+        c.save();
+        c.shadowColor = col; c.shadowBlur = 12;
+        c.strokeStyle = col; c.lineWidth = 2.8;
+        c.beginPath(); c.arc(tp.x, tp.y, r0, 0, Math.PI * 2); c.stroke();
+        c.restore();
+        c.strokeStyle = inGoal ? 'rgba(125,243,255,.65)' : 'rgba(255,177,90,.65)'; c.lineWidth = 1.6;
+        c.beginPath(); c.arc(tp.x, tp.y, r0 * 0.42, 0, Math.PI * 2); c.stroke();
+        c.fillStyle = col;
+        c.beginPath(); c.arc(tp.x, tp.y, 3, 0, Math.PI * 2); c.fill();
+        // 링 아래 목표 높이 라벨
+        var zone = cr.h > CROSS_H ? '크로스바 위' : (!inGoal ? '골대 밖' :
+          (cr.h >= CROSS_H * 0.56 ? '상단' : (cr.h <= CROSS_H * 0.22 ? '땅볼' : '중간')));
+        c.font = '900 12px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.lineWidth = 3.4; c.strokeStyle = 'rgba(8,14,44,.85)';
+        c.strokeText(zone, tp.x, tp.y + r0 + 13);
+        c.fillStyle = col; c.fillText(zone, tp.x, tp.y + r0 + 13);
         // 공 위 당점 요약 칩
         var chip = spinChipText();
-        var bp = ballScreen(S.ball);
         c.font = '900 13px ' + FONT;
         var cw = c.measureText(chip).width + 24;
         var cx = clamp(bp.x, cw / 2 + 8, W - cw / 2 - 8), cy = bp.y - bp.R - 30;
@@ -1231,10 +1277,12 @@
         c.strokeStyle = 'rgba(255,226,122,.8)'; c.lineWidth = 1.5; c.stroke();
         c.fillStyle = '#ffe27a'; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.fillText(chip, cx, cy + 1);
-        // 드래그 중 슬링샷 선 & 손잡이
-        if (drag && drag.id !== undefined) {
-          c.beginPath(); c.moveTo(bp.x, bp.g.y); c.lineTo(drag.x, drag.y);
-          c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = 2.2; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]);
+        // 드래그 중 당김 선 & 손잡이(아래로 당기는 동안에만 — 조준선과 헷갈리지 않게)
+        if (drag && drag.id !== undefined && drag.pulling) {
+          c.beginPath(); c.moveTo(drag.ax, drag.ay); c.lineTo(drag.x, drag.y);
+          c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 2; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]);
+          c.beginPath(); c.arc(drag.ax, drag.ay, 5, 0, Math.PI * 2);
+          c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 1.6; c.stroke();
           c.beginPath(); c.arc(drag.x, drag.y, 9, 0, Math.PI * 2);
           c.fillStyle = 'rgba(255,255,255,.22)'; c.fill();
           c.strokeStyle = '#ffe27a'; c.lineWidth = 2.4; c.stroke();
@@ -1417,13 +1465,18 @@
         c.lineWidth = 2.5; c.strokeStyle = '#ffffff'; c.stroke();
       }
 
+      function heightZoneText() {
+        if (S.elev >= 0.72) return '상단';
+        if (S.elev <= 0.28) return '땅볼';
+        return '중간';
+      }
       function spinChipText() {
-        var parts = [];
+        var parts = [heightZoneText()];
         if (S.spin.x > 0.15) parts.push('↻ 우커브');
         else if (S.spin.x < -0.15) parts.push('↺ 좌커브');
         if (S.spin.y > 0.15) parts.push('드라이브');
         else if (S.spin.y < -0.15) parts.push('로빙');
-        if (!parts.length) return '직선슛';
+        if (parts.length === 1) parts.push('직선슛');
         return parts.join(' · ');
       }
       function updateSpinUi() {
@@ -1470,7 +1523,7 @@
       /* ── 스테이지/공 초기화 ── */
       function resetBall() {
         var b = S.ball;
-        b.gx = S.spot.x; b.gy = S.spot.y; b.h = 0; b.vx = 0; b.vy = 0; b.vz = 0;
+        b.gx = S.spot.x; b.gy = S.spot.y; b.h = 0; b.vx = 0; b.vy = 0; b.vz = 0; b.grav = G_GRAV;
         b.spinX = 0; b.spinY = 0; b.q = Q0.slice();
         S.trail = [];
       }
@@ -1496,8 +1549,9 @@
         resetBall();
         camSetup();
         bgCanvas = buildBackground();
-        // 기본 조준: 골대 중앙(약간 위)을 향해
-        S.aimAngle = clampAngle(Math.atan2((GOAL_Y + CROSS_H * 0.4) - S.spot.y, GOAL_CX - S.spot.x));
+        // 기본 조준: 골대 중앙을 중간 높이로
+        S.aimAngle = clampAngle(Math.atan2(GOAL_Y - S.spot.y, GOAL_CX - S.spot.x));
+        S.elev = ELEV_DEFAULT;
         S.phase = 'aim';
         updateHud(); updateRuleUi(); updateWindUi();
       }
@@ -1549,7 +1603,7 @@
          발이 공에 닿는 순간(KICK_CONTACT) 공을 발사한다. */
       function startKick() {
         if (S.phase !== 'aim' || S.over) return;
-        S.kick = { t: 0, launched: false, power: S.power, aim: S.aimAngle, spinX: S.spin.x, spinY: S.spin.y };
+        S.kick = { t: 0, launched: false, power: S.power, aim: S.aimAngle, elev: S.elev, spinX: S.spin.x, spinY: S.spin.y };
         S.phase = 'kick';
         drag = null;
         hideBanner();
@@ -1559,11 +1613,12 @@
         var k = S.kick;
         if (!k) return;
         var b = S.ball;
-        var spd = shootSpeed(k.power);
+        var sp = shotParams(k.aim, k.power, k.spinY, k.elev);
         b.gx = S.spot.x; b.gy = S.spot.y; b.h = 0;
-        b.vx = Math.cos(k.aim) * spd;
-        b.vy = Math.sin(k.aim) * spd;
-        b.vz = 740 + k.power * 0.5 + (-k.spinY) * 90;
+        b.vx = Math.cos(k.aim) * sp.spd;
+        b.vy = sp.vy;
+        b.vz = sp.vz;
+        b.grav = sp.g;
         b.spinX = k.spinX; b.spinY = k.spinY;
         S.tflightEst = Math.max(0.2, (b.gy - GOAL_Y) / Math.max(60, -b.vy));
         var tw = (S.spot.y - S.wall.y) / Math.max(60, -b.vy);
@@ -1588,7 +1643,7 @@
         var b = S.ball;
         var prevGx = b.gx, prevGy = b.gy, prevH = b.h;
         var p = Math.min(1.3, S.shotTime / S.tflightEst);
-        var az = -G_GRAV;
+        var az = -(b.grav || G_GRAV);
         if (b.spinY > 0) az -= b.spinY * 300 * Math.pow(p, 1.5);
         b.vz += az * dt;
         b.h += b.vz * dt;
@@ -1800,43 +1855,57 @@
         if (!rect.width || !rect.height) return null;
         return { x: (e.clientX - rect.left) * (W / rect.width), y: (e.clientY - rect.top) * (H / rect.height) };
       }
+      /* 화면 커서 위치 → 골라인 평면(z=470) 위 목표점(gx, 높이 h)으로 역투영.
+         좌우(X)는 조준 방향(aimAngle), 상하(Y)는 목표 높이(S.elev)로 함께 조준된다. */
+      function aimAtPointer(p) {
+        var z = CAM.zGoal;
+        var gx = S.cam.x + z * S.cam.tan + (p.x - W / 2) * z / CAM.focal;
+        var h = CAM.h - (p.y - CAM.horizon) * z / CAM.focal;
+        gx = clamp(gx, GOAL_X0 - 58, GOAL_X1 + 58);
+        S.aimAngle = clampAngle(Math.atan2(GOAL_Y - S.spot.y, gx - S.spot.x));
+        S.elev = clamp((h - H_LO) / (H_HI - H_LO), 0, 1);
+      }
       canvas.addEventListener('pointerdown', function (e) {
         if (S.phase !== 'aim' || S.over) return;
         e.preventDefault();
         var p = canvasPoint(e); if (!p) return;
-        drag = { id: e.pointerId, x: p.x, y: p.y, pulling: false, pull: 0 };
-        // 공 위쪽(골대 쪽)을 누르면 그쪽을 겨냥
-        if (p.y < S.spot.y - 16) {
-          var ddx = p.x - S.spot.x, ddy = p.y - S.spot.y;
-          if (ddx * ddx + ddy * ddy > 500) S.aimAngle = clampAngle(Math.atan2(ddy, ddx));
-        }
+        // 누른 자리를 당김 기준점으로 삼는다(골대를 누르면 그 지점으로 바로 조준 + 그 자리에서 당기기)
+        drag = { id: e.pointerId, x: p.x, y: p.y, ax: p.x, ay: p.y, pulling: false, pull: 0 };
+        if (p.y < AIM_ZONE_Y) aimAtPointer(p);
         try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
         draw();
       }, { signal: ac.signal });
       canvas.addEventListener('pointermove', function (e) {
         if (S.phase !== 'aim' || S.over) return;
         var p = canvasPoint(e); if (!p) return;
-        var sx = S.spot.x, sy = S.spot.y;
         if (drag && drag.id === e.pointerId) {
           e.preventDefault();
           drag.x = p.x; drag.y = p.y;
-          var vx = sx - p.x, vy = sy - p.y;
-          if (p.y > sy + 6) {
-            var dist = Math.sqrt(vx * vx + vy * vy);
-            S.aimAngle = clampAngle(Math.atan2(vy, vx));
-            if (dist > 26) {
+          var ddx = p.x - drag.ax, ddy = p.y - drag.ay;
+          var dist = Math.sqrt(ddx * ddx + ddy * ddy);
+          if (drag.pulling) {
+            // 아래로 당기는 중: 당김 거리 = 파워 (조준 방향·높이는 그대로 고정)
+            if (ddy < 6 || dist < 12) { drag.pulling = false; drag.pull = 0; }
+            else {
+              drag.pull = dist;
+              setPower(Math.round((18 + Math.min(1, (dist - 16) / (MAX_PULL - 16)) * 82) / 5) * 5);
+            }
+          } else if (ddy > 4) {
+            // 누른 자리에서 아래로 당기기 시작 → 파워 충전(조준은 그 순간 값으로 고정)
+            if (dist > 16) {
               drag.pulling = true; drag.pull = dist;
-              setPower(Math.round((18 + Math.min(1, (dist - 26) / (MAX_PULL - 26)) * 82) / 5) * 5);
-            } else { drag.pulling = false; drag.pull = dist; }
-          } else {
-            var ddx = p.x - sx, ddy = p.y - sy;
-            if (ddx * ddx + ddy * ddy > 900) S.aimAngle = clampAngle(Math.atan2(ddy, ddx));
-            drag.pulling = false; drag.pull = 0;
+              setPower(Math.round((18 + Math.min(1, (dist - 16) / (MAX_PULL - 16)) * 82) / 5) * 5);
+            }
+          } else if (p.y < AIM_ZONE_Y) {
+            // 골대 위에서 옆·위로 끌기: 커서의 좌우(X)·상하(Y)로 목표 방향·높이를 실시간 조준
+            // (당김 기준점도 커서를 따라가서, 여기서 아래로 당기면 바로 그 자리에서 파워가 차오른다)
+            aimAtPointer(p);
+            drag.ax = p.x; drag.ay = p.y;
           }
           draw();
         } else if (e.pointerType === 'mouse' && e.buttons === 0) {
-          var mdx = p.x - sx, mdy = p.y - sy;
-          if (mdy < -30 && mdx * mdx + mdy * mdy > 600) { S.aimAngle = clampAngle(Math.atan2(mdy, mdx)); draw(); }
+          // 조준 중 마우스 이동: 골대 위 커서 위치가 곧 목표점(좌우 + 높이)
+          if (p.y < AIM_ZONE_Y) { aimAtPointer(p); draw(); }
         }
       }, { signal: ac.signal });
       canvas.addEventListener('pointerup', function (e) {
@@ -1910,8 +1979,8 @@
         if (S.phase === 'aim' && !S.over) {
           if (e.key === 'ArrowLeft') { S.aimAngle = clampAngle(S.aimAngle - 0.028); e.preventDefault(); draw(); }
           else if (e.key === 'ArrowRight') { S.aimAngle = clampAngle(S.aimAngle + 0.028); e.preventDefault(); draw(); }
-          else if (e.key === 'ArrowUp') { setPower(S.power + 5); e.preventDefault(); draw(); }
-          else if (e.key === 'ArrowDown') { setPower(S.power - 5); e.preventDefault(); draw(); }
+          else if (e.key === 'ArrowUp') { S.elev = clamp(S.elev + 0.08, 0, 1); e.preventDefault(); draw(); }
+          else if (e.key === 'ArrowDown') { S.elev = clamp(S.elev - 0.08, 0, 1); e.preventDefault(); draw(); }
           else if (e.key === ' ' || e.key === 'Enter') { startKick(); e.preventDefault(); }
         }
       }, { signal: ac.signal });
