@@ -276,7 +276,20 @@
       ensureStyle();
 
       root.innerHTML =
-        '<div class="rs-root">' +
+        '<div class="game-shell">' +
+          '<div class="game-head">' +
+            '<div>' +
+              '<h1>👸 공주를 구하세요!</h1>' +
+              '<p class="sub">보석을 3개 맞춰 금테 마개를 깨고 공주를 구해내세요!</p>' +
+            '</div>' +
+            '<div class="hud">' +
+              '<div class="pill hot"><span class="lbl">스테이지</span><span class="val" id="rs-hud-stage">1 / ' + STAGES.length + '</span></div>' +
+              '<div class="pill"><span class="lbl">남은 이동</span><span class="val" id="rs-hud-moves">0회</span></div>' +
+              '<div class="pill"><span class="lbl">구출</span><span class="val" id="rs-hud-progress">0%</span></div>' +
+              '<div class="pill"><span class="lbl">최고</span><span class="val" id="rs-hud-best">0단계</span></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="rs-root">' +
           '<div class="rs-stage-wrap">' +
             '<canvas class="rs-canvas" id="rs-canvas" role="img" aria-label="공주를 구하세요! 구출 퍼즐 게임 화면"></canvas>' +
             '<div class="rs-banner" id="rs-banner" aria-live="polite"></div>' +
@@ -292,6 +305,7 @@
             '</div>' +
           '</div>' +
           '<p class="rs-hint" id="rs-hint">보석을 <b>끌거나 눌러서</b> 3개를 맞추세요 · PC: <b>방향키</b>로 칸 이동 + <b>Space</b>로 교체 · <b>금테 마개</b>의 보석을 터뜨리면 위기가 빠져나가요</p>' +
+          '</div>' +
         '</div>';
 
       var $ = function (id) { return root.querySelector('#' + id); };
@@ -306,6 +320,11 @@
       var btnSecondary = $('rs-secondary');
       var bannerEl = $('rs-banner');
       var hintEl = $('rs-hint');
+      var hudStageEl = $('rs-hud-stage');
+      var hudMovesEl = $('rs-hud-moves');
+      var hudProgressEl = $('rs-hud-progress');
+      var hudBestEl = $('rs-hud-best');
+      var hudCache = { stage: '', moves: '', progress: '', best: '' };
 
       var gemSprites = [buildGemSprite(0), buildGemSprite(1), buildGemSprite(2), buildGemSprite(3)];
 
@@ -1159,11 +1178,21 @@
       }
 
       function drawHud() {
-        chip(14, 5, 118, 28, 'STAGE', state.stage + ' / ' + STAGES.length, '#ffe27a');
-        chip(140, 5, 118, 28, '이동', state.moves + '회', state.moves <= 5 ? '#ff8a9c' : '#9fe9ff');
-        chip(266, 5, 150, 28, '최고', (state.best || 0) + '단계', '#cbb7ff');
+        // 핵심 상태(스테이지·남은 이동·구출·최고)는 게임 화면 위 DOM HUD 바로 표시
+        var stTxt = state.stage + ' / ' + STAGES.length;
+        var mvTxt = Math.max(0, state.moves) + '회';
+        var pgTxt = Math.round(state.progressShown) + '%';
+        var bsTxt = (state.best || 0) + '단계';
+        if (hudStageEl && hudCache.stage !== stTxt) { hudStageEl.textContent = stTxt; hudCache.stage = stTxt; }
+        if (hudMovesEl && hudCache.moves !== mvTxt) {
+          hudMovesEl.textContent = mvTxt; hudCache.moves = mvTxt;
+          if (state.moves <= 5) hudMovesEl.classList.add('low'); else hudMovesEl.classList.remove('low');
+        }
+        if (hudProgressEl && hudCache.progress !== pgTxt) { hudProgressEl.textContent = pgTxt; hudCache.progress = pgTxt; }
+        if (hudBestEl && hudCache.best !== bsTxt) { hudBestEl.textContent = bsTxt; hudCache.best = bsTxt; }
 
-        var x = 14, y = 38, w = 402, h = 14;
+        // 구출 진행률 게이지는 보드 위 가는 진행 바만 남김
+        var x = 14, y = 10, w = 402, h = 12;
         rr(ctx, x, y, w, h, 7);
         ctx.fillStyle = '#22182f';
         ctx.fill();
