@@ -35,6 +35,33 @@
         return null;
       }
 
+      /* 오른쪽 패널 빈 공간에 띄우는 아이템 기호 범례 (게임 속 배지와 같은 글자·색)
+         T 트윈 · W 확산 · M 미사일 · L 레이저 · S 실드 · B 폭탄 */
+      function buildLegendHtml() {
+        var items = [
+          ['T', 'twin', '트윈', '#2fe2ff', '트윈 2연발'],
+          ['W', 'spread', '확산', '#ffcc33', '스프레드 확산'],
+          ['M', 'missile', '미사일', '#ff8a2e', '유도 미사일'],
+          ['L', 'laser', '레이저', '#ff4fd8', '관통 플라즈마'],
+          ['S', 'shield', '실드', '#35ffb0', '실드 장착'],
+          ['B', 'bomb', '폭탄', '#ffe14a', '폭탄 +1']
+        ];
+        var chips = '';
+        for (var i = 0; i < items.length; i++) {
+          var it = items[i];
+          chips += '<div class="sh-lg" data-letter="' + it[0] + '" data-kind="' + it[1] + '" title="' + it[4] + '" style="display:flex;align-items:center;gap:5px;min-width:0;font-size:12.5px;font-weight:800;line-height:1.2;color:#eaf1ff;white-space:nowrap">' +
+            '<span style="flex:0 0 auto;display:inline-grid;place-items:center;width:24px;height:24px;box-sizing:border-box;border-radius:50%;background:#fff;border:2.5px solid ' + it[3] + ';color:#0b1b30;font-family:\'Arial Black\',Arial,sans-serif;font-weight:900;font-size:13px;line-height:1;box-shadow:0 0 8px ' + it[3] + '99">' + it[0] + '</span>' +
+            '<span style="color:#8fa0cc;font-weight:800">:</span>' +
+            '<span>' + it[2] + '</span>' +
+          '</div>';
+        }
+        return '<div class="sh-legend" id="sh-legend" role="note" aria-label="아이템 기호 범례" style="grid-column:2;grid-row:3;align-self:start;width:100%;max-width:660px;box-sizing:border-box;display:flex;flex-direction:column;gap:7px;background:rgba(9,15,45,.55);border:2px solid rgba(140,170,255,.3);border-radius:14px;padding:10px 12px;box-shadow:inset 0 1px 0 rgba(160,200,255,.16);font-family:var(--sans);color:#dbe4ff">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:5px;border-bottom:1px dashed rgba(160,190,255,.28);font-family:var(--mono);font-size:11px;font-weight:900;letter-spacing:.08em;color:#ffe27a"><span>💎 아이템 범례</span><span style="font-family:var(--sans);font-size:10px;font-weight:700;letter-spacing:0;color:#8fa0cc">먹으면 바로 적용</span></div>' +
+          '<div class="sh-lg-grid" style="display:grid;grid-template-columns:1fr 1fr;gap:6px 8px">' + chips + '</div>' +
+          '<div style="font-size:10.5px;line-height:1.5;font-weight:600;color:#9fb0dd">무기 아이템 = 기체 진화 · 같은 무기 재획득 시 Lv 강화</div>' +
+        '</div>';
+      }
+
       root.innerHTML =
         '<div class="game-shell">' +
           '<div class="game-head">' +
@@ -70,6 +97,7 @@
               '<button class="btn accent sh-bomb" type="button" id="sh-bomb">💥 필살기 <span id="sh-bombn">2</span></button>' +
             '</div>' +
             '<p class="sh-hint">PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span> 필살기 · 모바일: 게임 화면을 드래그해 이동 · 무기 아이템을 먹어 무기 교체 + 기체 진화!</p>' +
+            buildLegendHtml() +
           '</div>' +
         '</div>';
 
@@ -2201,9 +2229,10 @@
           popScore(e.x, e.y, e.score);
           boom(e.x, e.y, 1.0);
           scene.remove(e.mesh);
-          // 무기·실드·폭탄 아이템 드랍 (가끔, 그리고 일정 처치마다 확정)
+          // 무기·실드·폭탄 아이템 드랍 — 너무 흔하게 쏟아진다는 피드백으로 빈도를 절반(50%)으로 축소
+          // (기존 조건: 확률 0.34 또는 4킬마다 → 여기에 50% 확률을 한 번 더 곱한다)
           state.kills = (state.kills || 0) + 1;
-          if (Math.random() < 0.34 || state.kills % 4 === 0) dropRandom(e.x, e.y);
+          if ((Math.random() < 0.34 || state.kills % 4 === 0) && Math.random() < 0.5) dropRandom(e.x, e.y);
         }
       }
 
