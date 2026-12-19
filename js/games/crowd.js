@@ -1,5 +1,7 @@
 /* 동구 아케이드 — 게임 10: 왕좌 러너 (탑 로드 스타일 군단 러너)
-   · 2026-12-19 개편: 둥글고 부드러운 3D 디자인 · 스테이지별 보스 리디자인 + 보스 직접 공격 · 속도 소폭 감속 + 난이도 상향 · 신규 기믹(회전 해머·불꽃·낙하 바위·가속/감속 구간·방패/자석 버프) */
+   · 2026-12-19 개편: 둥글고 부드러운 3D 디자인 · 스테이지별 보스 리디자인 + 보스 직접 공격 · 속도 소폭 감속 + 난이도 상향 · 신규 기믹(회전 해머·불꽃·낙하 바위·가속/감속 구간·방패/자석 버프)
+   · 2026-12-19 2차 확장: 보스까지 거리 800m(+140m/스테이지) · 적 체력·공격 빈도·함정 피해·나쁜 문 상향 · 보스 체력/공격 템포 상향 ·
+     신규 기믹(좌우 왕복 가시 벽 · 교차 회전 톱날 2연속 · 돌격 기병 · 3중 선택 게이트 · 움직이는/돌격 폭발 배럴 · 낙뢰 · 지뢰 · 복합 패턴) 추가 */
 (function () {
   'use strict';
 
@@ -19,6 +21,9 @@
   var TAU = Math.PI * 2;
   var SPEED_BASE = 21.5;   // 기존 24 → 전진 속도를 살짝 감속
   var SPEED_STAGE = 1.35;  // 기존 1.6
+  var GOAL_BASE = 800;     // 보스까지 거리 (스테이지 1 · 기존 440m)
+  var GOAL_STEP = 140;     // 스테이지마다 늘어나는 거리 (기존 95m)
+  var MELEE_Z = -1.25;     // 적 보병이 군단 앞에서 멈춰 싸우는 위치
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -358,7 +363,7 @@
     emoji: '👑',
     theme: 'crowd',
     tags: ['군단', '러너'],
-    desc: '중세 초원길을 군단과 함께 질주! 둥글고 부드러워진 3D 군단 러너 — 움직이는 문·회전 해머·불꽃·낙하 바위·가속/감속 구간·방패/자석 버프를 활용해 직접 공격해 오는 스테이지별 보스를 돌파하고 업그레이드 카드를 고르세요.',
+    desc: '중세 초원길을 군단과 함께 질주! 둥글고 부드러워진 3D 군단 러너 — 움직이는 문·3중 선택 게이트·회전 해머·불꽃·낙하 바위·왕복 가시 벽·교차 톱날·돌격 기병·낙뢰·지뢰·폭발 배럴·가속/감속 구간·방패/자석 버프를 활용해 직접 공격해 오는 스테이지별 보스를 돌파하고 업그레이드 카드를 고르세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '명'; },
     controls: '←→/AD 이동 · 화면 드래그 (모바일: 좌우 버튼/드래그)',
@@ -379,7 +384,7 @@
               '<div class="pill hot"><span class="lbl">병력</span><span class="val" id="cw-count">12</span></div>' +
               '<div class="pill"><span class="lbl">최고</span><span class="val" id="cw-best">0</span></div>' +
               '<div class="pill"><span class="lbl">스테이지</span><span class="val" id="cw-stage">1</span></div>' +
-              '<div class="pill"><span class="lbl">거리</span><span class="val" id="cw-dist">0/440m</span></div>' +
+              '<div class="pill"><span class="lbl">거리</span><span class="val" id="cw-dist">0/800m</span></div>' +
             '</div>' +
           '</div>' +
           '<div class="cw-root">' +
@@ -392,7 +397,7 @@
               '<div class="cw-banner" id="cw-banner"></div>' +
               '<div class="cw-hudmini">' +
                 '<span class="cw-mini" id="cw-mini-stage">STAGE 1</span>' +
-                '<span class="cw-mini time" id="cw-mini-dist">0 / 440m</span>' +
+                '<span class="cw-mini time" id="cw-mini-dist">0 / 800m</span>' +
               '</div>' +
               '<div class="result-overlay" id="cw-overlay" role="dialog" aria-label="게임 결과">' +
                 '<h3 id="cw-ovtitle">GAME OVER</h3>' +
@@ -863,7 +868,7 @@
           status: 'playing', stage: 1, time: 0,
           count: 12, peak: 12, best: storedBest,
           x: 0, crowdX: 0, steer: 0,
-          speed: SPEED_BASE + SPEED_STAGE, traveled: 0, goal: 440,
+          speed: SPEED_BASE + SPEED_STAGE, traveled: 0, goal: GOAL_BASE,
           banner: null, bannerT: 0, hitCd: 0, clearT: 0,
           arrowsT: 0, clashT: 0, bossPhase: false, ox: 0,
           fireT: 0, rapidT: 0, giantT: 0, shieldT: 0, magnetT: 0, boostT: 0, slowT: 0,
@@ -938,15 +943,17 @@
         var discMat = new THREE.MeshBasicMaterial({ map: glowDiscTex(), color: positive ? 0x4a90ff : 0xff4455, transparent: true, opacity: 0.5, depthWrite: false });
         var disc = new THREE.Mesh(K.geo('cwGateDisc', function () { return new THREE.PlaneGeometry(5.6, 3.6); }), discMat);
         disc.rotation.x = -Math.PI / 2; disc.position.set(0, 0.045, 0); g.add(disc);
-        g.position.set(x, 0, -FAR);
+        if (opts.sx) g.scale.x = opts.sx;
+        var z0 = -FAR - (opts.zOff || 0);
+        g.position.set(x, 0, z0);
         if (opts.moving) {
           var arrow = makeTextSprite('◀ ▶', 'rgba(28,34,88,.9)', '#ffe27a', 1.9);
           arrow.position.set(0, 4.32, 0.05); g.add(arrow);
         }
         scene.add(g);
         var gate = {
-          mesh: g, x: x, z: -FAR, prevZ: -FAR, op: op, v: v, positive: positive, label: label, glow: glow, disc: disc, discMat: discMat,
-          applied: false, t: opts.t0 === undefined ? rand(0, 6) : opts.t0, halfW: opts.halfW || 2.45,
+          mesh: g, x: x, z: z0, prevZ: z0, op: op, v: v, positive: positive, label: label, glow: glow, disc: disc, discMat: discMat,
+          applied: false, t: opts.t0 === undefined ? rand(0, 6) : opts.t0, halfW: opts.halfW || 2.45, zOff: opts.zOff || 0,
           moving: !!opts.moving, baseX: x, amp: opts.amp || 2.0, spd: opts.spd || rand(0.9, 1.4), phase: opts.phase || rand(0, TAU)
         };
         gates.push(gate);
@@ -978,6 +985,7 @@
       }
 
       function updateGates(dt, scroll) {
+        var crossed = [];
         for (var i = gates.length - 1; i >= 0; i--) {
           var gt = gates[i];
           gt.prevZ = gt.z;
@@ -991,14 +999,20 @@
           gt.glow.material.opacity = 0.12 + 0.07 * Math.sin(gt.t * 4);
           gt.discMat.opacity = 0.4 + 0.14 * Math.sin(gt.t * 3.4);
           gt.label.position.y = 2.14 + Math.sin(gt.t * 2.4) * 0.06;
-          if (!gt.applied && gt.prevZ < 0 && gt.z >= 0) {
-            var reach = gt.halfW + (state.magnetT > 0 ? 0.9 : 0);
-            if (Math.abs(state.x - gt.x) <= reach) {
-              gt.applied = true;
-              applyGate(gt);
-            }
-          }
+          if (!gt.applied && gt.prevZ < 0 && gt.z >= 0) crossed.push(gt);
           if (gt.z > 26) removeGate(i);
+        }
+        // 같은 줄에 나란히 선 문(2문·3중 문)은 이번 프레임에 함께 통과한다 → 가장 가까운 문 하나만 적용
+        if (crossed.length) {
+          var extra = state.magnetT > 0 ? 0.9 : 0;
+          var pick = null, pickD = 1e9;
+          for (var c = 0; c < crossed.length; c++) {
+            var cg = crossed[c];
+            var d = Math.abs(state.x - cg.x);
+            if (d <= cg.halfW + extra && d < pickD) { pick = cg; pickD = d; }
+          }
+          for (var c2 = 0; c2 < crossed.length; c2++) crossed[c2].applied = true;
+          if (pick) applyGate(pick);
         }
       }
 
@@ -1009,7 +1023,8 @@
       }
 
       /* ── 나무통 ─────────────────────────────── */
-      function makeBarrel(x, hp, kind) {
+      function makeBarrel(x, hp, kind, opts) {
+        opts = opts || {};
         var isTnt = kind === 'tnt';
         var g = new THREE.Group();
         var body = new THREE.Mesh(capsuleGeo('cwBarrelBody', 0.56, 0.36, 14), K.mat(isTnt ? 0xc62828 : 0x9a6632, { rough: 0.85 }));
@@ -1018,19 +1033,32 @@
         var b1 = new THREE.Mesh(K.geo('cwBarrelBand', function () { var t = new THREE.TorusGeometry(0.57, 0.055, 6, 18); t.rotateX(Math.PI / 2); return t; }), bandMat);
         b1.position.y = 0.42; g.add(b1);
         var b2 = b1.clone(); b2.position.y = 0.94; g.add(b2);
+        var ring = null;
         if (isTnt) {
           var tntLabel = makeTextSprite('TNT', 'rgba(150,14,14,.96)', '#ffe27a', 1.9);
           tntLabel.position.y = 2.1; g.add(tntLabel);
           var spark = new THREE.Mesh(K.sphereGeo(0.12, 8), K.mat(0xffe27a, { basic: true }));
           spark.position.set(0.18, 1.62, 0); g.add(spark);
           g.userData.spark = spark;
+          ring = groundPlane(3.0, 3.0, warnRingTex('tnt', 'rgba(255,96,70,.95)', 'rgba(255,110,80,.22)'), 0.5);
+          ring.position.y = 0.05; g.add(ring);
+          if (opts.roll) {
+            var rlab = makeTextSprite('돌격!', 'rgba(160,20,14,.94)', '#ffd24a', 2.1);
+            rlab.position.y = 3.35; g.add(rlab);
+          } else if (opts.moving) {
+            var mlab = makeTextSprite('◀ ▶', 'rgba(28,34,88,.9)', '#ffe27a', 1.9);
+            mlab.position.y = 3.35; g.add(mlab);
+          }
         }
         var sp = hpSprite(hp);
         sp.position.y = isTnt ? 2.72 : 2.15;
         g.add(sp);
-        g.position.set(x, 0, -FAR);
+        var z0 = -FAR - (opts.zOff || 0);
+        g.position.set(x, 0, z0);
         scene.add(g);
-        var b = { mesh: g, x: x, z: -FAR, hp: hp, maxHp: hp, sprite: sp, dead: false, t: rand(0, 6), kind: isTnt ? 'tnt' : 'wood', fuse: -1 };
+        var b = { mesh: g, x: x, z: z0, prevZ: z0, hp: hp, maxHp: hp, sprite: sp, dead: false, t: rand(0, 6), kind: isTnt ? 'tnt' : 'wood', fuse: -1,
+          moving: !!opts.moving, roll: !!opts.roll, baseX: x, amp: opts.amp || 1.8, spd: opts.spd || rand(1.0, 1.7),
+          phase: opts.phase === undefined ? rand(0, TAU) : opts.phase, rollSpd: opts.rollSpd || 12, ring: ring, hurtCrowdFlag: false, zOff: opts.zOff || 0 };
         barrels.push(b);
         return b;
       }
@@ -1044,6 +1072,10 @@
         SND.play('explosion');
         applyShake(0.22);
         var bx0 = b.x, bz0 = b.z;
+        if (b.hurtCrowdFlag && state.status === 'playing') {
+          hurtCrowd(LOSS.barrel + Math.floor(state.stage * 1.8), '폭발통!');
+          if (state.status !== 'playing') return;
+        }
         for (var f = 0; f < 26; f++) fx.burst(bx0 + rand(-1.2, 1.2), rand(0.4, 2.6), bz0 + rand(-1.2, 1.2), f % 3 === 0 ? 0xffffff : f % 3 === 1 ? 0xffc83d : 0xff6a3d, 10, 13, { gravity: 5 });
         for (var e = enemies.length - 1; e >= 0; e--) {
           var en = enemies[e];
@@ -1103,17 +1135,34 @@
             if (b.fuse <= 0) { explodeTNT(b); continue; }
             continue;
           }
-          b.z += scroll;
           b.t += dt;
+          if (b.roll) {
+            // 돌격 폭발통: 전진 속도에 더해 군단을 향해 빠르게 굴러온다
+            b.z += scroll + (b.rollSpd * clamp((-b.z) / 46 + 0.4, 0.4, 1)) * dt;
+            b.x = clamp(b.x + Math.sin(b.t * 2.4 + b.phase) * 1.1 * dt, -4.4, 4.4);
+            b.mesh.rotation.x += dt * 7;
+            if (b.t % 0.09 < dt) fx.burst(b.x + rand(-0.3, 0.3), 0.3, b.z - 0.5, 0xffd27a, 2, 2.6, { gravity: 1, life: 0.45, min: 0.14, max: 0.3 });
+          } else {
+            b.z += scroll;
+          }
+          if (b.moving) {
+            // 움직이는 폭발 배럴: 좌우로 미끄러진다
+            b.x = clamp(b.baseX + Math.sin(b.t * b.spd + b.phase) * b.amp, -4.6, 4.6);
+          }
           // 자석 버프: 나무통을 군단 쪽으로 끌어와 자동 파괴
           if (state.magnetT > 0 && b.kind === 'wood' && b.z > -15 && b.z < 7) {
             b.x = lerp(b.x, state.crowdX, Math.min(1, dt * 4.5));
-            b.mesh.position.x = b.x;
             if (Math.abs(b.x - state.crowdX) < 0.9 && b.z > -0.5 && b.z < 3.6) { damageBarrel(b, 999); continue; }
           }
+          b.mesh.position.x = b.x;
           b.mesh.position.z = b.z;
-          b.mesh.rotation.y += dt * 0.4;
+          if (!b.roll) b.mesh.rotation.y += dt * 0.4;
           if (b.mesh.userData.spark) b.mesh.userData.spark.scale.setScalar(1 + 0.35 * Math.sin(b.t * 16));
+          if (b.ring) b.ring.material.opacity = 0.34 + 0.3 * Math.sin(b.t * (b.roll ? 16 : 8));
+          if (b.roll && b.z > -1.6 && Math.abs(b.x - state.crowdX) < 2.2) {
+            b.fuse = 0.14; b.hurtCrowdFlag = true;
+            continue;
+          }
           if (b.z > 24) {
             scene.remove(b.mesh);
             barrels.splice(i, 1);
@@ -1122,7 +1171,7 @@
       }
 
       /* ── 특수 버프 아이템 ───────────────────── */
-      function makeBuffItem(kind, x) {
+      function makeBuffItem(kind, x, zOff) {
         var c = BUFF_DEF[kind];
         var g = new THREE.Group();
         var base = new THREE.Mesh(K.cylGeo(0.5, 0.64, 0.42, 14), K.mat(0x37474f, { metal: 0.5, rough: 0.4 }));
@@ -1142,9 +1191,10 @@
           var tipB = tipA.clone(); tipB.position.x = 0.62; g.add(tipB);
         }
         var lab = makeTextSprite(c.label, c.bg, c.border, 2.5); lab.position.y = 2.5; g.add(lab);
-        g.position.set(x, 0, -FAR);
+        var z0b = -FAR - (zOff || 0);
+        g.position.set(x, 0, z0b);
         scene.add(g);
-        var b = { mesh: g, kind: kind, isBuff: true, x: x, z: -FAR, hp: 2, maxHp: 2, sprite: null, dead: false, t: rand(0, 6), orb: orb, ring: ring, label: lab };
+        var b = { mesh: g, kind: kind, isBuff: true, x: x, z: z0b, hp: 2, maxHp: 2, sprite: null, dead: false, t: rand(0, 6), orb: orb, ring: ring, label: lab };
         buffs.push(b);
         return b;
       }
@@ -1199,7 +1249,7 @@
       }
 
       /* ── 가속 / 감속 구간 ───────────────────── */
-      function makeZone(kind, x) {
+      function makeZone(kind, x, zOff) {
         var boost = kind === 'boost';
         var mat = new THREE.MeshBasicMaterial({ map: zoneTex(kind), transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide });
         var m = new THREE.Mesh(K.geo('cwZonePlane', function () { return new THREE.PlaneGeometry(3.7, 6.2); }), mat);
@@ -1208,9 +1258,10 @@
         g.add(m);
         var edge = new THREE.Mesh(K.geo('cwZoneRing', function () { var t = new THREE.TorusGeometry(1.9, 0.06, 6, 22); return t; }), new THREE.MeshBasicMaterial({ color: boost ? 0x7fd8ff : 0xd09aff, transparent: true, opacity: 0.8, depthWrite: false }));
         edge.rotation.x = Math.PI / 2; edge.scale.set(1, 1.6, 1); edge.position.y = 0.03; g.add(edge);
-        g.position.set(x, 0.05, -FAR);
+        var z0z = -FAR - (zOff || 0);
+        g.position.set(x, 0.05, z0z);
         scene.add(g);
-        var zone = { mesh: g, kind: kind, boost: boost, x: x, z: -FAR, prevZ: -FAR, applied: false, t: rand(0, 6), mat: mat };
+        var zone = { mesh: g, kind: kind, boost: boost, x: x, z: z0z, prevZ: z0z, applied: false, t: rand(0, 6), mat: mat };
         zones.push(zone);
         return zone;
       }
@@ -1321,6 +1372,66 @@
           var moss = new THREE.Mesh(ovalGeo('cwMoss', 0.5, 1, 0.6, 1, 10), K.mat(0x5f9a52, { rough: 0.95 }));
           moss.position.set(0.2, 0.72, 0.1); rock.add(moss);
           g.userData.rock = rock; g.userData.bwarn = bwarn;
+        } else if (kind === 'spikewall') {
+          // 좌우로 왕복하는 가시 벽 — 벽 전체가 이동하므로 반대쪽으로 비켜야 한다
+          var swBase = new THREE.Mesh(K.geo('cwSpikeWallBase', function () { return new THREE.BoxGeometry(1, 1, 1); }), K.mat(0x6f6250, { rough: 0.9 }));
+          swBase.scale.set(halfW * 2, 0.34, 0.7); swBase.position.y = 0.17; g.add(swBase);
+          var swCount = 7;
+          for (var swi = 0; swi < swCount; swi++) {
+            var swSp = new THREE.Mesh(K.coneGeo(0.2, 1.15, 10), K.mat(0xe6ecf6, { metal: 0.8, rough: 0.2 }));
+            swSp.position.set(-halfW + 0.28 + swi * ((halfW * 2 - 0.56) / (swCount - 1)), 0.9, 0);
+            g.add(swSp);
+            var swTip = new THREE.Mesh(K.sphereGeo(0.055, 6), K.mat(0xffffff, { basic: true }));
+            swTip.position.set(swSp.position.x, 1.5, 0); g.add(swTip);
+          }
+          var swWarn = groundPlane(halfW * 2 + 1.2, 3.0, warnRingTex('sw', 'rgba(255,120,80,.95)', 'rgba(255,150,110,.22)'), 0.55);
+          swWarn.position.y = 0.05; g.add(swWarn);
+          g.userData.warn = swWarn;
+        } else if (kind === 'sawpair') {
+          // 교차 회전 톱날 — 두 개가 반대 방향으로 지나간다
+          var pw = new THREE.Group();
+          var pDisc = new THREE.Mesh(K.geo('cwSawDisc', function () { var c = new THREE.CylinderGeometry(0.95, 0.95, 0.16, 22); c.rotateX(Math.PI / 2); return c; }), K.mat(0x8a96ac, { metal: 0.55, rough: 0.3 }));
+          pw.add(pDisc);
+          var pHub = new THREE.Mesh(K.geo('cwSawHub', function () { return new THREE.TorusGeometry(0.32, 0.08, 6, 18); }), K.mat(0xffc83d, { metal: 0.45, rough: 0.4 }));
+          pHub.position.z = 0.09; pw.add(pHub);
+          var pToothGeo = K.geo('cwSawTooth', function () { return new THREE.ConeGeometry(0.2, 0.46, 8); });
+          for (var pt = 0; pt < 10; pt++) {
+            var pTooth = new THREE.Mesh(pToothGeo, K.mat(0xe8eef6, { metal: 0.4, rough: 0.35 }));
+            var pa = pt / 10 * TAU;
+            pTooth.position.set(Math.cos(pa) * 1.08, Math.sin(pa) * 1.08, 0);
+            pTooth.rotation.z = pa - Math.PI / 2;
+            pw.add(pTooth);
+          }
+          pw.position.y = 1.08;
+          g.add(pw);
+          spinGrp = pw;
+          var pPost = new THREE.Mesh(K.cylGeo(0.13, 0.17, 1.1, 10), K.mat(0x6a5a44, { rough: 0.9 }));
+          pPost.position.y = 0.55; g.add(pPost);
+          var pWarn = groundPlane(3.0, 3.0, warnRingTex('sp', 'rgba(255,64,52,1)', 'rgba(255,120,90,.34)'), 0.7);
+          pWarn.position.y = 0.05; g.add(pWarn);
+          g.userData.warn = pWarn;
+        } else if (kind === 'mine') {
+          // 채광한 지면에 매설된 지뢰 — 반경 안에 발을 내딧으면 폭발
+          var mDisc = new THREE.Mesh(K.cylGeo(0.44, 0.5, 0.16, 16), K.mat(0x4a4a56, { metal: 0.55, rough: 0.45 }));
+          mDisc.position.y = 0.08; g.add(mDisc);
+          var mLed = new THREE.Mesh(K.sphereGeo(0.13, 10), new THREE.MeshBasicMaterial({ color: 0xff3a2a }));
+          mLed.position.y = 0.22; g.add(mLed);
+          var mRing = new THREE.Mesh(K.geo('cwMineRing', function () { var t = new THREE.TorusGeometry(0.62, 0.06, 6, 20); t.rotateX(Math.PI / 2); return t; }), K.mat(0xff6a5a, { metal: 0.3, rough: 0.4 }));
+          mRing.position.y = 0.16; g.add(mRing);
+          var mWarn = groundPlane(halfW * 3.2, halfW * 3.2, warnRingTex('mn', 'rgba(255,90,60,.9)', 'rgba(255,110,70,.18)'), 0.45);
+          mWarn.position.y = 0.04; g.add(mWarn);
+          g.userData.led = mLed; g.userData.warn = mWarn;
+        } else if (kind === 'bolt') {
+          // 낙뢰 — 하늘에서 내려치는 예고 장판
+          var bRing = groundPlane(halfW * 2.8, halfW * 2.8, warnRingTex('lt', 'rgba(20,180,255,1)', 'rgba(110,225,255,.42)'), 0.72);
+          bRing.position.y = 0.05; g.add(bRing);
+          var bMark = new THREE.Sprite(new THREE.SpriteMaterial({ map: warnMarkTex('lt', '#28d8ff'), transparent: true, opacity: 0.95, depthWrite: false, depthTest: false }));
+          bMark.position.set(0, 4.3, 0); bMark.scale.set(1.7, 1.7, 1); g.add(bMark);
+          var bCol = new THREE.Mesh(K.geo('cwBoltCol', function () { return new THREE.CylinderGeometry(0.55, 0.32, 7.5, 12, 1, true); }), new THREE.MeshBasicMaterial({ color: 0x9fe8ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+          bCol.position.y = 3.6; g.add(bCol);
+          var bCore = new THREE.Mesh(K.geo('cwBoltCore', function () { return new THREE.CylinderGeometry(0.2, 0.12, 7.2, 8); }), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+          bCore.position.y = 3.5; g.add(bCore);
+          g.userData.warn = bRing; g.userData.mark = bMark; g.userData.pillar = bCol; g.userData.core = bCore;
         } else {
           var logGeo = K.geo('cwLogG', function () { var c = new THREE.CylinderGeometry(0.2, 0.2, 1, 12); c.rotateZ(Math.PI / 2); return c; });
           for (var s2 = 0; s2 < 3; s2++) {
@@ -1335,21 +1446,54 @@
             nail.rotation.x = Math.PI / 2; nail.position.set(-halfW + 0.4, 0.3 + s2 * 0.36, 0.18); g.add(nail);
           }
         }
-        g.position.set(x, 0, -FAR);
+        g.position.set(x, 0, -FAR - (opts.zOff || 0));
         scene.add(g);
-        var o = { mesh: g, kind: kind, x: x, z: -FAR, halfW: halfW, hit: false, t: rand(0, 6), spin: spinGrp,
+        var o = { mesh: g, kind: kind, x: x, z: -FAR - (opts.zOff || 0), halfW: halfW, hit: false, t: rand(0, 6), spin: spinGrp, zOff: opts.zOff || 0,
           moving: !!opts.moving, baseX: x, amp: opts.amp || 1.8, spd: opts.spd || rand(1.0, 1.7), phase: opts.phase || rand(0, TAU),
-          burn: false, impactT: -1 };
+          burn: false, impactT: -1, armT: 0, struck: false };
         obstacles.push(o);
         return o;
       }
 
-      var LOSS = { spike: 6, saw: 9, barricade: 5, hammer: 9, flame: 8, boulder: 10 };
+      var LOSS = { spike: 8, saw: 11, barricade: 7, hammer: 11, flame: 10, boulder: 13, spikewall: 13, sawpair: 12, mine: 12, bolt: 11, barrel: 9, knight: 10 };
 
       function updateObstacles(dt, scroll) {
         for (var i = obstacles.length - 1; i >= 0; i--) {
           var o = obstacles[i];
           o.t += dt;
+          if (o.kind === 'bolt') {
+            o.z += scroll;
+            o.mesh.position.z = o.z;
+            var bmd = o.mesh.userData;
+            if (!o.struck) {
+              var prog = clamp((o.z + 60) / 60.8, 0, 1);
+              o.armT = prog;
+              if (bmd.warn) bmd.warn.material.opacity = 0.55 + 0.35 * Math.abs(Math.sin(o.t * (5 + prog * 16)));
+              if (bmd.mark) { bmd.mark.material.opacity = 0.45 + 0.45 * Math.sin(o.t * (9 + prog * 8)); bmd.mark.position.y = 4.3 + Math.sin(o.t * 9) * 0.16; }
+              if (bmd.pillar) bmd.pillar.material.opacity = 0.12 + prog * prog * 0.42;
+              if (bmd.core) bmd.core.material.opacity = prog * 0.3;
+              if (o.z >= 0.8) {
+                o.struck = true;
+                SND.play('cannon');
+                applyShake(0.3);
+                if (bmd.pillar) bmd.pillar.material.opacity = 0.6;
+                if (bmd.core) bmd.core.material.opacity = 0.9;
+                if (bmd.mark) bmd.mark.material.opacity = 0;
+                if (bmd.warn) bmd.warn.material.opacity = 0.9;
+                for (var lf = 0; lf < 14; lf++) fx.burst(o.x + rand(-1, 1), rand(0.4, 2.8), o.z + rand(-0.7, 0.7), lf % 3 === 0 ? 0xffffff : 0x9fe8ff, 9, 10, { gravity: 3 });
+                if (Math.abs(state.x - o.x) < o.halfW + 0.35) hurtCrowd(LOSS.bolt + Math.floor(state.stage * 1.8), '낙뢰!');
+              }
+            } else {
+              if (bmd.pillar) bmd.pillar.material.opacity = Math.max(0, bmd.pillar.material.opacity - dt * 1.9);
+              if (bmd.core) bmd.core.material.opacity = Math.max(0, bmd.core.material.opacity - dt * 2.2);
+              if (bmd.warn) bmd.warn.material.opacity = Math.max(0, bmd.warn.material.opacity - dt * 2.4);
+              if (o.z > 20 || bmd.pillar && bmd.pillar.material.opacity <= 0) {
+                scene.remove(o.mesh);
+                obstacles.splice(i, 1);
+              }
+            }
+            continue;
+          }
           if (o.impactT >= 0) {
             o.impactT -= dt;
             if (o.impactT <= 0) { scene.remove(o.mesh); obstacles.splice(i, 1); }
@@ -1362,6 +1506,25 @@
             o.mesh.position.x = o.x;
           }
           if (o.spin) o.spin.rotation.z -= dt * 9;
+
+          if (o.kind === 'mine') {
+            var mn = o.mesh.userData;
+            var near = o.z > -30;
+            if (mn.led) mn.led.scale.setScalar(1 + 0.7 * Math.abs(Math.sin(o.t * (near ? 10 : 3))));
+            if (mn.warn) mn.warn.material.opacity = 0.28 + 0.42 * Math.abs(Math.sin(o.t * (near ? 9 : 4)));
+            if (!o.hit && o.z >= 0.1) {
+              o.hit = true;
+              o.impactT = 0.4;
+              SND.play('explosion');
+              applyShake(0.26);
+              for (var mf = 0; mf < 16; mf++) fx.burst(o.x + rand(-1.3, 1.3), rand(0.3, 1.8), o.z + rand(-0.8, 0.8), mf % 3 ? 0xff7a2a : 0xffe27a, 9, 10, { gravity: 5 });
+              if (Math.abs(state.x - o.x) < o.halfW + 0.5) hurtCrowd(LOSS.mine + Math.floor(state.stage * 1.8), '지뢰!');
+            }
+            continue;
+          }
+          if (o.mesh.userData.warn && o.kind !== 'flame' && o.kind !== 'boulder') {
+            o.mesh.userData.warn.material.opacity = 0.35 + 0.3 * Math.sin(o.t * 9);
+          }
 
           if (o.kind === 'flame') {
             var cyc = (o.t + o.phase) % 2.6;
@@ -1396,7 +1559,7 @@
               SND.play('cannon');
               applyShake(0.32);
               for (var bi = 0; bi < 14; bi++) fx.burst(o.x + rand(-1.2, 1.2), rand(0.3, 1.6), o.z + rand(-0.6, 0.6), bi % 2 ? 0xc7baa0 : 0x9a9484, 9, 9, { gravity: 6 });
-              if (Math.abs(state.x - o.x) < o.halfW + 0.45) hurtCrowd(LOSS.boulder + Math.floor(state.stage * 1.5), '낙하 바위!');
+              if (Math.abs(state.x - o.x) < o.halfW + 0.45) hurtCrowd(LOSS.boulder + Math.floor(state.stage * 1.8), '낙하 바위!');
             }
             continue;
           }
@@ -1404,7 +1567,7 @@
           var hittable = o.kind !== 'flame' || o.burn;
           if (!o.hit && hittable && Math.abs(o.z) < 1.3 && Math.abs(state.x - o.x) < o.halfW + 0.5) {
             o.hit = true;
-            var lose = Math.min(state.count, soften(LOSS[o.kind] + Math.floor(state.stage * 1.5)));
+            var lose = Math.min(state.count, soften(Math.round((LOSS[o.kind] || 8) * (1 + 0.1 * (state.stage - 1)))));
             setCount(state.count - lose);
             for (var p = 0; p < 8; p++) fx.burst(o.x, rand(0.4, 1.6), 0, 0xff6a7a, 8, 8, { gravity: 6 });
             banner('함정! −' + lose + '명', 'lose', 1.0);
@@ -1422,29 +1585,78 @@
       }
 
       /* ── 적 병사 ────────────────────────────── */
-      function makeEnemy(x, z) {
+      function makeEnemy(x, z, opts) {
+        opts = opts || {};
+        var knight = !!opts.knight;
         var g = new THREE.Group();
-        var body = new THREE.Mesh(capsuleGeo('cwEnemyBody', 0.2, 0.17, 10), K.mat(0xb03a44, { rough: 0.55, metal: 0.2 }));
-        body.position.y = 0.85; g.add(body);
-        var sh = new THREE.Mesh(ovalGeo('cwEnemySh', 0.16, 1, 0.8, 1, 8), K.mat(0x7a2630, { metal: 0.3, rough: 0.5 }));
-        sh.position.set(-0.22, 1.06, 0); g.add(sh);
-        var sh2 = sh.clone(); sh2.position.x = 0.22; g.add(sh2);
-        var head = new THREE.Mesh(K.sphereGeo(0.15, 10), K.mat(0xe8b892, { rough: 0.7 }));
-        head.position.y = 1.24; g.add(head);
-        var helm = new THREE.Mesh(domeGeo('cwEnemyHelm', 0.18, 10), K.mat(0x626a7a, { metal: 0.65, rough: 0.3 }));
-        helm.position.y = 1.28; g.add(helm);
-        var horn = new THREE.Mesh(K.coneGeo(0.05, 0.2, 8), K.mat(0xd8d0b8, { rough: 0.6 }));
-        horn.position.y = 1.5; g.add(horn);
-        var legL = new THREE.Mesh(capsuleGeo('cwEnemyLeg', 0.07, 0.1, 8), K.mat(0x3a2028, { rough: 0.8 }));
-        legL.position.set(-0.1, 0.42, 0); g.add(legL);
-        var legR = legL.clone(); legR.position.x = 0.1; g.add(legR);
-        var spear = new THREE.Mesh(spearGeo('cwUSpear'), K.mat(0x9a9aa6, { metal: 0.6, rough: 0.4 }));
-        spear.scale.setScalar(1.15);
-        spear.position.set(0.27, 0.95, -0.1); spear.rotation.z = -0.3; g.add(spear);
-        g.scale.setScalar(0.68);
+        var scl = knight ? 0.95 : 0.68;
+        if (knight) {
+          // 말 몸통·다리·목·머리
+          var hb = new THREE.Mesh(ovalGeo('cwHorseBody', 1, 0.95, 0.78, 1.65, 12), K.mat(0x6b4130, { rough: 0.7 }));
+          hb.position.y = 1.15; g.add(hb);
+          var capar = new THREE.Mesh(ovalGeo('cwCaparison', 1, 1.02, 0.5, 1.7, 12), K.mat(0xc03040, { rough: 0.8 }));
+          capar.position.y = 1.34; g.add(capar);
+          var caparTrim = new THREE.Mesh(ovalGeo('cwCaparisonTrim', 1, 1.05, 0.14, 1.74, 12), K.mat(0xffd75a, { metal: 0.5, rough: 0.35 }));
+          caparTrim.position.y = 1.12; g.add(caparTrim);
+          var legGeoH = capsuleGeo('cwHorseLeg', 0.1, 0.32, 8);
+          for (var hl = 0; hl < 4; hl++) {
+            var lg = new THREE.Mesh(legGeoH, K.mat(0x2a1620, { rough: 0.8 }));
+            lg.position.set(hl < 2 ? -0.36 : 0.36, 0.5, hl % 2 ? -0.62 : 0.62);
+            g.add(lg);
+          }
+          var neck = new THREE.Mesh(capsuleGeo('cwHorseNeck', 0.16, 0.24, 8), K.mat(0x6b4130, { rough: 0.75 }));
+          neck.position.set(0, 1.45, -0.9); neck.rotation.x = 0.55; g.add(neck);
+          var hh = new THREE.Mesh(ovalGeo('cwHorseHead', 0.2, 1, 0.8, 1.5, 10), K.mat(0x7a4a34, { rough: 0.7 }));
+          hh.position.set(0, 1.72, -1.3); g.add(hh);
+          var plume = new THREE.Mesh(K.coneGeo(0.1, 0.5, 8), K.mat(0xd0303a, { rough: 0.7 }));
+          plume.position.set(0, 2.0, -1.25); plume.rotation.x = -0.5; g.add(plume);
+          // 기수
+          var rBody = new THREE.Mesh(capsuleGeo('cwKnightBody', 0.2, 0.2, 10), K.mat(0xd0344a, { metal: 0.35, rough: 0.42 }));
+          rBody.position.set(0, 1.75, 0.12); g.add(rBody);
+          var rHead = new THREE.Mesh(K.sphereGeo(0.15, 10), K.mat(0xe8b892, { rough: 0.7 }));
+          rHead.position.set(0, 2.12, 0.12); g.add(rHead);
+          var rHelm = new THREE.Mesh(domeGeo('cwEnemyHelm', 0.18, 10), K.mat(0x8a2030, { metal: 0.55, rough: 0.35 }));
+          rHelm.position.set(0, 2.16, 0.12); g.add(rHelm);
+          var rHorn = new THREE.Mesh(K.coneGeo(0.05, 0.22, 8), K.mat(0xffd9a0, { rough: 0.6 }));
+          rHorn.position.set(0, 2.38, 0.12); g.add(rHorn);
+          var lance = new THREE.Mesh(K.geo('cwLance', function () { var c = new THREE.CylinderGeometry(0.045, 0.045, 2.5, 6); c.rotateX(Math.PI / 2); return c; }), K.mat(0x9a9aa6, { metal: 0.6, rough: 0.4 }));
+          lance.position.set(0.26, 1.85, -1.1); g.add(lance);
+          var lTip = new THREE.Mesh(K.coneGeo(0.09, 0.3, 8), K.mat(0xffd93a, { metal: 0.5, rough: 0.35 }));
+          lTip.position.set(0.26, 1.85, -2.4); lTip.rotation.x = -Math.PI / 2; g.add(lTip);
+          // 기수 깃발 (멀리서도 돌격 기병임을 알아보게)
+          var fpole = new THREE.Mesh(K.cylGeo(0.03, 0.03, 1.5, 5), K.mat(0x5a3a22, { rough: 0.9 }));
+          fpole.position.set(-0.3, 2.5, 0.4); g.add(fpole);
+          var flag = new THREE.Mesh(K.planeGeo(0.66, 0.4), new THREE.MeshBasicMaterial({ color: 0xff4a5a, side: THREE.DoubleSide }));
+          flag.position.set(-0.3, 3.0, 0.7); flag.rotation.y = Math.PI / 2; g.add(flag);
+          var dWarn = groundPlane(3.6, 3.6, warnRingTex('kn', 'rgba(255,80,60,.95)', 'rgba(255,110,80,.2)'), 0.5);
+          dWarn.position.y = 0.04; g.add(dWarn);
+          g.userData.warn = dWarn;
+          g.userData.flag = flag;
+        } else {
+          var body = new THREE.Mesh(capsuleGeo('cwEnemyBody', 0.2, 0.17, 10), K.mat(0xb03a44, { rough: 0.55, metal: 0.2 }));
+          body.position.y = 0.85; g.add(body);
+          var sh = new THREE.Mesh(ovalGeo('cwEnemySh', 0.16, 1, 0.8, 1, 8), K.mat(0x7a2630, { metal: 0.3, rough: 0.5 }));
+          sh.position.set(-0.22, 1.06, 0); g.add(sh);
+          var sh2 = sh.clone(); sh2.position.x = 0.22; g.add(sh2);
+          var head = new THREE.Mesh(K.sphereGeo(0.15, 10), K.mat(0xe8b892, { rough: 0.7 }));
+          head.position.y = 1.24; g.add(head);
+          var helm = new THREE.Mesh(domeGeo('cwEnemyHelm', 0.18, 10), K.mat(0x626a7a, { metal: 0.65, rough: 0.3 }));
+          helm.position.y = 1.28; g.add(helm);
+          var horn = new THREE.Mesh(K.coneGeo(0.05, 0.2, 8), K.mat(0xd8d0b8, { rough: 0.6 }));
+          horn.position.y = 1.5; g.add(horn);
+          var legL = new THREE.Mesh(capsuleGeo('cwEnemyLeg', 0.07, 0.1, 8), K.mat(0x3a2028, { rough: 0.8 }));
+          legL.position.set(-0.1, 0.42, 0); g.add(legL);
+          var legR = legL.clone(); legR.position.x = 0.1; g.add(legR);
+          var spear = new THREE.Mesh(spearGeo('cwUSpear'), K.mat(0x9a9aa6, { metal: 0.6, rough: 0.4 }));
+          spear.scale.setScalar(1.15);
+          spear.position.set(0.27, 0.95, -0.1); spear.rotation.z = -0.3; g.add(spear);
+        }
+        g.scale.setScalar(scl);
         g.position.set(x, 0, z);
         scene.add(g);
-        var e = { mesh: g, x: x, z: z, hp: 3 + Math.floor(state.stage / 2), maxHp: 3 + Math.floor(state.stage / 2), t: rand(0, 6), dead: false };
+        var hp = knight ? Math.round(16 + state.stage * 2.2) : Math.round(7 + state.stage * 1.6);
+        var e = { mesh: g, x: x, z: z, hp: hp, maxHp: hp, t: rand(0, 6), dead: false, knight: knight,
+          fighting: false, clashCd: 0.35, baseX: x, chargeSpd: knight ? 16 : 0 };
         enemies.push(e);
         return e;
       }
@@ -1465,32 +1677,76 @@
       function updateEnemies(dt, scroll) {
         for (var i = enemies.length - 1; i >= 0; i--) {
           var e = enemies[i];
-          e.z += scroll;
           e.t += dt;
-          if (e.z > -14 && e.z < 2 && state.status === 'playing') {
-            e.x = lerp(e.x, state.x, Math.min(1, dt * 0.55));
+          if (e.knight && !e.fighting) {
+            // 돌격 기병: 군단이 가까워지면 속도를 더해 돌진 (먼 거리에서는 대열과 같은 속도로 접근)
+            var charging = e.z > -55;
+            e.z += scroll + (charging ? e.chargeSpd : 0) * dt;
+            if (e.z < -26) e.x = lerp(e.x, state.x, Math.min(1, dt * 0.9));
             e.mesh.position.x = e.x;
-          }
-          e.mesh.position.z = e.z;
-          e.mesh.position.y = Math.abs(Math.sin(e.t * 6)) * 0.07;
-          e.mesh.rotation.y = Math.PI + Math.sin(e.t * 3) * 0.15;
-          if (!e.dead && e.z > -1.6 && e.z < 3.2) {
-            var lose = Math.min(state.count, soften(2 + Math.floor(state.stage / 2)));
-            setCount(state.count - lose);
-            for (var p = 0; p < 6; p++) fx.burst(e.x, rand(0.4, 1.4), e.z, 0xff8a5a, 7, 7, { gravity: 6 });
-            damageEnemy(e, 99);
-            banner('적과 교전! −' + lose + '명', 'lose', 0.9);
-            updateHud();
-            if (state.count <= 0) { gameOver('적 군단에 밀렸습니다'); return; }
+            e.mesh.position.y = Math.abs(Math.sin(e.t * 13)) * 0.18;
+            if (e.mesh.userData.warn) e.mesh.userData.warn.material.opacity = 0.32 + 0.5 * Math.abs(Math.sin(e.t * 13));
+            if (e.z > MELEE_Z - 1.4 && state.status === 'playing') {
+              var dodged = Math.abs(state.x - e.x) > 2.2;
+              if (dodged) {
+                banner('돌격 기병을 피했다!', 'stage', 0.9);
+                SND.play('whoosh');
+                for (var kd = 0; kd < 6; kd++) fx.burst(e.x, rand(0.4, 1.8), e.z, 0x9fd0ff, 7, 7, { gravity: 4 });
+              } else {
+                var kLose = Math.min(state.count, soften(LOSS.knight + Math.floor(state.stage * 1.5)));
+                setCount(state.count - kLose);
+                applyShake(0.28);
+                for (var kp = 0; kp < 10; kp++) fx.burst(e.x, rand(0.4, 2.2), e.z, 0xff8a5a, 8, 9, { gravity: 6 });
+                banner('⚡ 돌격 기병! −' + kLose + '명', 'lose', 1.0);
+                updateHud();
+                if (state.count <= 0) { gameOver('돌격 기병에 군단이 뚫렸습니다'); return; }
+              }
+              e.fighting = true;
+              e.z = MELEE_Z;
+              e.mesh.position.y = 0;
+              if (e.mesh.userData.warn) e.mesh.userData.warn.material.opacity = 0;
+            }
+            e.mesh.position.z = e.z;
+            e.mesh.rotation.y = Math.PI;
+            if (e.z > 24) { scene.remove(e.mesh); enemies.splice(i, 1); }
             continue;
           }
+          if (!e.fighting) {
+            e.z += scroll;
+            if (e.z > -14 && e.z < 2 && state.status === 'playing') {
+              e.x = lerp(e.x, state.x, Math.min(1, dt * 0.55));
+              e.mesh.position.x = e.x;
+            }
+            // 군단 앞에 닿으면 대열을 물고 늘어지며 교전한다
+            if (e.z >= MELEE_Z) { e.fighting = true; e.z = MELEE_Z; }
+          } else {
+            // 교전 중 — 군단과 맞붙어 조금씩 병력을 깎고, 아군 반격에 쓰러진다
+            e.z = lerp(e.z, MELEE_Z, Math.min(1, dt * 3));
+            e.x = lerp(e.x, state.x + Math.sin(e.t * 1.7) * 1.5, Math.min(1, dt * 1.2));
+            e.mesh.position.x = e.x;
+            e.clashCd -= dt;
+            if (e.clashCd <= 0 && state.status === 'playing') {
+              e.clashCd = e.knight ? 1.0 : 1.1;
+              var lose = Math.min(state.count, soften(Math.max(1, Math.round((e.knight ? 2.4 : 1.3) * (1 + 0.14 * (state.stage - 1))))));
+              setCount(state.count - lose);
+              for (var p = 0; p < 5; p++) fx.burst(e.x, rand(0.4, 1.6), e.z, 0xff8a5a, 7, 7, { gravity: 6 });
+              damageEnemy(e, 1.6 + e.maxHp * 0.1 + state.stage * 0.3);
+              banner('적과 교전! −' + lose + '명', 'lose', 0.85);
+              updateHud();
+              if (state.count <= 0) { gameOver('적 군단에 밀렸습니다'); return; }
+              if (e.dead) continue;
+            }
+          }
+          e.mesh.position.z = e.z;
+          e.mesh.position.y = Math.abs(Math.sin(e.t * (e.knight ? 13 : 6))) * (e.knight ? 0.14 : 0.07);
+          e.mesh.rotation.y = Math.PI + Math.sin(e.t * 3) * 0.15;
+          if (e.knight && e.mesh.userData.warn) e.mesh.userData.warn.material.opacity = Math.max(0, e.mesh.userData.warn.material.opacity - dt * 2);
           if (e.z > 24) {
             scene.remove(e.mesh);
             enemies.splice(i, 1);
           }
         }
       }
-
       /* ── 화살 ───────────────────────────────── */
       // 2026-12-19: 화살 가시성 확대 — 굵고 긴 몸통 · 금빛 화살촉 · 하늘색 깃털 · 발광 꼬리
       var cwArrowShaftGeo = K.geo('cwArrow', function () {
@@ -1563,7 +1819,7 @@
         for (var j = 0; j < enemies.length; j++) if (!enemies[j].dead) cand.push(enemies[j]);
         for (var k = 0; k < cand.length; k++) {
           var c = cand[k];
-          if (c.z > -1 || c.z < -150) continue;
+          if (c.z > 0.5 || c.z < -150) continue;
           var d = Math.abs(c.z);
           if (bestD < 0 || d < bestD) { best = c; bestD = d; }
         }
@@ -1974,8 +2230,13 @@
         for (var i = 0; i < n; i++) {
           var ex = clamp(-4.2 + i * (8.4 / Math.max(1, n - 1)) + rand(-0.4, 0.4), -4.8, 4.8);
           var ez = b.z - 4 - (i % 2) * 2.6;
-          var e = makeEnemy(ex, ez);
-          e.z = ez; e.mesh.position.z = ez;
+          if (i === 0) {
+            var ke = makeEnemy(ex, ez - 6, { knight: true });
+            ke.z = ez - 6; ke.mesh.position.z = ez - 6;
+          } else {
+            var e = makeEnemy(ex, ez);
+            e.z = ez; e.mesh.position.z = ez;
+          }
         }
         banner('보스가 부하를 소환했다!', 'boss', 1.1);
         SND.play('spawn');
@@ -2065,7 +2326,7 @@
                 SND.play('explosion');
                 applyShake(0.32);
                 for (var b2 = 0; b2 < 12; b2++) fx.burst(mt.x + rand(-1, 1), rand(0.3, 1.8), mt.z + rand(-0.8, 0.8), b2 % 3 ? 0xff7a2a : 0xffe27a, 8, 10, { gravity: 5 });
-                if (Math.abs(state.crowdX - mt.x) < mt.r) hurtCrowd(0.075 * state.count + 2 + state.stage * 0.6, '보스의 마탄!');
+                if (Math.abs(state.crowdX - mt.x) < mt.r) hurtCrowd(0.08 * state.count + 2 + state.stage * 0.7, '보스의 마탄!');
               }
             }
             if (allDone || a.t > 4.5) {
@@ -2123,7 +2384,7 @@
         mesh.scale.setScalar(baseScale);
         mesh.position.set(0, 0, -FAR);
         scene.add(mesh);
-        var maxHp = Math.round(380 + state.stage * 130 + state.count * 3.0);
+        var maxHp = Math.round(420 + state.stage * 140 + state.count * 3.5);
         boss = {
           mesh: mesh, x: 0, z: -FAR, hp: maxHp, maxHp: maxHp, active: true, engaged: false, t: 0, hitT: 0,
           clashT: 0.9, variant: variant, def: def, baseScale: baseScale,
@@ -2133,11 +2394,16 @@
         if (bossLbl) bossLbl.textContent = 'BOSS · ' + def.name;
         SND.play('alert');
         banner(def.name + ' 등장!', 'boss', 1.7);
-        // 보스 호위병
-        for (var i = 0; i < 4; i++) {
-          var ez = -FAR - 4 - i * 1.8;
-          var e = makeEnemy((i % 2 ? 1 : -1) * rand(2.8, 4.6), ez);
-          e.z = ez; e.mesh.position.z = ez;
+        // 보스 호위병 (보병 + 기병 혼성)
+        for (var i = 0; i < 5; i++) {
+          var ez = -FAR - 4 - i * 2.2;
+          if (i >= 4) {
+            var ke = makeEnemy((i % 2 ? 1 : -1) * rand(2.4, 4.2), ez - 8, { knight: true });
+            ke.z = ez - 8; ke.mesh.position.z = ez - 8;
+          } else {
+            var e = makeEnemy((i % 2 ? 1 : -1) * rand(2.8, 4.6), ez);
+            e.z = ez; e.mesh.position.z = ez;
+          }
         }
       }
 
@@ -2238,7 +2504,7 @@
           var rawDmg = Math.min(Math.round(state.count * 0.32), 58);
           var dmg = Math.max(2, Math.round(rawDmg * (1 + 0.3 * state.up.power)));
           b.hp -= dmg;
-          var loss = soften(Math.max(1, Math.floor(state.count * 0.02)));
+          var loss = soften(Math.max(1, Math.floor(state.count * 0.023)));
           setCount(state.count - loss);
           bossfill.style.width = clamp(b.hp / b.maxHp * 100, 0, 100) + '%';
           for (var i = 0; i < 5; i++) fx.burst(b.x + rand(-1.6, 1.6), rand(0.8, 3.2), b.z + 1, i % 2 ? 0xffc83d : 0xffffff, 6, 9, { gravity: 5 });
@@ -2261,23 +2527,23 @@
             else if (pat === 'charge') bossAtkCharge(b);
             else if (pat === 'summon') bossAtkSummon(b);
             if (pat !== 'summon') SND.play('alert');
-            b.atkT = (2.55 - Math.min(1.05, state.stage * 0.12)) * (b.enraged ? 0.68 : 1) + rand(0, 0.3);
+            b.atkT = (2.3 - Math.min(0.8, state.stage * 0.1)) * (b.enraged ? 0.68 : 1) + rand(0, 0.3);
           }
         }
       }
 
       /* ── 스테이지 ───────────────────────────── */
       function buildPlan(stage) {
-        var goal = 440 + (stage - 1) * 95;
+        var goal = GOAL_BASE + (stage - 1) * GOAL_STEP;
         var list = [];
-        var d = 55;
+        var d = 60;
         var idx = 0;
         var rnd = K.mulberry(1000 + stage * 137);
         var buffKinds = ['fire', 'rapid', 'giant', 'shield', 'magnet'];
-        // 문·나무통/TNT·버프·장애물·움직이는 문·바위·가속/감속 구간을 고루 섞는다 (기존보다 촘촘하게)
-        var SEQ = [0, 2, 1, 3, 6, 4, 5, 1, 7, 9, 3, 4, 10, 8, 1, 5, 2, 3, 6, 4];
+        // 문·나무통/TNT·버프·함정·움직이는 문·바위·구간 + 신규(3중 문·가시 벽·교차 톱날·돌격 기병·지뢰·폭발 배럴·낙뢰)를 고루 섞는다
+        var SEQ = [0, 12, 1, 14, 2, 15, 3, 13, 4, 11, 5, 16, 9, 17, 10, 6, 8, 7, 3, 12, 1, 4, 14, 5, 15, 2, 13, 16, 3, 11, 9, 10, 17, 6, 8, 7];
         var gx = 2.7, ghw = 2.45;
-        while (d < goal - 120) {
+        while (d < goal - 110) {
           var kind = SEQ[idx % SEQ.length];
           if (kind === 0) {
             var plusV = 5 + Math.floor(rnd() * 3) * 5 + stage * 2;
@@ -2289,7 +2555,7 @@
             var good = rnd() < 0.5 ? 'x' : '+';
             var gv = good === 'x' ? 2 : 10 + stage * 3;
             var badOp = rnd() < 0.5 ? '-' : '/';
-            var bv = badOp === '-' ? 10 + stage * 3 : (stage >= 2 && rnd() < 0.5 ? 3 : 2);
+            var bv = badOp === '-' ? 14 + stage * 4 : (stage >= 2 && rnd() < 0.5 ? 3 : 2);
             var left = rnd() < 0.5;
             list.push({
               type: 'gates', d: d, ops: left
@@ -2300,13 +2566,13 @@
             var xs = [];
             var n = 2 + Math.floor(rnd() * 2);
             for (var b = 0; b < n; b++) xs.push(rand(-5, 5));
-            list.push({ type: 'barrels', d: d, xs: xs, tnt: rnd() < 0.5 ? [rand(-4.5, 4.5)] : [] });
+            list.push({ type: 'barrels', d: d, xs: xs, tnt: rnd() < 0.55 ? [rand(-4.5, 4.5)] : [] });
           } else if (kind === 3) {
-            var obsKinds = ['spike', 'saw', 'barricade', 'hammer', 'flame', 'boulder'];
+            var obsKinds = ['spike', 'saw', 'barricade', 'hammer', 'flame', 'boulder', 'spikewall'];
             var kk = obsKinds[Math.floor(rnd() * obsKinds.length)];
             if (kk === 'boulder') {
               var bxs = [rand(-3.6, 3.6)];
-              if (stage >= 2 || rnd() < 0.35) {
+              if (stage >= 1 || rnd() < 0.35) {
                 var bx2 = rand(-4, 4);
                 if (Math.abs(bx2 - bxs[0]) < 3.2) bx2 = -bxs[0];
                 bxs.push(bx2);
@@ -2316,12 +2582,15 @@
               list.push({ type: 'obstacle', d: d, kind: 'hammer', x: rand(-1.4, 1.4), moving: true, amp: 2.3 + rnd() * 0.7, spd: 1.25 + rnd() * 0.5 });
             } else if (kk === 'flame') {
               list.push({ type: 'obstacle', d: d, kind: 'flame', x: rand(-3.8, 3.8), moving: false });
+            } else if (kk === 'spikewall') {
+              // 좌우로 왕복하는 가시 벽 — 폭이 넓어 한쪽으로 크게 비켜야 한다
+              list.push({ type: 'obstacle', d: d, kind: 'spikewall', x: 0, moving: true, amp: 1.9 + rnd() * 0.5, spd: 1.1 + rnd() * 0.45, phase: rnd() * TAU, halfW: 2.1 });
             } else {
-              var moving = (idx % 2 === 1) || rnd() < 0.45;
-              list.push({ type: 'obstacle', d: d, kind: kk, x: rand(-3.4, 3.4), moving: moving, amp: 1.3 + rnd() * 1.4 });
+              var moving = (idx % 2 === 1) || rnd() < 0.5;
+              list.push({ type: 'obstacle', d: d, kind: kk, x: rand(-3.4, 3.4), moving: moving, amp: 1.5 + rnd() * 1.5 });
             }
           } else if (kind === 4) {
-            list.push({ type: 'squad', d: d, n: 5 + Math.floor(rnd() * 4) + Math.floor(stage * 1.5) });
+            list.push({ type: 'squad', d: d, n: 5 + Math.floor(rnd() * 4) + Math.floor(stage * 1.6) });
           } else if (kind === 5) {
             // 좌우로 함께 미끄러지는 문 쌍 (간격이 유지되어 틈으로 통과 가능)
             var plusV2 = 5 + Math.floor(rnd() * 3) * 5 + stage * 2;
@@ -2332,7 +2601,7 @@
             var badOp2 = rnd() < 0.5 ? '-' : '/';
             var mops = [
               { x: -2.7, op: goodOp, v: goodOp === 'x' ? 2 : plusV2, moving: true, amp: 1.35, spd: mspd, phase: 0, t0: mt0, halfW: 2.1 },
-              { x: 2.7, op: badOp2, v: badOp2 === '-' ? 10 + stage * 3 : 2, moving: true, amp: 1.35, spd: mspd, phase: 0, t0: mt0, halfW: 2.1 }
+              { x: 2.7, op: badOp2, v: badOp2 === '-' ? 14 + stage * 4 : 2, moving: true, amp: 1.35, spd: mspd, phase: 0, t0: mt0, halfW: 2.1 }
             ];
             if (!goodSide) { var sw = mops[0]; mops[0] = mops[1]; mops[1] = sw; }
             list.push({ type: 'gates', d: d, ops: mops, moving: true });
@@ -2348,49 +2617,115 @@
             var mt02 = rnd() * 6;
             var goodFirst = rnd() < 0.5;
             var mops2 = [
-              { x: -2.7, op: goodFirst ? 'x' : bad4, v: goodFirst ? 2 : (bad4 === '-' ? 10 + stage * 3 : 2), moving: true, amp: 1.35, spd: mspd2, phase: 0, t0: mt02, halfW: 2.1 },
-              { x: 2.7, op: goodFirst ? bad4 : 'x', v: goodFirst ? (bad4 === '-' ? 10 + stage * 3 : 2) : 2, moving: true, amp: 1.35, spd: mspd2, phase: 0, t0: mt02, halfW: 2.1 }
+              { x: -2.7, op: goodFirst ? 'x' : bad4, v: goodFirst ? 2 : (bad4 === '-' ? 14 + stage * 4 : 2), moving: true, amp: 1.35, spd: mspd2, phase: 0, t0: mt02, halfW: 2.1 },
+              { x: 2.7, op: goodFirst ? bad4 : 'x', v: goodFirst ? (bad4 === '-' ? 14 + stage * 4 : 2) : 2, moving: true, amp: 1.35, spd: mspd2, phase: 0, t0: mt02, halfW: 2.1 }
             ];
             list.push({ type: 'gates', d: d, ops: mops2, moving: true });
           } else if (kind === 9) {
             var bxs2 = [rand(-3.8, 3.8)];
-            if (rnd() < 0.45) {
+            if (rnd() < 0.55) {
               var bx3 = rand(-4, 4);
               if (Math.abs(bx3 - bxs2[0]) < 3.2) bx3 = -bxs2[0];
               bxs2.push(bx3);
             }
             list.push({ type: 'boulder', d: d, xs: bxs2 });
-          } else {
+          } else if (kind === 10) {
             list.push({ type: 'zone', d: d, kind: rnd() < 0.5 ? 'boost' : 'slow', x: rand(-2.6, 2.6) });
+          } else if (kind === 11) {
+            // 3중 선택 게이트 — 큰 이득 / 작은 이득 / 함정 중 하나를 골라 돌파
+            var bigOp = rnd() < 0.55 ? 'x' : '+';
+            var badTri = rnd() < 0.5 ? '/' : '-';
+            var tri = [
+              { x: -3.5, op: bigOp, v: bigOp === 'x' ? 3 : 24 + stage * 5, halfW: 1.75, sx: 0.72 },
+              { x: 0, op: '+', v: 8 + stage * 2, halfW: 1.75, sx: 0.72 },
+              { x: 3.5, op: badTri, v: badTri === '/' ? (stage >= 2 ? 3 : 2) : 18 + stage * 5, halfW: 1.75, sx: 0.72 }
+            ];
+            for (var tq = tri.length - 1; tq > 0; tq--) { var tj = Math.floor(rnd() * (tq + 1)); var tt = tri[tq]; tri[tq] = tri[tj]; tri[tj] = tt; }
+            list.push({ type: 'gates', d: d, ops: tri });
+          } else if (kind === 12) {
+            // 왕복 가시 벽 + 뒤따르는 함정 (복합 패턴)
+            list.push({ type: 'obstacle', d: d, kind: 'spikewall', x: 0, moving: true, amp: 2.1 + rnd() * 0.5, spd: 1.2 + rnd() * 0.4, phase: rnd() * TAU, halfW: 2.1 });
+            list.push({ type: 'obstacle', d: d + 22, kind: rnd() < 0.5 ? 'saw' : 'spike', x: rand(-3.2, 3.2), moving: rnd() < 0.5, amp: 1.6 + rnd() * 1.2 });
+          } else if (kind === 13) {
+            // 교차 회전 톱날 2연속 — 반대 방향으로 지나가므로 사이를 읽고 통과
+            var pairPhase = rnd() < 0.5 ? 0 : Math.PI;
+            list.push({ type: 'obstacle', d: d, kind: 'sawpair', x: rand(-1.2, 1.2), moving: true, amp: 3.2, spd: 1.15 + rnd() * 0.35, phase: pairPhase });
+            list.push({ type: 'obstacle', d: d + 16, kind: 'sawpair', x: rand(-1.2, 1.2), moving: true, amp: 3.2, spd: 1.15 + rnd() * 0.35, phase: pairPhase + Math.PI });
+          } else if (kind === 14) {
+            // 플레이어 쪽으로 돌진해 오는 적 기병
+            list.push({ type: 'knight', d: d, n: 1 + Math.min(3, Math.floor(stage / 1.5)) });
+          } else if (kind === 15) {
+            // 지뢰밭 — 가운데 통로(|x|<1.3)나 가장자리 중 한 곳은 반드시 비워 둔다
+            var mineXs = rnd() < 0.5 ? [-2.9, 2.9] : [-4.2, 4.2];
+            if (stage >= 3 && rnd() < 0.45) mineXs = [-4.2, 0, 4.2];
+            list.push({ type: 'mines', d: d, xs: mineXs });
+          } else if (kind === 16) {
+            // 움직이는/돌격 폭발 배럴 — 쏘거나 피해서 처리
+            list.push({ type: 'tntroll', d: d, n: 1 + (rnd() < 0.5 ? 1 : 0) });
+          } else {
+            // 낙뢰 — 3개 레인 중 한 곳을 비워 두고 순서대로 내리친다
+            var lanes5 = [-4.4, -2.2, 0, 2.2, 4.4];
+            var order5 = [0, 1, 2, 3, 4];
+            for (var oi = order5.length - 1; oi > 0; oi--) { var oj = Math.floor(rnd() * (oi + 1)); var ot = order5[oi]; order5[oi] = order5[oj]; order5[oj] = ot; }
+            var boltXs = [lanes5[order5[0]], lanes5[order5[1]], lanes5[order5[2]]];
+            list.push({ type: 'bolts', d: d, xs: boltXs });
           }
           idx++;
-          d += 30 + Math.max(0, 10 - stage * 1.6) + rnd() * 7;
+          d += 37 + Math.max(0, 9 - stage * 1.3) + rnd() * 6;
         }
-        list.push({ type: 'barrels', d: goal - 100, xs: [rand(-4.4, -1), rand(1, 4.4)], tnt: [rand(-3.6, 3.6)] });
+        list.push({ type: 'barrels', d: goal - 90, xs: [rand(-4.4, -1), rand(1, 4.4)], tnt: [rand(-3.6, 3.6)] });
+        list.push({ type: 'bolts', d: goal - 46, xs: [rand(-4.2, 4.2)] });
         list.push({ type: 'boss', d: goal });
         return { goal: goal, items: list };
       }
 
       function spawnItem(it) {
+        // 계획 거리(d)에 맞춰 Z 보정 — FAR 보다 가까운 구간에서 스폰되는 첫 요소들이 한 곳에 몰리지 않도록
+        var zo = (it.d === undefined) ? 0 : (it.d - state.traveled) - FAR;
         if (it.type === 'gates') {
+          for (var gi0 = 0; gi0 < it.ops.length; gi0++) {
+            var op0 = it.ops[gi0];
+            op0.zOff = (op0.zOff || 0) + zo;
+          }
           spawnGates(it.ops);
         } else if (it.type === 'barrels') {
-          for (var i = 0; i < it.xs.length; i++) makeBarrel(clamp(it.xs[i], -5, 5), 6 + state.stage * 2, 'wood');
-          if (it.tnt) for (var ti = 0; ti < it.tnt.length; ti++) makeBarrel(clamp(it.tnt[ti], -5, 5), 3, 'tnt');
+          for (var i = 0; i < it.xs.length; i++) makeBarrel(clamp(it.xs[i], -5, 5), 7 + state.stage * 3, 'wood', { zOff: zo });
+          if (it.tnt) for (var ti = 0; ti < it.tnt.length; ti++) makeBarrel(clamp(it.tnt[ti], -5, 5), 3, 'tnt', { zOff: zo });
         } else if (it.type === 'tnt') {
-          for (var tx2 = 0; tx2 < it.xs.length; tx2++) makeBarrel(clamp(it.xs[tx2], -5, 5), 3, 'tnt');
+          for (var tx2 = 0; tx2 < it.xs.length; tx2++) makeBarrel(clamp(it.xs[tx2], -5, 5), 3, 'tnt', { moving: tx2 % 2 === 0, amp: 1.9, spd: 1.3, zOff: zo + tx2 * 4 });
+        } else if (it.type === 'tntroll') {
+          // 돌격 폭발 배럴 — 굴러오면서 길을 막고, 쏘면 연쇄 폭발
+          for (var tr = 0; tr < it.n; tr++) {
+            makeBarrel(clamp(rand(-4, 4), -4.4, 4.4), 4, 'tnt', { roll: true, rollSpd: 13 + state.stage, zOff: zo + tr * 9 });
+          }
         } else if (it.type === 'buff') {
-          makeBuffItem(it.kind, clamp(it.x, -4.2, 4.2));
+          makeBuffItem(it.kind, clamp(it.x, -4.2, 4.2), zo);
         } else if (it.type === 'obstacle') {
-          makeObstacle(it.kind, it.x, it.kind === 'barricade' ? 1.7 : it.kind === 'hammer' ? 1.1 : it.kind === 'flame' ? 1.0 : 0.95, it);
+          it.zOff = (it.zOff || 0) + zo;
+          makeObstacle(it.kind, it.x, it.halfW || (it.kind === 'barricade' ? 1.7 : it.kind === 'hammer' ? 1.1 : it.kind === 'flame' ? 1.0 : it.kind === 'spikewall' ? 2.1 : 0.95), it);
         } else if (it.type === 'boulder') {
-          for (var bx = 0; bx < it.xs.length; bx++) makeObstacle('boulder', clamp(it.xs[bx], -4.2, 4.2), 1.5, {});
+          for (var bx = 0; bx < it.xs.length; bx++) makeObstacle('boulder', clamp(it.xs[bx], -4.2, 4.2), 1.5, { zOff: zo });
+        } else if (it.type === 'mines') {
+          for (var mi = 0; mi < it.xs.length; mi++) makeObstacle('mine', clamp(it.xs[mi], -4.6, 4.6), 1.0, { zOff: zo });
+        } else if (it.type === 'bolts') {
+          for (var bl = 0; bl < it.xs.length; bl++) makeObstacle('bolt', clamp(it.xs[bl], -4.4, 4.4), 1.35, { zOff: zo + bl * 7.5 });
         } else if (it.type === 'zone') {
-          makeZone(it.kind, clamp(it.x, -3.2, 3.2));
+          makeZone(it.kind, clamp(it.x, -3.2, 3.2), zo);
         } else if (it.type === 'squad') {
           for (var j = 0; j < it.n; j++) {
             var x = -4.6 + (j % 6) * 1.85 + rand(-0.3, 0.3);
-            makeEnemy(x, -FAR - Math.floor(j / 6) * 3);
+            var ez0 = -FAR - zo - Math.floor(j / 6) * 3;
+            var en0 = makeEnemy(x, ez0);
+            en0.z = ez0; en0.mesh.position.z = ez0;
+          }
+        } else if (it.type === 'knight') {
+          banner('⚡ 돌격 기병 접근! 옆으로 피하세요', 'boss', 1.3);
+          SND.play('alert');
+          for (var kq = 0; kq < it.n; kq++) {
+            var kx = clamp(-3.6 + kq * (7.2 / Math.max(1, it.n - 1)) + rand(-0.5, 0.5), -4.5, 4.5);
+            var kz = -FAR - zo - 22 - kq * 11;
+            var kn = makeEnemy(kx, kz, { knight: true });
+            kn.z = kz; kn.mesh.position.z = kz;
           }
         } else if (it.type === 'boss') {
           startBoss();
