@@ -1,6 +1,8 @@
 /* 동구 아케이드 — 게임 15: 동구 월척 낚시
    2026-12-19 2차 개편: 어망 제거 · 묵직해진 상점 가격 · 물고기를 직접 끌어오는 릴링 손맛 ·
-   스테이지별 장소(강/호수 → 연안/부두 → 먼 바다 → 심해/빙하) · 대왕 고래(혹등고래·범고래) 전설 어종 추가 */
+   스테이지별 장소(강/호수 → 연안/부두 → 먼 바다 → 심해/빙하) · 대왕 고래(혹등고래·범고래) 전설 어종 추가
+   2026-12-19 3차 개편: 0단계 갯바위(물 위 돌)에서 시작 → 나무 뗏목 → 소형배 → 중형배 → 여객선 → 군함
+   순서로 커지는 6단계 성장 · 옛 5단계 저장은 단계 순서 그대로 이어받기 */
 (function () {
   'use strict';
 
@@ -62,18 +64,22 @@
     { id: 'humpback',  name: '혹등고래',     emoji: '🐳', rarity: 'legend', pts: 5600, min: 1100, max: 1700, depth: 4, str: 2.62, whale: true }
   ];
 
-  /* 5단계 선박 — cost를 묵직하게 올려 하나씩 모아 업그레이드하는 재미를 강화 */
+  /* 6단계 성장 — 0 갯바위(맨몸 시작) → 1 뗏목 → 2 소형배 → 3 중형배 → 4 여객선 → 5 군함
+     cost를 묵직하게 올려 하나씩 모아 업그레이드하는 재미를 강화.
+     deckOff: 낚시꾼 발이 닿는 높이(WATER_Y 기준, 음수=수면 위) · castMin: 찌를 던질 수 있는 최소 x */
   var BOATS = [
-    { id: 'ferry',   name: '나루배', icon: '🛶', cost: 0,    depth: 1, gearMul: 1.00, bonus: 1.00,
-      desc: '기본 나무 배 · 1스테이지 강·호수', heroX: 108, deckY: 192, rodTip: { x: 198, y: 150 } },
-    { id: 'motor',   name: '통통배', icon: '🚤', cost: 120,  depth: 2, gearMul: 1.10, bonus: 1.12,
-      desc: '빠른 모터보트 · 2스테이지 연안·부두 개방', heroX: 108, deckY: 187, rodTip: { x: 206, y: 142 } },
-    { id: 'liner',   name: '여객선', icon: '⛴️', cost: 320,  depth: 2, gearMul: 1.22, bonus: 1.30,
-      desc: '2층 여객선 · 장비 성능이 크게 좋아져요', heroX: 118, deckY: 164, rodTip: { x: 224, y: 118 } },
-    { id: 'warship', name: '전투함', icon: '🚢', cost: 820,  depth: 3, gearMul: 1.38, bonus: 1.55,
-      desc: '현대 전투함 · 3스테이지 먼 바다 개방 (백상아리)', heroX: 112, deckY: 170, rodTip: { x: 218, y: 126 } },
-    { id: 'sub',     name: '잠수함', icon: '🌊', cost: 1900, depth: 4, gearMul: 1.56, bonus: 1.85,
-      desc: '수면 아래 잠수 · 4스테이지 심해·빙하 (대왕 오징어 · 고래)', heroX: 148, deckY: 165, rodTip: { x: 246, y: 128 } }
+    { id: 'rock',       name: '갯바위',   icon: '🪨', cost: 0,    depth: 1, gearMul: 1.00, bonus: 1.00,
+      desc: '바다에 솟은 돌섬에서 낚시 시작 · 1스테이지 강·호수', heroX: 100, deckOff: -40, rodTip: { x: 192, y: 98 },  castMin: 300 },
+    { id: 'raft',       name: '나무 뗏목', icon: '🪵', cost: 90,   depth: 1, gearMul: 1.08, bonus: 1.12,
+      desc: '통나무를 밧줄로 엮은 뗏목 · 장비 ×1.08 · 점수 ×1.12', heroX: 96,  deckOff: -24, rodTip: { x: 196, y: 118 }, castMin: 310 },
+    { id: 'dinghy',     name: '소형배',   icon: '⛵', cost: 250,  depth: 2, gearMul: 1.20, bonus: 1.28,
+      desc: '작은 1인승 어선 · 2스테이지 연안·부두 개방', heroX: 84,  deckOff: -30, rodTip: { x: 186, y: 100 }, castMin: 360 },
+    { id: 'cabin',      name: '중형배',   icon: '🚤', cost: 620,  depth: 3, gearMul: 1.34, bonus: 1.48,
+      desc: '선실과 갑판이 있는 중형 어선 · 3스테이지 먼 바다 개방', heroX: 72,  deckOff: -34, rodTip: { x: 172, y: 92 },  castMin: 400 },
+    { id: 'cruiseship', name: '여객선',   icon: '🚢', cost: 1300, depth: 3, gearMul: 1.47, bonus: 1.68,
+      desc: '2층 선실과 창문이 있는 큰 여객선 · 장비 ×1.47 · 점수 ×1.68', heroX: 58,  deckOff: -36, rodTip: { x: 168, y: 88 },  castMin: 436 },
+    { id: 'battleship', name: '군함',     icon: '⚓', cost: 2800, depth: 4, gearMul: 1.62, bonus: 1.95,
+      desc: '포탑·레이더·장갑 전투함 · 4스테이지 심해·빙하 개방 (대왕 오징어 · 고래)', heroX: 44,  deckOff: -42, rodTip: { x: 156, y: 84 },  castMin: 470 }
   ];
 
   var ITEMS = [
@@ -100,20 +106,16 @@
   }
 
   /* ── 저장(상점 지갑 · 보유 선박 · 아이템) ───────── */
+  var SAVE_VER = 2;
+  var LEGACY_BOAT_IDS = ['ferry', 'motor', 'liner', 'warship', 'sub'];   // 옛 5단계(나루배·통통배·여객선·전투함·잠수함)
   function defaultSave() {
-    return { coins: 0, boat: 0, owned: ['ferry'], items: { rod: 0, reel: 0, bait: 0, sonar: 0, magnet: 0 } };
+    return { v: SAVE_VER, coins: 0, boat: 0, owned: ['rock'], items: { rod: 0, reel: 0, bait: 0, sonar: 0, magnet: 0 } };
   }
   function loadSave() {
     var raw = Arcade.storage.get(SHOP_KEY, null);
     var s = defaultSave();
     if (!raw || typeof raw !== 'object') return s;
     if (typeof raw.coins === 'number' && raw.coins >= 0) s.coins = Math.floor(raw.coins);
-    if (typeof raw.boat === 'number' && raw.boat >= 0 && raw.boat < BOATS.length) s.boat = raw.boat;
-    if (raw.owned && raw.owned.length) {
-      for (var i = 0; i < BOATS.length; i++) {
-        if (raw.owned.indexOf(BOATS[i].id) !== -1 && s.owned.indexOf(BOATS[i].id) === -1) s.owned.push(BOATS[i].id);
-      }
-    }
     if (raw.items && typeof raw.items === 'object') {
       for (var k = 0; k < ITEMS.length; k++) {
         var it = ITEMS[k];
@@ -121,7 +123,30 @@
         s.items[it.id] = clamp(lv, 0, it.maxLv);
       }
     }
-    if (s.owned.indexOf(BOATS[s.boat].id) === -1) s.boat = 0;
+    var owned = (raw.owned && raw.owned.length) ? raw.owned : [];
+    if (raw.v === SAVE_VER) {
+      for (var i = 0; i < BOATS.length; i++) {
+        if (owned.indexOf(BOATS[i].id) !== -1 && s.owned.indexOf(BOATS[i].id) === -1) s.owned.push(BOATS[i].id);
+      }
+      if (typeof raw.boat === 'number' && raw.boat >= 0 && raw.boat < BOATS.length) s.boat = Math.floor(raw.boat);
+    } else {
+      // 옛 5단계 저장을 새 6단계로 이어받는다: 산 단계를 그대로 옮긴다
+      // (나루배→갯바위, 통통배→나무 뗏목, 여객선→소형배, 전투함→중형배, 잠수함→여객선)
+      for (var j = 0; j < LEGACY_BOAT_IDS.length && j < BOATS.length; j++) {
+        if (owned.indexOf(LEGACY_BOAT_IDS[j]) !== -1 && s.owned.indexOf(BOATS[j].id) === -1) s.owned.push(BOATS[j].id);
+      }
+      if (typeof raw.boat === 'number' && raw.boat >= 0) {
+        s.boat = clamp(Math.floor(raw.boat), 0, BOATS.length - 1);
+        if (s.owned.indexOf(BOATS[s.boat].id) === -1) s.owned.push(BOATS[s.boat].id);
+      }
+    }
+    if (s.owned.indexOf(BOATS[s.boat].id) === -1) {
+      var top = 0;
+      for (var m = 0; m < BOATS.length; m++) if (s.owned.indexOf(BOATS[m].id) !== -1) top = m;
+      s.boat = top;
+      if (s.owned.indexOf(BOATS[s.boat].id) === -1) s.owned.push(BOATS[s.boat].id);
+    }
+    s.v = SAVE_VER;
     return s;
   }
 
@@ -131,7 +156,7 @@
     emoji: '🎣',
     theme: 'fishing',
     tags: ['타이밍', '낚시', '상점'],
-    desc: '강·호수 → 연안 → 먼 바다 → 심해·빙하! 물고기를 직접 끌어올리는 릴링 손맛과 5단계 선박 · 대왕 고래 전설 어종에 도전하세요!',
+    desc: '갯바위에서 시작해 뗏목 → 소형배 → 중형배 → 여객선 → 군함으로 성장! 물고기를 직접 끌어올리는 릴링 손맛과 대왕 고래 전설 어종에 도전하세요!',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
     controls: 'Space·버튼: 던지기 → 입질에 챔질 → 누르고 있으면 릴 감기 · 놓으면 장력 회복 · 화면 탭 가능',
@@ -142,7 +167,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>🎣 동구 월척 낚시</h1>' +
-              '<p class="sub">강·호수 → 연안 → 먼 바다 → 심해·빙하! 릴링으로 물고기를 직접 끌어올려라!</p>' +
+              '<p class="sub">🪨 갯바위에서 시작 → 뗏목 → 소형배 → 중형배 → 여객선 → ⚓ 군함! 릴링으로 물고기를 직접 끌어올려라!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="fs-score">0</span></div>' +
@@ -162,8 +187,8 @@
               '</div>' +
               '<div class="fs-dex fs-shop" id="fs-shop" hidden>' +
                 '<div class="fs-dex-head"><h3>🏪 바다 상점</h3><span class="fs-shop-coins">보유 코인 <b id="fs-shop-coins">0</b> 🪙</span><button class="btn fs-dex-close" type="button" id="fs-shop-close">닫기 ✕</button></div>' +
-                '<p class="fs-dex-sub">물고기를 잡아 모은 코인으로 배를 업그레이드하고 낚시 아이템을 사세요. 비싼 배·도구일수록 강한 물고기를 버텨 끌어올릴 수 있어요.</p>' +
-                '<h4 class="fs-shop-h">🚢 선박 (5단계) <small id="fs-shop-boatnow"></small></h4>' +
+                '<p class="fs-dex-sub">물고기를 잡아 모은 코인으로 갯바위 → 뗏목 → 소형배 → 중형배 → 여객선 → 군함으로 키우고 낚시 아이템도 사세요. 비싼 배·도구일수록 강한 물고기를 버텨 끌어올릴 수 있어요.</p>' +
+                '<h4 class="fs-shop-h">🪨 탈것 · 배 (0~5단계, 6종) <small id="fs-shop-boatnow"></small></h4>' +
                 '<div class="fs-shop-boats" id="fs-shop-boats"></div>' +
                 '<h4 class="fs-shop-h">🎒 낚시 아이템</h4>' +
                 '<div class="fs-shop-items" id="fs-shop-items"></div>' +
@@ -212,6 +237,7 @@
       var save = loadSave();
 
       function persistSave() { Arcade.storage.set(SHOP_KEY, save); }
+      persistSave();   // 옛 5단계 저장이면 새 6단계 형식으로 바로 옮겨 둔다
       function boatDef() { return BOATS[save.boat] || BOATS[0]; }
       function itemLv(id) { return save.items[id] || 0; }
       function stageIdx() { return clamp(boatDef().depth - 1, 0, STAGES.length - 1); }
@@ -235,7 +261,7 @@
       var ripples = [];
       var rippleT = 0;
       var shadow = { x: 0, y: 0, active: false, dir: 1, s: 1, shark: false, color: '#0c3d6e' };
-      var diveK = save.boat === 4 ? 1 : 0;
+      var diveK = 0;   // 옛 잠수함 연출 제거 — 항상 0
       var boatPop = 0;
       var clouds = [
         { x: 120, y: 56, s: 1.0, v: 10 },
@@ -379,7 +405,7 @@
         reelHeld = false;
         bobber.fromX = tip.x;
         bobber.fromY = tip.y;
-        bobber.tx = rand(310, 905);
+        bobber.tx = rand(Math.max(310, boatDef().castMin || 310), 905);
         var maxY = [0, 322, 415, 495, 560][boatDef().depth] || 322;
         bobber.ty = rand(236, maxY);
         bobber.x = tip.x;
@@ -591,7 +617,7 @@
           else { label = Arcade.fmtNumber(b.cost) + ' 🪙'; cls = 'locked'; }
           h += '<div class="fs-shop-card' + (riding ? ' riding' : '') + (owned ? ' owned' : '') + '">' +
             '<span class="fs-shop-ico" aria-hidden="true">' + b.icon + '</span>' +
-            '<div class="fs-shop-info"><b>' + (i + 1) + '단계 · ' + b.name + '</b>' +
+            '<div class="fs-shop-info"><b>' + i + '단계 · ' + b.name + '</b>' +
             '<small>' + b.desc + '</small>' +
             '<small class="fs-shop-stat">STAGE ' + b.depth + ' ' + STAGES[b.depth - 1].name + ' · 장비 ×' + b.gearMul.toFixed(2) + ' · 점수 ×' + b.bonus.toFixed(2) + '</small></div>' +
             '<button class="btn fs-shop-buy ' + cls + '" type="button" data-boat="' + i + '"' + (owned && riding ? ' disabled' : '') + '>' + label + '</button>' +
@@ -641,8 +667,7 @@
         if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) bannerEl.classList.remove('show'); }
         if (boatPop > 0) boatPop = Math.max(0, boatPop - dt * 2);
 
-        var wantDive = save.boat === 4 ? 1 : 0;
-        diveK += (wantDive - diveK) * Math.min(1, dt * 2.4);
+        // (옛 잠수함 연출 제거: diveK는 항상 0을 유지)
 
         for (i = 0; i < clouds.length; i++) {
           clouds[i].x += clouds[i].v * dt;
@@ -829,221 +854,635 @@
         g.restore();
       }
 
-      /* ── 선박 그리기 ───────────────────────────────── */
+      /* ── 탈것 · 선박 그리기 (0 갯바위 → 5 군함, 단계마다 확실히 커진다) ── */
+      function drawWakeFoam(x0, x1, y, t, alpha) {
+        // 배 뒤쪽에 남는 흰 물보라
+        ctx.save();
+        ctx.fillStyle = 'rgba(255,255,255,' + (alpha || 0.72) + ')';
+        for (var i = 0; i < 6; i++) {
+          var k = (t * 0.85 + i * 0.18) % 1;
+          var wx = lerp(x0, x1, k);
+          var r = 10 - k * 4.5;
+          if (r <= 0.5) continue;
+          ctx.beginPath();
+          ctx.ellipse(wx, y + Math.sin(t * 6 + i * 1.7) * 2.6, r * 1.25, r * 0.46, 0, 0, TAU);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+      function drawWaterlineFoam(x0, x1, y, t, count) {
+        // 수면에 닿은 배 밑동 둘레의 잔물결
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,.85)';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        var n = count || 6;
+        for (var i = 0; i < n; i++) {
+          var fx = lerp(x0, x1, n > 1 ? i / (n - 1) : 0) + Math.sin(t * 2.1 + i * 1.3) * 5;
+          var fy = y + Math.sin(t * 2.5 + i * 0.9) * 1.6;
+          ctx.beginPath();
+          ctx.moveTo(fx - 14, fy + 3);
+          ctx.quadraticCurveTo(fx, fy - 4, fx + 14, fy + 3);
+          ctx.stroke();
+        }
+        ctx.lineCap = 'butt';
+        ctx.restore();
+      }
+
       function drawBoat(time) {
         var lv = save.boat;
         var bob = Math.sin(time * 1.7) * 2.2;
-        var x = 0, y = WATER_Y + bob;
+        var y = WATER_Y + bob;
         var pop = 1 + boatPop * 0.12;
 
         if (lv === 0) {
-          // 나루배: 작은 나무 돛단배 느낌의 나룻배
-          ctx.save(); ctx.translate(150, y); ctx.scale(pop, pop); ctx.translate(-150, -y);
-          ctx.fillStyle = 'rgba(8,30,70,.28)';
-          ctx.beginPath(); ctx.ellipse(150, y + 36, 100, 14, 0, 0, TAU); ctx.fill();
-          ctx.fillStyle = '#8a5a2b';
+          /* ── 0단계: 갯바위 — 바다에 솟은 돌섬 위에서 낚시 시작 ── */
+          ctx.save(); ctx.translate(120, y); ctx.scale(pop, pop); ctx.translate(-120, -y);
+          // 물속에 잠긴 바위 밑동
+          var uw0 = ctx.createLinearGradient(0, y, 0, y + 100);
+          uw0.addColorStop(0, '#4e6480'); uw0.addColorStop(1, '#17304e');
+          ctx.fillStyle = uw0;
           ctx.beginPath();
-          ctx.moveTo(58, y - 8);
-          ctx.quadraticCurveTo(62, y + 30, 104, y + 30);
-          ctx.lineTo(204, y + 30);
-          ctx.quadraticCurveTo(238, y + 28, 250, y - 8);
+          ctx.moveTo(8, y + 2);
+          ctx.quadraticCurveTo(22, y + 56, 62, y + 88);
+          ctx.quadraticCurveTo(126, y + 106, 190, y + 86);
+          ctx.quadraticCurveTo(232, y + 58, 244, y + 2);
           ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.strokeStyle = '#6b4420'; ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.moveTo(78, y + 8); ctx.lineTo(232, y + 8); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(92, y + 19); ctx.lineTo(216, y + 19); ctx.stroke();
-          ctx.fillStyle = '#c98a3a';
-          rr(ctx, 58, y - 14, 192, 10, 5); ctx.fill();
-          ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2.5; ctx.stroke();
-          ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(172, y - 12); ctx.lineTo(172, y - 92); ctx.stroke();
-          ctx.fillStyle = '#fff3d6';
-          ctx.beginPath(); ctx.moveTo(176, y - 86); ctx.quadraticCurveTo(224, y - 62, 176, y - 30); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#1c2258'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.strokeStyle = 'rgba(10,26,48,.6)'; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.strokeStyle = 'rgba(12,30,56,.45)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(70, y + 30); ctx.quadraticCurveTo(110, y + 48, 172, y + 36); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(88, y + 60); ctx.quadraticCurveTo(126, y + 78, 178, y + 62); ctx.stroke();
+          // 옆에 솟은 작은 돌 두 개
+          ctx.fillStyle = '#6c7888'; ctx.strokeStyle = '#2a3446'; ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          ctx.moveTo(230, y + 4); ctx.quadraticCurveTo(238, y - 14, 254, y - 17);
+          ctx.quadraticCurveTo(270, y - 12, 275, y + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(-4, y + 4); ctx.quadraticCurveTo(2, y - 11, 17, y - 13);
+          ctx.quadraticCurveTo(30, y - 8, 35, y + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+          // 바위 본체 (물 위로 솟은 큰 돌)
+          var rock0 = function () {
+            ctx.beginPath();
+            ctx.moveTo(14, y + 4);
+            ctx.quadraticCurveTo(20, y - 22, 46, y - 32);
+            ctx.quadraticCurveTo(56, y - 44, 72, y - 42);
+            ctx.lineTo(150, y - 44);
+            ctx.quadraticCurveTo(170, y - 38, 186, y - 26);
+            ctx.quadraticCurveTo(224, y - 16, 241, y + 4);
+            ctx.closePath();
+          };
+          rock0(); ctx.fillStyle = '#8491a0'; ctx.fill();
+          ctx.strokeStyle = '#2a3446'; ctx.lineWidth = 3; ctx.stroke();
+          // 햇빛 받는 윗면
+          ctx.fillStyle = '#aebac9';
+          ctx.beginPath();
+          ctx.moveTo(50, y - 39);
+          ctx.quadraticCurveTo(60, y - 46, 74, y - 43);
+          ctx.lineTo(148, y - 45);
+          ctx.quadraticCurveTo(164, y - 40, 176, y - 31);
+          ctx.quadraticCurveTo(120, y - 23, 50, y - 39);
+          ctx.closePath(); ctx.fill();
+          // 오른쪽 그늘면
+          ctx.fillStyle = 'rgba(36,50,74,.30)';
+          ctx.beginPath();
+          ctx.moveTo(150, y - 42);
+          ctx.quadraticCurveTo(190, y - 34, 238, y + 2);
+          ctx.lineTo(166, y + 2);
+          ctx.quadraticCurveTo(176, y - 22, 150, y - 42);
+          ctx.closePath(); ctx.fill();
+          // 돌 결 · 금 간 틈
+          ctx.strokeStyle = 'rgba(30,42,62,.55)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(92, y - 36); ctx.lineTo(84, y - 8); ctx.lineTo(96, y + 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(128, y - 38); ctx.lineTo(134, y - 16); ctx.lineTo(122, y - 2); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(44, y - 20); ctx.lineTo(60, y - 10); ctx.stroke();
           ctx.lineCap = 'butt';
-          ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(96, y - 8); ctx.lineTo(150, y + 26); ctx.stroke();
+          // 이끼
+          ctx.fillStyle = '#5aa866';
+          ctx.beginPath(); ctx.ellipse(62, y - 35, 13, 5, -0.15, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(166, y - 27, 16, 6, 0.2, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(212, y - 8, 14, 5, 0.1, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#7ecb83';
+          ctx.beginPath(); ctx.ellipse(60, y - 37, 8, 3, -0.15, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(164, y - 29, 9, 3.4, 0.2, 0, TAU); ctx.fill();
+          // 바위 옆 풀 몇 가닥 (바람에 흔들)
+          ctx.strokeStyle = '#3f8f4c'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+          for (var rg0 = 0; rg0 < 3; rg0++) {
+            var gx0 = 186 + rg0 * 9;
+            ctx.beginPath(); ctx.moveTo(gx0, y - 20);
+            ctx.quadraticCurveTo(gx0 + Math.sin(time * 2 + rg0) * 5, y - 34, gx0 + Math.sin(time * 2 + rg0) * 8 + 3, y - 46 - rg0 * 3);
+            ctx.stroke();
+          }
+          ctx.lineCap = 'butt';
+          // 낚시 양동이
+          ctx.fillStyle = '#4d7fb8'; ctx.strokeStyle = '#1c2c4e'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(132, y - 58); ctx.lineTo(136, y - 42); ctx.lineTo(156, y - 42); ctx.lineTo(160, y - 58); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#8fb6e0';
+          ctx.beginPath(); ctx.ellipse(146, y - 58, 14, 4.5, 0, 0, TAU); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#c8d4e4'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(146, y - 58, 11, Math.PI, TAU); ctx.stroke();
+          // 물에 부딪히는 거품
+          drawWaterlineFoam(30, 232, y + 2, time, 5);
           ctx.restore();
         } else if (lv === 1) {
-          // 통통배: 모터보트
-          ctx.save(); ctx.translate(170, y); ctx.scale(pop, pop); ctx.translate(-170, -y);
+          /* ── 1단계: 나무 뗏목 — 통나무 여러 개를 밧줄로 엮은 작은 배 ── */
+          ctx.save(); ctx.translate(140, y); ctx.scale(pop, pop); ctx.translate(-140, -y);
+          // 그림자
           ctx.fillStyle = 'rgba(8,30,70,.28)';
-          ctx.beginPath(); ctx.ellipse(170, y + 34, 118, 15, 0, 0, TAU); ctx.fill();
-          ctx.fillStyle = '#1f7ae0';
-          ctx.beginPath();
-          ctx.moveTo(50, y - 14);
-          ctx.lineTo(70, y + 26);
-          ctx.lineTo(246, y + 26);
-          ctx.quadraticCurveTo(292, y + 22, 306, y - 16);
-          ctx.lineTo(250, y - 16);
-          ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.moveTo(56, y - 4); ctx.lineTo(72, y + 10); ctx.lineTo(284, y + 10); ctx.lineTo(298, y - 6); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#f4f9ff';
-          rr(ctx, 128, y - 58, 82, 46, 10); ctx.fill();
-          ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.fillStyle = '#9ed8ff';
-          rr(ctx, 138, y - 50, 28, 22, 5); ctx.fill(); ctx.stroke();
-          rr(ctx, 172, y - 50, 28, 22, 5); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#ff5c5c';
-          rr(ctx, 122, y - 66, 94, 12, 6); ctx.fill(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 2.5; ctx.stroke();
-          ctx.fillStyle = '#2c3550';
-          rr(ctx, 44, y - 12, 20, 34, 6); ctx.fill(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 2.5; ctx.stroke();
-          ctx.fillStyle = 'rgba(255,255,255,.75)';
-          for (var w = 0; w < 4; w++) {
-            ctx.beginPath();
-            ctx.ellipse(24 - w * 12, y + 20 + Math.sin(time * 7 + w) * 2, 10 - w * 1.5, 5, 0, 0, TAU);
-            ctx.fill();
+          ctx.beginPath(); ctx.ellipse(140, y + 20, 132, 15, 0, 0, TAU); ctx.fill();
+          // 물속에 잠긴 통나무 아래쪽
+          ctx.fillStyle = 'rgba(30,22,12,.5)';
+          rr(ctx, 36, y + 10, 216, 12, 6); ctx.fill();
+
+          // 통나무 3줄
+          var logs1 = [
+            { x0: 30, x1: 244, cy: y - 20, th: 16, c: '#bd7f42', c2: '#8f5a29' },
+            { x0: 22, x1: 252, cy: y - 6,  th: 17, c: '#aa6d36', c2: '#7d4d22' },
+            { x0: 34, x1: 258, cy: y + 8,  th: 17, c: '#965d2f', c2: '#6b411e' }
+          ];
+          for (var l1 = 0; l1 < logs1.length; l1++) {
+            var lg1 = logs1[l1];
+            var ly1 = lg1.cy + Math.sin(time * 1.9 + l1 * 0.9) * 1.0;
+            var lgr1 = ctx.createLinearGradient(0, ly1 - lg1.th / 2, 0, ly1 + lg1.th / 2);
+            lgr1.addColorStop(0, lg1.c); lgr1.addColorStop(0.55, lg1.c); lgr1.addColorStop(1, lg1.c2);
+            ctx.fillStyle = lgr1;
+            rr(ctx, lg1.x0, ly1 - lg1.th / 2, lg1.x1 - lg1.x0, lg1.th, lg1.th / 2); ctx.fill();
+            ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2.4; ctx.stroke();
+            // 나뭇결
+            ctx.strokeStyle = 'rgba(70,40,14,.55)'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(lg1.x0 + 18, ly1 - 2); ctx.quadraticCurveTo((lg1.x0 + lg1.x1) / 2, ly1 - 4, lg1.x1 - 16, ly1 - 1); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(lg1.x0 + 32, ly1 + 3); ctx.lineTo(lg1.x1 - 28, ly1 + 3); ctx.stroke();
+            // 왼쪽 자른 단면(나이테)
+            ctx.fillStyle = '#e6ba7c'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2.4;
+            ctx.beginPath(); ctx.ellipse(lg1.x0 + 3, ly1, 5.5, lg1.th / 2 - 1, 0, 0, TAU); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = '#b98545'; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.ellipse(lg1.x0 + 3, ly1, 2.6, lg1.th / 4, 0, 0, TAU); ctx.stroke();
           }
+          // 통나무를 가로질러 감은 밧줄 두 곳
+          for (var rp1 = 0; rp1 < 2; rp1++) {
+            var rx1 = 88 + rp1 * 96;
+            ctx.fillStyle = '#edd596'; ctx.strokeStyle = '#7a5a20'; ctx.lineWidth = 2.2;
+            rr(ctx, rx1 - 9, y - 30, 18, 48, 5); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = 'rgba(122,90,32,.75)'; ctx.lineWidth = 1.6;
+            for (var rl1 = 0; rl1 < 5; rl1++) {
+              ctx.beginPath(); ctx.moveTo(rx1 - 8, y - 23 + rl1 * 10); ctx.lineTo(rx1 + 8, y - 28 + rl1 * 10); ctx.stroke();
+            }
+          }
+          // 작은 돛대와 주황 깃발 (낚싯대 끝과 떨어진 오른쪽)
+          ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(230, y - 24); ctx.lineTo(230, y - 82); ctx.stroke();
+          ctx.lineCap = 'butt';
+          ctx.fillStyle = '#ff8a3a'; ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(232, y - 80);
+          ctx.quadraticCurveTo(254 + Math.sin(time * 5) * 4, y - 72, 262 + Math.sin(time * 5 + 0.6) * 5, y - 62);
+          ctx.quadraticCurveTo(248, y - 58, 232, y - 54);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          // 뗏목 위 나무 상자
+          ctx.fillStyle = '#c98a3a'; ctx.strokeStyle = '#3a2410'; ctx.lineWidth = 2.4;
+          rr(ctx, 38, y - 52, 34, 24, 4); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#7a4f1c'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(38, y - 40); ctx.lineTo(72, y - 40); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(55, y - 52); ctx.lineTo(55, y - 28); ctx.stroke();
+          // 뒤 물보라 · 수면 거품
+          drawWakeFoam(18, -26, y + 16, time, 0.7);
+          drawWaterlineFoam(40, 246, y + 22, time, 5);
           ctx.restore();
         } else if (lv === 2) {
-          // 여객선: 2층 흰 여객선
+          /* ── 2단계: 소형배 — 작은 1인승 통통배(어선) ── */
           ctx.save(); ctx.translate(170, y); ctx.scale(pop, pop); ctx.translate(-170, -y);
-          ctx.fillStyle = 'rgba(8,30,70,.3)';
-          ctx.beginPath(); ctx.ellipse(170, y + 38, 138, 16, 0, 0, TAU); ctx.fill();
-          ctx.fillStyle = '#f5f8ff';
-          ctx.beginPath();
-          ctx.moveTo(32, y - 16);
-          ctx.lineTo(46, y + 30);
-          ctx.quadraticCurveTo(50, y + 36, 80, y + 36);
-          ctx.lineTo(248, y + 36);
-          ctx.quadraticCurveTo(300, y + 32, 316, y - 18);
-          ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.fillStyle = '#1f7ae0';
-          ctx.beginPath(); ctx.moveTo(36, y + 2); ctx.lineTo(314, y + 2); ctx.lineTo(316, y - 18); ctx.lineTo(32, y - 16); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          rr(ctx, 84, y - 54, 180, 40, 8); ctx.fill();
-          ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.fillStyle = '#7fd0ff';
-          for (var w1 = 0; w1 < 7; w1++) { rr(ctx, 96 + w1 * 23, y - 46, 15, 16, 3); ctx.fill(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 1.8; ctx.stroke(); }
-          ctx.fillStyle = '#ffffff';
-          rr(ctx, 112, y - 88, 128, 36, 8); ctx.fill();
-          ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.fillStyle = '#7fd0ff';
-          for (var w2 = 0; w2 < 5; w2++) { rr(ctx, 124 + w2 * 22, y - 80, 15, 15, 3); ctx.fill(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 1.8; ctx.stroke(); }
-          ctx.fillStyle = '#e04848';
-          rr(ctx, 168, y - 116, 26, 30, 5); ctx.fill(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.fillStyle = '#ffe27a';
-          rr(ctx, 168, y - 112, 26, 8, 2); ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,.6)';
-          for (var sm = 0; sm < 3; sm++) {
-            var ss = (time * 0.6 + sm * 0.33) % 1;
-            ctx.beginPath(); ctx.arc(181 + ss * 26, y - 122 - ss * 34, 7 + ss * 10, 0, TAU); ctx.fill();
-          }
-          ctx.fillStyle = '#ff6b6b';
-          ctx.beginPath(); ctx.arc(74, y - 6, 7, 0, TAU); ctx.fill();
-          ctx.fillStyle = '#fff';
-          ctx.beginPath(); ctx.arc(74, y - 6, 3, 0, TAU); ctx.fill();
+          // 그림자
+          ctx.fillStyle = 'rgba(8,30,70,.30)';
+          ctx.beginPath(); ctx.ellipse(172, y + 26, 158, 16, 0, 0, TAU); ctx.fill();
+          drawWakeFoam(24, -30, y + 15, time, 0.72);
+          // 선체
+          var hull2 = function () {
+            ctx.beginPath();
+            ctx.moveTo(26, y - 30);
+            ctx.quadraticCurveTo(28, y - 2, 46, y + 18);
+            ctx.quadraticCurveTo(56, y + 32, 96, y + 32);
+            ctx.lineTo(256, y + 32);
+            ctx.quadraticCurveTo(318, y + 26, 336, y - 36);
+            ctx.quadraticCurveTo(300, y - 24, 262, y - 28);
+            ctx.quadraticCurveTo(150, y - 34, 26, y - 30);
+            ctx.closePath();
+          };
+          hull2(); ctx.fillStyle = '#f5f9ff'; ctx.fill();
+          ctx.save(); hull2(); ctx.clip();
+          var hg2 = ctx.createLinearGradient(0, y + 4, 0, y + 34);
+          hg2.addColorStop(0, '#2f86e8'); hg2.addColorStop(1, '#1248a8');
+          ctx.fillStyle = hg2; ctx.fillRect(0, y + 8, 380, 40);
+          ctx.fillStyle = '#ff5c5c'; ctx.fillRect(0, y - 2, 380, 8);
+          ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(26, y - 30, 310, 7);
+          ctx.restore();
+          hull2(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.stroke();
+          // 나무 갑판 테두리
+          ctx.fillStyle = '#c98a3a'; ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 2.2;
+          rr(ctx, 24, y - 34, 240, 8, 4); ctx.fill(); ctx.stroke();
+          // 선실(작은 조타실)
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3;
+          rr(ctx, 164, y - 76, 76, 48, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#8fd4ff';
+          rr(ctx, 174, y - 68, 26, 22, 4); ctx.fill(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 2.2; ctx.stroke();
+          rr(ctx, 204, y - 68, 26, 22, 4); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(179, y - 64); ctx.lineTo(191, y - 52); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(209, y - 64); ctx.lineTo(221, y - 52); ctx.stroke();
+          // 빨간 지붕
+          ctx.fillStyle = '#ff5c5c'; ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 2.6;
+          rr(ctx, 154, y - 86, 96, 13, 6); ctx.fill(); ctx.stroke();
+          // 지붕 위 경광등 · 안테나
+          ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(228, y - 91, 5, 0, TAU); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(174, y - 86); ctx.lineTo(174, y - 106); ctx.stroke();
+          ctx.lineCap = 'butt';
+          ctx.fillStyle = '#ff5c5c'; ctx.beginPath(); ctx.arc(174, y - 107, 3.2, 0, TAU); ctx.fill();
+          // 구명튜브
+          ctx.strokeStyle = '#ff7a2f'; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(210, y - 40, 9, 0, TAU); ctx.stroke();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(210, y - 40, 9, 0.4, 1.4); ctx.stroke();
+          ctx.beginPath(); ctx.arc(210, y - 40, 9, Math.PI + 0.4, Math.PI + 1.4); ctx.stroke();
+          // 선미 엔진(모터)
+          ctx.fillStyle = '#39445c'; ctx.strokeStyle = '#0c1428'; ctx.lineWidth = 2.6;
+          rr(ctx, 8, y - 30, 22, 34, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#2a3348';
+          rr(ctx, 13, y + 4, 12, 22, 4); ctx.fill(); ctx.stroke();
+          // 앞갑판 밧줄 뭉치
+          ctx.strokeStyle = '#e8d18c'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(266, y - 30, 8, 0, TAU); ctx.stroke();
+          ctx.beginPath(); ctx.arc(266, y - 30, 4, 0, TAU); ctx.stroke();
+          drawWaterlineFoam(34, 300, y + 33, time, 6);
           ctx.restore();
         } else if (lv === 3) {
-          // 전투함: 현대 군함
-          ctx.save(); ctx.translate(180, y); ctx.scale(pop, pop); ctx.translate(-180, -y);
+          /* ── 3단계: 중형배 — 선실과 갑판이 있는 튼튼한 중형 어선 ── */
+          ctx.save(); ctx.translate(190, y); ctx.scale(pop, pop); ctx.translate(-190, -y);
+          // 그림자
           ctx.fillStyle = 'rgba(8,30,70,.32)';
-          ctx.beginPath(); ctx.ellipse(180, y + 40, 160, 17, 0, 0, TAU); ctx.fill();
-          ctx.fillStyle = '#6b7686';
+          ctx.beginPath(); ctx.ellipse(190, y + 30, 190, 18, 0, 0, TAU); ctx.fill();
+          drawWakeFoam(14, -40, y + 18, time, 0.72);
+          // 선체
+          var hull3 = function () {
+            ctx.beginPath();
+            ctx.moveTo(8, y - 36);
+            ctx.quadraticCurveTo(10, y - 4, 30, y + 20);
+            ctx.quadraticCurveTo(42, y + 38, 92, y + 40);
+            ctx.lineTo(290, y + 40);
+            ctx.quadraticCurveTo(352, y + 34, 372, y - 44);
+            ctx.quadraticCurveTo(332, y - 30, 288, y - 34);
+            ctx.quadraticCurveTo(150, y - 40, 8, y - 36);
+            ctx.closePath();
+          };
+          hull3(); ctx.fillStyle = '#f7faff'; ctx.fill();
+          ctx.save(); hull3(); ctx.clip();
+          var hg3 = ctx.createLinearGradient(0, y + 8, 0, y + 42);
+          hg3.addColorStop(0, '#1d4e9e'); hg3.addColorStop(1, '#0f2f70');
+          ctx.fillStyle = hg3; ctx.fillRect(0, y + 14, 420, 34);
+          ctx.fillStyle = '#ffd43b'; ctx.fillRect(0, y + 4, 420, 6);
+          ctx.fillStyle = '#c8402f'; ctx.fillRect(0, y + 32, 420, 12);
+          ctx.fillStyle = '#b98142'; ctx.fillRect(0, y - 42, 420, 12);
+          ctx.strokeStyle = 'rgba(90,55,20,.6)'; ctx.lineWidth = 1.6;
+          for (var p3 = 0; p3 < 10; p3++) { ctx.beginPath(); ctx.moveTo(20 + p3 * 30, y - 37); ctx.lineTo(20 + p3 * 30, y - 29); ctx.stroke(); }
+          ctx.restore();
+          hull3(); ctx.strokeStyle = '#0c1f4a'; ctx.lineWidth = 3.2; ctx.stroke();
+          // 선실(조타실)
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0c1f4a'; ctx.lineWidth = 3.2;
           ctx.beginPath();
-          ctx.moveTo(20, y - 18);
-          ctx.lineTo(38, y + 34);
-          ctx.lineTo(286, y + 34);
-          ctx.lineTo(340, y - 20);
-          ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#141c30'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.fillStyle = '#8d99ab';
-          ctx.beginPath(); ctx.moveTo(20, y - 18); ctx.lineTo(340, y - 20); ctx.lineTo(326, y - 8); ctx.lineTo(36, y - 6); ctx.closePath(); ctx.fill();
-          ctx.fillStyle = '#7b8798';
-          rr(ctx, 122, y - 62, 96, 46, 6); ctx.fill();
-          ctx.strokeStyle = '#141c30'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.fillStyle = '#aab6c8';
-          rr(ctx, 140, y - 90, 58, 32, 6); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = '#7df3ff';
-          for (var bw = 0; bw < 4; bw++) { rr(ctx, 130 + bw * 21, y - 54, 13, 9, 2); ctx.fill(); }
-          ctx.strokeStyle = '#141c30'; ctx.lineWidth = 4;
-          ctx.beginPath(); ctx.moveTo(169, y - 90); ctx.lineTo(169, y - 136); ctx.stroke();
-          ctx.strokeStyle = '#c8d4e4'; ctx.lineWidth = 3;
-          ctx.beginPath(); ctx.moveTo(150, y - 122); ctx.lineTo(188, y - 122); ctx.stroke();
-          var ra = time * 2.4;
+          ctx.moveTo(198, y - 30); ctx.lineTo(198, y - 98);
+          ctx.quadraticCurveTo(200, y - 108, 212, y - 108);
+          ctx.lineTo(280, y - 108);
+          ctx.quadraticCurveTo(292, y - 108, 296, y - 96);
+          ctx.lineTo(308, y - 40);
+          ctx.lineTo(308, y - 30);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          // 앞창문
+          ctx.fillStyle = '#7fd0ff';
+          ctx.beginPath(); ctx.moveTo(212, y - 96); ctx.lineTo(274, y - 96); ctx.lineTo(282, y - 62); ctx.lineTo(210, y - 62); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#0c1f4a'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(243, y - 96); ctx.lineTo(246, y - 62); ctx.stroke();
+          ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(220, y - 92); ctx.lineTo(238, y - 66); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(252, y - 92); ctx.lineTo(270, y - 66); ctx.stroke();
+          // 옆문
+          ctx.fillStyle = '#d7e8ff'; ctx.strokeStyle = '#0c1f4a'; ctx.lineWidth = 2.4;
+          rr(ctx, 288, y - 62, 16, 30, 3); ctx.fill(); ctx.stroke();
+          // 선실 지붕
+          ctx.fillStyle = '#1c3d80'; ctx.strokeStyle = '#0c1f4a'; ctx.lineWidth = 3;
+          rr(ctx, 184, y - 118, 136, 13, 6); ctx.fill(); ctx.stroke();
+          // 지붕 위 레이더 아치 · 회전 레이더 · 안테나
+          ctx.strokeStyle = '#0c1f4a'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(218, y - 118); ctx.lineTo(228, y - 136); ctx.lineTo(264, y - 136); ctx.lineTo(274, y - 118); ctx.stroke();
+          var ra3 = time * 2.2;
+          ctx.beginPath(); ctx.moveTo(246, y - 136); ctx.lineTo(246, y - 148); ctx.stroke();
           ctx.fillStyle = '#dfe9f5';
-          ctx.beginPath(); ctx.ellipse(169 + Math.cos(ra) * 8, y - 134, 12, 4, ra, 0, TAU); ctx.fill();
-          ctx.strokeStyle = '#141c30'; ctx.lineWidth = 1.6; ctx.stroke();
-          ctx.fillStyle = '#95a2b5';
-          rr(ctx, 236, y - 42, 44, 30, 8); ctx.fill(); ctx.strokeStyle = '#141c30'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.strokeStyle = '#141c30'; ctx.lineWidth = 7; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(274, y - 30); ctx.lineTo(320, y - 46); ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(246 + Math.cos(ra3) * 7, y - 150, 14, 4.5, ra3 * 0.35, 0, TAU); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#c8d4e4'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(202, y - 118); ctx.lineTo(196, y - 152); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(304, y - 118); ctx.lineTo(308, y - 146); ctx.stroke();
+          ctx.fillStyle = '#ff5c5c'; ctx.beginPath(); ctx.arc(196, y - 153, 3.4, 0, TAU); ctx.fill();
           ctx.lineCap = 'butt';
-          ctx.fillStyle = '#95a2b5';
-          rr(ctx, 66, y - 40, 34, 24, 7); ctx.fill(); ctx.strokeStyle = '#141c30'; ctx.lineWidth = 2.5; ctx.stroke();
-          ctx.strokeStyle = '#141c30'; ctx.lineWidth = 6; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(74, y - 30); ctx.lineTo(40, y - 44); ctx.stroke();
+          // 지붕 작업등
+          ctx.fillStyle = '#ffe27a'; ctx.strokeStyle = '#0c1f4a'; ctx.lineWidth = 2.2;
+          rr(ctx, 284, y - 130, 14, 10, 3); ctx.fill(); ctx.stroke();
+          // 구명튜브 2개
+          for (var lr3 = 0; lr3 < 2; lr3++) {
+            var lrx3 = 216 + lr3 * 48;
+            ctx.strokeStyle = '#ff7a2f'; ctx.lineWidth = 6.5;
+            ctx.beginPath(); ctx.arc(lrx3, y - 46, 10, 0, TAU); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6;
+            ctx.beginPath(); ctx.arc(lrx3, y - 46, 10, 0.4, 1.4); ctx.stroke();
+            ctx.beginPath(); ctx.arc(lrx3, y - 46, 10, Math.PI + 0.4, Math.PI + 1.4); ctx.stroke();
+          }
+          // 뒷갑판 난간
+          ctx.strokeStyle = '#0c1f4a'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(14, y - 36); ctx.lineTo(14, y - 64); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(40, y - 36); ctx.lineTo(40, y - 64); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(14, y - 62); ctx.lineTo(40, y - 62); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(14, y - 50); ctx.lineTo(40, y - 50); ctx.stroke();
+          // 아이스박스 · 양동이
+          ctx.fillStyle = '#2d9cdb'; ctx.strokeStyle = '#0c1f4a'; ctx.lineWidth = 2.4;
+          rr(ctx, 118, y - 54, 42, 25, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e8f4ff'; rr(ctx, 118, y - 54, 42, 8, 3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#8fb6e0'; rr(ctx, 166, y - 46, 16, 14, 3); ctx.fill(); ctx.stroke();
+          // 뱃머리 난간 · 닻
+          ctx.strokeStyle = '#0c1f4a'; ctx.lineWidth = 2.6;
+          for (var br3 = 0; br3 < 3; br3++) { ctx.beginPath(); ctx.moveTo(316 + br3 * 18, y - 36); ctx.lineTo(316 + br3 * 18, y - 52); ctx.stroke(); }
+          ctx.beginPath(); ctx.moveTo(316, y - 50); ctx.lineTo(352, y - 50); ctx.stroke();
+          ctx.strokeStyle = '#c8d4e4'; ctx.lineWidth = 3.4;
+          ctx.beginPath(); ctx.moveTo(330, y - 10); ctx.lineTo(330, y - 26); ctx.stroke();
+          ctx.beginPath(); ctx.arc(330, y - 10, 8, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+          drawWaterlineFoam(24, 330, y + 41, time, 7);
+          ctx.restore();
+        } else if (lv === 4) {
+          /* ── 4단계: 여객선 — 2층 선실과 창문이 있는 큰 여객선 ── */
+          ctx.save(); ctx.translate(210, y); ctx.scale(pop, pop); ctx.translate(-210, -y);
+          // 그림자
+          ctx.fillStyle = 'rgba(8,30,70,.34)';
+          ctx.beginPath(); ctx.ellipse(210, y + 44, 214, 20, 0, 0, TAU); ctx.fill();
+          drawWakeFoam(16, -46, y + 24, time, 0.74);
+          // 선체
+          var hull4 = function () {
+            ctx.beginPath();
+            ctx.moveTo(4, y - 36);
+            ctx.quadraticCurveTo(6, y + 6, 24, y + 30);
+            ctx.quadraticCurveTo(34, y + 46, 92, y + 46);
+            ctx.lineTo(300, y + 46);
+            ctx.quadraticCurveTo(378, y + 40, 408, y - 48);
+            ctx.quadraticCurveTo(360, y - 32, 310, y - 36);
+            ctx.quadraticCurveTo(160, y - 42, 4, y - 36);
+            ctx.closePath();
+          };
+          hull4(); ctx.fillStyle = '#f8fbff'; ctx.fill();
+          ctx.save(); hull4(); ctx.clip();
+          var hg4 = ctx.createLinearGradient(0, y + 8, 0, y + 48);
+          hg4.addColorStop(0, '#2b7fe0'); hg4.addColorStop(1, '#14479c');
+          ctx.fillStyle = hg4; ctx.fillRect(0, y + 12, 440, 44);
+          ctx.fillStyle = '#ffd43b'; ctx.fillRect(0, y + 6, 440, 5);
+          ctx.fillStyle = '#c8402f'; ctx.fillRect(0, y + 38, 440, 12);
+          // 현창(둥근 창) 줄
+          ctx.fillStyle = '#7fd0ff'; ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 2;
+          for (var ph4 = 0; ph4 < 10; ph4++) {
+            var phx4 = 24 + ph4 * 38;
+            ctx.beginPath(); ctx.arc(phx4, y - 14, 5.2, 0, TAU); ctx.fill(); ctx.stroke();
+          }
+          ctx.restore();
+          hull4(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3.2; ctx.stroke();
+          // 선체 이름
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 15px ' + MONO;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText('DG FERRY', 26, y + 28);
+          // 선미 깃발
+          ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(18, y - 36); ctx.lineTo(18, y - 94); ctx.stroke();
           ctx.lineCap = 'butt';
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '900 13px ' + MONO;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('DG-517', 84, y + 12);
+          ctx.fillStyle = '#ff8a3a'; ctx.strokeStyle = '#5a3a1a'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(20, y - 92); ctx.quadraticCurveTo(38 + Math.sin(time * 5) * 3, y - 86, 44 + Math.sin(time * 5 + 0.5) * 4, y - 78); ctx.quadraticCurveTo(32, y - 74, 20, y - 70); ctx.closePath(); ctx.fill(); ctx.stroke();
+          // 1층 선실 (메인 객실)
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3;
+          rr(ctx, 144, y - 84, 246, 48, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#7fd0ff';
+          for (var w4 = 0; w4 < 8; w4++) {
+            rr(ctx, 156 + w4 * 29, y - 74, 22, 24, 4); ctx.fill();
+            ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 2; ctx.stroke();
+          }
+          // 1층 지붕 (산책 갑판)
+          ctx.fillStyle = '#dbe8f8'; ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 2.8;
+          rr(ctx, 136, y - 94, 262, 11, 5); ctx.fill(); ctx.stroke();
+          // 2층 선실
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3;
+          rr(ctx, 212, y - 124, 150, 40, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#7fd0ff';
+          for (var w4u = 0; w4u < 6; w4u++) {
+            rr(ctx, 224 + w4u * 22, y - 116, 15, 18, 3); ctx.fill();
+            ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 1.8; ctx.stroke();
+          }
+          // 2층 지붕
+          ctx.fillStyle = '#dbe8f8'; ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 2.8;
+          rr(ctx, 204, y - 132, 166, 10, 5); ctx.fill(); ctx.stroke();
+          // 조타실 (맨 위 앞쪽)
+          ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 2.8;
+          ctx.beginPath(); ctx.moveTo(320, y - 132); ctx.lineTo(322, y - 150); ctx.lineTo(356, y - 150); ctx.lineTo(362, y - 132); ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#7fd0ff';
+          ctx.beginPath(); ctx.moveTo(326, y - 146); ctx.lineTo(354, y - 146); ctx.lineTo(358, y - 135); ctx.lineTo(325, y - 135); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 1.8; ctx.stroke();
+          // 돛대 · 레이더 · 깃발
+          ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(338, y - 150); ctx.lineTo(338, y - 176); ctx.stroke();
+          ctx.lineCap = 'butt';
+          var ra4 = time * 2.4;
+          ctx.fillStyle = '#dfe9f5';
+          ctx.beginPath(); ctx.ellipse(338 + Math.cos(ra4) * 7, y - 172, 13, 4.2, ra4 * 0.3, 0, TAU); ctx.fill();
+          ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 1.8; ctx.stroke();
           ctx.fillStyle = '#ff5c5c';
-          ctx.beginPath(); ctx.moveTo(169, y - 136); ctx.lineTo(194, y - 128); ctx.lineTo(169, y - 120); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(340, y - 176); ctx.lineTo(366, y - 170); ctx.lineTo(340, y - 163); ctx.closePath(); ctx.fill();
+          // 굴뚝 (빨강 + 흰 띠) 과 연기
+          ctx.fillStyle = '#e04848'; ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 2.8;
+          rr(ctx, 248, y - 170, 34, 38, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff'; ctx.fillRect(249, y - 156, 32, 11);
+          ctx.fillStyle = '#1c2258'; rr(ctx, 244, y - 174, 42, 8, 3); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(249, y - 156); ctx.lineTo(281, y - 156); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(249, y - 145); ctx.lineTo(281, y - 145); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,.62)';
+          for (var sm4 = 0; sm4 < 3; sm4++) {
+            var ss4 = (time * 0.6 + sm4 * 0.33) % 1;
+            ctx.beginPath(); ctx.arc(265 + ss4 * 26, y - 180 - ss4 * 26, 6 + ss4 * 9, 0, TAU); ctx.fill();
+          }
+          // 구명보트 2척 (1층 지붕 위)
+          ctx.fillStyle = '#ff9a3a'; ctx.strokeStyle = '#0c2258'; ctx.lineWidth = 2.2;
+          rr(ctx, 158, y - 106, 38, 12, 6); ctx.fill(); ctx.stroke();
+          rr(ctx, 364, y - 106, 34, 12, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(177, y - 100, 3, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.arc(381, y - 100, 3, 0, TAU); ctx.fill();
+          // 뱃머리 닻 · 물보라
+          ctx.strokeStyle = '#c8d4e4'; ctx.lineWidth = 3.4;
+          ctx.beginPath(); ctx.moveTo(392, y - 20); ctx.lineTo(392, y - 40); ctx.stroke();
+          ctx.beginPath(); ctx.arc(392, y - 20, 9, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+          ctx.fillStyle = 'rgba(255,255,255,.75)';
+          for (var bw4 = 0; bw4 < 4; bw4++) {
+            ctx.beginPath(); ctx.ellipse(398 - bw4 * 5, y + 2 + bw4 * 4 + Math.sin(time * 6 + bw4) * 2, 10 - bw4, 4 - bw4 * 0.4, 0, 0, TAU); ctx.fill();
+          }
+          drawWaterlineFoam(28, 380, y + 45, time, 8);
           ctx.restore();
         } else {
-          // 잠수함: 수면 위 돛 + 수면 아래 선체
-          ctx.save(); ctx.translate(170, y); ctx.scale(pop, pop); ctx.translate(-170, -y);
-          ctx.fillStyle = '#2f3d55';
-          rr(ctx, 138, y - 42, 46, 44, 10); ctx.fill();
-          ctx.strokeStyle = '#0c1428'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.fillStyle = '#3d4f6e';
-          rr(ctx, 146, y - 34, 30, 12, 4); ctx.fill();
-          ctx.strokeStyle = '#0c1428'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(166, y - 42); ctx.lineTo(166, y - 72); ctx.lineTo(182, y - 72); ctx.stroke();
+          /* ── 5단계: 군함 — 포탑·레이더·장갑이 달린 웅장한 전투 군함 ── */
+          ctx.save(); ctx.translate(210, y); ctx.scale(pop, pop); ctx.translate(-210, -y);
+          // 그림자
+          ctx.fillStyle = 'rgba(8,30,70,.36)';
+          ctx.beginPath(); ctx.ellipse(214, y + 40, 226, 21, 0, 0, TAU); ctx.fill();
+          drawWakeFoam(14, -52, y + 24, time, 0.76);
+          // 선체
+          var hull5 = function () {
+            ctx.beginPath();
+            ctx.moveTo(2, y - 40);
+            ctx.quadraticCurveTo(4, y - 2, 26, y + 24);
+            ctx.quadraticCurveTo(40, y + 46, 100, y + 46);
+            ctx.lineTo(320, y + 46);
+            ctx.quadraticCurveTo(404, y + 40, 440, y - 54);
+            ctx.quadraticCurveTo(392, y - 36, 336, y - 42);
+            ctx.quadraticCurveTo(180, y - 48, 2, y - 40);
+            ctx.closePath();
+          };
+          hull5(); ctx.fillStyle = '#6b7888'; ctx.fill();
+          ctx.save(); hull5(); ctx.clip();
+          var hg5 = ctx.createLinearGradient(0, y - 8, 0, y + 48);
+          hg5.addColorStop(0, '#4c5a6e'); hg5.addColorStop(1, '#26324a');
+          ctx.fillStyle = hg5; ctx.fillRect(0, y + 2, 470, 50);
+          ctx.fillStyle = '#9aa7b8'; ctx.fillRect(0, y - 44, 470, 14);
+          ctx.fillStyle = '#b33a2e'; ctx.fillRect(0, y + 34, 470, 16);
+          // 장갑판 이음선
+          ctx.strokeStyle = 'rgba(20,30,48,.45)'; ctx.lineWidth = 2;
+          for (var ap5 = 0; ap5 < 11; ap5++) { ctx.beginPath(); ctx.moveTo(36 + ap5 * 42, y + 2); ctx.lineTo(30 + ap5 * 42, y + 46); ctx.stroke(); }
+          ctx.restore();
+          hull5(); ctx.strokeStyle = '#141c30'; ctx.lineWidth = 3.4; ctx.stroke();
+          // 장갑 볼트
+          ctx.fillStyle = 'rgba(230,240,255,.6)';
+          for (var rv5 = 0; rv5 < 12; rv5++) { ctx.beginPath(); ctx.arc(34 + rv5 * 33, y + 4, 1.9, 0, TAU); ctx.fill(); }
+          // 함번
+          ctx.fillStyle = '#ffffff'; ctx.font = '900 16px ' + MONO;
+          ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText('DG-517', 128, y + 22);
+          // 갑판 철판
+          ctx.fillStyle = '#3f4a5e';
+          ctx.beginPath(); ctx.moveTo(4, y - 46); ctx.lineTo(336, y - 46); ctx.lineTo(438, y - 58); ctx.lineTo(440, y - 52); ctx.lineTo(336, y - 40); ctx.lineTo(4, y - 40); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#141c30'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(4, y - 46); ctx.lineTo(336, y - 46); ctx.lineTo(438, y - 58); ctx.stroke();
+
+          // 뒤쪽 연돌(굴뚝) — 지휘탑 뒤에 그린다
+          ctx.fillStyle = '#566173'; ctx.strokeStyle = '#141c30'; ctx.lineWidth = 2.8;
+          rr(ctx, 300, y - 136, 34, 30, 5); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#2c3444'; rr(ctx, 296, y - 140, 42, 8, 3); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(60,70,86,.55)';
+          for (var sm5 = 0; sm5 < 3; sm5++) {
+            var ss5 = (time * 0.55 + sm5 * 0.34) % 1;
+            ctx.beginPath(); ctx.arc(318 + ss5 * 26, y - 146 - ss5 * 22, 5 + ss5 * 8, 0, TAU); ctx.fill();
+          }
+
+          // 1층 함교 블록
+          ctx.fillStyle = '#7d8a9c'; ctx.strokeStyle = '#141c30'; ctx.lineWidth = 3;
+          rr(ctx, 178, y - 82, 164, 42, 4); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = 'rgba(20,30,48,.5)'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(178, y - 68); ctx.lineTo(342, y - 68); ctx.stroke();
+          // 발광 창문
+          ctx.fillStyle = '#7df3ff'; ctx.strokeStyle = '#141c30'; ctx.lineWidth = 1.8;
+          for (var bw5 = 0; bw5 < 4; bw5++) { rr(ctx, 190 + bw5 * 20, y - 62, 13, 9, 2); ctx.fill(); ctx.stroke(); }
+          // 문
+          ctx.fillStyle = '#4f5c70'; rr(ctx, 314, y - 64, 16, 24, 2); ctx.fill(); ctx.stroke();
+
+          // 2층 함교
+          ctx.fillStyle = '#93a0b2'; ctx.strokeStyle = '#141c30'; ctx.lineWidth = 3;
+          rr(ctx, 212, y - 114, 108, 32, 4); ctx.fill(); ctx.stroke();
+          // 함교 창 (노란 발광)
+          ctx.fillStyle = '#7df3ff';
+          for (var bw5u = 0; bw5u < 4; bw5u++) { rr(ctx, 224 + bw5u * 22, y - 104, 15, 12, 2); ctx.fill(); ctx.strokeStyle = '#141c30'; ctx.lineWidth = 1.8; ctx.stroke(); }
+
+          // 3층 지휘·레이더 탑
+          ctx.fillStyle = '#a2afc0'; ctx.strokeStyle = '#141c30'; ctx.lineWidth = 3;
+          rr(ctx, 248, y - 138, 50, 24, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#7df3ff'; rr(ctx, 258, y - 130, 30, 8, 2); ctx.fill(); ctx.stroke();
+
+          // 돛대 · 회전 레이더 · 붉은 깃발
+          var ra5 = time * 2.6;
+          ctx.strokeStyle = '#141c30'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(272, y - 138); ctx.lineTo(272, y - 174); ctx.stroke();
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(256, y - 158); ctx.lineTo(288, y - 158); ctx.stroke();
           ctx.lineCap = 'butt';
-          ctx.strokeStyle = '#c8d4e4'; ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.moveTo(152, y - 42); ctx.lineTo(152, y - 78); ctx.stroke();
-          ctx.fillStyle = '#ffe27a';
-          ctx.beginPath(); ctx.moveTo(152, y - 78); ctx.lineTo(170, y - 72); ctx.lineTo(152, y - 66); ctx.closePath(); ctx.fill();
-          var hullY = y + 26;
-          var hg = ctx.createLinearGradient(0, hullY - 26, 0, hullY + 30);
-          hg.addColorStop(0, '#3f5878'); hg.addColorStop(1, '#1c2e4a');
-          ctx.fillStyle = hg;
+          ctx.fillStyle = '#dfe9f5'; ctx.strokeStyle = '#141c30'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.ellipse(272 + Math.cos(ra5) * 8, y - 174, 16, 5, ra5 * 0.3, 0, TAU); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ff5c5c';
+          ctx.beginPath(); ctx.moveTo(274, y - 172); ctx.lineTo(300, y - 165); ctx.lineTo(274, y - 157); ctx.closePath(); ctx.fill();
+          // 레이더 접시(작은 것)
+          var ra5b = ra5 + 1.6;
+          ctx.fillStyle = '#dfe9f5';
+          ctx.beginPath(); ctx.ellipse(256 + Math.cos(ra5b) * 4, y - 160, 8, 3, ra5b * 0.4, 0, TAU); ctx.fill(); ctx.stroke();
+
+          // 연장형 미사일 발사대 (함교 앞, 4연장)
+          ctx.save();
+          ctx.translate(346, y - 50); ctx.rotate(-0.34);
+          ctx.fillStyle = '#4a566a'; ctx.strokeStyle = '#141c30'; ctx.lineWidth = 2.6;
+          rr(ctx, -14, -22, 28, 22, 4); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#2c3444';
+          for (var mt5 = 0; mt5 < 3; mt5++) { rr(ctx, -11 + mt5 * 8, -26, 6, 8, 2); ctx.fill(); ctx.stroke(); }
+          ctx.fillStyle = '#ff5c5c';
+          for (var mt5b = 0; mt5b < 3; mt5b++) { ctx.beginPath(); ctx.arc(-8 + mt5b * 8, -26, 2.2, 0, TAU); ctx.fill(); }
+          ctx.restore();
+
+          // 앞 주포탑 (2연장 장갑 포탑)
+          ctx.fillStyle = '#8b98aa'; ctx.strokeStyle = '#141c30'; ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.moveTo(28, hullY);
-          ctx.quadraticCurveTo(40, hullY - 26, 96, hullY - 26);
-          ctx.lineTo(262, hullY - 26);
-          ctx.quadraticCurveTo(306, hullY - 24, 322, hullY);
-          ctx.quadraticCurveTo(304, hullY + 28, 244, hullY + 28);
-          ctx.lineTo(96, hullY + 28);
-          ctx.quadraticCurveTo(44, hullY + 28, 28, hullY);
-          ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#0c1428'; ctx.lineWidth = 3; ctx.stroke();
-          ctx.fillStyle = '#2f3d55';
-          rr(ctx, 122, y - 6, 84, 34, 10); ctx.fill();
-          ctx.strokeStyle = '#0c1428'; ctx.lineWidth = 3; ctx.stroke();
-          var glow = 0.6 + Math.sin(time * 3) * 0.25;
-          ctx.fillStyle = 'rgba(125,243,255,' + glow.toFixed(2) + ')';
-          for (var pw = 0; pw < 4; pw++) {
-            ctx.beginPath(); ctx.arc(98 + pw * 44, hullY + 2, 8, 0, TAU); ctx.fill();
-            ctx.strokeStyle = '#0c1428'; ctx.lineWidth = 2.2; ctx.stroke();
-          }
-          ctx.strokeStyle = '#0c1428'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(30, hullY); ctx.lineTo(14, hullY - 12); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(30, hullY); ctx.lineTo(14, hullY + 12); ctx.stroke();
+          ctx.moveTo(356, y - 44); ctx.lineTo(366, y - 68); ctx.quadraticCurveTo(394, y - 76, 420, y - 70); ctx.lineTo(426, y - 44); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#a9b6c7'; rr(ctx, 372, y - 78, 36, 8, 3); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#1b2538'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(410, y - 62); ctx.lineTo(446, y - 72); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(412, y - 54); ctx.lineTo(446, y - 62); ctx.stroke();
           ctx.lineCap = 'butt';
-          ctx.fillStyle = 'rgba(255,255,255,.55)';
-          for (var wb = 0; wb < 4; wb++) {
-            var wp = (time * 1.3 + wb * 0.25) % 1;
-            ctx.beginPath(); ctx.arc(8 - wp * 12, hullY + Math.sin(wb * 2 + time * 4) * 8, 3 + wp * 4, 0, TAU); ctx.fill();
+          ctx.fillStyle = '#c8d4e4'; ctx.strokeStyle = '#141c30'; ctx.lineWidth = 1.6;
+          rr(ctx, 442, y - 76, 6, 8, 2); ctx.fill(); ctx.stroke();
+          rr(ctx, 442, y - 66, 6, 8, 2); ctx.fill(); ctx.stroke();
+
+          // 뒤 주포탑 (함미 쪽, 포신은 앞쪽을 향함)
+          ctx.fillStyle = '#8b98aa'; ctx.strokeStyle = '#141c30'; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(72, y - 44); ctx.lineTo(78, y - 66); ctx.quadraticCurveTo(102, y - 74, 126, y - 68); ctx.lineTo(132, y - 44); ctx.closePath();
+          ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#a9b6c7'; rr(ctx, 84, y - 76, 32, 8, 3); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#1b2538'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(120, y - 60); ctx.lineTo(152, y - 68); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(122, y - 52); ctx.lineTo(152, y - 58); ctx.stroke();
+          ctx.lineCap = 'butt';
+
+          // 근접 방어 포 (함교 옆 작은 포탑)
+          ctx.fillStyle = '#a9b6c7'; ctx.strokeStyle = '#141c30'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(164, y - 52, 8, Math.PI, TAU); ctx.fill(); ctx.stroke();
+          ctx.fillRect(160, y - 52, 8, 10); ctx.strokeRect(160, y - 52, 8, 10);
+          ctx.strokeStyle = '#1b2538'; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.moveTo(167, y - 54); ctx.lineTo(180, y - 58); ctx.stroke();
+
+          // 함교 레이더 돔 · 구명 뗏목 · 닻
+          ctx.fillStyle = '#e8f0fa'; ctx.strokeStyle = '#141c30'; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.arc(206, y - 50, 7, Math.PI, TAU); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#e8f0fa';
+          rr(ctx, 136, y - 52, 24, 9, 4); ctx.fill(); ctx.stroke();
+          rr(ctx, 148, y - 62, 24, 9, 4); ctx.fill(); ctx.stroke();
+          ctx.strokeStyle = '#c8d4e4'; ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.moveTo(420, y - 24); ctx.lineTo(420, y - 44); ctx.stroke();
+          ctx.beginPath(); ctx.arc(420, y - 24, 8, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+
+          // 뱃머리 물보라
+          ctx.fillStyle = 'rgba(255,255,255,.78)';
+          for (var bw5f = 0; bw5f < 4; bw5f++) {
+            ctx.beginPath(); ctx.ellipse(430 - bw5f * 6, y - 2 + bw5f * 5 + Math.sin(time * 6 + bw5f) * 2, 11 - bw5f, 4.4 - bw5f * 0.4, 0, 0, TAU); ctx.fill();
           }
-          ctx.fillStyle = 'rgba(255,255,255,.8)';
-          ctx.font = '900 12px ' + MONO;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('SS-DG1', 214, hullY + 14);
+          drawWaterlineFoam(28, 384, y + 45, time, 8);
           ctx.restore();
         }
       }
 
-      function drawFisherman(boatY) {
-        var lv = save.boat;
+      function drawFisherman(bob) {
         var b = boatDef();
         var hx = b.heroX;
-        var feetY = (lv === 4) ? b.deckY : (WATER_Y + boatY);
+        var feetY = WATER_Y + (bob || 0) + b.deckOff;
         var s = 0.52;
         ctx.save();
         ctx.translate(hx, feetY);
@@ -1078,13 +1517,20 @@
         ctx.restore();
       }
 
-      function drawRodAndLine(tip) {
+      function drawRodAndLine(tip, bob) {
         var lv = save.boat;
         var b = boatDef();
-        var handX = (lv === 4) ? b.heroX + 16 : b.heroX + 14;
-        var handY = (lv === 4) ? b.deckY - 46 : WATER_Y - 12;
+        var feetY = WATER_Y + (bob || 0) + b.deckOff;
+        var handX = b.heroX + 16;
+        var handY = feetY - 30;
         ctx.save();
         ctx.lineCap = 'round';
+        // 노란 소매(팔)
+        ctx.strokeStyle = '#0c1240'; ctx.lineWidth = 11;
+        ctx.beginPath(); ctx.moveTo(b.heroX + 3, feetY - 34); ctx.lineTo(handX, handY); ctx.stroke();
+        ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 6.5;
+        ctx.beginPath(); ctx.moveTo(b.heroX + 3, feetY - 34); ctx.lineTo(handX, handY); ctx.stroke();
+        // 낚싯대
         ctx.strokeStyle = '#7a4a1e';
         ctx.lineWidth = lv >= 3 ? 5.5 : 4.5;
         ctx.beginPath(); ctx.moveTo(handX, handY); ctx.lineTo(tip.x, tip.y); ctx.stroke();
@@ -1099,11 +1545,6 @@
             ctx.strokeStyle = '#7a4a1e'; ctx.lineWidth = 1.4; ctx.stroke();
           }
         }
-        ctx.strokeStyle = '#ffd43b'; ctx.lineWidth = 9;
-        ctx.beginPath(); ctx.moveTo(b.heroX + 10, b.deckY - 46); ctx.lineTo(handX, handY); ctx.stroke();
-        ctx.strokeStyle = '#0c1240'; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.moveTo(b.heroX + 10, b.deckY - 51); ctx.lineTo(handX, handY - 5); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(b.heroX + 10, b.deckY - 41); ctx.lineTo(handX, handY + 5); ctx.stroke();
         ctx.fillStyle = '#f7cfa6';
         ctx.beginPath(); ctx.arc(handX, handY, 5.4, 0, TAU); ctx.fill();
         ctx.strokeStyle = '#0c1240'; ctx.lineWidth = 2; ctx.stroke();
@@ -1595,11 +2036,12 @@
           ctx.stroke();
         }
 
-        // 배 · 낚시꾼 · 낚싯대
+        // 배 · 낚시꾼 · 낚싯대 (낚시꾼도 배와 같이 살짝 출렁인다)
         drawBoat(time);
         var tip = boatDef().rodTip;
-        drawFisherman(0);
-        drawRodAndLine(tip);
+        var deckBob = Math.sin(time * 1.7) * 2.2;
+        drawFisherman(deckBob);
+        drawRodAndLine(tip, deckBob);
 
         // 찌
         var bx = bobber.x, by = bobber.y;
@@ -1694,8 +2136,9 @@
         if (state !== 'bite' && state !== 'fight') return;
         if (!fish || !fight) return;
         var f = fight;
-        var pw = 540, ph = (state === 'fight') ? 148 : 92;
-        var px = (W - pw) / 2, py = 20;
+        // 큰 배(여객선·군함)의 윗부분을 가리지 않도록 패널을 오른쪽으로 비켜 둔다
+        var pw = 480, ph = (state === 'fight') ? 148 : 92;
+        var px = W - pw - 20, py = 20, cx = px + pw / 2;
         ctx.save();
         rr(ctx, px, py, pw, ph, 16);
         ctx.fillStyle = 'rgba(12,18,64,.92)';
@@ -1709,10 +2152,10 @@
         if (state === 'bite') {
           ctx.fillStyle = '#ffe27a';
           ctx.font = '900 18px ' + SANS;
-          ctx.fillText('❗ 입질! 지금 누르면 챔질 성공 (놓쳐도 자동으로 걸려요)', W / 2, py + 30);
+          ctx.fillText('❗ 입질! 지금 누르면 챔질 성공 (놓쳐도 자동으로 걸려요)', cx, py + 30);
           ctx.fillStyle = '#d5defa';
           ctx.font = '800 12.5px ' + SANS;
-          ctx.fillText('그다음 누르고 있으면 릴을 감고, 물고기가 버티면 손을 놓으세요!', W / 2, py + 58);
+          ctx.fillText('그다음 누르고 있으면 릴을 감고, 물고기가 버티면 손을 놓으세요!', cx, py + 58);
           ctx.restore();
           return;
         }
@@ -1732,7 +2175,7 @@
 
         // 끌어올리기(거리) 바
         var barX = px + 24, barW = pw - 48;
-        var barY = py + 44, barH = 22;
+        var barY = py + 40, barH = 20;
         rr(ctx, barX, barY, barW, barH, 11);
         ctx.fillStyle = '#0a1030'; ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = '#7df3ff'; ctx.stroke();
@@ -1747,10 +2190,10 @@
         ctx.font = '800 15px ' + SANS; ctx.textAlign = 'center';
         ctx.fillText('🐟', barX + 8 + (barW - 16) * prog, barY + barH / 2);
         ctx.fillStyle = '#d5defa'; ctx.font = '800 11.5px ' + SANS; ctx.textAlign = 'left';
-        ctx.fillText('끌어올리기 ' + Math.round(prog * 100) + '%', barX, barY + barH + 14);
+        ctx.fillText('끌어올리기 ' + Math.round(prog * 100) + '%', barX, barY + barH + 13);
 
         // 장력 바
-        var ty = py + 82, th = 22;
+        var ty = py + 84, th = 20;
         rr(ctx, barX, ty, barW, th, 11);
         ctx.fillStyle = '#0a1030'; ctx.fill();
         ctx.lineWidth = 2; ctx.strokeStyle = '#ffb4c0'; ctx.stroke();
@@ -1769,15 +2212,15 @@
         ctx.setLineDash([]);
         ctx.fillStyle = tk > 0.8 ? '#ff8fa3' : '#d5defa';
         ctx.font = '800 11.5px ' + SANS; ctx.textAlign = 'left';
-        ctx.fillText('줄 장력 ' + Math.round(tk * 100) + '%  (100%에서 줄이 끊어져요)', barX, ty + th + 14);
+        ctx.fillText('줄 장력 ' + Math.round(tk * 100) + '%  (100%에서 줄이 끊어져요)', barX, ty + th + 13);
         // 조작 안내
         ctx.fillStyle = '#ffe27a'; ctx.font = '900 13px ' + SANS; ctx.textAlign = 'center';
-        ctx.fillText('누르고 있으면 감기 · 물고기가 버티면 놓기 (Space · 버튼 · 화면 꾹) · 장비 ' + f.gear.toFixed(2), W / 2, py + ph - 13);
-        // 장비가 약하면 경고
+        ctx.fillText('누르고 있으면 감기 · 물고기가 버티면 놓기 (Space · 버튼 · 화면 꾹) · 장비 ' + f.gear.toFixed(2), cx, py + ph - 13);
+        // 장비가 약하면 경고 (장력 수치 줄 오른쪽에 따로 — 안내문과 겹치지 않게)
         if (f.gear / f.power < 0.62) {
-          ctx.fillStyle = 'rgba(255,90,110,.95)';
+          ctx.fillStyle = 'rgba(255,120,140,.98)';
           ctx.font = '900 12px ' + SANS; ctx.textAlign = 'right';
-          ctx.fillText('⚠ 장비가 버거워요 — 낚싯대·릴 업그레이드!', px + pw - 20, py + ph - 13);
+          ctx.fillText('⚠ 장비가 버거워요 — 낚싯대·릴 업그레이드!', px + pw - 20, ty + th + 13);
         }
         ctx.restore();
       }
