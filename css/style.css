@@ -3914,3 +3914,24 @@ body.in-game .sd-stage-wrap{max-width:min(100%, calc((100dvh - 410px) * 1.6))}
   .game-shell > .hud.game-hudbar .hud-extra .rc-mini,
   body.in-game .game-shell > .hud.game-hudbar .hud-extra .cw-mini{font-size:10px;padding:2px 7px}
 }
+
+/* ── 2026-12-19 보정: 슬림 우측 패널(220~248px)에서 버튼·글자 넘침 방지 ── */
+@media (min-width:860px){
+  body.in-game #game-view :is(.ac-controls,.bl-bar,.cw-controls,.mz-controls,.sh-bar,.rc-meter-row,.rc-controls,.sl-controls,.ms-toolbar,.td-toprow,.td-shop,.td-sel,.bb-controls,.fm-controls,.fs-controls,.gd-bar,.jg-controls,.om-controls,.b3-controls,.b4-controls,.ao-controls,.fk-controls,.hr-controls,.pp-controls,.sd-controls,.pt-controls,.mg-controls,.oc-controls) .btn{
+    white-space:normal;min-width:0;line-height:1.2;
+  }
+  body.in-game #game-view .ao-acts{gap:5px}
+  body.in-game #game-view .ao-acts .btn{font-size:10.5px;padding:5px 4px;min-height:44px;text-align:center}
+  body.in-game #game-view .sd-padrow{flex-direction:column;align-items:stretch;gap:6px}
+  body.in-game #game-view .sd-dpad{grid-template-columns:repeat(2,minmax(0,1fr)) !important;grid-template-rows:44px !important;width:100%;gap:5px}
+  body.in-game #game-view .sd-btns{gap:5px}
+  body.in-game #game-view .sd-btns-row{gap:5px}
+  body.in-game #game-view .sd-shoot{min-height:42px;font-size:11.5px;padding:5px 4px}
+  body.in-game #game-view .sd-sec{min-height:40px;font-size:11px;padding:5px 4px}
+  body.in-game #game-view .pt-btns{gap:5px}
+  body.in-game #game-view .pt-shoot{flex:1.6 1 0;font-size:12px;padding:8px 5px}
+  body.in-game #game-view .pt-reset-spin{flex:1 1 0;font-size:11px;padding:8px 4px}
+  body.in-game #game-view .om-actions .btn,
+  body.in-game #game-view .jg-actions .btn{font-size:11.5px;padding:7px 5px}
+  body.in-game #game-view .wd-root{grid-template-columns:var(--wd-boardw,max-content) clamp(240px,17vw,280px) !important}
+}
