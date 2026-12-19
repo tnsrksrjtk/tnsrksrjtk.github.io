@@ -19,7 +19,8 @@
 
   /* ── 물리 엔진 (공-공 원-원 탄성 충돌 · 쿠션 반사 · 마찰 · 캐롬 스핀) ──
      2026-12-19: 속도 반비례 쿠션 회전 · 적구 충돌 후 스핀 잔존 · 밀어치기/끌어치기 강화
-       · 사이드 스핀(spinX>0=우회전)은 들어온 진행 방향의 오른쪽(화면 시계 방향)으로 꺾는다.
+       · 실제 당구 물리: 왼쪽 당점(spinX<0)=시계 회전(위에서 볼 때 왼쪽→오른쪽)은 쿠션에서 진행 방향 왼쪽으로 꺾인다(오른쪽 쿠션에서는 러닝이라 반사각이 더 길게 뻗는다).
+       · 오른쪽 당점(spinX>0)=반시계 회전(오른쪽→왼쪽)은 쿠션에서 진행 방향 오른쪽으로 꺾인다(왼쪽 쿠션에서 러닝).
        · 살살(느리게) 칠수록 쿠션 회전이 크게 먹고, 세게 치면 직진성이 강해 덜 꺾인다. */
   var CUSHION_BOUNCE = 0.84;      // 쿠션 수직 반발 계수
   var CUSHION_TANGENT = 0.95;     // 쿠션 접선(마찰) 유지
@@ -46,7 +47,8 @@
     var speedFactor = clamp(SPIN_REF_SPEED / Math.max(sp / CUSHION_BOUNCE, 60), SPIN_MIN_FACTOR, SPIN_MAX_FACTOR);
     if (Math.abs(b.spinX) > 0.015) {
       var cut = clamp(b.spinX * CUSHION_SPIN_MAX * speedFactor, -CUSHION_SPIN_CAP, CUSHION_SPIN_CAP);
-      // 반사된 진행 방향에서 우회전(+)은 진행 방향 오른쪽으로, 좌회전(−)은 왼쪽으로 회전시킨다.
+      // 실제 당구 물리: 왼쪽 당점(spinX<0, 시계 회전)은 진행 방향 왼쪽으로, 오른쪽 당점(spinX>0, 반시계 회전)은 진행 방향 오른쪽으로 꺾인다.
+      //  · 그래서 왼쪽 당점이 오른쪽 쿠션에서 러닝(반사각이 더 길어짐), 오른쪽 당점이 왼쪽 쿠션에서 러닝이 된다.
       //  · 쿠션 안쪽 법선(nx,ny) 기준 각도로 계산해서, 아무리 세게 꺾여도 쿠션으로 다시 파고들지 않게(수직 성분 유지) 막는다.
       var phi0 = Math.atan2(b.vy, b.vx), phin = Math.atan2(ny, nx);
       var delta = phi0 - phin;
@@ -89,7 +91,7 @@
       b = bs[i];
       var sp2 = b.vx * b.vx + b.vy * b.vy;
       if (sp2 < 4) { b.vx = 0; b.vy = 0; continue; }
-      // 사이드 스핀 커브: 진행 방향 오른쪽(spinX>0=시계 방향)으로 아주 약하게 휜다.
+      // 사이드 스핀 커브: 왼쪽 당점(spinX<0)은 진행 방향 왼쪽으로, 오른쪽 당점(spinX>0)은 오른쪽으로 아주 약하게 휜다(실제 스워브 방향).
       //  · 속도의 반비례로 커져서 살살 칠수록 더 휘고, 세게 치면 거의 직진한다(조준선을 해치지 않을 정도).
       if (i === 0 && b.spinX && sp2 > 2500) {
         var sp = Math.sqrt(sp2);
@@ -160,7 +162,7 @@
   }
 
   /* ── 공 회전(스핀) 비주얼: 구 표면의 점 3개를 3D 쿼터니언으로 굴려서 그린다 ──
-     · 우회전(spinX>0)이면 화면에서 시계 방향, 좌회전이면 반시계 방향으로 점이 빙글빙글 돈다.
+     · 실제 당구와 같이 왼쪽 당점(spinX<0)이면 화면에서 시계 방향(왼쪽→오른쪽), 오른쪽 당점(spinX>0)이면 반시계 방향(오른쪽→왼쪽)으로 점이 빙글빙글 돈다.
      · 굴러갈 때는 진행 방향으로 굴러가는(탑스핀/백스핀 포함) 모습이 함께 보인다. */
   var BALL_DOTS = [
     [0.90, 0, 0.44],
@@ -196,7 +198,7 @@
         wx = (b.vy / sp) * roll;              // (x 오른쪽 · y 화면 아래 · z 공 위쪽) 기준 굴림축
         wy = (b.vx / sp) * roll;
       }
-      if (b.spinX) wz = -b.spinX * 8.5;       // 우회전(+) = 화면 위에서 시계 방향 (천천히·선명하게 보이는 속도)
+      if (b.spinX) wz = b.spinX * 10.5;       // 왼쪽 당점(−) = 화면 위에서 시계 방향(왼쪽→오른쪽), 오른쪽 당점(+) = 반시계 (또렷하게 보이는 속도)
       if (wx || wy || wz) rotateBallQuat(b, wx, wy, wz, dt);
     }
   }
@@ -451,7 +453,7 @@
 
       /* 수구 위 당점 표시 — 당점 패드와 '같은 방향'으로 보이도록 조준(진행) 방향 기준으로 그린다.
          · spin.y>0(상단·밀어치기) → 공의 앞쪽, spin.y<0(하단·끌어치기) → 뒤쪽
-         · spin.x>0(우회전) → 진행 방향 기준 오른쪽, spin.x<0(좌회전) → 왼쪽 */
+         · spin.x>0(오른쪽 당점) → 진행 방향 기준 오른쪽, spin.x<0(왼쪽 당점) → 왼쪽 */
       function drawSpinDotOnBall(c, b, ang) {
         var th = (typeof ang === 'number' && isFinite(ang)) ? ang : 0;
         var fx = Math.cos(th), fy = Math.sin(th);      // 진행 방향
@@ -666,8 +668,8 @@
         var my = Math.abs(spin.y), mx = Math.abs(spin.x);
         if (spin.y > 0.22) { parts.push('밀어치기(상단)'); tips.push('적구를 맞힌 뒤 앞으로 밀려 나갑니다'); }
         else if (spin.y < -0.22) { parts.push('끌어치기(하단)'); tips.push('적구를 맞힌 뒤 수구가 뒤로 끌려옵니다'); }
-        if (spin.x < -0.22) { parts.push('좌회전(반시계)'); tips.push('공이 반시계 방향으로 돌며 쿠션에서 진행 방향 왼쪽으로 꺾입니다 (살살 칠수록 크게)'); }
-        else if (spin.x > 0.22) { parts.push('우회전(시계)'); tips.push('공이 시계 방향으로 돌며 쿠션에서 진행 방향 오른쪽으로 꺾입니다 (살살 칠수록 크게)'); }
+        if (spin.x < -0.22) { parts.push('좌회전(시계)'); tips.push('공이 왼쪽→오른쪽(시계 방향)으로 돌며, 쿠션에서 진행 방향 왼쪽으로 꺾이고 오른쪽 쿠션에서는 반사각이 더 길게 뻗습니다 (살살 칠수록 크게)'); }
+        else if (spin.x > 0.22) { parts.push('우회전(반시계)'); tips.push('공이 오른쪽→왼쪽(반시계 방향)으로 돌며, 쿠션에서 진행 방향 오른쪽으로 꺾이고 왼쪽 쿠션에서는 반사각이 더 길게 뻗습니다 (살살 칠수록 크게)'); }
         if (!parts.length) { spinInfoEl.textContent = '무회전 (중앙)'; return; }
         spinInfoEl.textContent = parts.join(' · ') + ' (강도 ' + Math.round(Math.max(my, mx) * 100) + '%) — ' + tips.join(' · ');
       }
@@ -1045,7 +1047,7 @@
           }
         } else if (phase === 'aim' && turn === 'player' && !over && Math.abs(spin.x) > 0.02) {
           // 당점 패드에서 좌/우 회전을 고르는 동안 수구가 그 방향으로 천천히 돌며 미리 보여 준다
-          rotateBallQuat(balls[0], 0, 0, -spin.x * 3.2, dt);
+          rotateBallQuat(balls[0], 0, 0, spin.x * 3.5, dt);
         }
         draw();
         raf = window.requestAnimationFrame(frame);
