@@ -6,6 +6,7 @@
 
   var Arcade = window.Arcade;
   if (!Arcade) return;
+  var SND = window.DGSound || { play: function () {} };
   var THREE = window.THREE;
   var K = window.Kit3D;
 
@@ -544,20 +545,7 @@
     desc: '밤하늘 큰 달 아래 성곽과 대나무숲을 달리는 완전 횡스크롤 런앤건 액션! 2단 점프, ↑ 대공 사격·공중 ↓ 하단 사격, 상자·바리게이트를 밟고 오르며 낙하산 부대와 보스를 상대하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    guide:
-      '<h2>게임 방법</h2>' +
-      '<ul>' +
-        '<li><strong>◀ ▶</strong> 달리기, <strong>⬆</strong> 또는 <strong>Space</strong>를 <strong>두 번</strong> 누르면 <strong>2단 점프</strong>! 공중에서 한 번 더 누르면 바로 발동해요. <strong>상자·바리게이트·석단·발판</strong>은 점프해 윗면에 올라설 수 있어요.</li>' +
-        '<li><strong>⚔ 칼 베기(Z 또는 ⚔ 칼 버튼)</strong>: 누르면 언제든 칼을 크게 휘둘러 앞의 적·상자·바리게이트를 벤다. 날아오는 적 표창을 <strong>패링</strong>하는 것도 칼 베기!</li>' +
-        '<li><strong>🌀 표창(X / E / Shift 또는 🌀 표창 버튼)</strong>: 누르면 언제든 표창을 즉시 발사! 방향키 없이 <strong>전방 사격</strong>, <strong>↑ + 표창</strong>은 위쪽 대공 사격, <strong>공중에서 ↓ + 표창</strong>은 아래쪽 하단 사격이에요. 상자·바리게이트를 부수면 회복약이나 <strong>연속 표창</strong> 아이템이 나와요.</li>' +
-        '<li><strong>낙하산 부대</strong>가 하늘에서 천천히 내려와요. ↑ 대공 사격, 점프 사격, 베기로 공중에서 격추하거나 착지 후 상대하세요.</li>' +
-        '<li><strong>패링</strong>: 적이 던진 표창이 날아올 때 <strong>베기 타이밍</strong>에 맞히면 표창이 <strong>튕겨 나가</strong> 적에게 되돌아가며 점수(+150)를 줍니다!</li>' +
-        '<li><strong>↓ 슬라이드</strong>로 몸을 낮춰 창과 표창을 피하고 빠르게 빠져나가요. 이제 바닥을 타고 오는 충격파 공격은 없어요!</li>' +
-        '<li>스테이지 끝 <strong>보스전</strong>: 돌진·내려찍기(점프로 회피)·표창(패링 추천!)을 피하며 베어 쓰러뜨리면 <strong>STAGE CLEAR</strong>! 보스는 체력과 공격이 한결 부드러워졌어요.</li>' +
-        '<li>체력은 하트 3개. 적·표창에 닿으면 줄고 0이 되면 게임 오버. PC: <span class="kbd">←→</span> 이동 · <span class="kbd">↑</span>/<span class="kbd">Space</span> 점프(2단) · <span class="kbd">Z</span> 칼 베기 · <span class="kbd">X</span>(<span class="kbd">E</span>) 표창 · <span class="kbd">↓</span> 슬라이드/공중 하단 조준.</li>' +
-      '</ul>' +
-      '<p>점수는 최고 기록으로 내 브라우저에만 저장됩니다.</p>',
-
+    controls: '←→ 이동 · ↑/Space 두 번 2단 점프 · Z 칼 베기 · X 표창 · ↓ 슬라이드 (모바일: 버튼)',
     mount: function (root) {
       if (!THREE || !K) {
         root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
@@ -1553,6 +1541,7 @@
 
       /* ── 공격 · 패링 · 표창 ───────────────────── */
       function fireAimShot() {
+        SND.play('shuriken');
         var h = state.hero;
         var ax = 0, ay = 0;
         if (keys.up) { ax = 0; ay = 1; }
@@ -1580,6 +1569,7 @@
       function heroAttack() {
         var h = state.hero;
         if (state.status !== 'playing' || h.attackCd > 0) return;
+        SND.play('slash');
         h.attackT = ATTACK_T;
         h.attackCd = 0.26;
         h.swingId += 1;
@@ -1671,6 +1661,7 @@
 
       function damageEnemy(e, dmg, fromX) {
         if (e.dead) return;
+        SND.play('hit');
         e.hp -= dmg;
         e.hitT = 0.16;
         e.alerted = true;
@@ -1700,7 +1691,7 @@
           if (Math.random() < 0.3) dropGem(e.x + 0.5, e.y + 0.2);
           maybeDropItem(e.x, e.y, wasAir);
           camShake = Math.max(camShake, 0.28);
-          if (state.combo > 0 && state.combo % 5 === 0) popText(state.combo + ' COMBO!', '#ffd27a', e.x, e.y + 3.0);
+          if (state.combo > 0 && state.combo % 5 === 0) { SND.play('combo'); popText(state.combo + ' COMBO!', '#ffd27a', e.x, e.y + 3.0); }
         }
       }
       function dropGem(x, y) {
@@ -1802,6 +1793,7 @@
       function hurtHero(fromX) {
         var h = state.hero;
         if (state.invuln > 0 || state.status !== 'playing') return;
+        SND.play('hurt');
         state.lives -= 1;
         state.invuln = 1.5;
         h.hurtT = 0.35;
@@ -1814,6 +1806,7 @@
       }
 
       function gameOver() {
+        SND.play('gameover');
         state.status = 'over';
         // 결과 화면·정지 중에 표창·잔상·고리·검기가 공중에 얼어붙어 남지 않도록 전부 정리
         for (var si = 0; si < shurikens.length; si++) removeShuriken(shurikens[si]);
@@ -1836,6 +1829,7 @@
         updateHud();
       }
       function stageClear() {
+        SND.play('clear');
         state.phase = 'clear';
         state.clearT = 0;
         state.score += 400 * state.stage;
@@ -1858,6 +1852,7 @@
       function jump() {
         var h = state.hero;
         if (state.status !== 'playing' || state.phase === 'clear') return;
+        SND.play('jump');
         if (h.onGround) {
           h.vy = 11.8; h.onGround = false; h.jumps = 1; h.sliding = 0;
           return;
