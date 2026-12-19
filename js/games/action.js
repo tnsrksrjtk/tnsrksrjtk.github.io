@@ -14,6 +14,7 @@
   var TAU = Math.PI * 2;
   var ATTACK_T = 0.36;
   var ATTACK_ACTIVE = 0.22;
+  var JUMP_SPIN_T = 0.5;   // 2단 점프 공중 한 바퀴 회전 연출 시간
 
   // 베기 판정 구간: 준비동작(0.10)이 끝나고 칼날이 내려오기 시작할 때부터(0.68)까지
   function isSlashActive(h) {
@@ -184,14 +185,11 @@
     }));
     swordSpark.scale.set(0.62, 0.62, 1); swordSpark.position.set(0.1, 1.84, 0.06); bladeG.add(swordSpark);
 
-    // 왼손 표창
-    var star = new THREE.Group(); star.position.y = -0.36; armL.el.add(star);
-    var starCore = new THREE.Mesh(K.cylGeo(0.07, 0.07, 0.04, 8), mat(0xd7e4ff, { metal: 0.85, rough: 0.2, emissive: 0x224466, emi: 0.5 }));
-    starCore.rotation.x = Math.PI / 2; star.add(starCore);
-    for (var q = 0; q < 4; q++) {
-      var bl = new THREE.Mesh(boxGeo(0.28, 0.06, 0.03), mat(0xa9c8f0, { metal: 0.8, rough: 0.3 }));
-      bl.rotation.z = q * Math.PI / 2; star.add(bl);
-    }
+    // 왼손 표창 — 손에 쥔 것도 진짜 수리검 모양
+    var star = makeShurikenMesh(0x7df3ff);
+    star.scale.setScalar(0.3);
+    star.position.set(0, -0.36, 0);
+    armL.el.add(star);
 
     // 다리: 엉덩이 → 무릎 → 발
     function leg(side) {
@@ -292,11 +290,13 @@
     var armL = arm(-1), armR = arm(1);
 
     if (kind === 'thrower') {
-      // 표창 여러 개를 든 손
+      // 표창 여러 개를 든 손 — 진짜 수리검 모양 미니 표창 2장
       var shk = new THREE.Group(); shk.position.y = -0.34; armR.el.add(shk);
       for (var k = 0; k < 2; k++) {
-        var ring = new THREE.Mesh(K.cylGeo(0.18, 0.18, 0.04, 8), mat(0xffc46a, { basic: true }));
-        ring.rotation.x = Math.PI / 2; ring.position.z = -0.1 * k; shk.add(ring);
+        var miniShk = makeShurikenMesh(0xff9a6a);
+        miniShk.scale.setScalar(0.4);
+        miniShk.rotation.z = k * 0.5;
+        miniShk.position.set(k * 0.05, k * 0.08, -0.12 * k); shk.add(miniShk);
       }
       ud.weapon = shk;
       // 표창 던지기 직전 손에 맺히는 밝은 충전 광
@@ -439,29 +439,98 @@
     return g;
   }
 
+  /* ── 닌자 수리검(표창) 메시 ─────────────────────
+     진짜 수리검처럼 뾰족한 4날 십자 날 + 가운데 둥근 구멍.
+     어두운 외곽선 → 진영 색 림 → 실버 강철 날 → 밝은 단조 면 → 구멍 테두리 링 순서로 겹쳐
+     밤 배경에서도 금속 날과 구멍이 또렷하게 보인다. */
+  var SHK_R = 0.66;       // 날 끝까지의 반지름 (한 바퀴 지름 1.32)
+  var SHK_HOLE = 0.088;   // 가운데 둥근 구멍 반지름
+
+  function shurikenShape(R, holeR) {
+    var s = new THREE.Shape();
+    var first = true;
+    function add(ang, rad) {
+      var x = Math.cos(ang) * rad, y = Math.sin(ang) * rad;
+      if (first) { s.moveTo(x, y); first = false; } else s.lineTo(x, y);
+    }
+    var shoulderA = 0.42;     // 날 어깨까지 벌어지는 각도 (좁게 → 길고 뾰족한 날)
+    var shoulderR = R * 0.36; // 어깨 반지름 (날폭)
+    var valleyR = R * 0.20;   // 날 사이 홈 반지름 (깊게 → 십자 실루엣이 뚜렷)
+    for (var i = 0; i < 4; i++) {
+      var a = i * Math.PI / 2;
+      add(a, R);                                    // 뾰족한 날 끝
+      add(a + shoulderA, shoulderR);                // 앞쪽 어깨
+      add(a + Math.PI / 4, valleyR);                // 날 사이 홈
+      add(a + Math.PI / 2 - shoulderA, shoulderR);  // 다음 날 뒤쪽 어깨
+    }
+    s.closePath();
+    if (holeR > 0) {
+      var hole = new THREE.Path();
+      hole.absarc(0, 0, holeR, 0, Math.PI * 2, true);
+      s.holes.push(hole);
+    }
+    return s;
+  }
+
+  function shurikenGeo(R, holeR) {
+    return K.geo('acShk_' + R.toFixed(4) + '_' + holeR.toFixed(4), function () {
+      return new THREE.ShapeGeometry(shurikenShape(R, holeR), 10);
+    });
+  }
+
+  var shkGlowTexP = null, shkGlowTexE = null;
+
   function makeShurikenMesh(color) {
     var g = new THREE.Group();
     var isPlayer = color === 0x7df3ff;
-    var core = new THREE.Mesh(K.cylGeo(0.18, 0.18, 0.09, 8), new THREE.MeshBasicMaterial({ color: isPlayer ? 0xffffff : 0xfff6d8 }));
-    core.rotation.x = Math.PI / 2; g.add(core);
-    var bladeM = new THREE.MeshBasicMaterial({ color: isPlayer ? 0x8ff0ff : 0xffb03a });
-    var tipM = new THREE.MeshBasicMaterial({ color: isPlayer ? 0xffffff : 0xffe9a0 });
-    for (var i = 0; i < 4; i++) {
-      var ang = i * Math.PI / 2;
-      var bl = new THREE.Mesh(boxGeo(0.92, 0.19, 0.07), bladeM);
-      bl.rotation.z = ang; g.add(bl);
-      var tip = new THREE.Mesh(boxGeo(0.3, 0.12, 0.08), tipM);
-      tip.rotation.z = ang; tip.position.set(Math.cos(ang) * 0.36, Math.sin(ang) * 0.36, 0.002); g.add(tip);
+    if (!shkGlowTexP) {
+      shkGlowTexP = K.glowTexture('rgba(90,210,255,.85)');
+      shkGlowTexE = K.glowTexture('rgba(255,90,60,.88)');
     }
-    var ring = new THREE.Mesh(K.geo('acShRing', function () { return new THREE.TorusGeometry(0.32, 0.04, 6, 20); }),
-      new THREE.MeshBasicMaterial({ color: isPlayer ? 0xbff6ff : 0xff7a3a }));
-    g.add(ring);
-    var glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: K.glowTexture(isPlayer ? 'rgba(125,243,255,.95)' : 'rgba(255,170,60,.98)'),
-      color: isPlayer ? 0x9fefff : 0xff9a30, transparent: true, opacity: isPlayer ? 0.65 : 0.95, blending: THREE.AdditiveBlending, depthWrite: false
-    }));
-    glow.scale.set(isPlayer ? 1.6 : 2.4, isPlayer ? 1.6 : 2.4, 1);
-    g.add(glow);
+    // 진영 색 레이어는 이 표창 전용 재질 → 패링으로 색을 바꿔도 다른 표창에 번지지 않는다
+    var accentMat = new THREE.MeshBasicMaterial({ color: isPlayer ? 0x62e6ff : 0xff3b2e });
+    var hubMat = new THREE.MeshBasicMaterial({ color: isPlayer ? 0xdcecf7 : 0xffd2c8 });
+    var glowMat = new THREE.SpriteMaterial({
+      map: isPlayer ? shkGlowTexP : shkGlowTexE,
+      color: isPlayer ? 0x5fd6ff : 0xff5a3a, transparent: true, opacity: isPlayer ? 0.22 : 0.34,
+      blending: THREE.NormalBlending, depthWrite: false
+    });
+    // 1) 어두운 외곽선 — 밝은 달·등불 위에서도 십자 날 실루엣이 또렷
+    var outline = new THREE.Mesh(shurikenGeo(SHK_R * 1.14, SHK_HOLE * 1.14), mat(0x05080e, { basic: true }));
+    outline.position.z = 0; g.add(outline);
+    // 2) 진영 색 얇은 림 (플레이어=하늘색, 적=붉은빛 포인트)
+    var rim = new THREE.Mesh(shurikenGeo(SHK_R * 1.055, SHK_HOLE * 1.055), accentMat);
+    rim.position.z = 0.01; g.add(rim);
+    // 3) 진회색 강철 날 본체
+    var blade = new THREE.Mesh(shurikenGeo(SHK_R, SHK_HOLE), mat(0x8796a8, { basic: true }));
+    blade.position.z = 0.02; g.add(blade);
+    // 4) 단조된 밝은 면 2겹 — 가운데로 갈수록 밝아지는 금속 광택 (날 끝을 덮지 않게 작게)
+    var face1 = new THREE.Mesh(shurikenGeo(SHK_R * 0.72, SHK_HOLE), mat(0xb7c5d6, { basic: true }));
+    face1.position.z = 0.03; g.add(face1);
+    var face2 = new THREE.Mesh(shurikenGeo(SHK_R * 0.44, SHK_HOLE), mat(0xe2edf7, { basic: true }));
+    face2.position.z = 0.04; g.add(face2);
+    // 5) 가운데 둥근 구멍 테두리 — 어두운 홈 + 밝은 금속 링 (구멍은 진이로 뚫려 배경이 뚫려 보인다)
+    var hubDark = new THREE.Mesh(K.geo('acShkHubD', function () { return new THREE.RingGeometry(SHK_HOLE * 0.96, SHK_HOLE * 1.14, 20); }), mat(0x05080e, { basic: true }));
+    hubDark.position.z = 0.05; g.add(hubDark);
+    var hub = new THREE.Mesh(K.geo('acShkHub', function () { return new THREE.TorusGeometry(SHK_HOLE * 1.3, 0.021, 8, 24); }), hubMat);
+    hub.position.z = 0.056; g.add(hub);
+    // 6) 아주 옅은 진영 색 후광 — 날 실루엣을 가리지 않을 만큼만 (원반처럼 보이는 흰 발광 없음)
+    var glow = new THREE.Sprite(glowMat);
+    glow.scale.set(isPlayer ? 1.55 : 2.0, isPlayer ? 1.55 : 2.0, 1);
+    glow.position.z = -0.04; g.add(glow);
+    // 패링 시 이 표창만 플레이어 색으로 교체할 수 있게 참조 보관
+    g.userData.accentMat = accentMat;
+    g.userData.hubMat = hubMat;
+    g.userData.glowMat = glowMat;
+    g.userData.disposeMats = [accentMat, hubMat, glowMat];
+    g.userData.deflect = function () {
+      accentMat.color.set(0x62e6ff);
+      hubMat.color.set(0xdcecf7);
+      glowMat.map = shkGlowTexP;
+      glowMat.color.set(0x5fd6ff);
+      glowMat.opacity = 0.22;
+      glowMat.needsUpdate = true;
+    };
     return g;
   }
 
@@ -478,14 +547,14 @@
     guide:
       '<h2>게임 방법</h2>' +
       '<ul>' +
-        '<li><strong>◀ ▶</strong> 달리기, <strong>⬆ 점프</strong>는 공중에서 한 번 더 눌러 <strong>2단 점프</strong>! <strong>상자·바리게이트·석단·발판</strong>은 점프해 윗면에 올라설 수 있어요.</li>' +
-        '<li><strong>⚔ 공격(Z)</strong>: 가까이 붙으면 <strong>칼 베기</strong>, 멀면 <strong>앞으로 표창 사격</strong>! <strong>↑ + 공격</strong>은 위쪽 대공 사격, <strong>공중에서 ↓ + 공격</strong>은 아래쪽 하단 사격이에요. (모바일: 점프/↓ 버튼을 누른 채 공격)</li>' +
-        '<li><strong>🌀 표창(E / F / Shift 또는 표창 버튼)</strong>은 누르고 있는 방향(↑/↓)으로 즉시 발사! 상자·바리게이트를 부수면 회복약이나 <strong>연속 표창</strong> 아이템이 나와요.</li>' +
+        '<li><strong>◀ ▶</strong> 달리기, <strong>⬆</strong> 또는 <strong>Space</strong>를 <strong>두 번</strong> 누르면 <strong>2단 점프</strong>! 공중에서 한 번 더 누르면 바로 발동해요. <strong>상자·바리게이트·석단·발판</strong>은 점프해 윗면에 올라설 수 있어요.</li>' +
+        '<li><strong>⚔ 칼 베기(Z 또는 ⚔ 칼 버튼)</strong>: 누르면 언제든 칼을 크게 휘둘러 앞의 적·상자·바리게이트를 벤다. 날아오는 적 표창을 <strong>패링</strong>하는 것도 칼 베기!</li>' +
+        '<li><strong>🌀 표창(X / E / Shift 또는 🌀 표창 버튼)</strong>: 누르면 언제든 표창을 즉시 발사! 방향키 없이 <strong>전방 사격</strong>, <strong>↑ + 표창</strong>은 위쪽 대공 사격, <strong>공중에서 ↓ + 표창</strong>은 아래쪽 하단 사격이에요. 상자·바리게이트를 부수면 회복약이나 <strong>연속 표창</strong> 아이템이 나와요.</li>' +
         '<li><strong>낙하산 부대</strong>가 하늘에서 천천히 내려와요. ↑ 대공 사격, 점프 사격, 베기로 공중에서 격추하거나 착지 후 상대하세요.</li>' +
         '<li><strong>패링</strong>: 적이 던진 표창이 날아올 때 <strong>베기 타이밍</strong>에 맞히면 표창이 <strong>튕겨 나가</strong> 적에게 되돌아가며 점수(+150)를 줍니다!</li>' +
         '<li><strong>↓ 슬라이드</strong>로 몸을 낮춰 창과 표창을 피하고 빠르게 빠져나가요. 이제 바닥을 타고 오는 충격파 공격은 없어요!</li>' +
         '<li>스테이지 끝 <strong>보스전</strong>: 돌진·내려찍기(점프로 회피)·표창(패링 추천!)을 피하며 베어 쓰러뜨리면 <strong>STAGE CLEAR</strong>! 보스는 체력과 공격이 한결 부드러워졌어요.</li>' +
-        '<li>체력은 하트 3개. 적·표창에 닿으면 줄고 0이 되면 게임 오버. PC: <span class="kbd">←→</span> 이동 · <span class="kbd">↑</span>/<span class="kbd">Space</span> 점프(2단) · <span class="kbd">Z</span> 공격 · <span class="kbd">E</span> 표창 · <span class="kbd">↓</span> 슬라이드/공중 하단 조준.</li>' +
+        '<li>체력은 하트 3개. 적·표창에 닿으면 줄고 0이 되면 게임 오버. PC: <span class="kbd">←→</span> 이동 · <span class="kbd">↑</span>/<span class="kbd">Space</span> 점프(2단) · <span class="kbd">Z</span> 칼 베기 · <span class="kbd">X</span>(<span class="kbd">E</span>) 표창 · <span class="kbd">↓</span> 슬라이드/공중 하단 조준.</li>' +
       '</ul>' +
       '<p>점수는 최고 기록으로 내 브라우저에만 저장됩니다.</p>',
 
@@ -534,11 +603,11 @@
               '<div class="ac-acts">' +
                 '<button class="pad-btn ac-act" type="button" data-k="slide">↓ 슬라이드/아래</button>' +
                 '<button class="pad-btn ac-act throw" type="button" data-k="throw">🌀 표창</button>' +
-                '<button class="pad-btn ac-act atk" type="button" data-k="attack">⚔ 공격</button>' +
+                '<button class="pad-btn ac-act atk" type="button" data-k="attack">⚔ 칼</button>' +
                 '<button class="pad-btn ac-act jmp" type="button" data-k="jump">⬆ 점프/위</button>' +
               '</div>' +
             '</div>' +
-            '<p class="ac-hint">PC: <span class="kbd">←</span><span class="kbd">→</span> 이동 · <span class="kbd">↑</span>/<span class="kbd">Space</span> 점프(2단) · <span class="kbd">Z</span> 공격(근접 베기/전방 사격) · <span class="kbd">↑</span>+공격 대공 사격 · 공중 <span class="kbd">↓</span>+공격 하단 사격 · <span class="kbd">E</span> 표창 · 모바일은 점프/↓ 버튼을 누른 채 공격!</p>' +
+            '<p class="ac-hint">PC: <span class="kbd">←</span><span class="kbd">→</span> 이동 · <span class="kbd">↑</span>/<span class="kbd">Space</span> 점프(2단) · <span class="kbd">Z</span> 칼 베기 · <span class="kbd">X</span>(<span class="kbd">E</span>) 표창(↑+표창 대공 · 공중 ↓+표창 하단) · <span class="kbd">↓</span> 슬라이드/공중 아래 조준 · 모바일: <span class="kbd">⚔ 칼</span> / <span class="kbd">🌀 표창</span> 버튼</p>' +
           '</div>' +
         '</div>';
 
@@ -688,6 +757,18 @@
       });
       var shEnemyTrailTex = K.glowTexture('rgba(255,170,70,.98)');
       var shPlayerTrailTex = K.glowTexture('rgba(125,243,255,.95)');
+      // 2단 점프 순간 : 발밑에 퍼지는 하늘색·흰색 고리
+      var jumpRingTex = K.canvasTex(128, 128, function (c) {
+        c.clearRect(0, 0, 128, 128);
+        var gr = c.createRadialGradient(64, 64, 28, 64, 64, 62);
+        gr.addColorStop(0, 'rgba(255,255,255,0)');
+        gr.addColorStop(0.5, 'rgba(120,230,255,0.55)');
+        gr.addColorStop(0.72, 'rgba(255,255,255,0.98)');
+        gr.addColorStop(0.86, 'rgba(150,240,255,0.7)');
+        gr.addColorStop(1, 'rgba(120,220,255,0)');
+        c.fillStyle = gr;
+        c.beginPath(); c.arc(64, 64, 62, 0, Math.PI * 2); c.fill();
+      });
 
       // 베기 검기 이펙트 — 흰색·하늘색 초승달 검기 (칼날을 따라 회전하며 휘둘러짐)
       var slashMesh = new THREE.Mesh(
@@ -1143,7 +1224,28 @@
       var camLock = null;
       var camShake = 0;
       var enemies = [];
+      var enemySeq = 0;
       var shurikens = [];
+      var jumpRings = [];
+      function spawnJumpRing(x, y) {
+        var m = new THREE.Mesh(K.geo('acJumpRing', function () { return new THREE.PlaneGeometry(1, 1); }),
+          new THREE.MeshBasicMaterial({ map: jumpRingTex, color: 0xbff6ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+        m.position.set(x, y, 0.75);
+        m.scale.set(0.45, 0.45, 1);
+        scene.add(m);
+        jumpRings.push({ m: m, t: 0, life: 0.34 });
+      }
+      function updateJumpRings(dt) {
+        for (var i = jumpRings.length - 1; i >= 0; i--) {
+          var r = jumpRings[i];
+          r.t += dt;
+          var p = clamp(r.t / r.life, 0, 1);
+          var sc = 0.45 + p * 2.4;
+          r.m.scale.set(sc, sc, 1);
+          r.m.material.opacity = 0.95 * (1 - p) * (1 - p);
+          if (r.t >= r.life) { scene.remove(r.m); r.m.material.dispose(); jumpRings.splice(i, 1); }
+        }
+      }
       var gems = [];
       var items = [];
       var shocks = [];
@@ -1155,7 +1257,7 @@
           status: 'playing', time: 0, score: 0, stage: 1, lives: 3, invuln: 0,
           phase: 'run', hero: {
             x: 4, y: 0, vx: 0, vy: 0, facing: 1, onGround: true, jumps: 0, walk: 0,
-            sliding: 0, attackT: 0, attackCd: 0, throwCd: 0, swingId: 0,
+            sliding: 0, attackT: 0, attackCd: 0, throwCd: 0, aimT: 0, swingId: 0,
             landT: 0, hurtT: 0, spinT: 0, stepT: 0, aimX: 1, aimY: 0
           },
           clearT: 0, bossIntro: 0, banner: null, bannerT: 0,
@@ -1201,7 +1303,13 @@
 
       function removeShuriken(s) {
         scene.remove(s.mesh);
-        if (s.trail) for (var i = 0; i < s.trail.length; i++) scene.remove(s.trail[i]);
+        if (s.mesh && s.mesh.userData && s.mesh.userData.disposeMats) {
+          for (var d = 0; d < s.mesh.userData.disposeMats.length; d++) s.mesh.userData.disposeMats[d].dispose();
+        }
+        if (s.trail) for (var i = 0; i < s.trail.length; i++) {
+          scene.remove(s.trail[i]);
+          if (s.trail[i].material) s.trail[i].material.dispose();
+        }
       }
 
       function clearDynamic() {
@@ -1209,6 +1317,8 @@
         enemies.length = 0;
         for (var j = 0; j < shurikens.length; j++) removeShuriken(shurikens[j]);
         shurikens.length = 0;
+        for (var jr = 0; jr < jumpRings.length; jr++) { scene.remove(jumpRings[jr].m); jumpRings[jr].m.material.dispose(); }
+        jumpRings.length = 0;
         for (var k = 0; k < gems.length; k++) scene.remove(gems[k].mesh);
         gems.length = 0;
         for (var it = 0; it < items.length; it++) scene.remove(items[it].mesh);
@@ -1313,7 +1423,7 @@
         var hp = kind === 'brute' ? 7 : kind === 'para' ? 3 : kind === 'thrower' ? 3 : 3;
         hp += (state.stage - 1) * (kind === 'brute' ? 2 : 1);
         var e = {
-          kind: kind, mesh: mesh, x: x, y: sy, facing: -1,
+          id: ++enemySeq, kind: kind, mesh: mesh, x: x, y: sy, facing: -1,
           hp: hp, maxHp: hp, speed: kind === 'brute' ? 1.5 : kind === 'thrower' ? 1.9 : kind === 'para' ? 2.15 : 2.3,
           t: rand(0, 4), walk: rand(0, TAU), hitT: 0, atkCd: rand(0.6, 1.6), throwCd: 1.2 + rand(0, 1),
           dead: false, alerted: false, swingId: -1, slamCd: 0, slamWind: 0, throwWind: 0,
@@ -1339,7 +1449,7 @@
         scene.add(mesh);
         var hp = 3 + Math.floor((state.stage - 1) * 0.5);
         var e = {
-          kind: 'para', mesh: mesh, x: sx, y: sy, facing: -1,
+          id: ++enemySeq, kind: 'para', mesh: mesh, x: sx, y: sy, facing: -1,
           hp: hp, maxHp: hp, speed: 2.15,
           t: rand(0, 4), walk: rand(0, TAU), hitT: 0, atkCd: 1.2, throwCd: 1.5,
           dead: false, alerted: true, swingId: -1, slamCd: 0, slamWind: 0, throwWind: 0,
@@ -1413,7 +1523,7 @@
         camLock = null;
         state.hero.x = 4; state.hero.y = 0; state.hero.vx = 0; state.hero.vy = 0;
         state.hero.facing = 1; state.hero.onGround = true; state.hero.jumps = 0;
-        state.hero.sliding = 0; state.hero.attackT = 0; state.hero.attackCd = 0; state.hero.throwCd = 0;
+        state.hero.sliding = 0; state.hero.attackT = 0; state.hero.attackCd = 0; state.hero.throwCd = 0; state.hero.aimT = 0;
         state.hero.aimX = 1; state.hero.aimY = 0;
         camX = clamp(state.hero.x, 8, len - 8);
         spawnStageEnemies(len);
@@ -1442,27 +1552,6 @@
       }
 
       /* ── 공격 · 패링 · 표창 ───────────────────── */
-      function hasMeleeTarget() {
-        var h = state.hero;
-        for (var i = 0; i < enemies.length; i++) {
-          var e = enemies[i];
-          if (e.dead) continue;
-          var dx = (e.x - h.x) * h.facing;
-          if (dx > -0.55 && dx < 2.9 && Math.abs((e.y + 1.1) - (h.y + 1.25)) < 1.85) return true;
-        }
-        if (boss && boss.hp > 0) {
-          var bdx = (boss.x - h.x) * h.facing;
-          if (bdx > -1.0 && bdx < 3.6 && Math.abs((boss.y + 2.2) - (h.y + 1.3)) < 3.0) return true;
-        }
-        for (var o = 0; o < world.obstacles.length; o++) {
-          var ob = world.obstacles[o];
-          if (!ob.alive || !ob.breakable) continue;
-          var odx = (ob.x - h.x) * h.facing;
-          if (odx > -0.4 && odx < ob.w / 2 + 1.1 && h.y < ob.top + 0.45 && h.y + 1.7 > 0) return true;
-        }
-        return false;
-      }
-
       function fireAimShot() {
         var h = state.hero;
         var ax = 0, ay = 0;
@@ -1472,7 +1561,7 @@
         h.aimX = ax; h.aimY = ay;
         var powered = state.powerT > 0;
         h.throwCd = 0.26;
-        h.attackCd = powered ? 0.14 : 0.23;
+        h.aimT = 0.26;
         var spd = 20;
         var baseAng = Math.atan2(ay, ax);
         var angles = powered ? [-0.19, 0, 0.19] : [0];
@@ -1487,28 +1576,22 @@
         if (powered && Math.random() < 0.35) popText('연속 표창!', '#ffe27a', sx, sy + 0.6);
       }
 
+      // Z / ⚔ 칼 — 언제든 칼 베기 전용 (거리와 무관하게 항상 칼을 크게 휘두름 · 표창 패링 가능)
       function heroAttack() {
         var h = state.hero;
         if (state.status !== 'playing' || h.attackCd > 0) return;
-        var aiming = keys.up || (keys.down && !h.onGround);
-        if (!aiming && hasMeleeTarget()) {
-          // 가까이 붙으면 칼 베기 (메탈슬러그 근접 공격)
-          h.attackT = ATTACK_T;
-          h.attackCd = 0.28;
-          h.swingId += 1;
-          h.sliding = 0;
-          slashMesh.visible = true;
-          slashMesh.material.opacity = 0;
-          slashMesh.position.set(h.x + h.facing * 0.18, h.y + 1.38, 0.85);
-          slashMesh.scale.set(h.facing, 1, 1);
-          slashMesh.rotation.z = h.facing * (0.95 + 0.95);
-        } else {
-          // 멀거나 위/아래 조준 중이면 원거리 표창 사격
-          if (h.throwCd > 0) { h.attackCd = 0.05; return; }
-          fireAimShot();
-        }
+        h.attackT = ATTACK_T;
+        h.attackCd = 0.26;
+        h.swingId += 1;
+        h.sliding = 0;
+        slashMesh.visible = true;
+        slashMesh.material.opacity = 0;
+        slashMesh.position.set(h.x + h.facing * 0.18, h.y + 1.38, 0.85);
+        slashMesh.scale.set(h.facing, 1, 1);
+        slashMesh.rotation.z = h.facing * (0.95 + 0.95);
         hudTick();
       }
+      // X / E / Shift / 🌀 표창 — 언제든 표창 발사 전용 (↑ 위쪽 · 공중 ↓ 아래쪽 · 없으면 전방)
       function heroThrow() {
         var h = state.hero;
         if (state.status !== 'playing' || h.throwCd > 0) return;
@@ -1520,6 +1603,7 @@
         var isPower = !isEnemy && state.powerT > 0;
         var mesh = makeShurikenMesh(isEnemy ? 0xff9a6a : 0x7df3ff);
         mesh.position.set(x, y, 0.6);
+        mesh.userData.thrown = true;
         if (isPower) mesh.scale.setScalar(1.25);
         scene.add(mesh);
         // 날아가는 방향이 한눈에 보이도록 밝은 궤적(트레일) 스프라이트
@@ -1566,12 +1650,9 @@
         } else {
           s.vx = -s.vx * 1.35; s.vy = -s.vy * 0.4;
         }
-        s.mesh.children.forEach(function (c) { if (c.material && c.material.color) c.material.color.set(0x7df3ff); });
-        if (s.mesh.children[0] && s.mesh.children[s.mesh.children.length - 1].material) {
-          var glow = s.mesh.children[s.mesh.children.length - 1];
-          if (glow.material) { glow.material.color.set(0x7df3ff); glow.material.opacity = 0.95; }
-        }
-        if (s.trail) s.trail.forEach(function (sp) { if (sp.material) { sp.material.color.set(0x7df3ff); sp.material.map = shPlayerTrailTex; } });
+        // 이 표창만 플레이어(하늘색) 색으로 교체 — 공유 재질을 건드리지 않아 다른 표창 색이 변하지 않는다
+        if (s.mesh && s.mesh.userData && s.mesh.userData.deflect) s.mesh.userData.deflect();
+        if (s.trail) s.trail.forEach(function (sp) { if (sp.material) { sp.material.color.set(0x7df3ff); sp.material.map = shPlayerTrailTex; sp.material.needsUpdate = true; } });
         state.score += 150;
         state.parries += 1;
         state.combo += 1;
@@ -1734,6 +1815,14 @@
 
       function gameOver() {
         state.status = 'over';
+        // 결과 화면·정지 중에 표창·잔상·고리·검기가 공중에 얼어붙어 남지 않도록 전부 정리
+        for (var si = 0; si < shurikens.length; si++) removeShuriken(shurikens[si]);
+        shurikens.length = 0;
+        for (var jr = 0; jr < jumpRings.length; jr++) { scene.remove(jumpRings[jr].m); jumpRings[jr].m.material.dispose(); }
+        jumpRings.length = 0;
+        slashMesh.visible = false; slashMesh.material.opacity = 0;
+        parryFlash.material.opacity = 0;
+        heroMesh.rotation.z = 0;
         hideBanner();
         bossBar.hidden = true;
         var score = Math.floor(state.score);
@@ -1764,15 +1853,30 @@
       }
 
       /* ── 입력 ─────────────────────────────────── */
+      // Space / ↑ / 모바일 점프 버튼: 누를 때마다 즉시 점프.
+      // 지상 1단 → 공중에서 한 번 더 누르면 쿨타임 없이 바로 강한 2단 점프(빠른 두 번 연타도 OK).
       function jump() {
         var h = state.hero;
         if (state.status !== 'playing' || state.phase === 'clear') return;
         if (h.onGround) {
-          h.vy = 11.4; h.onGround = false; h.jumps = 1; h.sliding = 0;
-        } else if (h.jumps < 2) {
-          h.vy = 10.6; h.jumps = 2;
-          h.spinT = 0.4;
-          burst(h.x, h.y + 0.5, 0xbff6ff, 6, 4);
+          h.vy = 11.8; h.onGround = false; h.jumps = 1; h.sliding = 0;
+          return;
+        }
+        if (h.jumps < 2) {
+          var second = h.jumps >= 1;   // 공중 2번째 점프면 강한 이단 점프
+          h.jumps += 1;
+          h.vy = second ? 13.2 : 11.6;
+          h.sliding = 0;
+          if (second) {
+            h.spinT = JUMP_SPIN_T;
+            spawnJumpRing(h.x, h.y + 0.55);
+            burst(h.x, h.y + 0.5, 0xbff6ff, 12, 5.5);
+            burst(h.x, h.y + 0.5, 0xffffff, 6, 3.4);
+            camShake = Math.max(camShake, 0.14);
+            popText('이단 점프!', '#9fefff', h.x, h.y + 2.2);
+          } else {
+            burst(h.x, h.y + 0.4, 0xbff6ff, 4, 2.8);
+          }
         }
       }
       function slide() {
@@ -1784,7 +1888,7 @@
       function onKeyDown(e) {
         var c = e.code;
         if (c === 'KeyZ' || c === 'KeyJ') { if (!e.repeat) heroAttack(); e.preventDefault(); return; }
-        if (c === 'KeyE' || c === 'KeyF' || c === 'KeyX' || c === 'ShiftLeft' || c === 'ShiftRight') { if (!e.repeat) heroThrow(); e.preventDefault(); return; }
+        if (c === 'KeyX' || c === 'KeyE' || c === 'KeyF' || c === 'ShiftLeft' || c === 'ShiftRight') { if (!e.repeat) heroThrow(); e.preventDefault(); return; }
         if (c === 'ArrowLeft' || c === 'KeyA') { keys.left = true; e.preventDefault(); }
         else if (c === 'ArrowRight' || c === 'KeyD') { keys.right = true; e.preventDefault(); }
         else if (c === 'ArrowUp' || c === 'KeyW' || c === 'Space') { keys.up = true; if (!e.repeat) jump(); e.preventDefault(); }
@@ -1854,6 +1958,7 @@
         }
         if (h.attackCd > 0) h.attackCd -= dt;
         if (h.throwCd > 0) h.throwCd -= dt;
+        if (h.aimT > 0) h.aimT -= dt;
         if (h.hurtT > 0) h.hurtT -= dt;
         if (h.spinT > 0) h.spinT -= dt;
 
@@ -1919,7 +2024,8 @@
           if (e.dead || e.swingId === h.swingId) continue;
           var dx = (e.x - h.x) * h.facing;
           if (dx < -0.4 || dx > 3.1) continue;
-          if (Math.abs((e.y + 1.1) - (h.y + 1.25)) > 1.9) continue;
+          // 석단·상자·발판 위에 올라선 적도 베기 범위에 들어오도록 높이 여유를 넓게 둔다
+          if (Math.abs((e.y + 1.0) - (h.y + 1.25)) > 2.4) continue;
           e.swingId = h.swingId;
           damageEnemy(e, 3, h.x);
         }
@@ -2197,6 +2303,7 @@
         var slashActive = isSlashActive(h);
         for (var i = shurikens.length - 1; i >= 0; i--) {
           var s = shurikens[i];
+          if (s.deadShot) { removeShuriken(s); shurikens.splice(i, 1); continue; }
           s.t += dt; s.life -= dt;
           s.x += s.vx * dt;
           s.y += s.vy * dt;
@@ -2234,11 +2341,12 @@
             var shotDmg = s.deflected ? 3.2 : (s.power ? 2.2 : 1.8);
             for (var e = 0; e < enemies.length; e++) {
               var en = enemies[e];
-              if (en.dead || s.hitIds['e' + e] !== undefined) continue;
-              var erx = en.air ? 0.95 : 0.75;
-              var ertop = en.air ? 3.05 : 2.2;
-              if (Math.abs(en.x - s.x) < erx && s.y > en.y && s.y < en.y + ertop) {
-                s.hitIds['e' + e] = 1;
+              if (en.dead || s.hitIds['e' + en.id] !== undefined) continue;
+              var erx = en.air ? 0.95 : 0.78;
+              var ertop = en.air ? 3.05 : 2.4;
+              // 장애물 위에 엄는 적의 발밀까지 맞도록 아래쪽 판정을 조금 넉넉하게
+              if (Math.abs(en.x - s.x) < erx && s.y > en.y - 0.4 && s.y < en.y + ertop) {
+                s.hitIds['e' + en.id] = 1;
                 damageEnemy(en, shotDmg, s.deflected ? s.x - (s.vx > 0 ? 1 : -1) : h.x);
                 if (!s.deflected) kill = true;
                 break;
@@ -2253,11 +2361,12 @@
               }
             }
             // 상자·바리게이트에 명중하면 부서짐 (석단은 튕김)
+            // 단, 장애물 윗면 위로 지나가는 표창은 막지 않는다 — 위에 올라선 적을 맞힐 수 있게
             if (!kill) {
               for (var oiS = 0; oiS < world.obstacles.length; oiS++) {
                 var obs = world.obstacles[oiS];
                 if (!obs.alive) continue;
-                if (Math.abs(obs.x - s.x) < obs.w / 2 + 0.16 && s.y > -0.1 && s.y < obs.top + 0.14) {
+                if (Math.abs(obs.x - s.x) < obs.w / 2 + 0.16 && s.y > -0.1 && s.y < obs.top - 0.02) {
                   damageObstacle(obs, shotDmg, s.x - (s.vx > 0 ? 1 : -1));
                   burst(s.x, s.y, 0xffe27a, 4, 4);
                   kill = true;
@@ -2265,16 +2374,16 @@
                 }
               }
             }
-            // 날아오는 적 표창과 충돌 (플레이어 표창만)
+            // 날아오는 적 표창과 충돌 (플레이어 표창만) — 루프 안에서 목록을 مباش로 자르지 않고 제거 예약만 한다
             if (!s.deflected && !kill) {
               for (var j = 0; j < shurikens.length; j++) {
                 var o = shurikens[j];
-                if (o === s || o.owner !== 'enemy') continue;
+                if (o === s || o.owner !== 'enemy' || o.deadShot) continue;
                 if (Math.abs(o.x - s.x) < 0.7 && Math.abs(o.y - s.y) < 0.7) {
                   burst(o.x, o.y, 0xffe27a, 8, 5);
                   popText('표창 요격!', '#ffe27a', o.x, o.y + 0.5);
                   state.score += 50;
-                  removeShuriken(o); shurikens.splice(j, 1);
+                  o.deadShot = true;
                   kill = true;
                   break;
                 }
@@ -2285,6 +2394,10 @@
             if (kill && s.owner === 'enemy') burst(s.x, s.y, 0xffb0a0, 4, 4);
             removeShuriken(s); shurikens.splice(i, 1);
           }
+        }
+        // 요격으로 제거 예약된 적 표창도 같은 프레임에 확실히 씬에서 제거
+        for (var d = shurikens.length - 1; d >= 0; d--) {
+          if (shurikens[d].deadShot) { removeShuriken(shurikens[d]); shurikens.splice(d, 1); }
         }
       }
       function updateShocks(dt) {
@@ -2399,7 +2512,7 @@
           U.legR.kn.rotation.z = -Math.max(0, sw) * 1.05 * runAmp - 0.08;
         }
         if (h.spinT > 0) {
-          heroMesh.rotation.z = -(1 - h.spinT / 0.4) * TAU * (h.facing > 0 ? 1 : -1);
+          heroMesh.rotation.z = -(1 - h.spinT / JUMP_SPIN_T) * TAU * (h.facing > 0 ? 1 : -1);
         } else {
           heroMesh.rotation.z = 0;
         }
@@ -2420,9 +2533,9 @@
           shL = lerp(-0.6, 0.35, clamp(atk / 0.36, 0, 1));
           elL = 0.55;
           U.hips.rotation.z = kf(atk, [[0, -runAmp * 0.08], [0.10, 0.14], [0.36, -0.2], [0.6, -0.12], [1, -runAmp * 0.08]]);
-        } else if (h.throwCd > 0.015) {
+        } else if (h.aimT > 0.015) {
           // 표창 사격: 조준 방향(전방·위·아래)으로 왼팔을 빠르게 스냅
-          var tp = clamp(1 - h.throwCd / 0.26, 0, 1);
+          var tp = clamp(1 - h.aimT / 0.26, 0, 1);
           var aimSh = h.aimY > 0 ? 2.85 : h.aimY < 0 ? 0.0 : 1.65;
           shL = lerp(0.2, aimSh, kf(tp, [[0, 0], [0.42, 1], [1, 1]]));
           elL = lerp(0.75, 0.04, tp);
@@ -2443,8 +2556,8 @@
         U.armR.sh.rotation.z = shR; U.armR.el.rotation.z = elR;
         U.armL.sh.rotation.z = shL; U.armL.el.rotation.z = elL;
         U.sword.rotation.z = beta - shR - elR;
-        U.star.rotation.z += dt * (h.throwCd > 0.015 ? 30 : 2);
-        U.star.scale.setScalar(state.powerT > 0 ? 1.45 : 1);
+        U.star.rotation.z += dt * (h.aimT > 0.015 ? 34 : 2);
+        U.star.scale.setScalar(0.3 * (state.powerT > 0 ? 1.45 : 1));
         // 칼 반짝임
         U.swordGlow.material.opacity = 0.5 + Math.sin(state.time * 7) * 0.12 + (atk >= 0 ? 0.35 : 0);
         U.swordSpark.scale.setScalar(0.55 + 0.15 * Math.sin(state.time * 11));
@@ -2534,6 +2647,7 @@
         updateEnemies(dt);
         updateBoss(dt);
         updateShurikens(dt);
+        updateJumpRings(dt);
         updateShocks(dt);
         updateWarns(dt);
         updateGems(dt);
