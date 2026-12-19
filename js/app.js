@@ -765,10 +765,113 @@
   var currentGame = null;
   var pendingScroll = null;
 
+  /* ── 전 게임 공통 일시정지 (Esc) ───────────────────
+     각 게임의 rAF 루프는 타임스탬프에서 delta를 계산한다. 일시정지한 동안
+     rAF 콜백을 붙잡아 두고, 다시 시작할 때 누적 오프셋을 빼서 게임마다
+     따로 루프를 고치지 않아도 정확히 멈추고 자연스럽게 이어지게 한다. */
+  var pauseState = { on: false, start: 0, offset: 0, overlay: null };
+  var rafNative = window.requestAnimationFrame ? window.requestAnimationFrame.bind(window) : null;
+  var cafNative = window.cancelAnimationFrame ? window.cancelAnimationFrame.bind(window) : null;
+  var rafSeq = 1, rafRecs = {};
+  function monoNow() { return (window.performance && window.performance.now) ? window.performance.now() : Date.now(); }
+  if (rafNative) {
+    window.requestAnimationFrame = function (cb) {
+      if (typeof cb !== 'function') return rafNative(cb);
+      var id = rafSeq++;
+      var rec = { cb: cb, nativeId: 0, queued: false };
+      rafRecs[id] = rec;
+      if (pauseState.on) { rec.queued = true; return id; }
+      rec.nativeId = rafNative(function (ts) {
+        if (!rafRecs[id]) return;
+        delete rafRecs[id];
+        if (pauseState.on) { rec.queued = true; rec.nativeId = 0; rafRecs[id] = rec; return; }
+        cb(ts - pauseState.offset);
+      });
+      return id;
+    };
+    window.cancelAnimationFrame = function (id) {
+      var rec = rafRecs[id];
+      if (!rec) { if (cafNative) cafNative(id); return; }
+      delete rafRecs[id];
+      if (rec.nativeId && cafNative) cafNative(rec.nativeId);
+    };
+  }
+
+  function ensurePauseOverlay() {
+    if (pauseState.overlay) return pauseState.overlay;
+    var view = $('game-view');
+    if (!view) return null;
+    var ov = document.createElement('div');
+    ov.id = 'pause-overlay';
+    ov.className = 'pause-overlay';
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-label', '일시정지');
+    ov.innerHTML =
+      '<div class="pause-card">' +
+        '<div class="pause-ico" aria-hidden="true">⏸</div>' +
+        '<h3>일시정지</h3>' +
+        '<p><span class="kbd">Esc</span> 를 다시 누르거나 아래 버튼을 누르면 계속됩니다.</p>' +
+        '<div class="pause-actions">' +
+          '<button class="btn primary" type="button" id="pause-resume">▶ 계속하기</button>' +
+          '<button class="btn" type="button" id="pause-home">← 게임 목록</button>' +
+        '</div>' +
+      '</div>';
+    view.appendChild(ov);
+    ov.querySelector('#pause-resume').addEventListener('click', function () { resumeGame(); });
+    ov.querySelector('#pause-home').addEventListener('click', function () { resumeGame(); location.hash = '#/'; });
+    pauseState.overlay = ov;
+    return ov;
+  }
+
+  function pauseGame() {
+    if (pauseState.on) return;
+    if (!currentId || currentId === 'home') return;
+    var view = $('game-view');
+    if (!view || view.hidden) return;
+    pauseState.on = true;
+    pauseState.start = monoNow();
+    document.body.classList.add('game-paused');
+    var ov = ensurePauseOverlay();
+    if (ov) ov.classList.add('show');
+  }
+
+  function resumeGame() {
+    if (!pauseState.on) return;
+    pauseState.offset += Math.max(0, monoNow() - pauseState.start);
+    pauseState.on = false;
+    document.body.classList.remove('game-paused');
+    if (pauseState.overlay) pauseState.overlay.classList.remove('show');
+    if (rafNative) {
+      Object.keys(rafRecs).forEach(function (id) {
+        var rec = rafRecs[id];
+        if (!rec || !rec.queued) return;
+        rec.queued = false;
+        rec.nativeId = rafNative(function (ts) {
+          if (!rafRecs[id]) return;
+          delete rafRecs[id];
+          if (pauseState.on) { rec.queued = true; rec.nativeId = 0; rafRecs[id] = rec; return; }
+          rec.cb(ts - pauseState.offset);
+        });
+      });
+    }
+  }
+
+  function resetPause() {
+    if (pauseState.on) resumeGame();
+    document.body.classList.remove('game-paused');
+    if (pauseState.overlay) pauseState.overlay.classList.remove('show');
+  }
+
   var Arcade = window.Arcade = {
     storage: storage,
     fmtTime: fmtTime,
     fmtNumber: fmtNumber,
+    isPaused: function () { return pauseState.on; },
+    pause: function () { pauseGame(); },
+    resume: function () { resumeGame(); },
+    togglePause: function () { if (pauseState.on) resumeGame(); else pauseGame(); },
+    escGuard: null,
+    setEscGuard: function (fn) { Arcade.escGuard = (typeof fn === 'function') ? fn : null; },
     register: function (def) {
       if (!def || !def.id) return;
       registry.set(def.id, def);
@@ -945,11 +1048,13 @@
     if (guideEl && guideAnchor) {
       if (guideEl.parentNode !== guideAnchor.parent) guideAnchor.parent.insertBefore(guideEl, guideAnchor.next);
       guideEl.innerHTML = '';
-      guideEl.classList.remove('in-panel');
+      guideEl.className = 'game-guide';
     }
   }
 
   function teardown() {
+    resetPause();
+    Arcade.escGuard = null;
     if (currentGame && typeof currentGame.destroy === 'function') {
       try { currentGame.destroy(); } catch (e) { if (window.console) console.error(e); }
     }
@@ -1044,6 +1149,7 @@
   }
 
   function showHome(scrollTo) {
+    resetPause();
     var home = $('home-view');
     var game = $('game-view');
     document.body.classList.remove('in-game');
@@ -1097,7 +1203,11 @@
     var guideEl = $('game-guide');
     if (home) home.hidden = true;
     if (gameView) gameView.hidden = false;
-    if (guideEl) guideEl.innerHTML = def.guide || '';
+    if (guideEl) {
+      // 2026-12-19: 긴 '게임 방법' 박스를 없애고 한 줄 조작 키 안내만 남긴다.
+      guideEl.className = 'game-guide one-line';
+      guideEl.innerHTML = def.controls ? '<span class="guide-line">🎮 ' + def.controls + '</span>' : '';
+    }
     var mqEl = $('mame-title');
     if (mqEl) mqEl.textContent = def.emoji + ' ' + def.title;
     document.title = def.title + ' · 동구 아케이드';
@@ -1187,16 +1297,34 @@
       if (wideQuery.addEventListener) wideQuery.addEventListener('change', placeGuide);
       else if (wideQuery.addListener) wideQuery.addListener(placeGuide);
     }
-    document.addEventListener('keydown', function (e) {
-      if (e.key !== 'Escape') return;
-      if (document.fullscreenElement && document.exitFullscreen) {
-        try { document.exitFullscreen(); } catch (err) {}
+    // Esc: 게임 중에는 일시정지/재개 (전 게임 공통, 캡처 단계에서 먼저 처리)
+    window.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') {
+        if (pauseState.on) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); }
+        return;
       }
-      if (document.body.classList.contains('game-zoomed')) {
-        document.body.classList.remove('game-zoomed');
-        updateFsBtn();
+      if (!currentId || currentId === 'home') return;
+      if (pauseState.on) {
+        e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        resumeGame();
+        return;
       }
-    });
+      // 게임이 Esc를 먼저 쓰는 상황(타워 선택 해제 등)에는 게임에 양보
+      var busy = false;
+      if (typeof Arcade.escGuard === 'function') {
+        try { busy = !!Arcade.escGuard(); } catch (err) { busy = false; }
+      }
+      if (busy) return;
+      // 큰 화면이면 전체화면/줌에서 빠져나오고 일시정지
+      if (document.fullscreenElement || document.body.classList.contains('game-zoomed')) {
+        exitZoom();
+      }
+      e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+      pauseGame();
+    }, true);
+    window.addEventListener('keyup', function (e) {
+      if (pauseState.on && e.key !== 'Escape') { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); }
+    }, true);
 
     window.addEventListener('hashchange', route);
     route();
