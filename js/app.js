@@ -835,6 +835,29 @@
         '<path d="M30 24 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#ff5c6d" class="a-pulse"/>' +
         '<text x="120" y="20" text-anchor="middle" font-size="11" font-weight="900" fill="#ffe27a" font-family="sans-serif">HOME RUN!</text>' +
       '</svg>',
+    pingpong:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="ppBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22a76a"/><stop offset="1" stop-color="#0d6b42"/></linearGradient>' +
+          '<linearGradient id="ppTb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3480ee"/><stop offset="1" stop-color="#1747a8"/></linearGradient>' +
+        '</defs>' +
+        '<rect width="240" height="140" rx="10" fill="url(#ppBg)"/>' +
+        '<rect x="30" y="16" width="180" height="108" rx="10" fill="rgba(0,0,0,.25)"/>' +
+        '<rect x="30" y="13" width="180" height="108" rx="10" fill="#0a2456"/>' +
+        '<rect x="35" y="18" width="170" height="98" rx="6" fill="url(#ppTb)"/>' +
+        '<g stroke="rgba(255,255,255,.92)" stroke-width="2" fill="none"><rect x="38" y="21" width="164" height="92" rx="3"/><line x1="120" y1="23" x2="120" y2="111"/></g>' +
+        '<rect x="32" y="63" width="176" height="9" fill="rgba(255,255,255,.30)"/>' +
+        '<g stroke="rgba(255,255,255,.85)" stroke-width="1"><path d="M34 63v9M50 63v9M66 63v9M82 63v9M98 63v9M114 63v9M130 63v9M146 63v9M162 63v9M178 63v9M194 63v9M206 63v9"/></g>' +
+        '<rect x="30" y="61.5" width="180" height="3" fill="#fff"/>' +
+        '<rect x="26" y="57" width="7" height="16" rx="2.5" fill="#e8eefc" stroke="#0a2456" stroke-width="1.2"/>' +
+        '<rect x="207" y="57" width="7" height="16" rx="2.5" fill="#e8eefc" stroke="#0a2456" stroke-width="1.2"/>' +
+        '<g class="a-bob"><ellipse cx="120" cy="107" rx="30" ry="8.5" fill="#e63946" stroke="#fff" stroke-width="2"/><rect x="114" y="112" width="12" height="15" rx="4" fill="#d9a55b" stroke="#6b3d12" stroke-width="1.5"/></g>' +
+        '<g class="a-bob d2"><ellipse cx="120" cy="26" rx="30" ry="8.5" fill="#2b3350" stroke="#fff" stroke-width="2"/><rect x="114" y="8" width="12" height="15" rx="4" fill="#d9a55b" stroke="#6b3d12" stroke-width="1.5"/></g>' +
+        '<path d="M78 112 Q96 48 196 32" fill="none" stroke="#fff5b8" stroke-width="2.4" stroke-dasharray="5 5" class="a-dash"/>' +
+        '<path d="M196 32 l-9 7 M196 32 l-11 -2" fill="none" stroke="#fff5b8" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<g class="a-bob d3"><circle cx="152" cy="59" r="8.5" fill="#fff" stroke="#ffb84d" stroke-width="2"/><path d="M145 57 q7 6 14 -3" fill="none" stroke="#ffb84d" stroke-width="1.8" stroke-linecap="round"/></g>' +
+        '<path d="M214 100 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -969,12 +992,12 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (22종 · 4개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (24종 · 4개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
     { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade', 'maze', 'ageofwar'] },
     { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'sled', 'brick', 'fishing', 'defender'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['tower', 'word', 'spot', 'mines', 'rescue', 'merge'] },
-    { id: 'board', label: '🎱 보드 · 당구 · 스포츠', tab: '🎱 보드·당구·스포츠', ids: ['janggi', 'omok', 'billiards3', 'billiards4', 'freekick', 'homerun'] }
+    { id: 'board', label: '🎱 보드 · 당구 · 스포츠', tab: '🎱 보드·당구·스포츠', ids: ['janggi', 'omok', 'billiards3', 'billiards4', 'freekick', 'homerun', 'pingpong'] }
   ];
   var activeGenre = 'all';
 
@@ -1093,7 +1116,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
@@ -1232,7 +1255,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 23종';
+    document.title = '동구 아케이드 — 무료 미니게임 24종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
