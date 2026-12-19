@@ -31,8 +31,10 @@
   /* ── 선수 눈높이 백뷰 3D 원근 카메라 ───────────────────────────────
      내 라켓(PR_Y) 뒤쪽, 탁구대 표면(z=0) 위 눈높이에서 먼 쪽(-y)을 바라본다.
      project(x,y,z)로 3D 월드 → 2D 화면(사다리꼴 원근)으로 투영한다. */
-  /* 탁구대가 캔버스를 훨씬 크게 채우도록: 카메라를 탁구대 가까이·조금 높게, 초점거리 확대(근접 폭 630 · 먼 쪽 279 · 세로 340px) */
-  var CAM = { x: 340, y: 1448, z: 480, f: 770, px: 340, py: 186 };
+  /* 탁구대가 화면 위쪽(y≈264)까지 길게 뻗도록: 카메라를 더 높이(z 480→793)·뒤로(y 1448→1532), 시야를 위로(py 186→-216) 밀어 내려다본다.
+     투영 결과: 먼 쪽 끝 y≈264 · 내 쪽 끝 y≈795 (세로 340→532px), 먼 폭 300 · 내 폭 632px. */
+  var CAM = { x: 340, y: 1532, z: 793, f: 880, px: 340, py: -216 };
+  var BACK_Y = -300;                          // 백월(관중석·전광판 벽) 위치 — 상단 빈 공간을 줄이려 가까이
   var FLOOR_Z = -72;                          // 코트 바닥 높이(탁구대 표면 기준)
   var TABLE_TH = 16;                          // 탁구대 상판 두께
   var NET_VIS = NET_H;                        // 네트 시각 높이 = 물리 높이
@@ -128,6 +130,8 @@
       var setsEl = $('pp-sets');
       var bestEl = $('pp-best');
       var bannerEl = $('pp-banner');
+      bannerEl.style.top = '36%';   // 상단 빈 공간 축소로 AI와 겹치지 않게 배너를 상대 코트 위쪽으로
+
       var overlay = $('pp-overlay');
       var ovTitle = $('pp-ovtitle');
       var ovSub = $('pp-ovsub');
@@ -222,7 +226,7 @@
         var i, j, x, y, p, q;
 
         // 무대 벽과 코트가 만나는 선(원근 투영으로 계산)
-        var baseY = project(CAM.x, -460, FLOOR_Z).y;
+        var baseY = project(CAM.x, BACK_Y, FLOOR_Z).y;
 
         /* 1) 아레나 상공 */
         var sky = c.createLinearGradient(0, 0, 0, baseY + 4);
@@ -232,13 +236,13 @@
         // 천장 스포트라이트 빛망울 + 빛줄기
         c.save();
         c.globalCompositeOperation = 'lighter';
-        var lamps = [[92, 14], [252, 8], [428, 8], [588, 14]];
+        var lamps = [[70, 9], [252, 6], [428, 6], [610, 9]];
         for (i = 0; i < lamps.length; i++) {
-          var rg = c.createRadialGradient(lamps[i][0], lamps[i][1], 2, lamps[i][0], lamps[i][1], 130);
+          var rg = c.createRadialGradient(lamps[i][0], lamps[i][1], 2, lamps[i][0], lamps[i][1], 78);
           rg.addColorStop(0, 'rgba(255,238,180,.42)'); rg.addColorStop(0.4, 'rgba(255,236,170,.10)'); rg.addColorStop(1, 'rgba(255,236,170,0)');
-          c.fillStyle = rg; c.beginPath(); c.arc(lamps[i][0], lamps[i][1], 130, 0, Math.PI * 2); c.fill();
+          c.fillStyle = rg; c.beginPath(); c.arc(lamps[i][0], lamps[i][1], 78, 0, Math.PI * 2); c.fill();
         }
-        var beams = [[340, 8, 170, 510, 600, 'rgba(255,240,190,.16)'], [92, 14, 20, 300, 580, 'rgba(150,200,255,.10)'], [588, 14, 380, 660, 580, 'rgba(150,200,255,.10)']];
+        var beams = [[340, 6, 190, 490, 250, 'rgba(255,240,190,.16)'], [70, 9, 10, 240, 240, 'rgba(150,200,255,.10)'], [610, 9, 440, 670, 240, 'rgba(150,200,255,.10)']];
         for (i = 0; i < beams.length; i++) {
           var bm = beams[i];
           var lg = c.createLinearGradient(bm[0], bm[1], (bm[2] + bm[3]) / 2, bm[4]);
@@ -247,45 +251,45 @@
           c.beginPath(); c.moveTo(bm[0] - 7, bm[1]); c.lineTo(bm[0] + 7, bm[1]); c.lineTo(bm[3], bm[4]); c.lineTo(bm[2], bm[4]); c.closePath(); c.fill();
         }
         c.restore();
-        // 천장 트러스
-        c.fillStyle = '#060c26'; c.fillRect(0, 0, W, 20);
-        c.fillStyle = 'rgba(130,170,255,.35)'; c.fillRect(0, 20, W, 2);
+        // 천장 트러스(상단 빈 공간 축소: 20→13px)
+        c.fillStyle = '#060c26'; c.fillRect(0, 0, W, 13);
+        c.fillStyle = 'rgba(130,170,255,.35)'; c.fillRect(0, 13, W, 2);
         for (i = 0; i < lamps.length; i++) {
-          c.fillStyle = 'rgba(255,243,196,.45)'; rr(c, lamps[i][0] - 22, lamps[i][1] - 7, 44, 13, 6); c.fill();
-          c.fillStyle = '#fff6cf'; rr(c, lamps[i][0] - 16, lamps[i][1] - 5, 32, 8, 4); c.fill();
+          c.fillStyle = 'rgba(255,243,196,.45)'; rr(c, lamps[i][0] - 18, lamps[i][1] - 6, 36, 11, 5); c.fill();
+          c.fillStyle = '#fff6cf'; rr(c, lamps[i][0] - 13, lamps[i][1] - 4, 26, 7, 3.5); c.fill();
         }
 
-        /* 2) 백월 전광판 사인 */
-        var sx = 340, sy = 112;
+        /* 2) 백월 전광판 사인 — 위쪽으로 올리고 컴팩트하게(16~80px), 오른쪽 스윙 게이지와 겹치지 않게 폭 320 */
+        var sx = 340, sy = 48;
         c.save();
-        c.shadowColor = 'rgba(120,220,255,.6)'; c.shadowBlur = 18;
+        c.shadowColor = 'rgba(120,220,255,.6)'; c.shadowBlur = 14;
         c.fillStyle = 'rgba(8,16,52,.92)';
-        rr(c, sx - 190, sy - 38, 380, 76, 14); c.fill();
+        rr(c, sx - 160, sy - 32, 320, 64, 12); c.fill();
         c.restore();
-        c.strokeStyle = 'rgba(120,226,255,.85)'; c.lineWidth = 2.5;
-        rr(c, sx - 190, sy - 38, 380, 76, 14); c.stroke();
-        c.strokeStyle = 'rgba(255,226,122,.5)'; c.lineWidth = 1.5;
-        rr(c, sx - 180, sy - 30, 360, 60, 10); c.stroke();
+        c.strokeStyle = 'rgba(120,226,255,.85)'; c.lineWidth = 2.4;
+        rr(c, sx - 160, sy - 32, 320, 64, 12); c.stroke();
+        c.strokeStyle = 'rgba(255,226,122,.5)'; c.lineWidth = 1.4;
+        rr(c, sx - 151, sy - 26, 302, 52, 9); c.stroke();
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.font = '900 25px ' + FONT;
+        c.font = '900 22px ' + FONT;
         c.fillStyle = '#ffe27a';
         c.fillText('DONG-GU ARCADE', sx, sy - 8);
-        c.font = '900 12px ' + FONT;
+        c.font = '900 10.5px ' + FONT;
         c.fillStyle = '#9fe8ff';
-        c.fillText('SMASH PING PONG · TABLE TENNIS', sx, sy + 18);
+        c.fillText('SMASH PING PONG · TABLE TENNIS', sx, sy + 14);
 
-        /* 3) 관중석 (원근 밴드: 먼 줄은 작고 촘촘하게) */
-        var bandTop = baseY - 168;
+        /* 3) 관중석 (원근 밴드: 먼 줄은 작고 촘촘하게) — 상단 빈 공간 축소로 밴드 높이 168→104px */
+        var bandTop = baseY - 104;
         c.fillStyle = 'rgba(6,12,40,.58)'; c.fillRect(0, bandTop, W, baseY - bandTop + 3);
         var seed = 20261219;
         var rnd = function () { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
         var ccols = ['#2a3a72', '#34498a', '#23315f', '#3b3168', '#2f4870', '#4a3d76', '#2c5a77'];
-        for (i = 0; i < 6; i++) {
-          var t = i / 5;
-          var ry = bandTop + 16 + t * 140;
-          var rr0 = 2.2 + t * 2.7;
-          var rn = Math.round(34 - t * 14);
-          var rgap = 20 + t * 15;
+        for (i = 0; i < 5; i++) {
+          var t = i / 4;
+          var ry = bandTop + 12 + t * 78;
+          var rr0 = 1.9 + t * 2.3;
+          var rn = Math.round(32 - t * 11);
+          var rgap = 20.5 + t * 15;
           for (j = 0; j < rn; j++) {
             x = 340 + (j - (rn - 1) / 2) * rgap + (rnd() - 0.5) * 8;
             y = ry + (rnd() - 0.5) * 5;
@@ -302,8 +306,8 @@
 
         /* 4) 사이드 광고판(관중 앞) */
         var boards = [
-          { x: 14, y: bandTop + 8, w: 118, h: 42, t: '동구 아케이드', col: '#ffd166' },
-          { x: W - 132, y: bandTop + 8, w: 118, h: 42, t: '탁구 챌린지', col: '#7ef0ff' }
+          { x: 12, y: bandTop + 9, w: 112, h: 34, t: '동구 아케이드', col: '#ffd166' },
+          { x: W - 124, y: bandTop + 9, w: 112, h: 34, t: '탁구 챌린지', col: '#7ef0ff' }
         ];
         for (i = 0; i < boards.length; i++) {
           var bd = boards[i];
@@ -311,7 +315,7 @@
           bg2.addColorStop(0, 'rgba(18,34,88,.96)'); bg2.addColorStop(1, 'rgba(8,16,48,.96)');
           c.fillStyle = bg2; rr(c, bd.x, bd.y, bd.w, bd.h, 8); c.fill();
           c.strokeStyle = bd.col; c.lineWidth = 2; rr(c, bd.x, bd.y, bd.w, bd.h, 8); c.stroke();
-          c.font = '900 13px ' + FONT; c.fillStyle = bd.col; c.textAlign = 'center'; c.textBaseline = 'middle';
+          c.font = '900 12px ' + FONT; c.fillStyle = bd.col; c.textAlign = 'center'; c.textBaseline = 'middle';
           c.fillText(bd.t, bd.x + bd.w / 2, bd.y + bd.h / 2 + 1);
         }
 
@@ -320,7 +324,7 @@
         fl.addColorStop(0, '#071233'); fl.addColorStop(0.2, '#0b1c45'); fl.addColorStop(1, '#0d1740');
         c.fillStyle = fl; c.fillRect(0, baseY - 2, W, H - baseY + 2);
 
-        var cx0 = -150, cx1 = 830, cy0 = -420, cy1 = 1080;
+        var cx0 = -150, cx1 = 830, cy0 = BACK_Y + 24, cy1 = 1080;
         var ca = project(cx0, cy0, FLOOR_Z), cb = project(cx1, cy0, FLOOR_Z), cc = project(cx1, cy1, FLOOR_Z), cd = project(cx0, cy1, FLOOR_Z);
         var cg = c.createLinearGradient(0, ca.y, 0, H);
         cg.addColorStop(0, '#0f5548'); cg.addColorStop(0.35, '#15795c'); cg.addColorStop(0.72, '#199664'); cg.addColorStop(1, '#146f4c');
@@ -364,9 +368,9 @@
         var vg = c.createLinearGradient(0, H - 210, 0, H);
         vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.44)');
         c.fillStyle = vg; c.fillRect(0, H - 210, W, 210);
-        var vg2 = c.createLinearGradient(0, 0, 0, 90);
+        var vg2 = c.createLinearGradient(0, 0, 0, 40);
         vg2.addColorStop(0, 'rgba(0,0,0,.35)'); vg2.addColorStop(1, 'rgba(0,0,0,0)');
-        c.fillStyle = vg2; c.fillRect(0, 0, W, 90);
+        c.fillStyle = vg2; c.fillRect(0, 0, W, 40);
         return cv;
       }
 
@@ -1143,13 +1147,13 @@
         updateHud();
         if (who === 'player') {
           sfx('score');
-          addPop(340, 566, '득점!', '#ffe27a', 36);
-          addSparks(340, 566, 10, '#ffe27a');
+          addPop(340, 474, '득점!', '#ffe27a', 36);
+          addSparks(340, 474, 10, '#ffe27a');
         } else {
           sfx('wrong');
-          addPop(340, 566, '실점…', '#ff8fa3', 32);
+          addPop(340, 474, '실점…', '#ff8fa3', 32);
         }
-        if (reason) addPop(340, 612, reason, '#dbe4ff', 16);
+        if (reason) addPop(340, 520, reason, '#dbe4ff', 16);
         // 세트·매치 종료 판정
         var p = S.scoreP, a = S.scoreA, leader = null;
         if (p >= WIN_SCORE && p - a >= 2) leader = 'player';
@@ -1487,15 +1491,15 @@
       /* ── 스윙 힘 게이지(화면 오른쪽 위) ── */
       function drawPowerGauge(c) {
         var pw = racketPower();
-        var gw = 164, gh = 24, gx = W - gw - 16, gy = 16;
+        var gw = 150, gh = 24, gx = W - gw - 12, gy = 12;
         c.save();
         c.fillStyle = 'rgba(8,14,42,.72)';
         rr(c, gx, gy, gw, gh, 12); c.fill();
         c.strokeStyle = 'rgba(140,180,255,.45)'; c.lineWidth = 1.5; rr(c, gx, gy, gw, gh, 12); c.stroke();
         c.font = '800 11px ' + FONT; c.textAlign = 'left'; c.textBaseline = 'middle';
         c.fillStyle = 'rgba(220,232,255,.95)';
-        c.fillText('스윙 힘', gx + 10, gy + gh / 2 + 1);
-        var bx = gx + 58, bw = gw - 68, bh = 10, by = gy + (gh - bh) / 2;
+        c.fillText('스윙 힘', gx + 9, gy + gh / 2 + 1);
+        var bx = gx + 54, bw = gw - 62, bh = 10, by = gy + (gh - bh) / 2;
         c.fillStyle = 'rgba(255,255,255,.14)'; rr(c, bx, by, bw, bh, 5); c.fill();
         var g = c.createLinearGradient(bx, 0, bx + bw, 0);
         g.addColorStop(0, '#7ef0ff'); g.addColorStop(0.55, '#ffe27a'); g.addColorStop(1, '#ff7a5c');
