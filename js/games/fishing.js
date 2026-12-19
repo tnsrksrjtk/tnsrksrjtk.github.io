@@ -2,7 +2,9 @@
    2026-12-19 2차 개편: 어망 제거 · 묵직해진 상점 가격 · 물고기를 직접 끌어오는 릴링 손맛 ·
    스테이지별 장소(강/호수 → 연안/부두 → 먼 바다 → 심해/빙하) · 대왕 고래(혹등고래·범고래) 전설 어종 추가
    2026-12-19 3차 개편: 0단계 갯바위(물 위 돌)에서 시작 → 나무 뗏목 → 소형배 → 중형배 → 여객선 → 군함
-   순서로 커지는 6단계 성장 · 옛 5단계 저장은 단계 순서 그대로 이어받기 */
+   순서로 커지는 6단계 성장 · 옛 5단계 저장은 단계 순서 그대로 이어받기
+   2026-12-19 4차: 게임에 나갔다가 다시 들어오거나 새로고침할 때마다 매번 0단계 갯바위 · 코인 0원 ·
+   기본 장비(모두 0레벨)에서 새로 시작 · 최고 점수와 도감 기록만 유지 */
 (function () {
   'use strict';
 
@@ -105,48 +107,17 @@
     ctx.closePath();
   }
 
-  /* ── 저장(상점 지갑 · 보유 선박 · 아이템) ───────── */
+  /* ── 저장(상점 지갑 · 보유 선박 · 아이템) ─────────
+     매 진입/새로고침마다 0단계 갯바위 · 코인 0원 · 기본 장비(모두 0레벨)에서 새로 시작한다.
+     진행 상황(배·코인·아이템)은 저장하지 않고, 최고 점수(best_fishing)와 도감(fish_dex) 기록만 남긴다. */
   var SAVE_VER = 2;
-  var LEGACY_BOAT_IDS = ['ferry', 'motor', 'liner', 'warship', 'sub'];   // 옛 5단계(나루배·통통배·여객선·전투함·잠수함)
   function defaultSave() {
     return { v: SAVE_VER, coins: 0, boat: 0, owned: ['rock'], items: { rod: 0, reel: 0, bait: 0, sonar: 0, magnet: 0 } };
   }
   function loadSave() {
-    var raw = Arcade.storage.get(SHOP_KEY, null);
     var s = defaultSave();
-    if (!raw || typeof raw !== 'object') return s;
-    if (typeof raw.coins === 'number' && raw.coins >= 0) s.coins = Math.floor(raw.coins);
-    if (raw.items && typeof raw.items === 'object') {
-      for (var k = 0; k < ITEMS.length; k++) {
-        var it = ITEMS[k];
-        var lv = Math.floor(Number(raw.items[it.id]) || 0);
-        s.items[it.id] = clamp(lv, 0, it.maxLv);
-      }
-    }
-    var owned = (raw.owned && raw.owned.length) ? raw.owned : [];
-    if (raw.v === SAVE_VER) {
-      for (var i = 0; i < BOATS.length; i++) {
-        if (owned.indexOf(BOATS[i].id) !== -1 && s.owned.indexOf(BOATS[i].id) === -1) s.owned.push(BOATS[i].id);
-      }
-      if (typeof raw.boat === 'number' && raw.boat >= 0 && raw.boat < BOATS.length) s.boat = Math.floor(raw.boat);
-    } else {
-      // 옛 5단계 저장을 새 6단계로 이어받는다: 산 단계를 그대로 옮긴다
-      // (나루배→갯바위, 통통배→나무 뗏목, 여객선→소형배, 전투함→중형배, 잠수함→여객선)
-      for (var j = 0; j < LEGACY_BOAT_IDS.length && j < BOATS.length; j++) {
-        if (owned.indexOf(LEGACY_BOAT_IDS[j]) !== -1 && s.owned.indexOf(BOATS[j].id) === -1) s.owned.push(BOATS[j].id);
-      }
-      if (typeof raw.boat === 'number' && raw.boat >= 0) {
-        s.boat = clamp(Math.floor(raw.boat), 0, BOATS.length - 1);
-        if (s.owned.indexOf(BOATS[s.boat].id) === -1) s.owned.push(BOATS[s.boat].id);
-      }
-    }
-    if (s.owned.indexOf(BOATS[s.boat].id) === -1) {
-      var top = 0;
-      for (var m = 0; m < BOATS.length; m++) if (s.owned.indexOf(BOATS[m].id) !== -1) top = m;
-      s.boat = top;
-      if (s.owned.indexOf(BOATS[s.boat].id) === -1) s.owned.push(BOATS[s.boat].id);
-    }
-    s.v = SAVE_VER;
+    // 옛 버전이 남긴 브라우저 저장(boat·coins·items)은 불러오지 않고 기본값으로 덮어써 초기화한다.
+    Arcade.storage.set(SHOP_KEY, s);
     return s;
   }
 
@@ -236,8 +207,6 @@
       if (!dex || typeof dex !== 'object') dex = {};
       var save = loadSave();
 
-      function persistSave() { Arcade.storage.set(SHOP_KEY, save); }
-      persistSave();   // 옛 5단계 저장이면 새 6단계 형식으로 바로 옮겨 둔다
       function boatDef() { return BOATS[save.boat] || BOATS[0]; }
       function itemLv(id) { return save.items[id] || 0; }
       function stageIdx() { return clamp(boatDef().depth - 1, 0, STAGES.length - 1); }
@@ -502,7 +471,6 @@
         if (size > entry.m) entry.m = size;
         dex[f.id] = entry;
         Arcade.storage.set(DEX_KEY, dex);
-        persistSave();
         if (best === null || best === undefined || score > best) {
           best = score;
           Arcade.storage.set(BEST_KEY, best);
@@ -560,7 +528,6 @@
           if (save.boat !== index) {
             save.boat = index;
             boatPop = 1;
-            persistSave();
             showBanner(b.icon + ' ' + b.name + ' 탑승! · ' + STAGES[b.depth - 1].name, '', 1.2);
             resetIdleBobber();
           }
@@ -574,7 +541,6 @@
         save.owned.push(b.id);
         save.boat = index;
         boatPop = 1;
-        persistSave();
         showBanner(b.icon + ' ' + b.name + ' 구매 완료! · ' + STAGES[b.depth - 1].name, '', 1.3);
         resetIdleBobber();
         renderShop();
@@ -596,7 +562,6 @@
         save.coins -= cost;
         SND.play('pickup');
         save.items[id] = lv + 1;
-        persistSave();
         showBanner(it.icon + ' ' + it.name + (it.maxLv > 1 ? ' Lv.' + (lv + 1) : '') + ' 구매!', '', 1.0);
         renderShop();
         updateHud();
