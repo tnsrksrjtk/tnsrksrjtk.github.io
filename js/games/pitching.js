@@ -10,8 +10,8 @@
      투수 손(릴리스) 위치에서 먼 홈플레이트를 바라보는 1인치·어깨너머 원근 시점 —
      손 앞에서 콤팩트한 스트라이크 존과 타점 원, 꺾여 날아가는 궤적선이 선명하게 보인다 */
   var W = 960, H = 600;
-  var ZONE = { x0: 443, x1: 517, y0: 148, y1: 244 };   // 스트라이크 존(포수 쪽 평면) — 74×96 콤팩트
-  var ZCX = 480, ZCY = 196;
+  var ZONE = { x0: 443, x1: 517, y0: 232, y1: 328 };   // 스트라이크 존(포수 쪽 평면) — 74×96 콤팩트, 홈플레이트 바로 위(타자 무릎~가슴·포수 앞)
+  var ZCX = 480, ZCY = 280;
   var REL = { x: 480, y: 486 };                         // 투수 손 릴리스 지점 (시선 시작점 — 화면 아래 중앙)
   var WINDUP_T = 0.34;                                  // 와인드업 시간(초)
   var MAX_PULL = 170;                                   // 슬링샷 최대 당김(px)
@@ -192,11 +192,11 @@
     u = clamp(u, 0, 1);
     return BALL_R0 * Math.pow(BALL_R1 / BALL_R0, Math.pow(u, 0.85));
   }
-  /* 포수 미트가 따라가는 위치 (원근에 맞춰 축소된 범위) */
+  /* 포수 미트가 따라가는 위치 (원근에 맞춰 축소된 범위 — 미트는 존보다 포수 쪽이라 살짝 아래·안쪽) */
   function catcherMittPos(fx, fy) {
     return {
       x: clamp(480 + (fx - 480) * 0.62, ZONE.x0 + 6, ZONE.x1 - 6),
-      y: clamp(252 + (fy - ZCY) * 0.42, ZONE.y0 + 30, ZONE.y1 + 14)
+      y: clamp(ZCY + 6 + (fy - ZCY) * 0.70, ZONE.y0 + 14, ZONE.y1 + 2)
     };
   }
   /* 와인드업 중 투수 손(공) 위치 — 손이 뒤로 돌았다가 앞으로 나온다 */
@@ -688,9 +688,9 @@
       function drawHomeMarks(c) {
         c.save();
         c.strokeStyle = 'rgba(255,255,255,.62)'; c.lineWidth = 1.8;
-        // 우타자 박스 / 좌타자 박스 (원근 사다리꼴)
-        c.beginPath(); c.moveTo(526, 306); c.lineTo(562, 303); c.lineTo(565, 343); c.lineTo(524, 346); c.closePath(); c.stroke();
-        c.beginPath(); c.moveTo(434, 306); c.lineTo(398, 303); c.lineTo(395, 343); c.lineTo(436, 346); c.closePath(); c.stroke();
+        // 우타자 박스 / 좌타자 박스 (원근 사다리꼴) — 홈플레이트 옆·포수 앞쪽(더 뒤)으로 15px 올려 배치
+        c.beginPath(); c.moveTo(524, 291); c.lineTo(560, 288); c.lineTo(564, 328); c.lineTo(522, 331); c.closePath(); c.stroke();
+        c.beginPath(); c.moveTo(436, 291); c.lineTo(400, 288); c.lineTo(396, 328); c.lineTo(438, 331); c.closePath(); c.stroke();
         // 홈 플레이트 (오각형)
         c.fillStyle = '#ffffff'; c.strokeStyle = '#1c2258'; c.lineWidth = 1.6;
         c.beginPath();
@@ -861,7 +861,8 @@
         c.restore();
       }
 
-      /* ── 타자 (좌타 · 오른쪽 타석 · 헬멧·유니폼·스탠스·스윙) — 7.5등신 비율 ── */
+      /* ── 타자 (좌타 · 오른쪽 타석 · 헬멧·유니폼·스탠스·스윙) — 7.5등신 비율, 1.27배 확대 + 타자석 뒤로 ── */
+      var BAT_SCALE = 1.27, BAT_LIFT = 15;   // 타자 크기 확대(키 ~86 → ~111px) + 타자석을 투수에서 먼 쪽(위)으로 15px
       function drawBatter(c) {
         var b = S.batter || { num: 1 };
         var jersey = TEAM_COLORS[(S.stage - 1) % TEAM_COLORS.length];
@@ -875,6 +876,9 @@
         }
         c.save();
         c.lineCap = 'round'; c.lineJoin = 'round';
+        // 타자석을 뒤로(위로 15px) 옮기고 발밑(bx, 349) 기준으로 1.27배 비례 확대 — 체격·배트·헬멧 함께 커진다
+        c.translate(0, -BAT_LIFT);
+        c.translate(bx, 349); c.scale(BAT_SCALE, BAT_SCALE); c.translate(-bx, -349);
         /* 그림자 */
         c.fillStyle = 'rgba(0,0,0,.22)';
         c.beginPath(); c.ellipse(bx + 1, 349, 15, 3.4, 0, 0, Math.PI * 2); c.fill();
@@ -960,10 +964,104 @@
         c.moveTo(px + Math.cos(ang) * hl * 0.58, py + Math.sin(ang) * hl * 0.58);
         c.lineTo(tx, ty); c.stroke();
         c.restore();
+        c.restore();
+      }
+
+      /* ── 매끄러운 팔다리 실루엣(가변 두께) — 원형 브러시 사슬의 '구슬 마디' 없이 연속 곡선으로 그린다 ── */
+      function limbPath(c, pts, rad, steps) {
+        steps = steps || 14;
+        var n = pts.length, P = [], R = [], i, j;
+        for (i = 0; i < n - 1; i++) {
+          var p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(n - 1, i + 2)];
+          for (j = 0; j < steps; j++) {
+            var t = j / steps, t2 = t * t, t3 = t2 * t;
+            P.push({
+              x: 0.5 * (2 * p1.x + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+              y: 0.5 * (2 * p1.y + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3)
+            });
+            R.push(rad[i] + (rad[i + 1] - rad[i]) * t);
+          }
+        }
+        P.push({ x: pts[n - 1].x, y: pts[n - 1].y }); R.push(rad[n - 1]);
+        var L = [], Rt = [];
+        for (i = 0; i < P.length; i++) {
+          var a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)];
+          var dx = b.x - a.x, dy = b.y - a.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+          var nx = -dy / d, ny = dx / d;
+          L.push({ x: P[i].x + nx * R[i], y: P[i].y + ny * R[i] });
+          Rt.push({ x: P[i].x - nx * R[i], y: P[i].y - ny * R[i] });
+        }
+        var e = P.length - 1;
+        var aL0 = Math.atan2(L[0].y - P[0].y, L[0].x - P[0].x);
+        var aR0 = Math.atan2(Rt[0].y - P[0].y, Rt[0].x - P[0].x);
+        var aLe = Math.atan2(L[e].y - P[e].y, L[e].x - P[e].x);
+        var aRe = Math.atan2(Rt[e].y - P[e].y, Rt[e].x - P[e].x);
+        c.beginPath();
+        c.moveTo(L[0].x, L[0].y);
+        for (i = 1; i <= e; i++) c.lineTo(L[i].x, L[i].y);
+        c.arc(P[e].x, P[e].y, R[e], aLe, aRe, true);
+        for (i = e - 1; i >= 0; i--) c.lineTo(Rt[i].x, Rt[i].y);
+        c.arc(P[0].x, P[0].y, R[0], aR0, aL0, true);
+        c.closePath();
+      }
+
+      /* 가변 두께 팔다리 채우기 — 위(광원)에서 아래(그늘)로 흐르는 원통 명암 */
+      function ptLimb(c, pts, rad, light, base, dark, outline, ow, steps) {
+        limbPath(c, pts, rad, steps);
+        var p0 = pts[0], p1 = pts[pts.length - 1];
+        var dx = p1.x - p0.x, dy = p1.y - p0.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+        var nx = -dy / d, ny = dx / d;
+        if (ny > 0.15) { nx = -nx; ny = -ny; }
+        var mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2;
+        var rmax = 0;
+        for (var i = 0; i < rad.length; i++) rmax = Math.max(rmax, rad[i]);
+        var g = c.createLinearGradient(mx + nx * rmax, my + ny * rmax, mx - nx * rmax, my - ny * rmax);
+        g.addColorStop(0, light); g.addColorStop(0.42, base); g.addColorStop(1, dark);
+        c.fillStyle = g; c.fill();
+        if (outline) { c.strokeStyle = outline; c.lineWidth = ow || 1.6; c.stroke(); }
+      }
+
+      /* 공을 감싸 쥔 손가락 — 공 위에 덧그려 자연스러운 그립 (검지·중지·약지 + 엄지) */
+      function drawPitcherGrip(c, hx, hy, r) {
+        c.save();
+        c.translate(hx, hy);
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        var fingers = [
+          { a0: -0.06, a1: 2.18, rr: r + 2.3, w: 4.6, hi: '#f2c79c' },  // 약지 (아래 바깥)
+          { a0: -0.22, a1: 1.98, rr: r + 0.8, w: 5.2, hi: '#f6d0a6' },  // 중지
+          { a0: -0.38, a1: 1.76, rr: r - 0.6, w: 5.4, hi: '#f8d6ae' }   // 검지 (위)
+        ];
+        for (var i = 0; i < fingers.length; i++) {
+          var f = fingers[i];
+          c.strokeStyle = 'rgba(104,58,26,.6)'; c.lineWidth = f.w + 2.2;
+          c.beginPath(); c.arc(0, 0, f.rr, f.a0, f.a1); c.stroke();
+          c.strokeStyle = '#e8b88a'; c.lineWidth = f.w;
+          c.beginPath(); c.arc(0, 0, f.rr, f.a0, f.a1); c.stroke();
+          c.strokeStyle = f.hi; c.lineWidth = f.w * 0.34;
+          c.beginPath(); c.arc(0, 0, f.rr - f.w * 0.2, f.a0 + 0.14, f.a1 - 0.26); c.stroke();
+        }
+        // 엄지 (위쪽에서 공을 누르는 곡선)
+        c.strokeStyle = 'rgba(104,58,26,.6)'; c.lineWidth = 7.4;
+        c.beginPath(); c.arc(0, 0, r + 1.2, -1.52, -0.6); c.stroke();
+        c.strokeStyle = '#e8b88a'; c.lineWidth = 5.4;
+        c.beginPath(); c.arc(0, 0, r + 1.2, -1.52, -0.6); c.stroke();
+        c.strokeStyle = '#f8d6ae'; c.lineWidth = 1.8;
+        c.beginPath(); c.arc(0, 0, r + 2.4, -1.42, -0.7); c.stroke();
+        // 손가락 관절 주름
+        c.strokeStyle = 'rgba(120,66,30,.38)'; c.lineWidth = 1.2;
+        for (var j = 0; j < fingers.length; j++) {
+          var ff = fingers[j], am = (ff.a0 + ff.a1) * 0.46;
+          c.beginPath();
+          c.moveTo(Math.cos(am) * (ff.rr - ff.w * 0.45), Math.sin(am) * (ff.rr - ff.w * 0.45));
+          c.lineTo(Math.cos(am) * (ff.rr + ff.w * 0.45), Math.sin(am) * (ff.rr + ff.w * 0.45));
+          c.stroke();
+        }
+        c.restore();
       }
 
       /* ── 투수(시선이 손 위치에서 시작하는 어깨너머 프레이밍): 와인드업·투구 폼·팔로우 스루 ──
-         몸은 화면 오른쪽 아래로 물러나고, 던지는 팔이 화면 아래 중앙의 릴리스 손(REL)으로 뻗는다 */
+         몸은 화면 오른쪽 아래로 물러나고, 던지는 팔이 화면 아래 중앙의 릴리스 손(REL)으로 뻗는다.
+         소매·팔뚝·손·목·모자 뒤통수는 매끄러운 곡선 실루엣과 원통 명암으로 사람답게 그린다 */
       function drawPitcher(c) {
         var cx = 480 + 66;
         var phase = S.phase;
@@ -987,22 +1085,60 @@
         // 마운드 위 그림자
         c.fillStyle = 'rgba(0,0,0,.24)';
         c.beginPath(); c.ellipse(cx + 4, 592, 128, 24, 0, 0, Math.PI * 2); c.fill();
-        /* ── 글러브 팔 (왼쪽 어깨 → 화면 왼쪽 아래 글러브) ── */
+
+        /* ── 팔 위치 계산 ── */
+        // 글러브 팔 (왼쪽 어깨 → 화면 왼쪽 아래 글러브)
         var gLift = phase === 'windup' ? Math.sin(w * Math.PI) * -34 : (follow ? 12 : 0);
-        var gSh = { x: 480 + 66 - 58 + rockDx, y: 508 + rockDy + bob * 0.4 };
-        var gEl = { x: 398 + rockDx * 0.5, y: 530 + gLift * 0.4 + bob * 0.3 };
+        var gSh = { x: cx - 58 + rockDx, y: 508 + rockDy + bob * 0.4 };
+        var gEl = { x: 398 + rockDx * 0.5, y: 531 + gLift * 0.4 + bob * 0.3 };
         var glX = 336 + rockDx * 0.2, glY = 518 + gLift + bob * 0.4;
-        // 소매 (남색 + 어깨 하이라이트 + 소매 끝 파이핑)
-        ptTaper(c, gSh.x, gSh.y, gEl.x, gEl.y, 11.5, 10, '#1c2a6e');
-        ptTaper(c, gSh.x - 3, gSh.y - 5, lerp(gSh.x, gEl.x, 0.8), lerp(gSh.y, gEl.y, 0.8) - 5, 4.0, 3.4, 'rgba(120,150,240,.28)');
-        ptTaper(c, gSh.x + 2, gSh.y + 5, gEl.x + 2, gEl.y + 5, 4.2, 3.8, 'rgba(8,12,44,.4)');
-        c.strokeStyle = '#ffd24d'; c.lineWidth = 3.4;
-        c.beginPath(); c.moveTo(gEl.x + (gSh.x - gEl.x) * 0.08, gEl.y + (gSh.y - gEl.y) * 0.08);
-        c.lineTo(gEl.x + (gSh.x - gEl.x) * 0.2, gEl.y + (gSh.y - gEl.y) * 0.2); c.stroke();
-        // 팔뚝 (피부 + 근육 음영) + 손목 보호대
-        ptTaper(c, gEl.x, gEl.y, glX, glY - 8, 6.8, 5.6, '#e8b88a');
-        ptTaper(c, gEl.x + 2, gEl.y + 3, glX + 2, glY - 5, 2.6, 2.2, 'rgba(140,78,36,.35)');
-        ptTaper(c, lerp(gEl.x, glX, 0.86), lerp(gEl.y, glY - 8, 0.86), lerp(gEl.x, glX, 0.98), lerp(gEl.y, glY - 8, 0.98), 6.4, 6.0, '#e8edff');
+        var gWr = { x: glX + 25, y: glY + 3 };
+        // 던지는 팔 (오른팔) — 화면 아래 중앙 릴리스 손(REL)으로 뻗는다
+        var shX = cx + 58 + rockDx, shY = 502 + rockDy + bob * 0.5;
+        var handX, handY;
+        if (phase === 'windup') {
+          var wh = windupHand(S.t);
+          handX = wh.x; handY = wh.y;
+        } else if (phase === 'flight' && S.pitch) {
+          var kf = clamp(S.t / (S.pitch.T * 0.5), 0, 1);
+          handX = REL.x + (398 - REL.x) * kf * kf;
+          handY = REL.y + (546 - REL.y) * kf * kf;
+        } else if (phase === 'result') {
+          handX = 398; handY = 548;
+        } else {
+          handX = REL.x; handY = REL.y + bob * 1.2;
+        }
+        var holding = (phase === 'aim' || phase === 'gauge' || phase === 'windup');
+        // 팔꿈치 (바깥쪽·아래로 자연스럽게 굽는다)
+        var emx = (shX + handX) / 2, emy = (shY + handY) / 2;
+        var ex = emx + 18, ey = emy + 15;
+        if (phase === 'windup' && w > 0.2 && w < 0.75) { ex = emx + 30; ey = emy - 2; }
+        var tdx = handX - ex, tdy = handY - ey, tlen = Math.sqrt(tdx * tdx + tdy * tdy) || 1;
+        var tux = tdx / tlen, tuy = tdy / tlen;               // 팔꿈치 → 손 방향
+        var wrX = handX - tux * 15.5, wrY = handY - tuy * 15.5; // 손목
+
+        /* ── 글러브 팔: 팔뚝(피부) → 소매 → 손목 밴드 → 글러브 ── */
+        var gLen = Math.sqrt((gEl.x - gSh.x) * (gEl.x - gSh.x) + (gEl.y - gSh.y) * (gEl.y - gSh.y)) || 1;
+        var gd1 = { x: (gEl.x - gSh.x) / gLen, y: (gEl.y - gSh.y) / gLen };
+        var gCuff = { x: gSh.x + gd1.x * gLen * 0.64, y: gSh.y + gd1.y * gLen * 0.64 };
+        // 팔뚝 (소매 속에서 시작해 팔꿈치를 지나 글러브 손목까지 — 매끄러운 곡선 실루엣)
+        ptLimb(c, [{ x: gCuff.x + gd1.x * 3, y: gCuff.y + gd1.y * 3 }, gEl, { x: glX + 6, y: glY + 1 }],
+          [8.4, 7.4, 5.8], '#f6cfa4', '#e8b88a', '#a9683c', 'rgba(112,64,30,.55)', 1.4, 10);
+        // 소매 (어깨 → 팔꿈치 앞 — 매끄럽게 좁아지는 소매)
+        ptLimb(c, [gSh, { x: (gSh.x + gCuff.x) / 2, y: (gSh.y + gCuff.y) / 2 + 1 }, gCuff],
+          [13.6, 12.6, 11.4], '#3f5fd0', '#22327e', '#10173f', 'rgba(8,12,44,.6)', 1.8, 10);
+        // 소매 끝 금색 테두리
+        var gcn = { x: -gd1.y, y: gd1.x };
+        c.strokeStyle = '#ffd24d'; c.lineWidth = 3.6;
+        c.beginPath();
+        c.moveTo(gCuff.x + gd1.x * 6.4 + gcn.x * 10.4, gCuff.y + gd1.y * 6.4 + gcn.y * 10.4);
+        c.lineTo(gCuff.x + gd1.x * 6.4 - gcn.x * 10.4, gCuff.y + gd1.y * 6.4 - gcn.y * 10.4);
+        c.stroke();
+        // 손목 밴드 (글러브 입구)
+        var gwdx = gWr.x - gEl.x, gwdy = gWr.y - gEl.y, gwlen = Math.sqrt(gwdx * gwdx + gwdy * gwdy) || 1;
+        var gwux = gwdx / gwlen, gwuy = gwdy / gwlen;
+        ptLimb(c, [{ x: gWr.x - gwux * 2.5, y: gWr.y - gwuy * 2.5 }, { x: gWr.x + gwux * 2.5, y: gWr.y + gwuy * 2.5 }],
+          [6.4, 6.1], '#ffffff', '#e8edff', '#aeb8d8', 'rgba(40,50,100,.45)', 1.3, 4);
         // 글러브 (가죽 미트 · 웰팅 · 손가락 칸)
         var glG = c.createRadialGradient(glX - 8, glY - 10, 3, glX, glY, 34);
         glG.addColorStop(0, '#cf8a4a'); glG.addColorStop(0.6, '#a5682f'); glG.addColorStop(1, '#6d3d16');
@@ -1015,7 +1151,6 @@
         c.beginPath(); c.moveTo(glX - 12, glY - 8); c.quadraticCurveTo(glX - 2, glY - 4, glX + 10, glY - 10); c.stroke();
         c.fillStyle = '#4a280c';
         c.beginPath(); c.ellipse(glX - 2, glY + 4, 11, 12, 0, 0, Math.PI * 2); c.fill();
-        // 글러브 손가락 칸 이음선
         c.strokeStyle = 'rgba(63,34,8,.6)'; c.lineWidth = 1.8;
         c.beginPath(); c.moveTo(glX - 14, glY + 8); c.lineTo(glX - 4, glY + 16); c.stroke();
         c.beginPath(); c.moveTo(glX - 6, glY + 13); c.lineTo(glX + 4, glY + 18); c.stroke();
@@ -1087,96 +1222,117 @@
         c.fillRect(-34, 100, 4, 11); c.fillRect(30, 100, 4, 11);
         c.restore();
 
-        /* ── 머리(뒤통수) + 모자 ── */
+        /* ── 목·머리(뒤통수)·모자 — 매끄러운 실루엣 ── */
         var hx = cx + rockDx * 1.1, hy = 440 + rockDy * 0.8 + bob;
-        // 목덜미 (명암)
-        c.fillStyle = '#e8b88a';
-        rr(c, hx - 19, hy + 20, 38, 24, 10); c.fill();
-        c.fillStyle = 'rgba(140,78,36,.28)';
-        rr(c, hx + 2, hy + 21, 16, 22, 8); c.fill();
-        c.strokeStyle = 'rgba(20,26,60,.35)'; c.lineWidth = 1.8;
-        rr(c, hx - 19, hy + 20, 38, 24, 10); c.stroke();
-        // 머리카락 (모자 아래 삐져나온 머리)
+        // 목덜미: 머리 밑에서 칼라로 자연스럽게 모이는 곡선 (블록·띠 없이 원통 명암)
+        var nkG = c.createLinearGradient(hx - 19, 0, hx + 19, 0);
+        nkG.addColorStop(0, '#f4cda2'); nkG.addColorStop(0.45, '#e8b88a'); nkG.addColorStop(1, '#b0703f');
+        c.fillStyle = nkG;
+        c.beginPath();
+        c.moveTo(hx - 15.5, hy + 4);
+        c.quadraticCurveTo(hx - 16.5, hy + 24, hx - 20.5, hy + 37);
+        c.quadraticCurveTo(hx - 8, hy + 44, hx, hy + 44);
+        c.quadraticCurveTo(hx + 8, hy + 44, hx + 20.5, hy + 37);
+        c.quadraticCurveTo(hx + 16.5, hy + 24, hx + 15.5, hy + 4);
+        c.closePath(); c.fill();
+        // 목덜미 그늘 (머리·모자 아래)
+        var nkSh = c.createLinearGradient(0, hy + 10, 0, hy + 42);
+        nkSh.addColorStop(0, 'rgba(118,64,28,.5)'); nkSh.addColorStop(1, 'rgba(118,64,28,0)');
+        c.fillStyle = nkSh;
+        c.beginPath(); c.ellipse(hx, hy + 17, 17.5, 11, 0, 0, Math.PI * 2); c.fill();
+        // 머리카락 (모자 아래 삐져나온 뒤통수 머리 — 얇은 반달 모양)
         c.fillStyle = '#241c14';
-        c.beginPath(); c.ellipse(hx, hy + 20, 20, 5.5, 0, 0, Math.PI * 2); c.fill();
-        // 모자 뒤통수 (패널 · 뒷조절 스트랩 · 위 버튼)
-        var cg = c.createRadialGradient(hx - 8, hy - 12, 4, hx, hy, 32);
-        cg.addColorStop(0, '#3c66ea'); cg.addColorStop(0.55, '#2544b0'); cg.addColorStop(1, '#141f60');
-        c.fillStyle = cg;
-        c.beginPath(); c.arc(hx, hy, 27, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#0c1240'; c.lineWidth = 2.4; c.stroke();
-        // 패널 이음선
-        c.strokeStyle = 'rgba(10,16,64,.55)'; c.lineWidth = 1.8;
-        c.beginPath(); c.moveTo(hx, hy - 26); c.quadraticCurveTo(hx - 10, hy, hx - 4, hy + 26); c.stroke();
-        c.beginPath(); c.moveTo(hx, hy - 26); c.quadraticCurveTo(hx + 10, hy, hx + 4, hy + 26); c.stroke();
-        // 통풍 구멍
-        c.fillStyle = 'rgba(8,12,44,.6)';
-        for (var vh = 0; vh < 3; vh++) {
-          for (var vv = 0; vv < 2; vv++) {
-            c.beginPath(); c.ellipse(hx - 4 + vh * 4, hy - 8 + vv * 5, 1.1, 1.6, 0, 0, Math.PI * 2); c.fill();
-          }
+        c.beginPath(); c.ellipse(hx, hy + 14.6, 19.5, 5.0, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(hx - 20, hy + 11.5, 3.2, 4.8, 0.25, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(hx + 20, hy + 11.5, 3.2, 4.8, -0.25, 0, Math.PI * 2); c.fill();
+        // 모자 크라운 (둥근 돔 — 뒤통수에 자연스럽게 앉는다)
+        var capG = c.createRadialGradient(hx - 9, hy - 15, 3, hx - 2, hy - 4, 36);
+        capG.addColorStop(0, '#4a72f0'); capG.addColorStop(0.5, '#2748b6'); capG.addColorStop(1, '#111a4e');
+        c.fillStyle = capG;
+        c.beginPath();
+        c.moveTo(hx - 26.5, hy + 5);
+        c.bezierCurveTo(hx - 27.5, hy - 14, hx - 15, hy - 29, hx, hy - 29);
+        c.bezierCurveTo(hx + 15, hy - 29, hx + 27.5, hy - 14, hx + 26.5, hy + 5);
+        c.quadraticCurveTo(hx + 13, hy + 11.5, hx, hy + 11.5);
+        c.quadraticCurveTo(hx - 13, hy + 11.5, hx - 26.5, hy + 5);
+        c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(8,12,44,.68)'; c.lineWidth = 2; c.stroke();
+        // 패널 이음선 (위 버튼 → 뒤통수)
+        c.strokeStyle = 'rgba(8,12,44,.42)'; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(hx, hy - 28.5); c.lineTo(hx, hy + 9); c.stroke();
+        c.beginPath(); c.moveTo(hx, hy - 28.5); c.quadraticCurveTo(hx - 15, hy - 17, hx - 19.5, hy + 3.6); c.stroke();
+        c.beginPath(); c.moveTo(hx, hy - 28.5); c.quadraticCurveTo(hx + 15, hy - 17, hx + 19.5, hy + 3.6); c.stroke();
+        // 통풍구
+        c.fillStyle = 'rgba(8,12,44,.55)';
+        var vents = [[-7.5, -15], [-10.5, -7], [-13.2, 1], [7.5, -15], [10.5, -7], [13.2, 1]];
+        for (var vh = 0; vh < vents.length; vh++) {
+          c.beginPath(); c.ellipse(hx + vents[vh][0], hy + vents[vh][1], 1.1, 1.5, 0, 0, Math.PI * 2); c.fill();
         }
-        // 챙 끝이 좌우로 살짝 보인다 (앞쪽으로 낮게)
-        c.fillStyle = '#12205a';
-        c.beginPath(); c.ellipse(hx - 25, hy - 4, 8, 4.2, -0.35, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.ellipse(hx + 25, hy - 4, 8, 4.2, 0.35, 0, Math.PI * 2); c.fill();
-        // 뒷조절 스트랩 + 버클
+        // 광택 (왼쪽 위)
+        c.fillStyle = 'rgba(160,192,255,.28)';
+        c.beginPath(); c.ellipse(hx - 11, hy - 17.5, 10, 4.2, -0.5, 0, Math.PI * 2); c.fill();
+        // 챙 끝 (좌우로 살짝 보이는 곡선 챙)
+        c.fillStyle = '#16296b'; c.strokeStyle = 'rgba(8,12,44,.6)'; c.lineWidth = 1.4;
+        c.beginPath(); c.moveTo(hx - 23.5, hy - 11); c.quadraticCurveTo(hx - 34.5, hy - 8, hx - 33, hy + 1);
+        c.quadraticCurveTo(hx - 28.5, hy - 2, hx - 24.2, hy + 0.5); c.closePath(); c.fill(); c.stroke();
+        c.beginPath(); c.moveTo(hx + 23.5, hy - 11); c.quadraticCurveTo(hx + 34.5, hy - 8, hx + 33, hy + 1);
+        c.quadraticCurveTo(hx + 28.5, hy - 2, hx + 24.2, hy + 0.5); c.closePath(); c.fill(); c.stroke();
+        // 뒷조절 스트랩 + 버클 (뒤통수 아래 — 머리카락 틈 위로)
         c.fillStyle = '#12203a';
-        rr(c, hx - 13, hy + 6, 26, 8, 4); c.fill();
-        c.fillStyle = '#ffd24d';
-        c.beginPath(); c.arc(hx, hy - 24, 3.2, 0, Math.PI * 2); c.fill();
-        c.fillStyle = '#c9d4ff'; c.fillRect(hx - 3, hy + 8, 6, 4);
-        // 광택
-        c.fillStyle = 'rgba(150,185,255,.30)';
-        c.beginPath(); c.ellipse(hx - 10, hy - 15, 10, 4.4, -0.5, 0, Math.PI * 2); c.fill();
-        // 귀
-        c.fillStyle = '#e8b88a';
-        c.beginPath(); c.ellipse(hx - 27, hy + 8, 4.2, 7, 0.1, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.ellipse(hx + 27, hy + 8, 4.2, 7, -0.1, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = 'rgba(20,26,60,.4)'; c.lineWidth = 1.4; c.stroke();
+        c.beginPath(); c.moveTo(hx - 12, hy + 2.6); c.quadraticCurveTo(hx, hy + 8.6, hx + 12, hy + 2.6);
+        c.lineTo(hx + 11, hy + 7.6); c.quadraticCurveTo(hx, hy + 13.6, hx - 11, hy + 7.6); c.closePath(); c.fill();
+        c.fillStyle = '#ffd24d'; c.beginPath(); c.arc(hx, hy - 28.5, 3.2, 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#c9d4ff'; rr(c, hx - 3.4, hy + 7.4, 6.8, 4.2, 1.4); c.fill();
+        c.fillStyle = '#12203a'; rr(c, hx - 1.3, hy + 8.5, 2.6, 2, 0.6); c.fill();
+        // 귀 (모자 옆 아래에 작게)
+        c.fillStyle = '#e8b88a'; c.strokeStyle = 'rgba(20,26,60,.42)'; c.lineWidth = 1.3;
+        c.beginPath(); c.ellipse(hx - 26.5, hy + 10, 3.6, 6.2, 0.16, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.beginPath(); c.ellipse(hx + 26.5, hy + 10, 3.6, 6.2, -0.16, 0, Math.PI * 2); c.fill(); c.stroke();
+        // 칼라 금색 띠 (목 아래를 감싸는 뒤쪽 테두리 — 목 위에 덧그림)
+        var colX = cx + rockDx, colY = 482 + rockDy + bob * 0.5 - 4;
+        c.strokeStyle = '#ffd24d'; c.lineWidth = 4.4; c.lineCap = 'round';
+        c.beginPath(); c.ellipse(colX, colY + 1, 19.5, 6.6, 0, 0.07 * Math.PI, 0.93 * Math.PI); c.stroke();
+        c.strokeStyle = 'rgba(8,12,44,.3)'; c.lineWidth = 1.5;
+        c.beginPath(); c.ellipse(colX, colY + 1, 19.5, 6.6, 0, 0.04 * Math.PI, 0.96 * Math.PI); c.stroke();
 
-        /* ── 던지는 팔 (오른팔) — 화면 아래 중앙 릴리스 손(REL)으로 뻗는다 ── */
-        var shX = cx + 58 + rockDx, shY = 502 + rockDy + bob * 0.5;
-        var handX, handY;
-        if (phase === 'windup') {
-          var wh = windupHand(S.t);
-          handX = wh.x; handY = wh.y;
-        } else if (phase === 'flight' && S.pitch) {
-          var kf = clamp(S.t / (S.pitch.T * 0.5), 0, 1);
-          handX = REL.x + (398 - REL.x) * kf * kf;
-          handY = REL.y + (546 - REL.y) * kf * kf;
-        } else if (phase === 'result') {
-          handX = 398; handY = 548;
-        } else {
-          handX = REL.x; handY = REL.y + bob * 1.2;
+        /* ── 던지는 팔 (오른팔): 팔뚝 → 소매 → 손 → 손목 밴드 ── */
+        var tLen = Math.sqrt((ex - shX) * (ex - shX) + (ey - shY) * (ey - shY)) || 1;
+        var td1 = { x: (ex - shX) / tLen, y: (ey - shY) / tLen };
+        var tCuff = { x: shX + td1.x * tLen * 0.66, y: shY + td1.y * tLen * 0.66 };
+        // 팔뚝 (소매 속에서 팔꿈치를 지나 손목까지 — 매끄러운 곡선 + 근육 명암)
+        ptLimb(c, [{ x: tCuff.x + td1.x * 2, y: tCuff.y + td1.y * 2 }, { x: ex, y: ey }, { x: wrX + tux * 3, y: wrY + tuy * 3 }],
+          [9.4, 8.0, 6.4], '#f6cfa4', '#e8b88a', '#a9683c', 'rgba(112,64,30,.55)', 1.5, 12);
+        // 소매 (어깨 → 팔꿈치 앞 — 매끄럽게 좁아지는 소매)
+        ptLimb(c, [{ x: shX - 3, y: shY }, { x: (shX + tCuff.x) / 2 + 1, y: (shY + tCuff.y) / 2 + 0.5 }, tCuff],
+          [14.4, 13.0, 11.6], '#3f5fd0', '#22327e', '#10173f', 'rgba(8,12,44,.6)', 1.8, 10);
+        // 소매 끝 금색 테두리
+        var tcn = { x: -td1.y, y: td1.x };
+        c.strokeStyle = '#ffd24d'; c.lineWidth = 3.8;
+        c.beginPath();
+        c.moveTo(tCuff.x + td1.x * 6.6 + tcn.x * 10.6, tCuff.y + td1.y * 6.6 + tcn.y * 10.6);
+        c.lineTo(tCuff.x + td1.x * 6.6 - tcn.x * 10.6, tCuff.y + td1.y * 6.6 - tcn.y * 10.6);
+        c.stroke();
+        // 손바닥 (공 뒤·손목 쪽에서 받치는 손 — 매끄러운 둥근 형태)
+        c.save();
+        c.translate(handX, handY); c.rotate(Math.atan2(tuy, tux));
+        var pG = c.createLinearGradient(0, -12, 0, 12);
+        pG.addColorStop(0, '#f8d3aa'); pG.addColorStop(0.5, '#e8b88a'); pG.addColorStop(1, '#a96a3c');
+        c.fillStyle = pG; c.strokeStyle = 'rgba(104,58,26,.6)'; c.lineWidth = 1.6;
+        c.beginPath(); c.ellipse(-5.5, 2.2, 12.6, 11.4, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = 'rgba(255,236,210,.32)';
+        c.beginPath(); c.ellipse(-8.5, -3.2, 7.2, 3.4, -0.18, 0, Math.PI * 2); c.fill();
+        if (!holding) {
+          // 빈 손(팔로우 스루): 펴진 손가락 세 개 + 엄지
+          for (var f = 0; f < 3; f++) {
+            var fy = -5.2 + f * 5.2;
+            ptLimb(c, [{ x: 2, y: fy }, { x: 9, y: fy * 1.22 + 0.6 }, { x: 16 - f * 1.4, y: fy * 1.42 + 1 }], [3.3, 2.8, 2.1], '#f8d3aa', '#e8b88a', '#a96a3c', 'rgba(104,58,26,.55)', 1.2, 6);
+          }
+          ptLimb(c, [{ x: -3, y: -7 }, { x: 3.5, y: -12.5 }, { x: 8.5, y: -13 }], [3.5, 3.0, 2.2], '#f8d3aa', '#e8b88a', '#a96a3c', 'rgba(104,58,26,.55)', 1.2, 6);
         }
-        // 팔꿈치 (바깥쪽으로 굽는다)
-        var emx = (shX + handX) / 2, emy = (shY + handY) / 2;
-        var ex = emx + 20, ey = emy + 10;
-        if (phase === 'windup' && w > 0.2 && w < 0.75) { ex = emx + 32; ey = emy - 6; }
-        // 소매 (남색 + 명암)
-        ptTaper(c, shX, shY, ex, ey, 13.5, 11.6, '#22327e');
-        ptTaper(c, shX - 2, shY - 4, ex + 1, ey - 4, 4.6, 3.8, 'rgba(120,150,240,.30)');
-        ptTaper(c, shX + 2, shY + 5, ex + 2, ey + 5, 4.6, 4.0, 'rgba(8,12,44,.4)');
-        // 소매 파이핑
-        c.strokeStyle = '#ffd24d'; c.lineWidth = 4;
-        c.beginPath(); c.moveTo(ex + (shX - ex) * 0.14, ey + (shY - ey) * 0.14);
-        c.lineTo(ex + (shX - ex) * 0.26, ey + (shY - ey) * 0.26); c.stroke();
-        // 팔뚝 (피부 + 근육 명암 + 손목 밴드)
-        ptTaper(c, ex, ey, handX, handY, 8.2, 6.6, '#e8b88a');
-        ptTaper(c, ex - 1.5, ey + 2, handX - 1.5, handY + 2, 3.0, 2.4, 'rgba(140,78,36,.32)');
-        ptTaper(c, ex - 3, ey - 3, handX - 3, handY - 3, 2.0, 1.6, 'rgba(255,232,200,.5)');
-        ptTaper(c, lerp(ex, handX, 0.84), lerp(ey, handY, 0.84), lerp(ex, handX, 0.95), lerp(ey, handY, 0.95), 7.0, 6.6, '#e8edff');
-        // 손 (공을 쥔 손 — 손가락 마디)
-        c.fillStyle = '#e8b88a';
-        c.beginPath(); c.arc(handX, handY, 12, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = 'rgba(20,26,60,.45)'; c.lineWidth = 2; c.stroke();
-        if (phase === 'aim' || phase === 'gauge' || phase === 'windup') {
-          // 공 위로 감긴 손가락 두 마디
-          c.strokeStyle = 'rgba(120,64,30,.55)'; c.lineWidth = 2.2;
-          c.beginPath(); c.arc(handX - 2, handY - 2, 11, Math.PI * 1.05, Math.PI * 1.55); c.stroke();
-          c.beginPath(); c.arc(handX - 2, handY - 2, 7, Math.PI * 1.05, Math.PI * 1.55); c.stroke();
-        }
+        c.restore();
+        // 손목 밴드
+        ptLimb(c, [{ x: wrX - tux * 2.5, y: wrY - tuy * 2.5 }, { x: wrX + tux * 2.5, y: wrY + tuy * 2.5 }],
+          [6.9, 6.5], '#ffffff', '#e8edff', '#aeb8d8', 'rgba(40,50,100,.45)', 1.3, 4);
         c.restore();
       }
 
@@ -1450,23 +1606,26 @@
         }
         c.globalAlpha = 1;
         var m = S.pitch;
-        if (S.phase === 'aim') {
-          var bobY = Math.sin(S.time * 2.6) * 2.2;
+        if (S.phase === 'aim' || S.phase === 'gauge') {
+          var bobY = Math.sin(S.time * 1.7) * 1.4 * 1.2;   // 투수 손과 같은 호흡(보브) — 손가락이 공을 정확히 감싼다
           var bx = REL.x, by = REL.y + bobY;
+          drawBaseball(c, bx, by, BALL_R0, S.phase === 'gauge' ? S.ball.q : S.padQ);
+          drawPitcherGrip(c, bx, by, BALL_R0);
+          if (S.phase === 'gauge') return;            // 게이지 중에는 공을 쥔 채로 바늘을 기다린다
           // 당김 가능 표시 링 (콤팩트)
-          var ringR = 15 + Math.sin(S.time * 4) * 1.7;
+          var ringR = 19.5 + Math.sin(S.time * 4) * 1.6;
           c.strokeStyle = 'rgba(255,226,122,.65)'; c.lineWidth = 2.2;
           c.beginPath(); c.arc(bx, by, ringR, 0, Math.PI * 2); c.stroke();
-          drawBaseball(c, bx, by, BALL_R0, S.padQ);
           // 아래 화살표 (아래로 당기라는 안내)
           c.fillStyle = '#ffe27a';
           c.beginPath();
-          c.moveTo(bx + 28, by + 1); c.lineTo(bx + 36, by + 1); c.lineTo(bx + 32, by + 10); c.closePath(); c.fill();
+          c.moveTo(bx + 30, by + 1); c.lineTo(bx + 38, by + 1); c.lineTo(bx + 34, by + 10); c.closePath(); c.fill();
           return;
         }
         if (S.phase === 'windup') {
           var wh = windupHand(S.t);
           drawBaseball(c, wh.x, wh.y, BALL_R0, S.ball.q);
+          drawPitcherGrip(c, wh.x, wh.y, BALL_R0);
           return;
         }
         if (S.phase === 'flight' && m) {
