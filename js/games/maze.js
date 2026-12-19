@@ -18,6 +18,8 @@
   var EXIT_DIRS = ['right', 'down', 'left', 'up'];
   var EXIT_LABEL = { right: '오른쪽 벽', down: '아래쪽 벽', left: '왼쪽 벽', up: '위쪽 벽' };
   var STAGE_DIMS = [[21, 15], [23, 17], [25, 17], [25, 19], [27, 19], [27, 21]];
+  var AIM_TIME = 0.75;               // 원거리 사수가 조준선을 보여 주는 예고 시간(초)
+  var EBULLET_BASE = 2.35;           // 마법탄 기본 속도(플레이어 6.6의 약 1/3 — 천천히 날아와 피할 수 있음)
 
   var COLS = 21, ROWS = 15;
 
@@ -39,7 +41,7 @@
     emoji: '🔫',
     theme: 'maze',
     tags: ['액션', '미로탈출'],
-    desc: '스테이지마다 커지는 대형 입체 미로를 뚫고 나가라! 출구 방향이 매 스테이지 바뀌고, 약한 슬라임·돌격병·장갑병·총 쏘는 사수까지 — 총과 폭탄으로 열쇠를 찾아 탈출하세요.',
+    desc: '밝은 통로와 어두운 벽이 또렷한 대형 입체 미로를 뚫고 나가라! 출구 방향이 매 스테이지 바뀌고, 약한 슬라임·돌격병·장갑병·느린 마법탄을 쏘는 사수까지 — 총과 폭탄으로 열쇠를 찾아 탈출하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
     controls: '←↑↓→/WASD 이동 · Space/J 발사 · B/K 폭탄 (모바일: D패드 + 버튼)',
@@ -88,7 +90,7 @@
                 '<button class="btn mz-act" type="button" data-k="bomb">💣 폭탄</button>' +
               '</div>' +
             '</div>' +
-            '<p class="mz-hint">PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span>/<span class="kbd">J</span> 발사 · <span class="kbd">B</span>/<span class="kbd">K</span> 폭탄 · 모바일: D패드 + 버튼 · 사수의 탄은 벽 뒤로 피하세요!</p>' +
+            '<p class="mz-hint">PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span>/<span class="kbd">J</span> 발사 · <span class="kbd">B</span>/<span class="kbd">K</span> 폭탄 · 모바일: D패드 + 버튼 · 사수가 쏘는 느린 마법탄은 걸어서 피하거나 벽 뒤로 숨으세요!</p>' +
           '</div>' +
         '</div>';
 
@@ -113,7 +115,7 @@
       var renderer = K.makeRenderer(canvas, { maxDpr: 1.6 });
       var scene = new THREE.Scene();
       scene.background = new THREE.Color(0x0d1530);
-      scene.fog = new THREE.Fog(0x0d1530, 32, 70);
+      scene.fog = new THREE.Fog(0x0d1530, 62, 130);   // 멀어도 밝은 통로가 흐려지지 않게 fog를 바깥으로
 
       var camera = new THREE.PerspectiveCamera(44, 16 / 10, 0.4, 260);
       camera.position.set(0, 26, 18.5);
@@ -128,16 +130,21 @@
       cyan.position.set(0, 12, 0);
       scene.add(cyan);
 
-      /* 바닥 (체커 텍스처) */
+      /* 바닥 (밝은 크림색 통로 타일 — 어두운 벽과 명도·색상 대비를 최대로) */
       var floorTex = K.canvasTex(128, 128, function (g) {
-        g.fillStyle = '#2a3550'; g.fillRect(0, 0, 128, 128);
-        g.fillStyle = '#323f5f'; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
-        g.strokeStyle = 'rgba(140,180,255,.12)'; g.lineWidth = 2;
-        g.strokeRect(0, 0, 128, 128);
+        g.fillStyle = '#fff4d6'; g.fillRect(0, 0, 128, 128);
+        g.fillStyle = '#ffe7b3'; g.fillRect(8, 8, 112, 112);
+        // 타일 테두리(어두운 줄눈) — 통로 한 칸 한 칸이 또렷하게
+        g.strokeStyle = '#9a6b2e'; g.lineWidth = 8; g.strokeRect(4, 4, 120, 120);
+        g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.strokeRect(12, 12, 104, 104);
+        // 가운데 마름모 장식
+        g.fillStyle = '#f2c25a';
+        g.beginPath(); g.moveTo(64, 42); g.lineTo(86, 64); g.lineTo(64, 86); g.lineTo(42, 64); g.closePath(); g.fill();
+        g.strokeStyle = '#a5773a'; g.lineWidth = 3; g.stroke();
       });
       floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping;
       var floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1),
-        new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.9, metalness: 0.1 }));
+        new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.95, metalness: 0.0 }));
       floorMesh.rotation.x = -Math.PI / 2;
       scene.add(floorMesh);
       var voidPlane = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), K.mat(0x070c18, { basic: true }));
@@ -161,6 +168,12 @@
       /* 미로 밖 장식 (기둥·불빛) */
       var decoGroup = new THREE.Group();
       scene.add(decoGroup);
+
+      /* 원거리 사수 · 마법탄 공용 발광 재질 (한 번만 생성) */
+      var shooterHaloMat = new THREE.SpriteMaterial({
+        map: K.glowTexture('rgba(255,120,235,.95)'), color: 0xff6ad5, transparent: true, opacity: 0.75,
+        depthWrite: false
+      });
 
       /* ── 맵 상태 ──────────────────────────────── */
       var grid = null;
@@ -288,10 +301,38 @@
       function buildWalls() {
         while (wallsGroup.children.length) wallsGroup.remove(wallsGroup.children[0]);
         wallMeshes = [];
-        var brickM = K.mat(0x9c4a1c, { rough: 0.92 });
-        var brickTop = K.mat(0xc4732c, { rough: 0.85 });
-        var steelM = K.mat(0x4b5570, { metal: 0.65, rough: 0.4 });
-        var steelTop = K.mat(0x77839e, { metal: 0.7, rough: 0.3 });
+        // 벽: 어두운 남보라 몸체 + 선명한 파랑/주황 상단 + 검은 외곽선 판 → 밝은 크림 통로와 한눈에 구분
+        var steelBodyTex = K.canvasTex(64, 64, function (g) {
+          g.fillStyle = '#141b45'; g.fillRect(0, 0, 64, 64);
+          g.strokeStyle = 'rgba(110,150,255,.32)'; g.lineWidth = 3; g.strokeRect(2, 2, 60, 60);
+          g.fillStyle = 'rgba(90,130,255,.20)'; g.fillRect(0, 28, 64, 8);
+          g.fillStyle = 'rgba(160,190,255,.35)'; g.fillRect(28, 4, 8, 56);
+        });
+        steelBodyTex.wrapS = steelBodyTex.wrapT = THREE.RepeatWrapping;
+        var brickBodyTex = K.canvasTex(64, 64, function (g) {
+          g.fillStyle = '#3d1708'; g.fillRect(0, 0, 64, 64);
+          g.fillStyle = '#9a431c';
+          for (var ry = 0; ry < 4; ry++) {
+            var off = (ry % 2) ? -16 : 0;
+            for (var bx = off; bx < 64; bx += 32) g.fillRect(bx + 2, ry * 16 + 2, 28, 12);
+          }
+        });
+        brickBodyTex.wrapS = brickBodyTex.wrapT = THREE.RepeatWrapping;
+        // 벽돌벽 윗면: 밝은 주황 벽돌 무늬 → 밋밋한 크림 통로와는 색·무늬가 다름
+        var brickCapTex = K.canvasTex(64, 64, function (g) {
+          g.fillStyle = '#9c3d12'; g.fillRect(0, 0, 64, 64);
+          g.fillStyle = '#ff9a3a';
+          for (var cy = 0; cy < 4; cy++) {
+            var co = (cy % 2) ? -16 : 0;
+            for (var cx2 = co; cx2 < 64; cx2 += 32) g.fillRect(cx2 + 2, cy * 16 + 2, 28, 12);
+          }
+        });
+        brickCapTex.wrapS = brickCapTex.wrapT = THREE.RepeatWrapping;
+        var brickM = new THREE.MeshStandardMaterial({ map: brickBodyTex, roughness: 0.9 });
+        var brickCap = new THREE.MeshStandardMaterial({ map: brickCapTex, roughness: 0.55, emissive: 0x6b2c00, emissiveIntensity: 0.55 });
+        var steelM = new THREE.MeshStandardMaterial({ map: steelBodyTex, roughness: 0.55, metalness: 0.35 });
+        var steelCap = K.mat(0x4f80ff, { rough: 0.4, metal: 0.2, emissive: 0x1a3fd6, emi: 0.6 });
+        var outlineM = K.mat(0x05070f, { basic: true });
 
         var bricks = [], steels = [];
         for (var r = 0; r < ROWS; r++) {
@@ -303,26 +344,33 @@
         }
         var m4 = new THREE.Matrix4();
         function makeInstanced(list, h, bodyM, capM, isBrick) {
-          var body = new THREE.InstancedMesh(K.boxGeo(CS * 0.96, h, CS * 0.96), bodyM, Math.max(1, list.length));
-          var cap = new THREE.InstancedMesh(K.boxGeo(CS * 0.99, 0.18, CS * 0.99), capM, Math.max(1, list.length));
+          var n = Math.max(1, list.length);
+          var body = new THREE.InstancedMesh(K.boxGeo(CS, h, CS), bodyM, n);
+          // 검은 외곽선 판: 벽 윗면 둘레를 두르는 어두운 테두리 → 실루엣이 또렷
+          var rim = new THREE.InstancedMesh(K.boxGeo(CS * 1.04, 0.12, CS * 1.04), outlineM, n);
+          var cap = new THREE.InstancedMesh(K.boxGeo(CS * 0.82, 0.16, CS * 0.82), capM, n);
           body.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+          rim.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           cap.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
           for (var i = 0; i < list.length; i++) {
             var px = cx(list[i][0]), pz = cz(list[i][1]);
             m4.makeTranslation(px, h / 2, pz); body.setMatrixAt(i, m4);
-            m4.makeTranslation(px, h + 0.05, pz); cap.setMatrixAt(i, m4);
+            m4.makeTranslation(px, h + 0.05, pz); rim.setMatrixAt(i, m4);
+            m4.makeTranslation(px, h + 0.17, pz); cap.setMatrixAt(i, m4);
             wallMeshes.push({ c: list[i][0], r: list[i][1], type: isBrick ? BRICK : STEEL, idx: i, brick: isBrick });
           }
-          if (!list.length) { m4.makeScale(0, 0, 0); body.setMatrixAt(0, m4); cap.setMatrixAt(0, m4); }
+          if (!list.length) { m4.makeScale(0, 0, 0); body.setMatrixAt(0, m4); rim.setMatrixAt(0, m4); cap.setMatrixAt(0, m4); }
           body.instanceMatrix.needsUpdate = true;
+          rim.instanceMatrix.needsUpdate = true;
           cap.instanceMatrix.needsUpdate = true;
           wallsGroup.add(body);
+          wallsGroup.add(rim);
           wallsGroup.add(cap);
-          return { body: body, cap: cap };
+          return { body: body, rim: rim, cap: cap };
         }
         inst = {
-          brick: makeInstanced(bricks, 1.55, brickM, brickTop, true),
-          steel: makeInstanced(steels, 2.3, steelM, steelTop, false)
+          brick: makeInstanced(bricks, 1.55, brickM, brickCap, true),
+          steel: makeInstanced(steels, 2.3, steelM, steelCap, false)
         };
       }
 
@@ -333,8 +381,10 @@
           if (w.c === c && w.r === r) {
             var group = w.brick ? inst.brick : inst.steel;
             group.body.setMatrixAt(w.idx, hideM4);
+            group.rim.setMatrixAt(w.idx, hideM4);
             group.cap.setMatrixAt(w.idx, hideM4);
             group.body.instanceMatrix.needsUpdate = true;
+            group.rim.instanceMatrix.needsUpdate = true;
             group.cap.instanceMatrix.needsUpdate = true;
             wallMeshes.splice(i, 1);
             break;
@@ -425,16 +475,22 @@
           var ll2 = ll1.clone(); ll2.position.x = 0.3; g.add(ll2);
           g.userData = { body: b3, baseMat: b3.material, shield: shield };
         } else {
-          // shooter (원거리 사수)
+          // shooter (원거리 사수) — 보랏빛 로브 · 머리 위 마젠타 표식 · 긴 마법 총열
           addShadow(g, 1.0);
-          var robe = new THREE.Mesh(K.cylGeo(0.34, 0.62, 1.25, 9), K.mat(0xd24aff, { flat: true, rough: 0.6, emissive: 0x4a106a, emi: 0.35 }));
+          var robe = new THREE.Mesh(K.cylGeo(0.34, 0.62, 1.25, 9), K.mat(0xd24aff, { flat: true, rough: 0.6, emissive: 0x5a1488, emi: 0.45 }));
           robe.position.y = 0.7; g.add(robe);
+          var belt = new THREE.Mesh(K.geo('mzShBelt', function () { return new THREE.TorusGeometry(0.45, 0.07, 5, 14); }), K.mat(0xffe27a, { basic: true }));
+          belt.position.y = 0.95; belt.rotation.x = Math.PI / 2; g.add(belt);
           var hd4 = new THREE.Mesh(K.sphereGeo(0.3, 10), K.mat(0xf0d8c0, { rough: 0.8 })); hd4.position.y = 1.55; g.add(hd4);
-          var hood = new THREE.Mesh(K.coneGeo(0.4, 0.55, 8), K.mat(0x7a2ab0, { flat: true, rough: 0.6 })); hood.position.y = 1.86; g.add(hood);
-          var eye4 = new THREE.Mesh(K.boxGeo(0.3, 0.08, 0.06), K.mat(0xffe27a, { basic: true })); eye4.position.set(0, 1.6, 0.27); g.add(eye4);
-          var blaster = new THREE.Mesh(K.boxGeo(0.16, 0.16, 0.85), K.mat(0x2a3050, { metal: 0.6, rough: 0.3 })); blaster.position.set(0.52, 1.05, 0.32); g.add(blaster);
-          var tipG = new THREE.Mesh(K.sphereGeo(0.12, 8), K.mat(0xff6ad5, { basic: true })); tipG.position.set(0.52, 1.05, 0.78); g.add(tipG);
-          g.userData = { body: robe, baseMat: robe.material, tip: tipG };
+          var hood = new THREE.Mesh(K.coneGeo(0.42, 0.62, 8), K.mat(0x8a35c8, { flat: true, rough: 0.6, emissive: 0x3a1060, emi: 0.5 })); hood.position.y = 1.9; g.add(hood);
+          var eye4 = new THREE.Mesh(K.boxGeo(0.3, 0.09, 0.06), K.mat(0xffe27a, { basic: true })); eye4.position.set(0, 1.6, 0.27); g.add(eye4);
+          var blaster = new THREE.Mesh(K.boxGeo(0.2, 0.2, 1.0), K.mat(0x2a3050, { metal: 0.6, rough: 0.3 })); blaster.position.set(0.52, 1.05, 0.36); g.add(blaster);
+          var tipG = new THREE.Mesh(K.sphereGeo(0.16, 8), K.mat(0xff6ad5, { basic: true })); tipG.position.set(0.52, 1.05, 0.9); g.add(tipG);
+          var tipGlow = new THREE.Sprite(shooterHaloMat); tipGlow.scale.set(0.9, 0.9, 1); tipGlow.position.set(0.52, 1.05, 0.9); g.add(tipGlow);
+          var halo4 = new THREE.Sprite(shooterHaloMat); halo4.scale.set(1.5, 1.5, 1); halo4.position.y = 2.5; g.add(halo4);
+          var ring4 = new THREE.Mesh(K.geo('mzShRing', function () { return new THREE.TorusGeometry(0.3, 0.06, 6, 18); }), K.mat(0xff8ae8, { basic: true }));
+          ring4.position.y = 2.5; ring4.rotation.x = Math.PI / 2; g.add(ring4);
+          g.userData = { body: robe, baseMat: robe.material, tip: tipG, tipGlow: tipGlow, halo: halo4, ring: ring4 };
         }
         return g;
       }
@@ -556,6 +612,7 @@
         if (keyMesh) { scene.remove(keyMesh); keyMesh = null; }
         fx.clear();
         if (state) {
+          state.enemies.forEach(function (en) { if (en.aimMesh) { scene.remove(en.aimMesh); en.aimMesh = null; } });
           state.enemies = []; state.bullets = []; state.enemyBullets = []; state.bombs = [];
         }
       }
@@ -681,7 +738,7 @@
             hp: Math.ceil(def.hp * hpScale), maxHp: Math.ceil(def.hp * hpScale),
             speed: def.speed + n * 0.06, charge: def.charge || 0, rad: def.r,
             score: def.score, t: rand(0, 6), hit: 0, fireCd: 1.0 + rand(0, 1.2),
-            stunned: 0, dirX: 0, dirZ: 0
+            stunned: 0, dirX: 0, dirZ: 0, aimT: 0, aimMesh: null
           });
         }
         var occupied = {};
@@ -698,7 +755,7 @@
         var nSlime = 2 + n;
         var nCharger = 1 + Math.floor(n / 2);
         var nArmored = 1 + Math.floor(n / 3);
-        var nShooter = 1 + Math.floor(n / 2);
+        var nShooter = 2 + Math.floor(n / 2);
         for (var i1 = 0; i1 < nSlime; i1++) place('slime');
         for (var i2 = 0; i2 < nCharger; i2++) place('charger');
         for (var i3 = 0; i3 < nArmored; i3++) place('armored');
@@ -710,6 +767,7 @@
       }
 
       function gameOver(reason) {
+        state.enemies.forEach(function (en) { hideAimLine(en); });
         SND.play('gameover');
         state.status = 'over';
         var isNew = state.score > state.best;
@@ -722,6 +780,7 @@
       }
 
       function stageClear() {
+        state.enemies.forEach(function (en) { hideAimLine(en); });
         SND.play('clear');
         state.phase = 'clear';
         state.clearT = 0;
@@ -875,6 +934,7 @@
         en.stunned = 0.1;
         if (en.hp <= 0 && !en.dead) {
           en.dead = true;
+          hideAimLine(en);
           SND.play('hit');
           state.score += en.score;
           fx.burst(en.x, 0.9, en.z, en.kind === 'armored' ? 0xd24aff : en.kind === 'charger' ? 0xffb04a : en.kind === 'shooter' ? 0xff8ae8 : 0x7dffa8, 12, 5);
@@ -887,18 +947,57 @@
         }
       }
 
-      /* 원거리 사수의 탄: 벽에 막히면 사라짐 */
+      /* 원거리 사수의 느린 마법탄 · 조준선(예고 표시) */
+      var aimMat = K.mat(0xff4fd8, { basic: true, opacity: 0.55 });
+      var ebHaloMat = new THREE.SpriteMaterial({
+        map: K.glowTexture('rgba(255,120,235,.95)'), color: 0xff6ad5, transparent: true, opacity: 0.9, depthWrite: false
+      });
+      var ebCoreMat = K.mat(0xff7ae6, { basic: true });
+      var ebWhiteMat = K.mat(0xffffff, { basic: true });
+      var ebRingMat = K.mat(0xffe0fa, { basic: true });
+      var ebShadowMat = new THREE.MeshBasicMaterial({ color: 0x4a0b3e, transparent: true, opacity: 0.4, depthWrite: false });
+
+      function showAimLine(en, tx, tz) {
+        if (!en.aimMesh) {
+          en.aimMesh = new THREE.Mesh(K.boxGeo(0.14, 0.04, 1), aimMat);
+          scene.add(en.aimMesh);
+        }
+        var dx = tx - en.x, dz = tz - en.z;
+        var len = Math.hypot(dx, dz) || 1;
+        if (len < 0.6) { en.aimMesh.visible = false; return; }
+        en.aimMesh.visible = true;
+        en.aimMesh.position.set(en.x + dx / 2, 0.09, en.z + dz / 2);
+        en.aimMesh.rotation.y = Math.atan2(dx, dz);
+        en.aimMesh.scale.set(1 + Math.sin(state.time * 28) * 0.4, 1, len);
+      }
+      function hideAimLine(en) {
+        if (en.aimMesh) { scene.remove(en.aimMesh); en.aimMesh = null; }
+      }
+      function makeEnemyBulletMesh() {
+        var g = new THREE.Group();
+        var sh = new THREE.Mesh(K.geo('mzEBShadow', function () { return new THREE.CircleGeometry(0.5, 14); }), ebShadowMat);
+        sh.rotation.x = -Math.PI / 2; sh.position.y = -0.94; g.add(sh);
+        var halo = new THREE.Sprite(ebHaloMat); halo.scale.set(2.2, 2.2, 1); g.add(halo);
+        var core = new THREE.Mesh(K.sphereGeo(0.3, 12), ebCoreMat); g.add(core);
+        var inner = new THREE.Mesh(K.sphereGeo(0.15, 10), ebWhiteMat); g.add(inner);
+        var ring = new THREE.Mesh(K.geo('mzEBRing', function () { return new THREE.TorusGeometry(0.44, 0.055, 6, 18); }), ebRingMat);
+        ring.rotation.x = Math.PI / 2; g.add(ring);
+        g.userData = { halo: halo, ring: ring, core: core, inner: inner };
+        return g;
+      }
+      /* 원거리 사수의 탄: 아주 천천히 다가오고, 벽에 부딪히면 소멸 */
       function spawnEnemyBullet(en) {
         var p = state.player;
         var dx = p.x - en.x, dz = p.z - en.z;
         var dl = Math.hypot(dx, dz) || 1;
-        var sp = 6.2 + state.stage * 0.25;
-        var m = new THREE.Mesh(K.sphereGeo(0.2, 8), K.mat(0xff6ad5, { basic: true }));
+        var sp = EBULLET_BASE + Math.min(0.9, (state.stage - 1) * 0.12);
+        var m = makeEnemyBulletMesh();
         m.position.set(en.x, 1.0, en.z);
         scene.add(m);
         enemyBulletMeshes.push(m);
-        state.enemyBullets.push({ mesh: m, x: en.x, z: en.z, vx: dx / dl * sp, vz: dz / dl * sp, life: 3.2 });
-        fx.burst(en.x, 1.1, en.z, 0xff6ad5, 4, 3);
+        state.enemyBullets.push({ mesh: m, x: en.x, z: en.z, vx: dx / dl * sp, vz: dz / dl * sp, life: 8.0, t: 0, sp: sp });
+        SND.play('plasma');
+        fx.burst(en.x + dx / dl * 0.7, 1.1, en.z + dz / dl * 0.7, 0xff6ad5, 5, 2.6);
       }
 
       /* ── 입력 ─────────────────────────────────── */
@@ -991,19 +1090,35 @@
           var spd = 0;
           if (en.kind === 'shooter') {
             var los = lineOfSight(en.x, en.z, p.x, p.z);
-            if (los && d < 13) {
+            var tipS = en.mesh.userData.tip, halo4 = en.mesh.userData.halo;
+            if (en.aimT > 0) {
+              // 조준 중: 멈춰 서서 분홍 조준선으로 예고 → 0.75초 뒤 발사
+              en.aimT -= dt;
+              if (!los || d > 15) {
+                en.aimT = 0; hideAimLine(en); en.fireCd = 0.55 + rand(0, 0.35);
+                if (tipS) tipS.scale.setScalar(1);
+              } else {
+                showAimLine(en, p.x, p.z);
+                var chg = 1 - Math.max(0, en.aimT) / AIM_TIME;
+                if (tipS) tipS.scale.setScalar(1 + chg * 1.5);
+                if (en.aimT <= 0) {
+                  hideAimLine(en);
+                  spawnEnemyBullet(en);
+                  if (tipS) tipS.scale.setScalar(1);
+                  en.fireCd = Math.max(1.4, 2.2 - state.stage * 0.08) + rand(0, 0.5);
+                }
+              }
+            } else if (los && d < 13.5) {
               if (d < 5.5) spd = -en.speed;         // 너무 가까우면 물러남
               else if (d > 9.5) spd = en.speed * 0.8;
               en.fireCd -= dt;
-              if (en.fireCd <= 0) {
-                en.fireCd = Math.max(1.1, 1.9 - state.stage * 0.1) + rand(0, 0.4);
-                spawnEnemyBullet(en);
-              }
+              if (en.fireCd <= 0) { en.aimT = AIM_TIME; SND.play('tick'); }
             } else if (d < 16) {
               spd = en.speed * 0.7;
             } else {
               spd = Math.sin(en.t * 0.9) * 0.5;
             }
+            if (halo4) halo4.material.opacity = 0.5 + 0.3 * Math.sin(en.t * 4);
           } else if (en.kind === 'charger') {
             if (d < 14) {
               var los2 = lineOfSight(en.x, en.z, p.x, p.z);
@@ -1028,8 +1143,8 @@
               mvx = ux * spd * dt; mvz = uz * spd * dt;
             }
             if (mvx || mvz) mx2(en, mvx, mvz, en.rad);
-          } else if (en.kind === 'shooter' && Math.random() < dt) {
-            // 대기 중 미세한 좌우 흔들림
+          } else if (en.kind === 'shooter' && en.aimT <= 0 && Math.random() < dt) {
+            // 대기 중 미세한 좌우 흔들림 (조준 중에는 흔들지 않음)
             mx2(en, Math.sin(en.t * 1.3) * 0.8 * dt, Math.cos(en.t * 1.1) * 0.8 * dt, en.rad);
           }
           if (Math.hypot(p.x - en.x, p.z - en.z) < en.rad + 0.55) hurtPlayer();
@@ -1065,27 +1180,31 @@
           }
         }
 
-        // 적 탄 (벽에 막힘)
+        // 적 탄 (천천히 날아오고 벽에 막힘)
         for (var eb = state.enemyBullets.length - 1; eb >= 0; eb--) {
           var ebu = state.enemyBullets[eb];
           ebu.life -= dt;
-          var moved = false, blocked = false;
-          for (var st = 0; st < 3; st++) {
-            ebu.x += (ebu.vx / 3) * dt;
-            ebu.z += (ebu.vz / 3) * dt;
+          ebu.t += dt;
+          var blocked = false;
+          var steps = 4;
+          for (var st = 0; st < steps; st++) {
+            ebu.x += (ebu.vx / steps) * dt;
+            ebu.z += (ebu.vz / steps) * dt;
             var ec = Math.floor((ebu.x + (COLS / 2) * CS) / CS);
             var er = Math.floor((ebu.z + (ROWS / 2) * CS) / CS);
             if (solidAt(ec, er)) { blocked = true; break; }
-            moved = true;
-            if (Math.hypot(state.player.x - ebu.x, state.player.z - ebu.z) < 0.72) {
+            if (Math.hypot(state.player.x - ebu.x, state.player.z - ebu.z) < 0.8) {
               hurtPlayer();
               blocked = true;
               break;
             }
           }
           ebu.mesh.position.set(ebu.x, 1.0, ebu.z);
+          var pulse = 1 + Math.sin(ebu.t * 9) * 0.12;
+          ebu.mesh.userData.core.scale.setScalar(pulse);
+          ebu.mesh.userData.ring.scale.setScalar(1 + Math.sin(ebu.t * 9 + 1.1) * 0.2);
           if (blocked || ebu.life <= 0) {
-            fx.burst(ebu.x, 1.0, ebu.z, 0xff6ad5, 5, 3);
+            fx.burst(ebu.x, 1.0, ebu.z, 0xff6ad5, 6, 3);
             scene.remove(ebu.mesh);
             var ebi = enemyBulletMeshes.indexOf(ebu.mesh);
             if (ebi >= 0) enemyBulletMeshes.splice(ebi, 1);
