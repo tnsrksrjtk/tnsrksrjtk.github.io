@@ -2065,7 +2065,7 @@
         var heldBlue = (ball.mode === 'held' && ball.owner && ball.owner.team === 'blue');
         if (heldBlue) {
           var bh = ball.owner;
-          var jpReady = (S.charging && S.chargeHold) || !bh.onGround;
+          var jpReady = (S.charging && S.chargeHold) || (!bh.onGround && bh.dunkT <= 0);
           drawKeyBadge(c, bh.x, GROUND + 19, 'E', jpReady ? '⚡ 점프 패스!' : '패스', jpReady ? '#ffb84d' : '#ffe27a');
         } else if (ball.mode === 'held' && ball.owner && ball.owner.team === 'red') {
           drawKeyBadge(c, p.x, GROUND + 19, 'E', '스틸', '#7df3ff');
