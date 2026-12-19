@@ -199,12 +199,47 @@
       y: clamp(ZCY + 6 + (fy - ZCY) * 0.70, ZONE.y0 + 14, ZONE.y1 + 2)
     };
   }
-  /* 와인드업 중 투수 손(공) 위치 — 손이 뒤로 돌았다가 앞으로 나온다 */
-  function windupHand(t) {
+  /* ── 전경 투수(등번호 24) 투구 동작 키프레임 ──
+     wind: 세트 → 다리(무릎)를 높이 들어올리는 와인드업 → 글러브와 공이 갈라지며 팔을 뒤로
+           → 상체를 비틀어 뒤로 젖힌 코킹 정점 → 팔을 위에서 앞으로 채찍처럼 뿌려 릴리스
+     follow: 릴리스 → 팔이 몸 앞을 가로질러 왼쪽 아래로 크게 휘둘러지는 풀 팔로우 스루
+     행: [진행도, rockDx, rockDy, tilt, twist, handX, handY, elbX, elbY, gloveX, gloveY, gelbX, gelbY, legLift] */
+  var WIND_KEYS = [
+    [0.00,   0,    0,  0.000,  0.00, 480, 486, 560, 528, 448, 493, 434, 514, 0.00],
+    [0.20,   7,   -7,  0.030, -0.05, 486, 480, 566, 520, 452, 478, 438, 504, 0.55],
+    [0.36,  12,  -13,  0.055, -0.10, 490, 474, 570, 514, 456, 452, 440, 486, 1.00],
+    [0.52,   6,   -7,  0.030, -0.16, 574, 512, 648, 538, 452, 448, 438, 480, 0.50],
+    [0.66,   0,   -4,  0.020,  0.36, 626, 378, 672, 452, 448, 450, 436, 478, 0.00],
+    [0.78,  -2,   -5,  0.030,  0.44, 616, 356, 674, 444, 448, 454, 436, 480, 0.00],
+    [0.88,  -8,   -3, -0.030,  0.14, 556, 392, 636, 414, 444, 474, 436, 486, 0.00],
+    [1.00, -12,    0, -0.100, -0.30, 480, 486, 543, 421, 436, 496, 434, 502, 0.00]
+  ];
+  var FOLLOW_KEYS = [
+    [0.00, -12,    0, -0.100, -0.30, 480, 486, 543, 421, 436, 496, 434, 502, 0.00],
+    [0.40, -15,    7, -0.150, -0.62, 440, 528, 514, 478, 428, 510, 432, 508, 0.00],
+    [1.00, -12,   12, -0.110, -0.55, 408, 546, 486, 532, 424, 520, 430, 516, 0.00]
+  ];
+  function poseLerp(keys, p) {
+    p = clamp(p, 0, 1);
+    var i = 0;
+    while (i < keys.length - 2 && p > keys[i + 1][0]) i++;
+    var a = keys[i], b = keys[i + 1];
+    var t = clamp((p - a[0]) / (b[0] - a[0] || 1), 0, 1);
+    t = t * t * (3 - 2 * t);
+    var v = [];
+    for (var k = 1; k < a.length; k++) v.push(a[k] + (b[k] - a[k]) * t);
+    return { rockDx: v[0], rockDy: v[1], tilt: v[2], twist: v[3], handX: v[4], handY: v[5], elbX: v[6], elbY: v[7],
+      gloveX: v[8], gloveY: v[9], gelbX: v[10], gelbY: v[11], legLift: v[12] };
+  }
+  function windPose(w) { return poseLerp(WIND_KEYS, w); }
+  function followPose(k) { return poseLerp(FOLLOW_KEYS, k); }
+
+  /* 와인드업 중 투수 손(공) 위치 — 세트 → 뒤로 돌았다가 위로 코킹 → 앞으로 채찍처럼 릴리스 */
+  function windupHand(t, tm) {
     var w = clamp(t / WINDUP_T, 0, 1);
-    var cx = 604, cy = 362;
-    var a = (1 - w) * (1 - w), b = 2 * (1 - w) * w, c = w * w;
-    return { x: a * REL.x + b * cx + c * REL.x, y: a * REL.y + b * cy + c * REL.y, w: w };
+    var p = windPose(w);
+    var bob = Math.sin((tm || 0) * 1.7) * 1.4 * 1.2;
+    return { x: p.handX, y: p.handY + bob, w: w };
   }
   /* 궤적선 점 목록 (릴리스 → 홈플레이트) — 휘어지는 궤적을 선명하게 그린다 */
   function pathPoints(m, aim, fromU, toU, n) {
@@ -636,13 +671,12 @@
         var gg = c.createLinearGradient(0, 100, 0, H);
         gg.addColorStop(0, '#1f7a4c'); gg.addColorStop(0.35, '#2a965b'); gg.addColorStop(1, '#2f9d63');
         c.fillStyle = gg; c.fillRect(0, 100, W, H - 100);
-        // 잔디 줄무늬 (원근) — 소실점 (480, 98)으로 모인다
+        // 잔디 깎기 줄무늬 (원근) — 소실점 (480, 98)으로 모이는 밝고 어두운 사선 띠 (선명하게)
         var vx = 480, vy = 98;
-        for (i = 0; i < 10; i++) {
-          if (i % 2) continue;
-          var t0 = i / 10, t1 = (i + 1) / 10;
+        for (i = 0; i < 12; i++) {
+          var t0 = i / 12, t1 = (i + 1) / 12;
           var xa0 = vx + (t0 - 0.5) * 2 * (W * 1.35), xb0 = vx + (t1 - 0.5) * 2 * (W * 1.35);
-          c.fillStyle = 'rgba(255,255,255,.055)';
+          c.fillStyle = (i % 2 === 0) ? 'rgba(255,255,255,.05)' : 'rgba(255,255,255,.11)';
           c.beginPath();
           c.moveTo(vx + (xa0 - vx) * 0.08, vy); c.lineTo(vx + (xb0 - vx) * 0.08, vy);
           c.lineTo(xb0, H); c.lineTo(xa0, H); c.closePath(); c.fill();
@@ -652,18 +686,28 @@
         dg.addColorStop(0, '#cf9257'); dg.addColorStop(0.7, '#bd7c44'); dg.addColorStop(1, '#a2683a');
         c.fillStyle = dg;
         c.beginPath(); c.ellipse(480, 326, 126, 60, 0, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = 'rgba(90,50,18,.45)'; c.lineWidth = 2;
+        // 홈플레이트 흙 경계선 — 밝은 테두리 + 바깥 그늘로 또렷하게
+        c.strokeStyle = 'rgba(255,236,204,.42)'; c.lineWidth = 2.2;
+        c.beginPath(); c.ellipse(480, 325.4, 125, 58.8, 0, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = 'rgba(84,46,16,.62)'; c.lineWidth = 3;
         c.beginPath(); c.ellipse(480, 326, 126, 60, 0, 0, Math.PI * 2); c.stroke();
-        // 파울 라인 (홈 → 카메라 쪽 좌우로 거대하게 벌어지는 사선 — 먼 거리감)
-        c.strokeStyle = 'rgba(255,255,255,.85)'; c.lineWidth = 4; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(472, 333); c.lineTo(104, 600); c.stroke();
-        c.beginPath(); c.moveTo(488, 333); c.lineTo(856, 600); c.stroke();
+        // 1·3루 파울 라인 (홈플레이트 양옆 → 화면 아래 좌우로 벌어지는 선명한 흰 석회선)
+        c.lineCap = 'round';
+        c.strokeStyle = 'rgba(10,24,30,.45)'; c.lineWidth = 8;
+        c.beginPath(); c.moveTo(466, 334); c.lineTo(100, 601); c.stroke();
+        c.beginPath(); c.moveTo(494, 334); c.lineTo(860, 601); c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.96)'; c.lineWidth = 4.6;
+        c.beginPath(); c.moveTo(466, 334); c.lineTo(100, 601); c.stroke();
+        c.beginPath(); c.moveTo(494, 334); c.lineTo(860, 601); c.stroke();
         // 마운드 흙 (바로 아래 카메라 발밑 — 화면 아래쪽 가장자리만)
         var mg = c.createRadialGradient(480, 590, 40, 480, 600, 300);
         mg.addColorStop(0, '#d39a60'); mg.addColorStop(0.75, '#bd7e46'); mg.addColorStop(1, '#9c6234');
         c.fillStyle = mg;
         c.beginPath(); c.ellipse(480, 616, 300, 104, 0, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = 'rgba(90,50,18,.4)'; c.lineWidth = 3;
+        // 마운드 흙 경계선 — 밝은 테두리 + 바깥 그늘
+        c.strokeStyle = 'rgba(255,238,206,.5)'; c.lineWidth = 3;
+        c.beginPath(); c.ellipse(480, 614.4, 296, 100.5, 0, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = 'rgba(84,46,16,.62)'; c.lineWidth = 4;
         c.beginPath(); c.ellipse(480, 616, 300, 104, 0, 0, Math.PI * 2); c.stroke();
         // 마운드 흙 결
         c.strokeStyle = 'rgba(120,70,30,.18)'; c.lineWidth = 2;
@@ -684,15 +728,26 @@
         }
       }
 
-      /* ── 배경 위 지면 마크: 타자 박스·홈 플레이트 (더 멀고 아담하게) ── */
+      /* ── 배경 위 지면 마크: 좌·우 타자 박스 · 포수석 박스 · 홈 플레이트 (선명한 흰 분필 라인) ── */
       function drawHomeMarks(c) {
         c.save();
-        c.strokeStyle = 'rgba(255,255,255,.62)'; c.lineWidth = 1.8;
-        // 우타자 박스 / 좌타자 박스 (원근 사다리꼴) — 홈플레이트 옆·포수 앞쪽(더 뒤)으로 15px 올려 배치
-        c.beginPath(); c.moveTo(524, 291); c.lineTo(560, 288); c.lineTo(564, 328); c.lineTo(522, 331); c.closePath(); c.stroke();
-        c.beginPath(); c.moveTo(436, 291); c.lineTo(400, 288); c.lineTo(396, 328); c.lineTo(438, 331); c.closePath(); c.stroke();
+        c.lineJoin = 'round';
+        // 좌·우 타자 박스 (원근 사다리꼴) — 타자석을 거의 끝까지 뒤로(포수 옆, 위로 27px) 올렸다
+        var boxes = [
+          [[524, 279], [560, 276], [564, 316], [522, 319]],   // 우타석(화면 오른쪽 — 타자 자리)
+          [[436, 279], [400, 276], [396, 316], [438, 319]],   // 좌타석(화면 왼쪽)
+          [[448, 339], [512, 339], [524, 364], [436, 364]]    // 포수석(홈플레이트 뒤)
+        ];
+        for (var b = 0; b < boxes.length; b++) {
+          var q = boxes[b];
+          c.beginPath(); c.moveTo(q[0][0], q[0][1]);
+          for (var k = 1; k < 4; k++) c.lineTo(q[k][0], q[k][1]);
+          c.closePath();
+          c.strokeStyle = 'rgba(16,24,60,.40)'; c.lineWidth = 4.2; c.stroke();
+          c.strokeStyle = 'rgba(255,255,255,.94)'; c.lineWidth = 2.1; c.stroke();
+        }
         // 홈 플레이트 (오각형)
-        c.fillStyle = '#ffffff'; c.strokeStyle = '#1c2258'; c.lineWidth = 1.6;
+        c.fillStyle = '#ffffff'; c.strokeStyle = '#1c2258'; c.lineWidth = 1.8;
         c.beginPath();
         c.moveTo(468.5, 320); c.lineTo(491.5, 320); c.lineTo(491.5, 326); c.lineTo(480, 333); c.lineTo(468.5, 326);
         c.closePath(); c.fill(); c.stroke();
@@ -862,7 +917,7 @@
       }
 
       /* ── 타자 (좌타 · 오른쪽 타석 · 헬멧·유니폼·스탠스·스윙) — 7.5등신 비율, 1.27배 확대 + 타자석 뒤로 ── */
-      var BAT_SCALE = 1.27, BAT_LIFT = 15;   // 타자 크기 확대(키 ~86 → ~111px) + 타자석을 투수에서 먼 쪽(위)으로 15px
+      var BAT_SCALE = 1.27, BAT_LIFT = 27;   // 타자 크기 확대(키 ~86 → ~111px) + 타자석을 거의 끝까지 뒤로(포수 옆, 15 → 27px)
       function drawBatter(c) {
         var b = S.batter || { num: 1 };
         var jersey = TEAM_COLORS[(S.stage - 1) % TEAM_COLORS.length];
@@ -1059,70 +1114,70 @@
         c.restore();
       }
 
-      /* ── 투수(시선이 손 위치에서 시작하는 어깨너머 프레이밍): 와인드업·투구 폼·팔로우 스루 ──
-         몸은 화면 오른쪽 아래로 물러나고, 던지는 팔이 화면 아래 중앙의 릴리스 손(REL)으로 뻗는다.
-         소매·팔뚝·손·목·모자 뒤통수는 매끄러운 곡선 실루엣과 원통 명암으로 사람답게 그린다 */
+      function pitcherBob() { return Math.sin(S.time * 1.7) * 1.4; }
+      function pitcherPose() {
+        /* 현재 위상에 맞는 투구 자세 (aim·gauge = 세트, windup = 키프레임, flight/result = 팔로우 스루) */
+        if (S.phase === 'windup') return windPose(S.t / WINDUP_T);
+        if (S.phase === 'flight' && S.pitch) return followPose(clamp(S.t / (S.pitch.T * 0.5), 0, 1));
+        if (S.phase === 'result') return followPose(1);
+        return windPose(0);
+      }
+
+      /* ── 투수(등번호 24): 다리 들어올리는 와인드업 → 상체 비틀어 뒤로 젖힘 → 채찍처럼 뿌리는
+         릴리스 → 몸 앞을 가로지르는 풀 팔로우 스루. 소매·팔뚝·손·목·모자 뒤통수는 매끄러운
+         곡선 실루엣과 원통 명암으로 사람답게 그린다 ── */
       function drawPitcher(c) {
         var cx = 480 + 66;
+        var AY = 452;                 // 몸통 기준 높이 (기존 482 → 30px 위: 허벅지와 무릎 들어올림까지 보이게)
         var phase = S.phase;
-        var w = 0, follow = 0;
-        if (phase === 'windup') w = clamp(S.t / WINDUP_T, 0, 1);
-        else if (phase === 'flight') follow = 0.55;
-        else if (phase === 'result') follow = 1;
-        var bob = Math.sin(S.time * 1.7) * 1.4;
-        var rockDx = 0, rockDy = 0, tilt = 0;
-        if (phase === 'windup') {
-          rockDx = Math.sin(w * Math.PI) * 10;
-          rockDy = Math.sin(w * Math.PI) * 4;
-          tilt = Math.sin(w * Math.PI) * 0.05;
-        } else if (follow) {
-          rockDx = 8;
-          rockDy = 10 + bob * 0.3;
-          tilt = 0.035;
-        }
+        var pose = pitcherPose();
+        var bob = pitcherBob();
+        var rockDx = pose.rockDx, rockDy = pose.rockDy, tilt = pose.tilt, twist = pose.twist;
+        var handX = pose.handX, handY = pose.handY + ((phase === 'aim' || phase === 'gauge' || phase === 'windup') ? bob * 1.2 : 0);
+        var holding = (phase === 'aim' || phase === 'gauge' || phase === 'windup');
         c.save();
         c.lineCap = 'round'; c.lineJoin = 'round';
         // 마운드 위 그림자
         c.fillStyle = 'rgba(0,0,0,.24)';
-        c.beginPath(); c.ellipse(cx + 4, 592, 128, 24, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(cx + 4, 596, 128, 24, 0, 0, Math.PI * 2); c.fill();
 
-        /* ── 팔 위치 계산 ── */
-        // 글러브 팔 (왼쪽 어깨 → 화면 왼쪽 아래 글러브)
-        var gLift = phase === 'windup' ? Math.sin(w * Math.PI) * -34 : (follow ? 12 : 0);
-        var gSh = { x: cx - 58 + rockDx, y: 508 + rockDy + bob * 0.4 };
-        var gEl = { x: 398 + rockDx * 0.5, y: 531 + gLift * 0.4 + bob * 0.3 };
-        var glX = 336 + rockDx * 0.2, glY = 518 + gLift + bob * 0.4;
-        var gWr = { x: glX + 25, y: glY + 3 };
-        // 던지는 팔 (오른팔) — 화면 아래 중앙 릴리스 손(REL)으로 뻗는다
-        var shX = cx + 58 + rockDx, shY = 502 + rockDy + bob * 0.5;
-        var handX, handY;
-        if (phase === 'windup') {
-          var wh = windupHand(S.t);
-          handX = wh.x; handY = wh.y;
-        } else if (phase === 'flight' && S.pitch) {
-          var kf = clamp(S.t / (S.pitch.T * 0.5), 0, 1);
-          handX = REL.x + (398 - REL.x) * kf * kf;
-          handY = REL.y + (546 - REL.y) * kf * kf;
-        } else if (phase === 'result') {
-          handX = 398; handY = 548;
-        } else {
-          handX = REL.x; handY = REL.y + bob * 1.2;
-        }
-        var holding = (phase === 'aim' || phase === 'gauge' || phase === 'windup');
-        // 팔꿈치 (바깥쪽·아래로 자연스럽게 굽는다)
-        var emx = (shX + handX) / 2, emy = (shY + handY) / 2;
-        var ex = emx + 18, ey = emy + 15;
-        if (phase === 'windup' && w > 0.2 && w < 0.75) { ex = emx + 30; ey = emy - 2; }
-        var tdx = handX - ex, tdy = handY - ey, tlen = Math.sqrt(tdx * tdx + tdy * tdy) || 1;
-        var tux = tdx / tlen, tuy = tdy / tlen;               // 팔꿈치 → 손 방향
-        var wrX = handX - tux * 15.5, wrY = handY - tuy * 15.5; // 손목
+        /* ── 다리: 흰 바지 허벅지 + 글러브 쪽 다리 무릎 들어올리기 ── */
+        var legTop = AY + 108 + rockDy * 0.3;
+        // 축발(오른쪽) 다리 — 버티는 다리
+        ptLimb(c, [{ x: cx + 27 + rockDx * 0.5, y: legTop }, { x: cx + 31 + rockDx * 0.4, y: legTop + 44 }, { x: cx + 34 + rockDx * 0.3, y: legTop + 84 }],
+          [26, 24, 22], '#ffffff', '#dfe5f6', '#9aa5c6', 'rgba(20,28,80,.5)', 2, 8);
+        c.strokeStyle = 'rgba(28,42,110,.42)'; c.lineWidth = 2.4;
+        c.beginPath(); c.moveTo(cx + 12 + rockDx * 0.5, legTop + 8); c.lineTo(cx + 17 + rockDx * 0.4, legTop + 84); c.stroke();
+        // 글러브 쪽(왼쪽) 다리 — 무릎을 높이 들어올렸다가 내려 디딘다
+        var kL = pose.legLift;
+        var hipL = { x: cx - 27 + rockDx * 0.5, y: legTop };
+        var kneeL = { x: hipL.x - 2 - 64 * kL, y: hipL.y + 44 - 104 * kL };
+        var anklL = { x: kneeL.x + 4 + 22 * kL, y: kneeL.y + 46 - 6 * kL };
+        ptLimb(c, [hipL, { x: (hipL.x + kneeL.x) / 2 - 3 * kL, y: (hipL.y + kneeL.y) / 2 + 1 }, kneeL],
+          [26, 25, 19], '#ffffff', '#e4e9f8', '#9aa5c6', 'rgba(20,28,80,.5)', 2, 8);
+        var sdx = anklL.x - kneeL.x, sdy = anklL.y - kneeL.y, sl = Math.sqrt(sdx * sdx + sdy * sdy) || 1;
+        var sux = sdx / sl, suy = sdy / sl;
+        var cuffP = { x: kneeL.x + sux * 12, y: kneeL.y + suy * 12 };
+        ptLimb(c, [kneeL, cuffP], [19, 17], '#f4f6fc', '#dfe5f6', '#9aa5c6', 'rgba(20,28,80,.5)', 1.8, 4);
+        ptLimb(c, [{ x: cuffP.x + sux * 2, y: cuffP.y + suy * 2 }, { x: anklL.x - sux * 7, y: anklL.y - suy * 7 }, anklL],
+          [13, 13, 9], '#3f5fd0', '#22327e', '#10173f', 'rgba(8,12,44,.6)', 1.8, 6);
+        c.save();
+        c.translate(anklL.x + 4, anklL.y + 5); c.rotate(0.16 + 0.55 * kL);
+        c.fillStyle = '#16246b'; c.strokeStyle = 'rgba(8,12,44,.7)'; c.lineWidth = 1.8;
+        c.beginPath(); c.ellipse(0, 0, 21, 9, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+        c.fillStyle = '#e9eeff'; c.fillRect(-13, -1.5, 20, 2.6);
+        c.restore();
 
-        /* ── 글러브 팔: 팔뚝(피부) → 소매 → 손목 밴드 → 글러브 ── */
+        /* ── 글러브 팔 (왼쪽 어깨 → 글러브): 팔뚝(피부) → 소매 → 손목 밴드 → 글러브 ── */
+        var gSh = { x: cx - 58 + rockDx - twist * 10, y: AY + 26 + rockDy + bob * 0.4 };
+        var gEl = { x: pose.gelbX, y: pose.gelbY };
+        var glX = pose.gloveX, glY = pose.gloveY + bob * 0.4;
+        var gWr = { x: glX + 17, y: glY + 3 };
         var gLen = Math.sqrt((gEl.x - gSh.x) * (gEl.x - gSh.x) + (gEl.y - gSh.y) * (gEl.y - gSh.y)) || 1;
         var gd1 = { x: (gEl.x - gSh.x) / gLen, y: (gEl.y - gSh.y) / gLen };
         var gCuff = { x: gSh.x + gd1.x * gLen * 0.64, y: gSh.y + gd1.y * gLen * 0.64 };
         // 팔뚝 (소매 속에서 시작해 팔꿈치를 지나 글러브 손목까지 — 매끄러운 곡선 실루엣)
-        ptLimb(c, [{ x: gCuff.x + gd1.x * 3, y: gCuff.y + gd1.y * 3 }, gEl, { x: glX + 6, y: glY + 1 }],
+        ptLimb(c, [{ x: gCuff.x + gd1.x * 3, y: gCuff.y + gd1.y * 3 }, gEl, { x: glX + 5, y: glY + 2 }],
           [8.4, 7.4, 5.8], '#f6cfa4', '#e8b88a', '#a9683c', 'rgba(112,64,30,.55)', 1.4, 10);
         // 소매 (어깨 → 팔꿈치 앞 — 매끄럽게 좁아지는 소매)
         ptLimb(c, [gSh, { x: (gSh.x + gCuff.x) / 2, y: (gSh.y + gCuff.y) / 2 + 1 }, gCuff],
@@ -1138,27 +1193,30 @@
         var gwdx = gWr.x - gEl.x, gwdy = gWr.y - gEl.y, gwlen = Math.sqrt(gwdx * gwdx + gwdy * gwdy) || 1;
         var gwux = gwdx / gwlen, gwuy = gwdy / gwlen;
         ptLimb(c, [{ x: gWr.x - gwux * 2.5, y: gWr.y - gwuy * 2.5 }, { x: gWr.x + gwux * 2.5, y: gWr.y + gwuy * 2.5 }],
-          [6.4, 6.1], '#ffffff', '#e8edff', '#aeb8d8', 'rgba(40,50,100,.45)', 1.3, 4);
+          [6.0, 5.7], '#ffffff', '#e8edff', '#aeb8d8', 'rgba(40,50,100,.45)', 1.3, 4);
         // 글러브 (가죽 미트 · 웰팅 · 손가락 칸)
-        var glG = c.createRadialGradient(glX - 8, glY - 10, 3, glX, glY, 34);
+        var glG = c.createRadialGradient(glX - 7, glY - 8, 3, glX, glY, 28);
         glG.addColorStop(0, '#cf8a4a'); glG.addColorStop(0.6, '#a5682f'); glG.addColorStop(1, '#6d3d16');
         c.fillStyle = glG;
-        c.beginPath(); c.ellipse(glX - 2, glY, 23, 27, -0.15, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#3f2208'; c.lineWidth = 2.6; c.stroke();
-        c.strokeStyle = 'rgba(255,222,168,.78)'; c.lineWidth = 2;
-        c.beginPath(); c.arc(glX - 2, glY + 2, 14, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
-        c.beginPath(); c.moveTo(glX - 8, glY - 20); c.lineTo(glX + 6, glY - 24); c.lineTo(glX + 14, glY - 12); c.stroke();
-        c.beginPath(); c.moveTo(glX - 12, glY - 8); c.quadraticCurveTo(glX - 2, glY - 4, glX + 10, glY - 10); c.stroke();
+        c.beginPath(); c.ellipse(glX - 2, glY, 19, 22, -0.15, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#3f2208'; c.lineWidth = 2.4; c.stroke();
+        c.strokeStyle = 'rgba(255,222,168,.78)'; c.lineWidth = 1.9;
+        c.beginPath(); c.arc(glX - 2, glY + 2, 11.5, Math.PI * 1.1, Math.PI * 1.9); c.stroke();
+        c.beginPath(); c.moveTo(glX - 7, glY - 17); c.lineTo(glX + 5, glY - 20); c.lineTo(glX + 11, glY - 10); c.stroke();
+        c.beginPath(); c.moveTo(glX - 10, glY - 7); c.quadraticCurveTo(glX - 2, glY - 3.5, glX + 8, glY - 8.5); c.stroke();
         c.fillStyle = '#4a280c';
-        c.beginPath(); c.ellipse(glX - 2, glY + 4, 11, 12, 0, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = 'rgba(63,34,8,.6)'; c.lineWidth = 1.8;
-        c.beginPath(); c.moveTo(glX - 14, glY + 8); c.lineTo(glX - 4, glY + 16); c.stroke();
-        c.beginPath(); c.moveTo(glX - 6, glY + 13); c.lineTo(glX + 4, glY + 18); c.stroke();
+        c.beginPath(); c.ellipse(glX - 2, glY + 3.5, 9, 10, 0, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(63,34,8,.6)'; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(glX - 12, glY + 7); c.lineTo(glX - 3, glY + 13.5); c.stroke();
+        c.beginPath(); c.moveTo(glX - 5, glY + 11); c.lineTo(glX + 4, glY + 15); c.stroke();
 
-        /* ── 몸통 (등 뒤: 어깨·등번호·벨트·바지) — 화면 오른쪽 아래로 ── */
+        /* ── 몸통 (등 뒤: 어깨·등번호 24·벨트·바지) — 비틀림(twist) + 기울기 회전 ── */
         c.save();
-        c.translate(cx + rockDx, 482 + rockDy + bob * 0.5);
+        c.translate(cx + rockDx, AY + rockDy + bob * 0.5);
         c.rotate(tilt);
+        c.translate(0, 108);
+        c.transform(1 - Math.abs(twist) * 0.20, 0, -twist * 0.30, 1, 0, 0);
+        c.translate(0, -108);
         // 바지 (허리 아래 — 명암·주름)
         var pg = c.createLinearGradient(-52, 0, 52, 0);
         pg.addColorStop(0, '#c9d2ec'); pg.addColorStop(0.45, '#eef1fb'); pg.addColorStop(1, '#c2cbe8');
@@ -1223,7 +1281,7 @@
         c.restore();
 
         /* ── 목·머리(뒤통수)·모자 — 매끄러운 실루엣 ── */
-        var hx = cx + rockDx * 1.1, hy = 440 + rockDy * 0.8 + bob;
+        var hx = cx + rockDx * 1.1 + twist * 9, hy = AY - 42 + rockDy * 0.8 + bob;
         // 목덜미: 머리 밑에서 칼라로 자연스럽게 모이는 곡선 (블록·띠 없이 원통 명암)
         var nkG = c.createLinearGradient(hx - 19, 0, hx + 19, 0);
         nkG.addColorStop(0, '#f4cda2'); nkG.addColorStop(0.45, '#e8b88a'); nkG.addColorStop(1, '#b0703f');
@@ -1289,13 +1347,18 @@
         c.beginPath(); c.ellipse(hx - 26.5, hy + 10, 3.6, 6.2, 0.16, 0, Math.PI * 2); c.fill(); c.stroke();
         c.beginPath(); c.ellipse(hx + 26.5, hy + 10, 3.6, 6.2, -0.16, 0, Math.PI * 2); c.fill(); c.stroke();
         // 칼라 금색 띠 (목 아래를 감싸는 뒤쪽 테두리 — 목 위에 덧그림)
-        var colX = cx + rockDx, colY = 482 + rockDy + bob * 0.5 - 4;
+        var colX = cx + rockDx, colY = AY + rockDy + bob * 0.5 - 4;
         c.strokeStyle = '#ffd24d'; c.lineWidth = 4.4; c.lineCap = 'round';
         c.beginPath(); c.ellipse(colX, colY + 1, 19.5, 6.6, 0, 0.07 * Math.PI, 0.93 * Math.PI); c.stroke();
         c.strokeStyle = 'rgba(8,12,44,.3)'; c.lineWidth = 1.5;
         c.beginPath(); c.ellipse(colX, colY + 1, 19.5, 6.6, 0, 0.04 * Math.PI, 0.96 * Math.PI); c.stroke();
 
-        /* ── 던지는 팔 (오른팔): 팔뚝 → 소매 → 손 → 손목 밴드 ── */
+        /* ── 던지는 팔 (오른팔): 어깨 → 팔꿈치 → 손목 → 손 ── */
+        var shX = cx + 58 + rockDx + twist * 16, shY = AY + 20 + rockDy + bob * 0.5;
+        var ex = pose.elbX, ey = pose.elbY;
+        var tdx = handX - ex, tdy = handY - ey, tlen = Math.sqrt(tdx * tdx + tdy * tdy) || 1;
+        var tux = tdx / tlen, tuy = tdy / tlen;               // 팔꿈치 → 손 방향
+        var wrX = handX - tux * 15.5, wrY = handY - tuy * 15.5; // 손목
         var tLen = Math.sqrt((ex - shX) * (ex - shX) + (ey - shY) * (ey - shY)) || 1;
         var td1 = { x: (ex - shX) / tLen, y: (ey - shY) / tLen };
         var tCuff = { x: shX + td1.x * tLen * 0.66, y: shY + td1.y * tLen * 0.66 };
@@ -1623,7 +1686,7 @@
           return;
         }
         if (S.phase === 'windup') {
-          var wh = windupHand(S.t);
+          var wh = windupHand(S.t, S.time);
           drawBaseball(c, wh.x, wh.y, BALL_R0, S.ball.q);
           drawPitcherGrip(c, wh.x, wh.y, BALL_R0);
           return;
