@@ -801,6 +801,40 @@
         '<circle cx="118" cy="86" r="12" fill="none" stroke="#ffe27a" stroke-width="2.2" stroke-dasharray="4 4" class="a-pulse"/>' +
         '<path d="M206 98 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
       '</svg>',
+    homerun:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="hrSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1238"/><stop offset=".65" stop-color="#2a3f96"/><stop offset="1" stop-color="#6b5bd6"/></linearGradient>' +
+          '<linearGradient id="hrGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c7a43"/><stop offset="1" stop-color="#3cbf6c"/></linearGradient>' +
+        '</defs>' +
+        '<rect x="6" y="6" width="228" height="128" rx="12" fill="url(#hrSky)"/>' +
+        '<rect x="6" y="42" width="228" height="26" fill="#101a52"/>' +
+        '<g>' +
+          '<circle cx="18" cy="50" r="2.4" fill="#fff"/><circle cx="32" cy="56" r="2.4" fill="#ffe27a"/><circle cx="46" cy="49" r="2.4" fill="#ff7a8a"/><circle cx="60" cy="56" r="2.4" fill="#7cc4ea"/><circle cx="74" cy="50" r="2.4" fill="#fff"/><circle cx="88" cy="57" r="2.4" fill="#ffb46b"/><circle cx="102" cy="50" r="2.4" fill="#c9a6ff"/><circle cx="116" cy="56" r="2.4" fill="#fff"/>' +
+          '<circle cx="130" cy="50" r="2.4" fill="#ffe27a"/><circle cx="144" cy="56" r="2.4" fill="#7cc4ea"/><circle cx="158" cy="50" r="2.4" fill="#ff7a8a"/><circle cx="172" cy="57" r="2.4" fill="#fff"/><circle cx="186" cy="50" r="2.4" fill="#8fe5c0"/><circle cx="200" cy="56" r="2.4" fill="#ffe27a"/><circle cx="214" cy="50" r="2.4" fill="#fff"/><circle cx="226" cy="56" r="2.4" fill="#ffb46b"/>' +
+        '</g>' +
+        '<rect x="6" y="66" width="228" height="10" fill="#0f5238"/>' +
+        '<rect x="6" y="66" width="228" height="2.5" fill="#ffe27a"/>' +
+        '<path d="M6 76 H234 V134 H6 Z" fill="url(#hrGrass)"/>' +
+        '<path d="M6 92 H234 V102 H6 Z" fill="rgba(255,255,255,.07)"/>' +
+        '<path d="M6 114 H234 V124 H6 Z" fill="rgba(255,255,255,.07)"/>' +
+        '<rect x="98" y="72" width="44" height="44" rx="3" fill="rgba(10,20,60,.28)" stroke="#c4e9ff" stroke-width="2" class="a-pulse"/>' +
+        '<path d="M98 84 h44 M98 98 h44 M113 72 v44 M128 72 v44" stroke="rgba(160,200,255,.3)" stroke-width="1"/>' +
+        '<g class="a-bob">' +
+          '<circle cx="66" cy="96" r="8" fill="#f1c59b"/><path d="M58 94 a8 8 0 0 1 16 0z" fill="#1d3a9e"/>' +
+          '<rect x="57" y="102" width="18" height="22" rx="6" fill="#fbfaf4" stroke="#1c2258" stroke-width="1.4"/>' +
+          '<path d="M60 124 l-2 8 M72 124 l2 8" stroke="#f1eee6" stroke-width="5" stroke-linecap="round"/>' +
+          '<line x1="76" y1="104" x2="96" y2="86" stroke="#e2b166" stroke-width="5" stroke-linecap="round"/>' +
+        '</g>' +
+        '<path d="M104 92 Q140 36 204 28" fill="none" stroke="#ffe27a" stroke-width="2.5" stroke-dasharray="5 5" class="a-dash"/>' +
+        '<g class="a-pulse">' +
+          '<circle cx="204" cy="26" r="9" fill="#fff" stroke="#d62d40" stroke-width="1.6"/>' +
+          '<path d="M198 22 q6 6 12 0 M198 30 q6 -6 12 0" fill="none" stroke="#d62d40" stroke-width="1.4"/>' +
+        '</g>' +
+        '<path d="M176 16 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#ffd23d" class="a-spin"/>' +
+        '<path d="M30 24 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#ff5c6d" class="a-pulse"/>' +
+        '<text x="120" y="20" text-anchor="middle" font-size="11" font-weight="900" fill="#ffe27a" font-family="sans-serif">HOME RUN!</text>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -940,7 +974,7 @@
     { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade', 'maze', 'ageofwar'] },
     { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'sled', 'brick', 'fishing', 'defender'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['tower', 'word', 'spot', 'mines', 'rescue', 'merge'] },
-    { id: 'board', label: '🎱 보드 · 당구 · 스포츠', tab: '🎱 보드·당구·스포츠', ids: ['janggi', 'omok', 'billiards3', 'billiards4', 'freekick'] }
+    { id: 'board', label: '🎱 보드 · 당구 · 스포츠', tab: '🎱 보드·당구·스포츠', ids: ['janggi', 'omok', 'billiards3', 'billiards4', 'freekick', 'homerun'] }
   ];
   var activeGenre = 'all';
 
@@ -1059,7 +1093,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
@@ -1198,7 +1232,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 22종';
+    document.title = '동구 아케이드 — 무료 미니게임 23종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
