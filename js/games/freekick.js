@@ -28,6 +28,8 @@
   var AIM_PEAK_CAP = 150;                 // 예상 궤적 최고점 상한(px, 화면 밖으로 솟지 않게)
   var ELEV_DEFAULT = 0.5;                 // 기본 조준 높이(0=땅볼 ~ 1=탑 코너)
   var AIM_ZONE_Y = 268;                   // 화면에서 골대 조준 영역(골대 문 안쪽)의 아래 끝(960×600 기준)
+  var POWER_HALF = 0.72;                  // 2단계 왕복 파워 게이지: 약하게→강하게 한쪽 편도 시간(초)
+  var AIM_PREVIEW_POWER = 60;             // 1단계(위치 지정) 궤적 미리보기에 쓰는 기준 파워(%)
 
   /* ── 낮은 백뷰 카메라(차는 선수 눈높이 부근의 낮은 시점) ───────── */
   var CAM = { focal: 600, horizon: 160, h: 76, zSpot: 130, zGoal: 470, span: 340 };
@@ -175,20 +177,20 @@
     emoji: '⚽',
     theme: 'freekick',
     tags: ['축구', '스포츠'],
-    desc: '낮은 백뷰 시점에서 공을 뒤로 당겼다 놓아 프리킥 골! 당점 패드로 커브·드라이브·로빙을 걸고, 수비벽과 골키퍼를 피해 탑 코너를 노리세요.',
+    desc: '골대 위 목표 지점을 먼저 지정하고, 약하게↔강하게 왕복하는 파워 게이지가 원하는 힘에 왔을 때 Space로 슛! 당점 패드로 공을 찰 지점을 바꾸면 회전에 따른 포물선 궤적이 실시간으로 변합니다. 수비벽과 골키퍼를 피해 탑 코너를 노리세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) {
       if (v === null || v === undefined) return '-';
       return Arcade.fmtNumber(v) + '점';
     },
-    controls: '골대 위 마우스 커서로 좌우·높이 조준 · 골대(또는 공)를 누른 채 아래로 당겼다 놓아 슛 · ←→ 좌우 · ↑↓ 높이 · Space 슛 · 당점 패드로 커브/드라이브(가운데 클릭 = 초기화)',
+    controls: '① 골대 위 커서(또는 ←→↑↓)로 좌우·높이 위치 지정 → 클릭/Enter로 확정 · ② 왕복 파워 게이지가 원하는 힘에 왔을 때 Space/클릭으로 슛 · 당점 패드로 커브·드라이브·로빙(가운데 클릭 = 초기화) · 우클릭/Esc/다시 조준으로 위치 재지정',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
           '<div class="game-head">' +
             '<div>' +
               '<h1>⚽ 동구 프리킥 커브슛</h1>' +
-              '<p class="sub">낮은 시점에서 공을 뒤로 당겼다 놓아 프리킥 골을 노려 보세요!</p>' +
+              '<p class="sub">① 골대로 날아갈 위치를 먼저 지정하고, ② 왕복하는 파워 게이지가 원하는 힘에 왔을 때 슛!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="fk-score">0</span></div>' +
@@ -221,14 +223,14 @@
                 '</div>' +
               '</div>' +
               '<div class="fk-powerwrap">' +
-                '<label class="fk-lbl" for="fk-power">파워 <span id="fk-powval">60%</span></label>' +
-                '<input class="fk-power" id="fk-power" type="range" min="20" max="100" step="5" value="60" />' +
+                '<label class="fk-lbl" for="fk-power">⚡ 파워 <span id="fk-powval">대기</span> <small id="fk-powhint">① 위치 지정 후 결정</small></label>' +
+                '<input class="fk-power" id="fk-power" type="range" min="0" max="100" step="1" value="60" tabindex="-1" style="pointer-events:none;cursor:default" aria-label="왕복 파워 게이지 표시" />' +
               '</div>' +
               '<div class="fk-wind" id="fk-wind">바람: 없음</div>' +
               '<p class="fk-rule" id="fk-rule"></p>' +
-              '<div class="fk-modes"><button class="btn" type="button" id="fk-new">🔄 새 게임</button></div>' +
+              '<div class="fk-modes"><button class="btn" type="button" id="fk-reaim" style="display:none">🎯 다시 조준</button><button class="btn" type="button" id="fk-new">🔄 새 게임</button></div>' +
             '</div>' +
-            '<p class="fk-hint"><b>골대 위에서 마우스 커서를 움직이면 좌우·높이가 함께 조준</b>되고, <b>그 자리(또는 공)를 누른 채 아래로 당겼다 놓으면 키커가 도움닫기 후 슛!</b> (키보드 ←→ 좌우 · ↑↓ 높이 · Space 슛) 오른쪽 <b>당점 패드</b>에서 찰 지점을 골라 <b>커브·드라이브·로빙</b>을 걸어 수비벽과 골키퍼를 피해 <b>탑 코너</b>를 노리세요. 탑 코너 골은 보너스!</p>' +
+            '<p class="fk-hint"><b>① 골대 위에서 마우스 커서를 움직여 목표 지점(좌우·높이)을 고르고 클릭(또는 Enter)하면 위치 지정 완료!</b> 오른쪽 <b>당점 패드</b>로 공을 찰 지점을 바꾸면 회전에 따른 <b>포물선 궤적</b>이 점선으로 실시간으로 변해요. <b>② 이어서 왕복하는 파워 게이지가 원하는 힘(약하게↔강하게)에 왔을 때 Space 또는 화면 클릭으로 슛!</b> 위치를 다시 고르려면 우클릭·Esc 또는 <b>다시 조준</b> 버튼. (키보드 ←→ 좌우 · ↑↓ 높이) 탑 코너 골은 보너스!</p>' +
           '</div>' +
         '</div>';
 
@@ -249,6 +251,8 @@
       var retryBtn = $('fk-retry');
       var powerEl = $('fk-power');
       var powValEl = $('fk-powval');
+      var powHintEl = $('fk-powhint');
+      var reaimBtn = $('fk-reaim');
       var spinInfoEl = $('fk-spininfo');
       var windEl = $('fk-wind');
       var ruleEl = $('fk-rule');
@@ -271,7 +275,9 @@
         cam: { x: GOAL_CX, k: 340 / 318, tan: 0 },
         aimAngle: -Math.PI / 2,
         elev: ELEV_DEFAULT,
-        power: 60,
+        power: AIM_PREVIEW_POWER,
+        powerT: 0,             // 2단계 왕복 파워 게이지 경과(초)
+        locked: false,         // 위치 지정 완료(잠금) 여부
         spin: { x: 0, y: 0 },
         wind: { dir: 0, lvl: 0, ax: 0 },
         wall: { n: 2, cx: GOAL_CX, y: 358, half: 20, jump: false, jumpH: 0, jumpStart: 0, jumpDur: 0.5 },
@@ -286,7 +292,10 @@
         kick: null, mood: null, windup: 0
       };
       S.bestBefore = S.best;
-      var drag = null;
+      var press = null;        // 1단계: 캔버스를 누른 손가락/마우스 추적
+      var _powKey = '';
+      // 2단계(왕복 파워 게이지)에서 Esc는 '다시 조준'(취소) — 그 외에는 공용 Esc 일시정지
+      if (Arcade.setEscGuard) Arcade.setEscGuard(function () { return S.phase === 'power' && !S.over; });
 
       /* ── 카메라·원근 투영 ───────────────────────────────────────
          키커(공) 바로 뒤 낮은 시점(높이 CAM.h)에서 골대를 올려다본다.
@@ -1224,7 +1233,7 @@
         return { x: p.x, y: p.y - ballRadiusAt(p.z) * 0.9, z: p.z };
       }
       function drawAim(c) {
-        if (S.phase !== 'aim' || S.over) return;
+        if ((S.phase !== 'aim' && S.phase !== 'power') || S.over) return;
         var bx = S.spot.x, by = S.spot.y, i;
         var bp = ballScreen(S.ball);
         var sim = simulateShot(bx, by, S.aimAngle, S.power, S.spin.x, S.spin.y, S.elev);
@@ -1277,17 +1286,7 @@
         c.strokeStyle = 'rgba(255,226,122,.8)'; c.lineWidth = 1.5; c.stroke();
         c.fillStyle = '#ffe27a'; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.fillText(chip, cx, cy + 1);
-        // 드래그 중 당김 선 & 손잡이(아래로 당기는 동안에만 — 조준선과 헷갈리지 않게)
-        if (drag && drag.id !== undefined && drag.pulling) {
-          c.beginPath(); c.moveTo(drag.ax, drag.ay); c.lineTo(drag.x, drag.y);
-          c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 2; c.setLineDash([5, 5]); c.stroke(); c.setLineDash([]);
-          c.beginPath(); c.arc(drag.ax, drag.ay, 5, 0, Math.PI * 2);
-          c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 1.6; c.stroke();
-          c.beginPath(); c.arc(drag.x, drag.y, 9, 0, Math.PI * 2);
-          c.fillStyle = 'rgba(255,255,255,.22)'; c.fill();
-          c.strokeStyle = '#ffe27a'; c.lineWidth = 2.4; c.stroke();
-        }
-        // 공 주변 파워 링(드래그할수록 차오름)
+        // 공 주변 파워 링 — 2단계 왕복 게이지의 힘에 맞춰 차오름
         var wp = clamp(S.windup, 0, 1);
         if (wp > 0.015) {
           var R2 = bp.R + 7 + wp * 7;
@@ -1298,24 +1297,75 @@
         c.restore();
       }
 
-      /* ── 그리기: 파워 칩(좌상단) · 바람 칩(우상단) ── */
-      function drawPowerChip(c) {
-        var x = 16, y = 14, w = 196, h = 34;
+      /* ── 그리기: 1단계 안내 칩(좌상단) · 2단계 왕복 파워 게이지(상단 중앙) · 바람 칩(우상단) ── */
+      function drawStepChip(c) {
+        if (S.over || S.phase !== 'aim') return;
+        var label = '① 골대 위 목표를 클릭(탭)!';
         c.save();
-        c.fillStyle = 'rgba(8,14,44,.8)';
-        rr(c, x, y, w, h, 12); c.fill();
-        c.strokeStyle = 'rgba(255,226,122,.75)'; c.lineWidth = 1.6; c.stroke();
-        c.fillStyle = '#ffe27a'; c.font = '900 11px ' + FONT; c.textAlign = 'left'; c.textBaseline = 'middle';
-        c.fillText(drag && drag.pulling ? '놓으면 슛!' : '파워', x + 12, y + 18);
-        var bx0 = x + 62, bw = w - 104, by0 = y + 10, bh = 14;
-        c.fillStyle = 'rgba(255,255,255,.16)';
-        rr(c, bx0, by0, bw, bh, 7); c.fill();
-        var pg = c.createLinearGradient(bx0, 0, bx0 + bw, 0);
-        pg.addColorStop(0, '#4be08a'); pg.addColorStop(0.55, '#ffe27a'); pg.addColorStop(1, '#ff4d6d');
+        c.font = '900 12.5px ' + FONT;
+        var w = c.measureText(label).width + 28;
+        var x = 16, y = 14, h = 30;
+        c.fillStyle = 'rgba(8,14,44,.82)';
+        rr(c, x, y, w, h, 15); c.fill();
+        c.strokeStyle = 'rgba(125,243,255,.85)'; c.lineWidth = 1.6; c.stroke();
+        c.fillStyle = '#a8f4ff'; c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.fillText(label, x + 14, y + h / 2 + 1);
+        c.restore();
+      }
+      /* 월척낚시식 왕복 파워 바 — 바늘이 약하게(0%)↔강하게(100%)를 부드럽게 오간다.
+         Space/클릭을 누르는 그 순간의 바늘 위치가 곧 슛 파워가 된다. */
+      function drawPowerGauge(c) {
+        if (S.over) return;
+        if (S.phase !== 'power' && S.phase !== 'kick') return;
+        var val = clamp((S.phase === 'kick' && S.kick) ? S.kick.power : S.power, 0, 100);
+        var gw = 470, gh = 74, gx = (W - gw) / 2, gy = 10;
+        var tx = gx + 20, tw = gw - 110, ty = gy + 30, th = 20;
+        var nx = tx + tw * val / 100;
+        c.save();
+        // 패널
+        c.shadowColor = 'rgba(255,226,122,.35)'; c.shadowBlur = 14;
+        c.fillStyle = 'rgba(8,14,44,.88)';
+        rr(c, gx, gy, gw, gh, 14); c.fill();
+        c.shadowBlur = 0;
+        c.strokeStyle = 'rgba(255,226,122,.9)'; c.lineWidth = 1.8; c.stroke();
+        // 캡션
+        c.font = '900 12.5px ' + FONT; c.textBaseline = 'middle';
+        c.textAlign = 'left'; c.fillStyle = '#a8f4ff';
+        c.fillText('📍 위치 지정 완료', gx + 18, gy + 15);
+        c.textAlign = 'right'; c.fillStyle = '#ffe27a';
+        c.fillText(S.phase === 'kick' ? '슛!' : '② Space / 클릭(탭)으로 슛!', gx + gw - 18, gy + 15);
+        // 트랙(약함 초록 → 강함 빨강)
+        c.fillStyle = 'rgba(255,255,255,.14)';
+        rr(c, tx, ty, tw, th, 10); c.fill();
+        var pg = c.createLinearGradient(tx, 0, tx + tw, 0);
+        pg.addColorStop(0, '#4be08a'); pg.addColorStop(0.5, '#ffe27a'); pg.addColorStop(1, '#ff4d6d');
+        c.save();
+        rr(c, tx, ty, tw, th, 10); c.clip();
         c.fillStyle = pg;
-        rr(c, bx0, by0, Math.max(8, bw * S.power / 100), bh, 7); c.fill();
-        c.fillStyle = '#ffffff'; c.font = '900 11px ' + FONT; c.textAlign = 'right';
-        c.fillText(S.power + '%', x + w - 10, y + 18);
+        c.fillRect(tx, ty, tw * val / 100, th);
+        c.globalAlpha = 0.26; c.fillStyle = '#0a1030';
+        for (var i = 1; i < 10; i++) c.fillRect(tx + tw * i / 10 - 1, ty, 2, th);
+        c.restore();
+        c.strokeStyle = 'rgba(255,255,255,.4)'; c.lineWidth = 1.4;
+        rr(c, tx, ty, tw, th, 10); c.stroke();
+        // 바늘 + 위아래 삼각 포인터
+        c.save();
+        c.shadowColor = '#ffffff'; c.shadowBlur = 10;
+        c.strokeStyle = '#ffffff'; c.lineWidth = 4; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(nx, ty - 6); c.lineTo(nx, ty + th + 6); c.stroke();
+        c.restore();
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.moveTo(nx, ty - 1); c.lineTo(nx - 7, ty - 11); c.lineTo(nx + 7, ty - 11); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(nx, ty + th + 1); c.lineTo(nx - 6, ty + th + 10); c.lineTo(nx + 6, ty + th + 10); c.closePath(); c.fill();
+        // 좌우 라벨
+        c.font = '900 11.5px ' + FONT;
+        c.textAlign = 'left'; c.fillStyle = '#8ef0b8';
+        c.fillText('약하게', tx, ty + th + 15);
+        c.textAlign = 'right'; c.fillStyle = '#ff8fa1';
+        c.fillText('강하게', tx + tw, ty + th + 15);
+        // 현재 힘 %
+        c.textAlign = 'right'; c.fillStyle = '#ffffff'; c.font = '900 19px ' + FONT;
+        c.fillText(Math.round(val) + '%', gx + gw - 18, gy + 47);
         c.restore();
       }
       function drawWindChip(c) {
@@ -1425,7 +1475,8 @@
         drawBallOnPitch(c);
         drawKicker(c);
         drawFx(c);
-        drawPowerChip(c);
+        drawStepChip(c);
+        drawPowerGauge(c);
         drawWindChip(c);
         c.restore();
       }
@@ -1553,6 +1604,8 @@
         S.aimAngle = clampAngle(Math.atan2(GOAL_Y - S.spot.y, GOAL_CX - S.spot.x));
         S.elev = ELEV_DEFAULT;
         S.phase = 'aim';
+        S.locked = false; S.powerT = 0; S.power = AIM_PREVIEW_POWER;
+        syncPowerUi();
         updateHud(); updateRuleUi(); updateWindUi();
       }
       function clampAngle(a) {
@@ -1561,9 +1614,54 @@
         return clamp(a, -Math.PI + 0.26, -0.26);
       }
       function setPower(v) {
-        S.power = clamp(Math.round(v / 5) * 5, 20, 100);
-        powerEl.value = String(S.power);
-        powValEl.textContent = S.power + '%';
+        S.power = clamp(v, 0, 100);
+        syncPowerUi();
+      }
+      /* 파워 표시(오른쪽 패널의 왕복 게이지 미러 + 안내 문구 + 다시 조준 버튼) 동기화 */
+      function syncPowerUi() {
+        var pv = Math.round(S.power);
+        var hint, txt;
+        if (S.over) { hint = '게임 종료'; txt = '—'; }
+        else if (S.phase === 'power') { hint = '왕복 중! Space/클릭으로 결정'; txt = pv + '%'; }
+        else if (S.phase === 'kick') { hint = '슛!'; txt = pv + '%'; }
+        else if (S.phase === 'aim') { hint = '① 위치 지정 후 결정'; txt = '대기'; }
+        else { hint = ''; txt = pv + '%'; }
+        var key = S.phase + '|' + txt + '|' + hint + '|' + pv + '|' + (S.over ? 1 : 0);
+        if (key === _powKey) return;
+        _powKey = key;
+        powerEl.value = String(S.phase === 'aim' ? AIM_PREVIEW_POWER : pv);
+        powValEl.textContent = txt;
+        if (powHintEl) powHintEl.textContent = hint;
+        if (reaimBtn) reaimBtn.style.display = (S.phase === 'power' && !S.over) ? '' : 'none';
+      }
+      /* ── 2단계 타이밍 샷 ─────────────────────────────────────────
+         ① aim: 골대 위 목표(좌우·높이)를 커서/키로 고르고 클릭/Enter로 확정
+         ② power: 약하게(0%)↔강하게(100%)를 왕복하는 파워 게이지가
+            원하는 힘에 왔을 때 Space/클릭 → 그 순간의 힘 그대로 슛! */
+      function lockTarget() {
+        if (S.phase !== 'aim' || S.over) return;
+        S.phase = 'power';
+        S.locked = true;
+        S.powerT = 0;
+        S.power = 0;
+        S.windup = 0;
+        syncPowerUi();
+        showBanner('📍 위치 지정 완료!', 'clear', 900);
+        SND.play('select');
+        draw();
+      }
+      function reaim(silent) {
+        if (S.phase !== 'power' || S.over) return;
+        S.phase = 'aim';
+        S.locked = false;
+        S.windup = 0;
+        S.power = AIM_PREVIEW_POWER;
+        syncPowerUi();
+        if (!silent) {
+          showBanner('다시 조준 — 골대를 클릭해 위치 지정!', 'clear', 900);
+          SND.play('select');
+        }
+        draw();
       }
 
       /* ── 물리·판정 ─────────────────────────────────────────────── */
@@ -1602,10 +1700,11 @@
       /* 드래그를 놓으면 바로 쏘지 않고, 키커가 도움닫기·슈팅 동작을 거쳐
          발이 공에 닿는 순간(KICK_CONTACT) 공을 발사한다. */
       function startKick() {
-        if (S.phase !== 'aim' || S.over) return;
+        if (S.phase !== 'power' || S.over) return;
         S.kick = { t: 0, launched: false, power: S.power, aim: S.aimAngle, elev: S.elev, spinX: S.spin.x, spinY: S.spin.y };
         S.phase = 'kick';
-        drag = null;
+        press = null;
+        syncPowerUi();
         hideBanner();
         SND.play('select');
       }
@@ -1816,6 +1915,8 @@
         S.kick = null; S.mood = null; S.windup = 0;
         resetBall();
         S.phase = 'aim';
+        S.locked = false; S.powerT = 0; S.power = AIM_PREVIEW_POWER;
+        syncPowerUi();
         S.keeper.x = GOAL_CX; S.keeper.target = GOAL_CX; S.keeper.leanTarget = 0; S.keeper.leanAmt = 0; S.keeper.saveAnim = 0;
         S.netShake = 0; S.spray = [];
         updateHud();
@@ -1830,6 +1931,8 @@
       function endGame() {
         S.over = true; S.phase = 'over';
         S.mood = null;
+        S.locked = false;
+        syncPowerUi();
         SND.play('gameover');
         ovTitle.textContent = '게임 종료!';
         ovSub.textContent = '도달 스테이지 ' + S.stage + ' · 최종 점수 ' + Arcade.fmtNumber(S.score) + '점';
@@ -1866,58 +1969,46 @@
         S.elev = clamp((h - H_LO) / (H_HI - H_LO), 0, 1);
       }
       canvas.addEventListener('pointerdown', function (e) {
-        if (S.phase !== 'aim' || S.over) return;
-        e.preventDefault();
+        if (S.over) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;   // 우클릭 등은 위치 재지정(우클릭)으로
         var p = canvasPoint(e); if (!p) return;
-        // 누른 자리를 당김 기준점으로 삼는다(골대를 누르면 그 지점으로 바로 조준 + 그 자리에서 당기기)
-        drag = { id: e.pointerId, x: p.x, y: p.y, ax: p.x, ay: p.y, pulling: false, pull: 0 };
-        if (p.y < AIM_ZONE_Y) aimAtPointer(p);
+        if (S.phase === 'power') {
+          // ② 왕복 파워 게이지 — 누르는 그 순간의 힘으로 슛!
+          e.preventDefault();
+          startKick();
+          return;
+        }
+        if (S.phase !== 'aim') return;
+        e.preventDefault();
+        // ① 위치 지정 — 누른 지점(골대 위)으로 바로 조준하고, 손을 떼면 '위치 지정 완료'
+        press = { id: e.pointerId };
         try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+        if (p.y < AIM_ZONE_Y) aimAtPointer(p);
         draw();
       }, { signal: ac.signal });
       canvas.addEventListener('pointermove', function (e) {
         if (S.phase !== 'aim' || S.over) return;
         var p = canvasPoint(e); if (!p) return;
-        if (drag && drag.id === e.pointerId) {
+        if (press && press.id === e.pointerId) {
           e.preventDefault();
-          drag.x = p.x; drag.y = p.y;
-          var ddx = p.x - drag.ax, ddy = p.y - drag.ay;
-          var dist = Math.sqrt(ddx * ddx + ddy * ddy);
-          if (drag.pulling) {
-            // 아래로 당기는 중: 당김 거리 = 파워 (조준 방향·높이는 그대로 고정)
-            if (ddy < 6 || dist < 12) { drag.pulling = false; drag.pull = 0; }
-            else {
-              drag.pull = dist;
-              setPower(Math.round((18 + Math.min(1, (dist - 16) / (MAX_PULL - 16)) * 82) / 5) * 5);
-            }
-          } else if (ddy > 4) {
-            // 누른 자리에서 아래로 당기기 시작 → 파워 충전(조준은 그 순간 값으로 고정)
-            if (dist > 16) {
-              drag.pulling = true; drag.pull = dist;
-              setPower(Math.round((18 + Math.min(1, (dist - 16) / (MAX_PULL - 16)) * 82) / 5) * 5);
-            }
-          } else if (p.y < AIM_ZONE_Y) {
-            // 골대 위에서 옆·위로 끌기: 커서의 좌우(X)·상하(Y)로 목표 방향·높이를 실시간 조준
-            // (당김 기준점도 커서를 따라가서, 여기서 아래로 당기면 바로 그 자리에서 파워가 차오른다)
-            aimAtPointer(p);
-            drag.ax = p.x; drag.ay = p.y;
-          }
-          draw();
+          if (p.y < AIM_ZONE_Y) { aimAtPointer(p); draw(); }
         } else if (e.pointerType === 'mouse' && e.buttons === 0) {
           // 조준 중 마우스 이동: 골대 위 커서 위치가 곧 목표점(좌우 + 높이)
           if (p.y < AIM_ZONE_Y) { aimAtPointer(p); draw(); }
         }
       }, { signal: ac.signal });
       canvas.addEventListener('pointerup', function (e) {
-        if (!drag || drag.id !== e.pointerId) return;
-        var d = drag; drag = null;
-        if (S.phase === 'aim' && !S.over && d.pulling && d.pull > 34) startKick();
-        else draw();
+        if (!press || press.id !== e.pointerId) return;
+        press = null;
+        if (S.phase === 'aim' && !S.over) lockTarget();   // 위치 지정 완료 → 2단계 파워 측정
       }, { signal: ac.signal });
       canvas.addEventListener('pointercancel', function (e) {
-        if (drag && drag.id === e.pointerId) { drag = null; draw(); }
+        if (press && press.id === e.pointerId) press = null;
       }, { signal: ac.signal });
-      canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); }, { signal: ac.signal });
+      canvas.addEventListener('contextmenu', function (e) {
+        e.preventDefault();
+        if (S.phase === 'power' && !S.over) reaim();       // 우클릭 = 다시 조준
+      }, { signal: ac.signal });
 
       /* 당점 패드 (가운데 클릭 = 초기화) */
       var spinDragId = null;
@@ -1965,14 +2056,9 @@
         if (spinDragId === e.pointerId) spinDragId = null;
       }, { signal: ac.signal });
 
-      powerEl.addEventListener('input', function () {
-        S.power = Number(powerEl.value) || 60;
-        powValEl.textContent = S.power + '%';
-        draw();
-      }, { signal: ac.signal });
-
       newBtn.addEventListener('click', function () { newGame(); newBtn.blur(); }, { signal: ac.signal });
       retryBtn.addEventListener('click', function () { newGame(); retryBtn.blur(); }, { signal: ac.signal });
+      reaimBtn.addEventListener('click', function () { reaim(); reaimBtn.blur(); }, { signal: ac.signal });
 
       window.addEventListener('keydown', function (e) {
         if (!document.body.contains(canvas)) return;
@@ -1981,7 +2067,21 @@
           else if (e.key === 'ArrowRight') { S.aimAngle = clampAngle(S.aimAngle + 0.028); e.preventDefault(); draw(); }
           else if (e.key === 'ArrowUp') { S.elev = clamp(S.elev + 0.08, 0, 1); e.preventDefault(); draw(); }
           else if (e.key === 'ArrowDown') { S.elev = clamp(S.elev - 0.08, 0, 1); e.preventDefault(); draw(); }
-          else if (e.key === ' ' || e.key === 'Enter') { startKick(); e.preventDefault(); }
+          else if (e.key === ' ' || e.key === 'Enter') { lockTarget(); e.preventDefault(); }   // ① 위치 지정 완료 → 2단계 파워 측정
+        } else if (S.phase === 'power' && !S.over) {
+          // 키를 누르고 있어서 반복되는 keydown은 무시(위치 지정용 Space를 누른 채여도 바로 슛되지 않게)
+          if (e.repeat) { if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); return; }
+          if (e.key === ' ' || e.key === 'Enter') { startKick(); e.preventDefault(); }         // ② 그 순간의 힘으로 슛!
+          else if (e.key === 'Escape') { reaim(); e.preventDefault(); }                        // Esc = 다시 조준(취소)
+          else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            // 잠근 위치를 풀고 화살표로 미세 조정
+            reaim(true);
+            if (e.key === 'ArrowLeft') S.aimAngle = clampAngle(S.aimAngle - 0.028);
+            else if (e.key === 'ArrowRight') S.aimAngle = clampAngle(S.aimAngle + 0.028);
+            else if (e.key === 'ArrowUp') S.elev = clamp(S.elev + 0.08, 0, 1);
+            else S.elev = clamp(S.elev - 0.08, 0, 1);
+            e.preventDefault(); draw();
+          }
         }
       }, { signal: ac.signal });
 
@@ -1999,11 +2099,16 @@
           if (S.kick.t > 0.9) S.kick = null;
         }
         if (S.mood) S.mood.t += dt;
-        // 드래그 당김 → 키커 힘 모으기(윈드업) 평활
-        var wTarget = 0;
-        if (S.phase === 'aim' && !S.over && drag && drag.pulling) {
-          wTarget = clamp((drag.pull - 22) / (MAX_PULL - 22), 0, 1);
+        // ② 왕복 파워 게이지: 약하게(0%) ↔ 강하게(100%) — 바늘 위치가 곧 그 순간의 힘(power)
+        if (S.phase === 'power' && !S.over) {
+          S.powerT += dt;
+          var pu = (S.powerT / POWER_HALF) % 2;
+          S.power = (pu < 1 ? pu : 2 - pu) * 100;
+          syncPowerUi();
         }
+        // 파워에 맞춰 키커 도움닫기(다리 빼기) 자세가 실시간 연동
+        var wTarget = 0;
+        if (S.phase === 'power' && !S.over) wTarget = clamp(S.power / 100, 0, 1);
         S.windup += (wTarget - S.windup) * Math.min(1, dt * 16);
         if (S.windup < 0.002 && wTarget === 0) S.windup = 0;
         // 궤적 잔상
@@ -2041,8 +2146,8 @@
             spawnSpray(clamp(kx, 80, W - 80) + 16, kp.y - 3, 2, 60, -70);
           }
         }
-        // 조준 중: 당점 방향으로 공이 천천히 돌며 스핀을 미리 보여 준다
-        if (S.phase === 'aim' && !S.over) {
+        // 조준·파워 단계: 당점 방향으로 공이 천천히 돌며 스핀을 미리 보여 준다
+        if ((S.phase === 'aim' || S.phase === 'power') && !S.over) {
           var sx = S.spin.x, sy = S.spin.y;
           if (Math.abs(sx) > 0.04 || Math.abs(sy) > 0.04) {
             rotateBall(S.ball.q, sy * 3.2, 0, -sx * 3.6, dt);
@@ -2082,7 +2187,7 @@
 
       /* ── 시작 ── */
       setupStage(1, true);
-      updateSpinUi(); drawSpinPad(); setPower(60);
+      updateSpinUi(); drawSpinPad(); syncPowerUi();
       draw();
       raf = window.requestAnimationFrame(frame);
 
@@ -2091,6 +2196,7 @@
           destroyed = true;
           clearTimeout(bannerTimer);
           clearTimeout(cheerTimer);
+          if (Arcade.setEscGuard) Arcade.setEscGuard(null);
           if (raf) window.cancelAnimationFrame(raf);
           try { ac.abort(); } catch (e) {}
         }
