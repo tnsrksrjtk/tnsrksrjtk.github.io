@@ -22,13 +22,13 @@
     if (idx !== 0) return;
     if (!ev.silent && (Math.abs(b.vx) + Math.abs(b.vy)) > 50) SND.play('cushion');
     ev.cushions++;
-    // 좌/우 회전(English): 쿠션에서 나가는 방향을 '공의 진행 방향 기준' 좌/우로 꺾는다.
-    //  · spinX>0(우회전=시계 방향) → 진행 방향 기준 오른쪽으로, spinX<0(좌회전=반시계) → 왼쪽으로
-    //    (화면 y가 아래이므로 +각도 = 시계 방향 = 진행 방향 기준 오른쪽 회전)
+    // 좌/우 회전(English): 쿠션에 맞을 때 '들어온 진행 방향 기준' 좌/우로 꺾여 나간다.
+    //  · spinX>0(우회전=시계 방향) → 들어온 진행 방향의 오른쪽으로, spinX<0(좌회전=반시계) → 왼쪽으로
+    //    (반사(정반사)된 각도에서 spinX*0.68 만큼 진행 방향 오른쪽으로 틀어 준다)
     if (Math.abs(b.spinX) > 0.02) {
       var spd = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
       if (spd > 1) {
-        var ang2 = Math.atan2(b.vy, b.vx) + b.spinX * 0.68;
+        var ang2 = Math.atan2(b.vy, b.vx) - b.spinX * 0.68;
         b.vx = Math.cos(ang2) * spd;
         b.vy = Math.sin(ang2) * spd;
       }
