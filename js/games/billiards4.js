@@ -16,22 +16,56 @@
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
+  /* ── 물리 엔진 (공-공 원-원 탄성 충돌 · 쿠션 반사 · 마찰 · 캐롬 스핀) ──
+     2026-12-19: 속도 반비례 쿠션 회전 · 적구 충돌 후 스핀 잔존 · 밀어치기/끌어치기 강화
+       · 사이드 스핀(spinX>0=우회전)은 들어온 진행 방향의 오른쪽(화면 시계 방향)으로 꺾는다.
+       · 살살(느리게) 칠수록 쿠션 회전이 크게 먹고, 세게 치면 직진성이 강해 덜 꺾인다. */
+  var CUSHION_BOUNCE = 0.84;      // 쿠션 수직 반발 계수
+  var CUSHION_TANGENT = 0.95;     // 쿠션 접선(마찰) 유지
+  var SPIN_REF_SPEED = 620;       // 이 속도에서 회전 효과 1.0배 (느릴수록 강하게!)
+  var SPIN_MIN_FACTOR = 0.28;     // 세게 칠 때 최소 배율 (직진성)
+  var SPIN_MAX_FACTOR = 1.75;     // 살살 칠 때 최대 배율
+  var CUSHION_SPIN_MAX = 0.86;    // 당점 100% 회전이 기준 속도에서 꺾는 각도(rad, 약 49°)
+  var CUSHION_SPIN_CAP = 1.05;    // 쿠션 회전 꺾임 최대 각도(rad, 약 60°)
+  var CUSHION_SPIN_KEEP = 0.82;   // 쿠션 1회 후 사이드 스핀 잔존
+  var CUSHION_FD_KEEP = 0.88;     // 쿠션 1회 후 상하 스핀 잔존
+  var CUSHION_TOP_K = 0.16;       // 밀어치기/끌어치기가 쿠션 반발 속도에 주는 영향
+  var HIT_SPIN_KEEP_X = 0.92;     // 적구 충돌 후 사이드 스핀 잔존
+  var HIT_SPIN_KEEP_Y = 0.5;      // 적구 충돌 후 상하 스핀 잔존
+  var FOLLOW_DRAW_K = 0.62;       // 밀어치기(+)/끌어치기(−) 충돌 후 가속 비율
+  var SWERVE_MAX = 0.07;          // 자유 주행 중 사이드 스핀 커브(rad/s, 기준 속도)
+
   function cushionEvent(b, nx, ny, ev, idx) {
     if (idx !== ev.cue) return;
-    if (!ev.silent && (Math.abs(b.vx) + Math.abs(b.vy)) > 50) SND.play('cushion');
+    var sp = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
+    if (!ev.silent && sp > 45) SND.play('cushion');
     ev.cushions++;
-    // 좌/우 회전(English): 쿠션에 맞을 때 '들어온 진행 방향 기준' 좌/우로 꺾여 나간다.
-    //  · spinX>0(우회전=시계 방향) → 들어온 진행 방향의 오른쪽으로, spinX<0(좌회전=반시계) → 왼쪽으로
-    //    (반사(정반사)된 각도에서 spinX*0.68 만큼 진행 방향 오른쪽으로 틀어 준다)
-    if (Math.abs(b.spinX) > 0.02) {
-      var spd = Math.sqrt(b.vx * b.vx + b.vy * b.vy);
-      if (spd > 1) {
-        var ang2 = Math.atan2(b.vy, b.vx) - b.spinX * 0.68;
-        b.vx = Math.cos(ang2) * spd;
-        b.vy = Math.sin(ang2) * spd;
-      }
-      b.spinX *= 0.86;
+    if (sp <= 1) return;
+    // 속도 반비례 쿠션 회전: 살살 칠수록(느린 공일수록) 크게 꺾이고, 세게 치면 직진성이 강해 덜 꺾인다
+    var speedFactor = clamp(SPIN_REF_SPEED / Math.max(sp / CUSHION_BOUNCE, 60), SPIN_MIN_FACTOR, SPIN_MAX_FACTOR);
+    if (Math.abs(b.spinX) > 0.015) {
+      var cut = clamp(b.spinX * CUSHION_SPIN_MAX * speedFactor, -CUSHION_SPIN_CAP, CUSHION_SPIN_CAP);
+      // 반사된 진행 방향에서 우회전(+)은 진행 방향 오른쪽으로, 좌회전(−)은 왼쪽으로 회전시킨다.
+      //  · 쿠션 안쪽 법선(nx,ny) 기준 각도로 계산해서, 아무리 세게 꺾여도 쿠션으로 다시 파고들지 않게(수직 성분 유지) 막는다.
+      var phi0 = Math.atan2(b.vy, b.vx), phin = Math.atan2(ny, nx);
+      var delta = phi0 - phin;
+      while (delta > Math.PI) delta -= Math.PI * 2;
+      while (delta < -Math.PI) delta += Math.PI * 2;
+      delta -= cut;
+      var lim = 1.34;   // 쿠션 수직 성분 약 13° 이상 남김
+      if (delta > lim) delta = lim; else if (delta < -lim) delta = -lim;
+      var ang2 = phin + delta;
+      b.vx = Math.cos(ang2) * sp;
+      b.vy = Math.sin(ang2) * sp;
     }
+    // 상단 당점(밀어치기)=쿠션에서 더 살아 나감 · 하단 당점(끌어치기)=죽어 나감
+    if (Math.abs(b.spinY) > 0.015) {
+      var boost = 1 + clamp(b.spinY, -1, 1) * CUSHION_TOP_K * Math.min(1.4, speedFactor);
+      if (boost < 0.5) boost = 0.5;
+      b.vx *= boost; b.vy *= boost;
+    }
+    b.spinX *= CUSHION_SPIN_KEEP;
+    b.spinY *= CUSHION_FD_KEEP;
   }
 
   function ballHit(bs, i, j, ev) {
@@ -56,21 +90,22 @@
       b = bs[i];
       var sp2 = b.vx * b.vx + b.vy * b.vy;
       if (sp2 < 4) { b.vx = 0; b.vy = 0; continue; }
-      // 좌/우 회전(English): 진행 방향 기준 오른쪽(spinX>0, 시계 방향)으로 휘게 한다.
-      //  · 힘을 속도에 비례하게 줘서 속도와 무관하게 일정한 회전 각속도(0.42 rad/s)로 휜다.
-      if (i === ev.cue && b.spinX && sp2 > 3600) {
+      // 사이드 스핀 커브: 진행 방향 오른쪽(spinX>0=시계 방향)으로 아주 약하게 휜다.
+      //  · 속도의 반비례로 커져서 살살 칠수록 더 휘고, 세게 치면 거의 직진한다(조준선을 해치지 않을 정도).
+      if (i === ev.cue && b.spinX && sp2 > 2500) {
         var sp = Math.sqrt(sp2);
+        var sf = clamp(SPIN_REF_SPEED / sp, 0.35, 1.6);
         var px = -b.vy / sp, py = b.vx / sp;
-        var curve = b.spinX * sp * 0.42;
-        b.vx += px * curve * dt;
-        b.vy += py * curve * dt;
+        var rate = b.spinX * SWERVE_MAX * sf;
+        b.vx += px * rate * sp * dt;
+        b.vy += py * rate * sp * dt;
       }
       b.vx *= decay; b.vy *= decay;
       b.x += b.vx * dt; b.y += b.vy * dt;
-      if (b.x < L + RAD) { b.x = L + RAD; b.vx = -b.vx * 0.86; b.vy *= 0.985; cushionEvent(b, 1, 0, ev, i); }
-      else if (b.x > R - RAD) { b.x = R - RAD; b.vx = -b.vx * 0.86; b.vy *= 0.985; cushionEvent(b, -1, 0, ev, i); }
-      if (b.y < T + RAD) { b.y = T + RAD; b.vy = -b.vy * 0.86; b.vx *= 0.985; cushionEvent(b, 0, 1, ev, i); }
-      else if (b.y > B - RAD) { b.y = B - RAD; b.vy = -b.vy * 0.86; b.vx *= 0.985; cushionEvent(b, 0, -1, ev, i); }
+      if (b.x < L + RAD) { b.x = L + RAD; b.vx = -b.vx * CUSHION_BOUNCE; b.vy *= CUSHION_TANGENT; cushionEvent(b, 1, 0, ev, i); }
+      else if (b.x > R - RAD) { b.x = R - RAD; b.vx = -b.vx * CUSHION_BOUNCE; b.vy *= CUSHION_TANGENT; cushionEvent(b, -1, 0, ev, i); }
+      if (b.y < T + RAD) { b.y = T + RAD; b.vy = -b.vy * CUSHION_BOUNCE; b.vx *= CUSHION_TANGENT; cushionEvent(b, 0, 1, ev, i); }
+      else if (b.y > B - RAD) { b.y = B - RAD; b.vy = -b.vy * CUSHION_BOUNCE; b.vx *= CUSHION_TANGENT; cushionEvent(b, 0, -1, ev, i); }
     }
     for (i = 0; i < bs.length; i++) {
       for (j = i + 1; j < bs.length; j++) {
@@ -97,16 +132,23 @@
         c.vx += imp * nx; c.vy += imp * ny;
         ballHit(bs, i, j, ev);
         if (!ev.silent && rvn > 70) SND.play('clack');   // 공끼리 딱!
-        // 2026-12-19: 상단 당점=밀어치기(Follow) / 하단 당점=끌어치기(Draw)
-        if (involvesCue && preSp > 60 && Math.abs(bs[ev.cue].spinY) > 0.02) {
-          var ux = preVx / preSp, uy = preVy / preSp;
-          var mag = preSp * bs[ev.cue].spinY * 0.55;
-          bs[ev.cue].vx += ux * mag; bs[ev.cue].vy += uy * mag;
-          var nsp = Math.sqrt(bs[ev.cue].vx * bs[ev.cue].vx + bs[ev.cue].vy * bs[ev.cue].vy);
-          if (nsp > preSp) { bs[ev.cue].vx *= preSp / nsp; bs[ev.cue].vy *= preSp / nsp; }
-          bs[ev.cue].spinY *= 0.2;
+        // 2026-12-19: 상단 당점=밀어치기(Follow) / 하단 당점=끌어치기(Draw) — 적구 충돌 뒤에도 회전이 살아 있다
+        //  · 수구 → 적구 방향(법선)을 따라 밀거나 끌어오고, 남은 상하 스핀의 절반은 다음 충돌·쿠션으로 이어진다
+        if (involvesCue) {
+          var cueB = bs[ev.cue];
+          var cnx = i === ev.cue ? nx : -nx, cny = i === ev.cue ? ny : -ny;
+          var preN = preVx * cnx + preVy * cny;
+          if (preSp > 40 && Math.abs(cueB.spinY) > 0.02) {
+            var pushN = Math.max(preN, preSp * 0.35);
+            var mag = pushN * cueB.spinY * FOLLOW_DRAW_K;
+            cueB.vx += cnx * mag; cueB.vy += cny * mag;
+            var nsp = Math.sqrt(cueB.vx * cueB.vx + cueB.vy * cueB.vy);
+            if (nsp > preSp) { cueB.vx *= preSp / nsp; cueB.vy *= preSp / nsp; }
+          }
+          // 사이드 스핀은 거의 그대로, 상하 스핀은 절반쯤 남아 다음 쿠션·2적구에서 꺾여 들어간다
+          cueB.spinX *= HIT_SPIN_KEEP_X;
+          cueB.spinY *= HIT_SPIN_KEEP_Y;
         }
-        if (involvesCue) { bs[ev.cue].spinY *= 0.45; bs[ev.cue].spinX *= 0.7; }
       }
     }
   }
@@ -151,11 +193,11 @@
       if (sp2 > 4) {
         var sp = Math.sqrt(sp2);
         var roll = sp * 0.02;                 // 굴러가는 회전(화면에서 보기 좋게 속도 비례)
-        if (b.spinY) roll += b.spinY * 14;    // 밀어치기=더 앞으로 굴러감 · 끌어치기=역회전
+        if (b.spinY) roll += b.spinY * 16;    // 밀어치기=더 앞으로 굴러감 · 끌어치기=역회전
         wx = (b.vy / sp) * roll;              // (x 오른쪽 · y 화면 아래 · z 공 위쪽) 기준 굴림축
         wy = (b.vx / sp) * roll;
       }
-      if (b.spinX) wz = -b.spinX * 11;        // 우회전(+) = 화면 위에서 시계 방향
+      if (b.spinX) wz = -b.spinX * 8.5;       // 우회전(+) = 화면 위에서 시계 방향 (천천히·선명하게 보이는 속도)
       if (wx || wy || wz) rotateBallQuat(b, wx, wy, wz, dt);
     }
   }
@@ -172,7 +214,7 @@
       if (v === null || v === undefined) return '-';
       return '최단 ' + Arcade.fmtNumber(v) + '이닝';
     },
-    controls: '화면을 뒤로 당겼다 놓아 샷(드래그) · ←→ 조준 · ↑↓ 파워 · Space 샷 · 당점 패드',
+    controls: '마우스로 조준 · 큐대를 뒤로 당겼다 놓아 샷 · 방향키/WASD 당점 · 당점 패드',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
@@ -234,7 +276,7 @@
                 '<button class="btn" type="button" id="b4-new">🔄 새 게임</button>' +
               '</div>' +
             '</div>' +
-            '<p class="b4-hint">화면을 <b>누르거나 드래그</b>해 조준 → 뒤로 <b>당겼다 놓으면 샷!</b> · 당점 패드로 회전 조절 · 빨간 공 2개 = <b>+10점</b>(쿠션 보너스 최대 +6) · 상대 공을 먼저 맞히면 <b>-10점</b>!</p>' +
+            '<p class="b4-hint">마우스로 <b>조준</b> → 큐대를 뒤로 <b>당겼다 놓으면 샷!</b> · 당점 패드 클릭/드래그 · <b>방향키/WASD</b>로 당점 미세 조절 · 당점 가운데 클릭 = 무회전 · <b>살살 칠수록 쿠션에서 회전이 더 크게 꺾여요!</b> · 빨간 공 2개 = <b>+10점</b>(쿠션 보너스 최대 +6) · 상대 공을 먼저 맞히면 <b>-10점</b>!</p>' +
           '</div>' +
         '</div>';
 
@@ -274,6 +316,7 @@
       var spin = { x: 0, y: 0 };
       var shot = null;
       var drag = null;   // 2026-12-19: 마우스/터치로 큐대를 뒤로 당겼다 놓아 치는 드래그 샷
+      var strike = null; // 2026-12-19: Carom Billiard 스타일 큐대 전진→임팩트 모션
       var over = false;
       var acc = 0;
       var lastTs = 0;
@@ -464,9 +507,9 @@
           if (rz <= 0.03) continue;            // 공 뒤(아래) 반구는 가려져 안 보인다
           var px = b.x + rx * RAD * 0.80;
           var py = b.y - ry * RAD * 0.80;
-          var rr = 2.2 + 1.5 * rz;
+          var rr = 2.5 + 1.75 * rz;
           c.beginPath(); c.arc(px, py, rr, 0, Math.PI * 2);
-          c.fillStyle = 'rgba(' + col + ',' + (0.45 + 0.45 * rz).toFixed(2) + ')';
+          c.fillStyle = 'rgba(' + col + ',' + (0.55 + 0.4 * rz).toFixed(2) + ')';
           c.fill();
         }
         c.restore();
@@ -512,37 +555,56 @@
       }
 
       function drawAim() {
-        if ((phase !== 'aim' && phase !== 'ai') || over) return;
-        if (phase === 'aim' && turn !== 'player') return;
+        if (over) return;
+        var playing = (phase === 'aim' && turn === 'player');
+        var aiShow = (phase === 'ai');
+        var striking = (phase === 'striking' && !!strike);
+        if (!playing && !aiShow && !striking) return;
         var c = ctx, cue = balls[cueIndex()];
-        var pr = predict(aimAngle);
-        c.save();
-        c.setLineDash([8, 7]);
-        c.lineWidth = 2.5;
-        c.strokeStyle = turn === 'player' ? 'rgba(255,248,200,.92)' : 'rgba(255,180,180,.85)';
-        c.beginPath();
-        c.moveTo(pr.pts[0].x, pr.pts[0].y);
-        for (var i = 1; i < pr.pts.length; i++) c.lineTo(pr.pts[i].x, pr.pts[i].y);
-        c.stroke();
-        c.setLineDash([]);
-        if (pr.hit) {
-          c.beginPath(); c.arc(pr.hit.x, pr.hit.y, RAD, 0, Math.PI * 2);
-          c.strokeStyle = 'rgba(255,248,200,.9)'; c.lineWidth = 2; c.stroke();
+        if (playing || aiShow) {
+          var pr = predict(aimAngle);
+          c.save();
+          c.setLineDash([8, 7]);
+          c.lineWidth = 2.5;
+          c.strokeStyle = turn === 'player' ? 'rgba(255,248,200,.92)' : 'rgba(255,180,180,.85)';
+          c.beginPath();
+          c.moveTo(pr.pts[0].x, pr.pts[0].y);
+          for (var i = 1; i < pr.pts.length; i++) c.lineTo(pr.pts[i].x, pr.pts[i].y);
+          c.stroke();
+          c.setLineDash([]);
+          if (pr.hit) {
+            c.beginPath(); c.arc(pr.hit.x, pr.hit.y, RAD, 0, Math.PI * 2);
+            c.strokeStyle = 'rgba(255,248,200,.9)'; c.lineWidth = 2; c.stroke();
+          }
+          c.restore();
         }
-        // 큐 스틱 — 당긴 거리(파워)에 비례해 뒤로 후퇴한다
-        var back = 22 + power * 0.5;
-        var bx = cue.x - Math.cos(aimAngle) * back, by = cue.y - Math.sin(aimAngle) * back;
-        var ex = cue.x - Math.cos(aimAngle) * (back + 130), ey = cue.y - Math.sin(aimAngle) * (back + 130);
+        // 큐 스틱 — 당긴 만큼 뒤로 빠지고, 놓으면 앞으로 톡 밀려 들어가 공을 친다 (Carom Billiard 스타일)
+        c.save();
+        var ang = striking ? strike.angle : aimAngle;
+        var ux = Math.cos(ang), uy = Math.sin(ang);
+        var back;
+        if (striking) {
+          var k = clamp(strike.t / strike.dur, 0, 1);
+          var e2 = k * k * (3 - 2 * k);
+          back = strike.back * (1 - e2);
+          if (back < 2) back = 2;
+        } else {
+          back = 14 + power * 0.9;
+        }
+        var bx = cue.x - ux * back, by = cue.y - uy * back;
+        var ex = cue.x - ux * (back + 145), ey = cue.y - uy * (back + 145);
         c.lineCap = 'round';
-        c.lineWidth = 7; c.strokeStyle = '#7a4a1e';
+        c.lineWidth = 7.5; c.strokeStyle = '#7a4a1e';
         c.beginPath(); c.moveTo(bx, by); c.lineTo(ex, ey); c.stroke();
-        c.lineWidth = 3.4; c.strokeStyle = '#e7c183';
+        c.lineWidth = 3.6; c.strokeStyle = '#e7c183';
         c.beginPath(); c.moveTo(bx, by); c.lineTo(ex, ey); c.stroke();
-        c.lineWidth = 4; c.strokeStyle = '#f5f8ff';
-        c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - Math.cos(aimAngle) * 6, by - Math.sin(aimAngle) * 6); c.stroke();
+        c.lineWidth = 5; c.strokeStyle = '#f5f8ff';
+        c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - ux * 9, by - uy * 9); c.stroke();
+        c.lineWidth = 4; c.strokeStyle = '#3d7be0';
+        c.beginPath(); c.moveTo(bx + ux * 1.5, by + uy * 1.5); c.lineTo(bx - ux * 2, by - uy * 2); c.stroke();
 
         // 파워 게이지 (드래그한 거리에 비례 · 슬라이더와 동기화)
-        if (turn === 'player') {
+        if (turn === 'player' && !striking) {
           var gw = 220, gh = 16, gx = (W - gw) / 2, gy = H - 50;
           c.fillStyle = 'rgba(10,16,40,.78)';
           c.beginPath();
@@ -570,7 +632,7 @@
       function draw() {
         drawTable();
         drawAim();
-        var aimCue = (phase === 'aim' && turn === 'player' && !over) ? balls[cueIndex()] : null;
+        var aimCue = ((phase === 'aim' || phase === 'striking') && turn === 'player' && !over) ? balls[cueIndex()] : null;
         for (var i = 0; i < balls.length; i++) drawBall(balls[i], balls[i] === aimCue);
       }
 
@@ -606,8 +668,8 @@
         var my = Math.abs(spin.y), mx = Math.abs(spin.x);
         if (spin.y > 0.22) { parts.push('밀어치기(상단)'); tips.push('적구를 맞힌 뒤 앞으로 밀려 나갑니다'); }
         else if (spin.y < -0.22) { parts.push('끌어치기(하단)'); tips.push('적구를 맞힌 뒤 수구가 뒤로 끌려옵니다'); }
-        if (spin.x < -0.22) { parts.push('좌회전(반시계)'); tips.push('공이 반시계 방향으로 돌며 쿠션에서 진행 방향 왼쪽으로 꺾입니다'); }
-        else if (spin.x > 0.22) { parts.push('우회전(시계)'); tips.push('공이 시계 방향으로 돌며 쿠션에서 진행 방향 오른쪽으로 꺾입니다'); }
+        if (spin.x < -0.22) { parts.push('좌회전(반시계)'); tips.push('공이 반시계 방향으로 돌며 쿠션에서 진행 방향 왼쪽으로 꺾입니다 (살살 칠수록 크게)'); }
+        else if (spin.x > 0.22) { parts.push('우회전(시계)'); tips.push('공이 시계 방향으로 돌며 쿠션에서 진행 방향 오른쪽으로 꺾입니다 (살살 칠수록 크게)'); }
         if (!parts.length) { spinInfoEl.textContent = '무회전 (중앙)'; return; }
         spinInfoEl.textContent = parts.join(' · ') + ' (강도 ' + Math.round(Math.max(my, mx) * 100) + '%) — ' + tips.join(' · ');
       }
@@ -656,7 +718,14 @@
 
       function shootPlayer() {
         if (phase !== 'aim' || over || turn !== 'player') return;
-        startRoll(aimAngle, power, spin.x, spin.y);
+        beginStrike(aimAngle, power, spin.x, spin.y);
+      }
+
+      /* Carom Billiard 스타일: 큐대를 뒤로 당겼다 놓으면 큐대가 앞으로 톡 밀려 들어가 공을 친다 */
+      function beginStrike(angle, pw, sx, sy) {
+        strike = { t: 0, dur: 0.085, angle: angle, power: pw, sx: sx, sy: sy, back: 14 + pw * 0.9 };
+        drag = null;
+        phase = 'striking';
       }
 
       function endGame(won) {
@@ -764,7 +833,7 @@
           draw();
           aiTimer2 = setTimeout(function () {
             if (destroyed || over) return;
-            startRoll(choice.angle, choice.power, 0, 0);
+            beginStrike(choice.angle, choice.power, 0, 0);
           }, 450);
         }, delay || 700);
       }
@@ -775,6 +844,7 @@
         resetBalls();
         scoreP = 0; scoreA = 0; innings = 1;
         turn = 'player'; phase = 'aim'; over = false; shot = null;
+        strike = null; drag = null;
         power = 65; powerEl.value = '65'; powValEl.textContent = '65%';
         spin.x = 0; spin.y = 0;
         overlay.classList.remove('show');
@@ -813,12 +883,23 @@
         powValEl.textContent = power + '%';
       }
 
+      /* 큐대(수구 뒤쪽 막대)를 잡았는지 — 큐대를 그대로 뒤로 당길 때는 조준이 뒤집히지 않는다 */
+      function cueGrabZone(p) {
+        var cue = balls[cueIndex()];
+        var dx = p.x - cue.x, dy = p.y - cue.y;
+        var ux = Math.cos(aimAngle), uy = Math.sin(aimAngle);
+        var along = dx * ux + dy * uy;
+        if (along > -6 || along < -240) return false;
+        return Math.abs(dy * ux - dx * uy) < 30;
+      }
+
       canvas.addEventListener('pointerdown', function (e) {
         if (phase !== 'aim' || over || turn !== 'player') return;
         e.preventDefault();
         var p = canvasPoint(e); if (!p) return;
-        aimFromPoint(p, false);
-        drag = { id: e.pointerId, sx: p.x, sy: p.y, pulling: false, pull: 0 };
+        var onCue = cueGrabZone(p);
+        if (!onCue) aimFromPoint(p, false);   // 큐대를 잡았으면 지금 조준을 그대로 유지
+        drag = { id: e.pointerId, sx: p.x, sy: p.y, pulling: false, pull: 0, fromCue: onCue };
         try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
         draw();
       }, { signal: ac.signal });
@@ -832,14 +913,14 @@
           if (pull > 3 || drag.pulling) {
             drag.pulling = true;
             drag.pull = Math.max(0, pull);
-            power = clamp(Math.round((10 + drag.pull * 0.42) / 5) * 5, 10, 100);
+            power = clamp(Math.round((8 + drag.pull * 0.5) / 5) * 5, 10, 100);
             syncPowerUI();
-            draw();
-          } else if (aimFromPoint(p, false)) {
             draw();
           }
         } else if (e.pointerType === 'mouse' && e.buttons === 0) {
-          if (aimFromPoint(p, false)) draw();
+          // 마우스 호버 = 마우스가 가리키는 곳으로 조준 (큐대 위에서는 조준을 유지하고 큐대를 잡을 수 있게)
+          if (cueGrabZone(p)) { canvas.style.cursor = 'grab'; }
+          else { canvas.style.cursor = 'crosshair'; if (aimFromPoint(p, false)) draw(); }
         }
       }, { signal: ac.signal });
       canvas.addEventListener('pointerup', function (e) {
@@ -865,7 +946,8 @@
         var radX = 30 * CW / 92, radY = 30 * CHh / 92;
         var sx = (x - CW / 2) / radX, sy = -(y - CHh / 2) / radY;
         var m = Math.sqrt(sx * sx + sy * sy);
-        if (m > 1) { sx /= m; sy /= m; }
+        if (m < 0.22) { sx = 0; sy = 0; }      // 당점 가운데 클릭 = 무회전 초기화
+        else if (m > 1) { sx /= m; sy /= m; }
         spin.x = clamp(sx, -1, 1); spin.y = clamp(sy, -1, 1);
         updateSpinLabel(); drawSpin(); draw();
       }
@@ -929,12 +1011,29 @@
 
       window.addEventListener('keydown', function (e) {
         if (!document.body.contains(canvas)) return;
+        var tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON') return;
         if (phase === 'aim' && turn === 'player' && !over) {
-          if (e.key === 'ArrowLeft') { aimAngle -= 0.03; e.preventDefault(); }
-          else if (e.key === 'ArrowRight') { aimAngle += 0.03; e.preventDefault(); }
-          else if (e.key === 'ArrowUp') { power = clamp(power + 5, 10, 100); powerEl.value = String(power); powValEl.textContent = power + '%'; e.preventDefault(); }
-          else if (e.key === 'ArrowDown') { power = clamp(power - 5, 10, 100); powerEl.value = String(power); powValEl.textContent = power + '%'; e.preventDefault(); }
-          else if (e.key === ' ' || e.key === 'Enter') { shootPlayer(); e.preventDefault(); }
+          var k = e.key;
+          // 방향키 / WASD = 당점(스핀) 미세 조절 (Carom Billiard 스타일)
+          if (e.shiftKey && (k === 'ArrowUp' || k === 'ArrowDown')) {
+            power = clamp(power + (k === 'ArrowUp' ? 5 : -5), 10, 100);
+            syncPowerUI(); draw(); e.preventDefault(); return;
+          }
+          var step = 0.08, moved = true;
+          if (k === 'ArrowLeft' || k === 'a' || k === 'A') spin.x = clamp(spin.x - step, -1, 1);
+          else if (k === 'ArrowRight' || k === 'd' || k === 'D') spin.x = clamp(spin.x + step, -1, 1);
+          else if (k === 'ArrowUp' || k === 'w' || k === 'W') spin.y = clamp(spin.y + step, -1, 1);
+          else if (k === 'ArrowDown' || k === 's' || k === 'S') spin.y = clamp(spin.y - step, -1, 1);
+          else moved = false;
+          if (moved) {
+            var sm = Math.sqrt(spin.x * spin.x + spin.y * spin.y);
+            if (sm > 1) { spin.x /= sm; spin.y /= sm; }
+            updateSpinLabel(); drawSpin(); draw();
+            e.preventDefault();
+            return;
+          }
+          if (k === ' ' || k === 'Enter') { shootPlayer(); e.preventDefault(); }
         }
       }, { signal: ac.signal });
 
@@ -943,7 +1042,15 @@
         if (!lastTs) lastTs = ts;
         var dt = Math.min(0.05, (ts - lastTs) / 1000);
         lastTs = ts;
-        if (phase === 'rolling') {
+        if (phase === 'striking' && strike) {
+          // 큐대가 앞으로 들어가 공을 치는 짧은 임팩트 모션
+          strike.t += dt;
+          if (strike.t >= strike.dur) {
+            var st = strike;
+            strike = null;
+            startRoll(st.angle, st.power, st.sx, st.sy);
+          }
+        } else if (phase === 'rolling') {
           acc += dt;
           var steps = 0;
           while (acc >= DT && steps < 40) {
@@ -956,7 +1063,7 @@
           }
         } else if (phase === 'aim' && turn === 'player' && !over && Math.abs(spin.x) > 0.02) {
           // 당점 패드에서 좌/우 회전을 고르는 동안 수구가 그 방향으로 천천히 돌며 미리 보여 준다
-          rotateBallQuat(balls[cueIndex()], 0, 0, -spin.x * 2.6, dt);
+          rotateBallQuat(balls[cueIndex()], 0, 0, -spin.x * 3.2, dt);
         }
         draw();
         raf = window.requestAnimationFrame(frame);
