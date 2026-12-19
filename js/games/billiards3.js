@@ -45,6 +45,7 @@
   var SHOT_SPEED_QUAD = 0.30;
   function shotSpeed(pw) { return SHOT_BASE_SPEED + pw * SHOT_SPEED_PER_POWER + pw * pw * SHOT_SPEED_QUAD; }
   var DRAG_RATE = 0.55;           // 구름 마찰(1/s) — 2026-12-19: 0.82→0.55로 낮춰 풀파워가 훨씬 멀리 굴러간다
+  var STOP_SPEED2 = 400;          // 정지 판정(20px/s)² — 낮은 마찰에서도 끝자락 미끄러짐(수 초)을 줄여 샷이 시원하게 끝난다
   var SUBSTEP_MAX_MOVE = 4;       // 한 서브스텝 최대 이동(px) — 고속에서도 '살짝 맞히기'를 놓치지 않게 잘게 나눈다
 
   function cushionEvent(b, nx, ny, ev, idx) {
@@ -102,7 +103,7 @@
     for (i = 0; i < bs.length; i++) {
       b = bs[i];
       var sp2 = b.vx * b.vx + b.vy * b.vy;
-      if (sp2 < 4) { b.vx = 0; b.vy = 0; continue; }
+      if (sp2 < STOP_SPEED2) { b.vx = 0; b.vy = 0; continue; }
       // 사이드 스핀 커브: 왼쪽 당점(spinX<0)은 진행 방향 왼쪽으로, 오른쪽 당점(spinX>0)은 오른쪽으로 아주 약하게 휜다(실제 스워브 방향).
       //  · 속도의 반비례로 커져서 살살 칠수록 더 휘고, 세게 치면 거의 직진한다(조준선을 해치지 않을 정도).
       if (i === 0 && b.spinX && sp2 > 2500) {
@@ -181,7 +182,7 @@
 
   function moving(bs) {
     for (var i = 0; i < bs.length; i++) {
-      if (bs[i].vx * bs[i].vx + bs[i].vy * bs[i].vy > 16) return true;
+      if (bs[i].vx * bs[i].vx + bs[i].vy * bs[i].vy > STOP_SPEED2) return true;
     }
     return false;
   }
