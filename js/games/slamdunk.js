@@ -33,6 +33,11 @@
   var GREEN_LO = 0.72, GREEN_HI = 0.96;  // 초록 구간(최고 성공률)
   var HOLD_H = 146;                      // 머리 위로 든 손(공) 높이
   var BLOCK_H = 146;                     // 블록 점프 손 높이
+  var JUMP_CHARGE = 0.42;                // 차지 중 이 지점에서 점프 슛 도약
+  var CHARGE_JUMP_V = 305;               // 차지 점프슛 초속
+  var JUMPPASS_T = 0.17;                 // 점프 패스 공중 릴리스까지
+  var JUMPPASS_V = 360;                  // 점프 패스 도약 초속
+  var OPEN_TIME = 1.6;                   // 점프 패스 후 노마크 찬스 지속 시간
 
   var HOOP_R = { side: 'R', rimX: 846, rimY: 246, rimHalf: 26, bbX: 884, bbTop: 132, bbBot: 262, poleX: 902 };
   var HOOP_L = { side: 'L', rimX: 114, rimY: 246, rimHalf: 26, bbX: 76, bbTop: 132, bbBot: 262, poleX: 58 };
@@ -77,7 +82,7 @@
       if (v === null || v === undefined) return '-';
       return Arcade.fmtNumber(v) + '점';
     },
-    controls: '←→/A·D 이동 · Space 길게: 슛 게이지(초록 구간!) · 골밑 Space: 슬램 덩크 · E: 패스/스틸 · Shift: 대시 · 수비 Space: 블록 점프',
+    controls: '←→/A·D 이동 · Space: 슛 게이지(길게, 초록 구간!)·골밑 슬램 덩크·수비 블록 점프 · E: 🤲 패스/스틸, 차지·점프 중엔 ⚡ 점프 패스! · Shift: 대시',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell sd-shell">' +
@@ -106,9 +111,9 @@
             '</div>' +
             '<div class="sd-controls">' +
               '<div class="sd-legend">' +
-                '<span class="sd-legrow"><b>⚔️ 공격</b> Space를 <b>길게</b> 눌러 슛 게이지 → <b>초록 구간</b>에서 놓으면 성공률 쑥! · <b>골밑(페인트존)</b>에서 Space = <b>SLAM DUNK!</b></span>' +
-                '<span class="sd-legrow"><b>🛡 수비</b> Space = 블록 점프(타이밍!) · E = 스틸 · 공중 슛을 가까이서 쳐내면 블록!</span>' +
-                '<span class="sd-legrow"><b>🏆 득점</b> 2점 · 3점 라인 밖 3점 · 덩크 2점 · 90초 동안 AI보다 높은 점수면 승리!</span>' +
+                '<span class="sd-legrow"><b>🏀 슛 (Space)</b> <b>길게</b> 눌러 게이지 → <b>초록 구간</b>에서 놓기! · <b>골밑 Space</b> = <b>SLAM DUNK!</b></span>' +
+                '<span class="sd-legrow"><b>🤲 패스·스틸 (E)</b> 공격 <b>E</b> = 팀원 패스 · <b>차지 중·점프 중 E</b> = <b>⚡ 점프 패스!</b>(받은 팀원 노마크 찬스) · 수비 <b>E</b> = 스틸</span>' +
+                '<span class="sd-legrow"><b>🛡 수비 (Space)</b> 블록 점프(타이밍!) · <b>⚡ 대시 (Shift)</b> 스핀 돌파 · 2점·3점 라인 밖 3점·덩크 2점 · 90초 승부!</span>' +
               '</div>' +
               '<div class="sd-padrow">' +
                 '<div class="sd-dpad" role="group" aria-label="이동 방향">' +
@@ -116,16 +121,16 @@
                   '<button class="pad-btn sd-mv" type="button" data-k="right" id="sd-btn-right" aria-label="오른쪽 이동">▶</button>' +
                 '</div>' +
                 '<div class="sd-btns">' +
-                  '<button class="btn primary sd-shoot" type="button" id="sd-btn-shoot">🏀 슛 <small>길게: 파워</small></button>' +
+                  '<button class="btn primary sd-shoot" type="button" id="sd-btn-shoot">🏀 슛 <b style="font-size:1.08em;color:#ffe27a;font-weight:900">(Space)</b> <small>길게: 파워</small></button>' +
                   '<div class="sd-btns-row">' +
-                    '<button class="btn sd-sec" type="button" id="sd-btn-sec">🤝 패스</button>' +
-                    '<button class="btn sd-sec" type="button" id="sd-btn-dash">⚡ 대시</button>' +
+                    '<button class="btn sd-sec" type="button" id="sd-btn-sec">🤲 패스 <b style="font-size:1.16em;color:#ffe27a;font-weight:900">(E)</b></button>' +
+                    '<button class="btn sd-sec" type="button" id="sd-btn-dash">⚡ 대시 <b style="font-size:1.16em;color:#ffe27a;font-weight:900">(Shift)</b></button>' +
                   '</div>' +
                 '</div>' +
               '</div>' +
               '<div class="sd-modes"><button class="btn" type="button" id="sd-new">🔄 새 게임</button></div>' +
             '</div>' +
-            '<p class="sd-hint">공격 때는 <b>공을 가진 내 선수</b>, 수비 때는 <b>공에 가까운 내 선수</b>를 조종해요. 슛을 누르고 있으면 <b>게이지와 포물선</b>이 골대 쪽으로 자라고, <b>초록 구간</b>에서 놓으면 <b>PERFECT</b>! 아주 짧게 톡 눌렀다 놓으면 <b>페인크</b>로 수비수를 띄울 수 있어요. 골밑에서 Space를 누르면 <b>SLAM DUNK!</b> — 단, 뛰어오른 수비수가 있으면 블록당할 수 있어요.</p>' +
+            '<p class="sd-hint">공격 때는 <b>공을 가진 내 선수</b>, 수비 때는 <b>공에 가까운 내 선수</b>를 조종해요. <b>Space</b>를 누르고 있으면 선수가 <b>점프슛</b> 자세로 떠오르며 <b>게이지와 포물선</b>이 자라고, <b>초록 구간</b>에서 놓으면 <b>PERFECT</b>! 아주 짧게 톡 눌렀다 놓으면 <b>페이크</b>로 수비수를 띄워요. 골밑에서 <b>Space</b>는 <b>SLAM DUNK!</b> — <b>패스/스틸 키는 E</b>, 게이지를 모으거나 점프한 공중에서 <b>E</b>를 누르면 슛을 취소하고 팀원에게 <b>⚡ 점프 패스!</b> 받은 팀원은 <b>노마크 찬스</b>예요.</p>' +
           '</div>' +
         '</div>';
 
@@ -179,7 +184,7 @@
           blockArms: 0, blockCd: 0, jumpKind: '', planJumpT: 0, contestT: 0, passCd: 0,
           dunkT: 0, dunkDur: 0.68, dunkFrom: 0, dunkTo: 0, dunkDir: 1, dunkSide: 'R', dunkSlamDone: false,
           aiCharge: 0, aiWindup: 0.5,
-          stunT: 0
+          stunT: 0, openT: 0, jumpPassT: 0, ghosts: [], ghostT: 0
         };
       }
       var blue = [makePlayer('blue', 0, 560, 7), makePlayer('blue', 1, 450, 11)];
@@ -197,8 +202,10 @@
       }
       function updateLabels() {
         var offense = !!(ball.mode === 'held' && ball.owner && ball.owner.team === 'blue');
-        shootBtn.innerHTML = offense ? '🏀 슛 <small>길게: 파워</small>' : '🛡 블록 점프';
-        secBtn.textContent = offense ? '🤝 패스' : '🤲 스틸';
+        var keyE = '<b style="font-size:1.16em;color:#ffe27a;font-weight:900">(E)</b>';
+        var keySp = '<b style="font-size:1.08em;color:#ffe27a;font-weight:900">(Space)</b>';
+        shootBtn.innerHTML = offense ? ('🏀 슛 ' + keySp + ' <small>길게: 파워</small>') : ('🛡 블록 점프 ' + keySp);
+        secBtn.innerHTML = offense ? ('🤲 패스 ' + keyE) : ('🤲 스틸 ' + keyE);
       }
       function showBanner(text, cls, dur) {
         bannerEl.textContent = text;
@@ -265,6 +272,7 @@
         var three = dist > THREE_DIST;
         var isUserShot = charge >= 0;
         var acc;
+        var openShot = p.openT > 0 && p.team === 'blue';
         if (isUserShot) {
           if (charge > GREEN_HI) acc = 0.22;                 // 과충전
           else if (charge >= GREEN_LO) acc = 0.92;            // 초록 구간 PERFECT
@@ -272,6 +280,7 @@
           else acc = 0.40;
           if (three) acc -= 0.06;
           if (Math.abs(p.vx) > 45) acc -= 0.08;
+          if (openShot) acc += 0.08;                          // 점프 패스 → 노마크 찬스 보너스
         } else {
           acc = S.cfg.aiShot - (three ? 0.06 : 0);
         }
@@ -281,11 +290,11 @@
           if (o.team === p.team) continue;
           if (!o.onGround && o.airY > 14 && Math.abs(o.x - p.x) < 98) contested = true;
         }
-        if (contested) acc -= (p.team === 'blue' ? 0.30 : 0.20);
+        if (contested && !openShot) acc -= (p.team === 'blue' ? 0.30 : 0.20);
         acc = clamp(acc, 0.03, 0.96);
         var made = Math.random() < acc;
 
-        p.charging = false; p.charge = 0; p.aiCharge = 0; p.fakeT = 0;
+        p.charging = false; p.charge = 0; p.aiCharge = 0; p.fakeT = 0; p.openT = 0;
         if (p === S.ctrl) { S.charging = false; S.chargeHold = false; S.charge = 0; }
 
         var hx = p.x + p.facing * 14;
@@ -315,6 +324,7 @@
           if (charge >= GREEN_LO && charge <= GREEN_HI) addPop(hx, hy - 12, 'PERFECT!', '#7dffa8');
           else if (charge > GREEN_HI) addPop(hx, hy - 12, '과충전…', '#ff9fb0');
         }
+        if (openShot) addPop(hx, hy - 32, '노마크 슛!', '#7dffa8');
         afterPossessionChange();
       }
 
@@ -423,11 +433,11 @@
         }
       }
 
-      function startPass(from, mate) {
+      function startPass(from, mate, air) {
         if (!from || !mate) return;
         if (from.charging) { from.charging = false; from.charge = 0; }
         if (from === S.ctrl) { S.charging = false; S.chargeHold = false; S.charge = 0; }
-        // 패스 길목에 상대가 있으면 가로채기 확률
+        // 패스 길목에 상대가 있으면 가로채기 확률 (공중 패스는 높게 날아 확률 대폭 감소)
         var x0 = from.x, x1 = mate.x;
         var lo = Math.min(x0, x1), hi = Math.max(x0, x1);
         var opps = from.team === 'blue' ? red : blue;
@@ -436,6 +446,7 @@
           var r = opps[i];
           if (r.x > lo + 12 && r.x < hi - 12 && r.onGround && r.dunkT <= 0) {
             var chance = from.team === 'blue' ? (0.28 + (S.stage - 1) * 0.03) : 0.22;
+            if (air) chance *= 0.35;
             if (Math.random() < chance) { picker = r; break; }
           }
         }
@@ -451,11 +462,36 @@
           return;
         }
         ball.mode = 'pass'; ball.owner = null; ball.shot = null;
-        ball.x = from.x + from.facing * 16; ball.y = GROUND - 92;
-        var dur = clamp(Math.abs(mate.x - from.x) / 640, 0.18, 0.42);
-        ball.pass = { from: from, to: mate, t: 0, dur: dur, x0: ball.x, y0: ball.y };
+        ball.x = from.x + from.facing * 16;
+        ball.y = air ? (GROUND - from.airY - HOLD_H + 4) : (GROUND - 92);
+        var dist = Math.abs(mate.x - from.x);
+        var dur = air ? clamp(dist / 900, 0.15, 0.34) : clamp(dist / 640, 0.18, 0.42);
+        ball.pass = { from: from, to: mate, t: 0, dur: dur, x0: ball.x, y0: ball.y, air: !!air };
         from.passCd = 0.5;
         SND.play('whoosh');
+        updateLabels();
+      }
+
+      /* ── 점프 패스: 차지/공중에서 E → 슛 취소하고 공중에서 팀원에게 패스! ── */
+      function startJumpPass(from) {
+        if (!from || ball.mode !== 'held' || ball.owner !== from) return;
+        if (from.jumpPassT > 0 || from.dunkT > 0 || from.stunT > 0) return;
+        var mate = (from === blue[0]) ? blue[1] : blue[0];
+        if (from.charging) { from.charging = false; from.charge = 0; from.aiCharge = 0; }
+        if (from === S.ctrl) { S.charging = false; S.chargeHold = false; S.charge = 0; }
+        from.fakeT = 0;
+        from.facing = mate.x >= from.x ? 1 : -1;
+        from.jumpPassT = JUMPPASS_T;
+        from.passCd = 0.55;
+        if (from.onGround) {
+          from.onGround = false; from.airY = 0.01; from.vy = JUMPPASS_V; from.airT = 0;
+        } else {
+          from.vy = Math.max(from.vy, JUMPPASS_V * 0.65);   // 이미 공중이면 살짝 더 뜬다
+        }
+        from.jumpKind = 'pass'; from.blockArms = 0;
+        SND.play('jump');
+        showBanner('⚡ 점프 패스!', 'sd-jumppass', 0.95);
+        addPop(from.x, GROUND - from.airY - 164, '⚡ 점프 패스!', '#ffe27a');
         updateLabels();
       }
 
@@ -556,7 +592,10 @@
         if (S.phase !== 'play' || S.introT > 0 || S.celebrate > 0) return;
         var o = ball.owner;
         if (o && o.team === 'blue') {
-          if (o.passCd > 0 || o.dunkT > 0 || o.stunT > 0) return;
+          if (o.dunkT > 0 || o.stunT > 0 || o.jumpPassT > 0) return;
+          // 슛 게이지를 모으는 중이거나 이미 점프해 공중이면 → 슛 취소하고 ⚡ 점프 패스!
+          if (S.charging || !o.onGround) { startJumpPass(o); return; }
+          if (o.passCd > 0) return;
           var mate = (o === blue[0]) ? blue[1] : blue[0];
           startPass(o, mate);
           return;
@@ -583,6 +622,7 @@
       function updateUser(dt) {
         var p = S.ctrl; if (!p) return;
         if (p.dunkT > 0 || p.stunT > 0) return;
+        if (p.jumpPassT > 0) { p.vx = 0; return; }
         if (S.charging && S.chargeHold) { p.vx = 0; return; }
         if (p.dashT > 0) return;
         var l = input.left || input.touchLeft;
@@ -764,6 +804,17 @@
           if (p.stealT > 0) p.stealT -= dt;
           if (p.fakeT > 0) p.fakeT -= dt;
           if (p.shotAnim > 0) p.shotAnim -= dt;
+          if (p.openT > 0) p.openT -= dt;
+          if (p.jumpPassT > 0) {
+            p.jumpPassT -= dt;
+            if (p.jumpPassT <= 0) {
+              p.jumpPassT = 0;
+              if (ball.mode === 'held' && ball.owner === p) {
+                var jpMate = (p === blue[0]) ? blue[1] : blue[0];
+                startPass(p, jpMate, true);                // 공중 릴리스!
+              }
+            }
+          }
           if (p.stunT > 0) { p.stunT -= dt; p.vx = 0; }
           if (p.dunkT > 0) { updateDunk(p, dt); p.dribPh += dt * 8; continue; }
 
@@ -788,6 +839,20 @@
           var moving = Math.abs(p.vx) > 20 && p.onGround && !p.charging;
           if (moving) p.anim += dt * (6.5 + Math.abs(p.vx) / 42);
           p.dribPh += dt * (moving ? 9.2 : 6.4);
+          // 모션 잔상(대시·점프·덩크·점프 패스·빠른 돌파)
+          for (var gi = p.ghosts.length - 1; gi >= 0; gi--) {
+            p.ghosts[gi].life -= dt;
+            if (p.ghosts[gi].life <= 0) p.ghosts.splice(gi, 1);
+          }
+          var fastMove = p.dashT > 0 || p.dunkT > 0 || p.jumpPassT > 0 ||
+            (!p.onGround && (p.jumpKind === 'shot' || p.jumpKind === 'shotjump' || p.jumpKind === 'pass' || p.jumpKind === 'block')) ||
+            Math.abs(p.vx) > 250;
+          p.ghostT -= dt;
+          if (fastMove && p.ghostT <= 0) {
+            p.ghostT = 0.04;
+            p.ghosts.push({ x: p.x, airY: p.airY, facing: p.facing, life: 0.18, max: 0.18, kind: p.jumpKind || 'run', armUp: p.blockArms > 0 || p.dunkT > 0 || p.jumpPassT > 0 || (!p.onGround && (p.jumpKind === 'shot' || p.jumpKind === 'shotjump' || p.jumpKind === 'pass' || p.jumpKind === 'block')) });
+            if (p.ghosts.length > 7) p.ghosts.shift();
+          }
         }
       }
 
@@ -798,6 +863,9 @@
         if (o.dunkT > 0) return;                      // 덩크 중 공은 updateDunk가 배치
         if (o.charging) {
           ball.x = o.x + o.facing * 10;
+          ball.y = GROUND - o.airY - HOLD_H;
+        } else if (o.jumpPassT > 0) {
+          ball.x = o.x + o.facing * 12;
           ball.y = GROUND - o.airY - HOLD_H;
         } else if (o.fakeT > 0) {
           ball.x = o.x + o.facing * 15;
@@ -874,10 +942,15 @@
           var to = ps.to;
           var tx = to.x + to.facing * 8, ty = GROUND - 92;
           ball.x = lerp(ps.x0, tx, k);
-          ball.y = lerp(ps.y0, ty, k) - Math.sin(k * Math.PI) * 26;
-          ball.spin += dt * 14;
+          ball.y = lerp(ps.y0, ty, k) - Math.sin(k * Math.PI) * (ps.air ? 58 : 26);
+          ball.spin += dt * (ps.air ? 20 : 14);
           if (k >= 1) {
             ball.owner = to; ball.mode = 'held'; ball.pass = null; to.dribPh = 0;
+            if (ps.air && to.team === 'blue') {          // 점프 패스 → 받자마자 노마크 찬스!
+              to.openT = OPEN_TIME;
+              addPop(to.x, GROUND - to.airY - 168, '노마크 찬스!', '#7dffa8');
+              SND.play('select');
+            }
             SND.play('pickup');
             afterPossessionChange();
           }
@@ -951,6 +1024,7 @@
           p.vx = 0; p.airY = 0; p.vy = 0; p.onGround = true; p.charging = false; p.charge = 0; p.aiCharge = 0;
           p.dunkT = 0; p.stunT = 0; p.stealT = 0; p.fakeT = 0; p.dashT = 0; p.blockArms = 0; p.planJumpT = 0;
           p.contestT = 0; p.shotAnim = 0; p.dunkSlamDone = false; p.jumpKind = ''; p.stealCd = 0; p.blockCd = 0; p.passCd = 0;
+          p.openT = 0; p.jumpPassT = 0; p.ghosts.length = 0; p.ghostT = 0;
         }
         if (opening) {
           blue[0].x = 560; blue[1].x = 450; red[0].x = 400; red[1].x = 300;
@@ -1061,7 +1135,15 @@
         if (S.charging && S.chargeHold) {
           S.charge += dt / CHARGE_TIME;
           var o = ball.owner;
-          if (o) { o.charging = true; o.charge = S.charge; o.facing = HOOP_R.rimX >= o.x ? 1 : -1; }
+          if (o) {
+            o.charging = true; o.charge = S.charge; o.facing = HOOP_R.rimX >= o.x ? 1 : -1;
+            // 슛 점프: 차지가 일정 지점을 넘으면 몸이 떠오른다 (공중에서 E = 점프 패스)
+            if (o.onGround && S.charge >= JUMP_CHARGE && o.dunkT <= 0) {
+              o.onGround = false; o.airY = 0.01; o.vy = CHARGE_JUMP_V; o.airT = 0;
+              o.jumpKind = 'shotjump'; o.blockArms = 0;
+              SND.play('jump');
+            }
+          }
           if (S.charge >= OVER_CHARGE) {
             var ch = S.charge;
             S.charging = false; S.chargeHold = false; S.charge = 0;
@@ -1230,44 +1312,488 @@
         c.restore();
       }
 
-      /* ── 그리기: 선수 ──────────────────────────────────────── */
-      function drawArmTo(c, sx, sy, hx, hy, skin, far) {
-        var col = far ? '#dcab7f' : skin;
-        c.strokeStyle = col; c.lineWidth = 9; c.lineCap = 'round';
-        var mx = (sx + hx) / 2, my = (sy + hy) / 2;
-        var dx = hx - sx, dy = hy - sy;
-        var len = Math.sqrt(dx * dx + dy * dy) || 1;
-        var px = -dy / len, py = dx / len;
-        if (py < 0) { px = -px; py = -py; }
-        var bend = Math.min(10, len * 0.22);
-        c.beginPath(); c.moveTo(sx, sy); c.quadraticCurveTo(mx + px * bend, my + py * bend, hx, hy); c.stroke();
-        c.fillStyle = col; c.beginPath(); c.arc(hx, hy, 5, 0, Math.PI * 2); c.fill();
+      /* ── 그리기: 선수 (90년대 슬램덩크 만화풍 캐릭터) ─────────── */
+      var LOOKS = {
+        'blue:0': {   // 7번 — 빨간 반삭·리젠트, 파랑/흰 유니폼
+          style: 'buzz', skin: '#f8cfa4', skinSh: '#dba273', skinHi: '#ffe3bf',
+          hair: '#e63a2b', hairHi: '#ff8f6e', hairSh: '#9c1f18', brow: '#5e1a12', eye: '#2a1810',
+          band: null, bandHi: null, wrist: '#ffffff', wristSh: '#c9d3ee',
+          jersey: '#2556e4', jerseyHi: '#618fff', jerseySh: '#15349c', trim: '#ffffff', number: '#ffffff', numberEdge: '#0d2168',
+          shorts: '#15349c', shortsTrim: '#ffffff', shortsEdge: '#0b1e60',
+          sock: '#ffffff', sockSh: '#c9d3ee', shoe: '#ffffff', shoeSh: '#c3cde8', shoeAccent: '#2556e4',
+          mood: 'fierce', bandTails: false
+        },
+        'blue:1': {   // 11번 — 흑발 쿨 헤어, 파랑/흰 유니폼
+          style: 'swoop', skin: '#f2c79c', skinSh: '#d09b6b', skinHi: '#ffe0bd',
+          hair: '#15151f', hairHi: '#5b70b8', hairSh: '#07070d', brow: '#111118', eye: '#14141c',
+          band: null, bandHi: null, wrist: '#eef2ff', wristSh: '#c4cfee',
+          jersey: '#2556e4', jerseyHi: '#618fff', jerseySh: '#15349c', trim: '#ffffff', number: '#ffffff', numberEdge: '#0d2168',
+          shorts: '#15349c', shortsTrim: '#ffffff', shortsEdge: '#0b1e60',
+          sock: '#ffffff', sockSh: '#c9d3ee', shoe: '#ffffff', shoeSh: '#c3cde8', shoeAccent: '#2556e4',
+          mood: 'cool', bandTails: false
+        },
+        'red:0': {    // 4번 — 갈색 스파이크 + 검은 헤어밴드, 빨강/검정 유니폼
+          style: 'spike', skin: '#e8b98c', skinSh: '#c48f61', skinHi: '#ffd9b3',
+          hair: '#2b1c1a', hairHi: '#6a4a40', hairSh: '#120a09', brow: '#1c1210', eye: '#20120e',
+          band: '#15161d', bandHi: '#ffffff', wrist: '#15161d', wristSh: '#3a3d4c',
+          jersey: '#d92b3f', jerseyHi: '#ff6b7a', jerseySh: '#8e1626', trim: '#15161d', number: '#ffffff', numberEdge: '#3a0810',
+          shorts: '#15161d', shortsTrim: '#ff3b4e', shortsEdge: '#07080c',
+          sock: '#15161d', sockSh: '#2d3040', shoe: '#1d2030', shoeSh: '#0d0f18', shoeAccent: '#ff3b4e',
+          mood: 'fierce', bandTails: true
+        },
+        'red:1': {    // 8번 — 금발 플랫탑 + 빨간 헤어밴드, 빨강/검정 유니폼
+          style: 'flat', skin: '#f3cba2', skinSh: '#d3a072', skinHi: '#ffe2c1',
+          hair: '#f2c84e', hairHi: '#fff2a6', hairSh: '#b8861e', brow: '#8a5a14', eye: '#3a2a12',
+          band: '#e3253c', bandHi: '#ffffff', wrist: '#e3253c', wristSh: '#9c1426',
+          jersey: '#d92b3f', jerseyHi: '#ff6b7a', jerseySh: '#8e1626', trim: '#15161d', number: '#ffffff', numberEdge: '#3a0810',
+          shorts: '#15161d', shortsTrim: '#ff3b4e', shortsEdge: '#07080c',
+          sock: '#e3253c', sockSh: '#9c1426', shoe: '#1d2030', shoeSh: '#0d0f18', shoeAccent: '#f2c84e',
+          mood: 'cocky', bandTails: true
+        }
+      };
+      function lookOf(p) { return LOOKS[p.team + ':' + p.idx] || LOOKS['blue:0']; }
+
+      function drawSneaker(c, fx, fy, look, far) {
+        // 발뒤꿈치가 fx, 앞꿈치(+x)로 뻗은 농구화
+        c.save();
+        c.fillStyle = far ? look.shoeSh : look.shoe;
+        c.beginPath();
+        c.moveTo(fx - 8, fy - 10);
+        c.quadraticCurveTo(fx + 1, fy - 12.5, fx + 8.5, fy - 7.5);
+        c.quadraticCurveTo(fx + 16, fy - 4.5, fx + 19, fy - 1.5);
+        c.lineTo(fx + 19, fy + 1.4);
+        c.lineTo(fx - 8.5, fy + 1.4);
+        c.lineTo(fx - 8, fy - 10);
+        c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(8,12,34,.62)'; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke();
+        // 팀 컬러 사이드 스트라이프
+        c.fillStyle = far ? look.shoeSh : look.shoeAccent;
+        c.beginPath();
+        c.moveTo(fx - 1.5, fy - 8);
+        c.quadraticCurveTo(fx + 7, fy - 6.5, fx + 13, fy - 2.6);
+        c.lineTo(fx + 7, fy - 1.6);
+        c.closePath(); c.fill();
+        // 발목 칼라
+        c.fillStyle = 'rgba(255,255,255,.75)';
+        c.beginPath(); c.ellipse(fx - 3.5, fy - 9.4, 4.2, 2, -0.1, 0, Math.PI * 2); c.fill();
+        // 밑창
+        c.fillStyle = '#161b36'; c.fillRect(fx - 8.8, fy + 0.4, 28.2, 2.8);
+        c.fillStyle = far ? '#8d93ad' : '#ffffff'; c.fillRect(fx - 6.5, fy + 2.0, 23, 1.2);
+        c.restore();
       }
-      function drawLeg(c, hx, hy, fx, fy, skin, teamDark, far) {
-        var kx = (hx + fx) / 2 + 8, ky = (hy + fy) / 2 - 2;
-        c.strokeStyle = far ? '#dcab7f' : skin;
-        c.lineWidth = 12; c.lineCap = 'round'; c.lineJoin = 'round';
-        c.beginPath(); c.moveTo(hx, hy); c.quadraticCurveTo(kx, ky, fx, fy); c.stroke();
-        c.fillStyle = far ? '#e8ebf7' : '#ffffff';
-        c.beginPath(); c.ellipse(fx + 6, fy - 3, 12, 6.5, 0, 0, Math.PI * 2); c.fill();
-        c.fillStyle = teamDark; c.fillRect(fx - 1, fy - 1, 15, 2.6);
+
+      function drawLegLimb(c, hipX, hipY, kneeX, kneeY, footX, footY, look, far) {
+        var skin = far ? look.skinSh : look.skin;
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        // 허벅지 (허벅지 근육 라인)
+        c.strokeStyle = skin; c.lineWidth = far ? 12.5 : 14;
+        c.beginPath(); c.moveTo(hipX, hipY); c.lineTo(kneeX, kneeY); c.stroke();
+        if (!far) {
+          c.strokeStyle = 'rgba(255,255,255,.20)'; c.lineWidth = 3.6;
+          c.beginPath();
+          c.moveTo(lerp(hipX, kneeX, 0.25) + 1.5, lerp(hipY, kneeY, 0.25));
+          c.lineTo(lerp(hipX, kneeX, 0.72) + 1.5, lerp(hipY, kneeY, 0.72)); c.stroke();
+        }
+        // 무릎 관절 하이라이트
+        c.fillStyle = far ? look.skinSh : look.skinHi;
+        c.beginPath(); c.arc(kneeX, kneeY, far ? 5.6 : 6.4, 0, Math.PI * 2); c.fill();
+        // 종아리
+        c.strokeStyle = skin; c.lineWidth = far ? 9.6 : 11;
+        var ax = lerp(kneeX, footX, 0.62), ay = lerp(kneeY, footY - 5, 0.62);
+        var bx = lerp(kneeX, footX, 0.97), by = lerp(kneeY, footY - 5, 0.97);
+        c.beginPath(); c.moveTo(kneeX, kneeY); c.lineTo(footX, footY - 5); c.stroke();
+        // 스포츠 양말
+        c.strokeStyle = far ? look.sockSh : look.sock;
+        c.lineWidth = far ? 9.4 : 10.8; c.lineCap = 'butt';
+        c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
+        c.lineCap = 'round';
+        drawSneaker(c, footX, footY, look, far);
       }
+
+      function drawArmLimb(c, sx, sy, ex, ey, hx, hy, look, far, wrist) {
+        var skin = far ? look.skinSh : look.skin;
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        // 어깨(델토이드) → 팔꿈치
+        c.strokeStyle = skin; c.lineWidth = far ? 11 : 12.5;
+        c.beginPath(); c.moveTo(sx, sy); c.lineTo(ex, ey); c.stroke();
+        // 팔꿈치 → 손목·주먹
+        c.lineWidth = far ? 9 : 10.5;
+        c.beginPath(); c.moveTo(ex, ey); c.lineTo(hx, hy); c.stroke();
+        // 이두근 라인
+        if (!far) {
+          c.strokeStyle = 'rgba(255,255,255,.24)'; c.lineWidth = 3.2;
+          c.beginPath();
+          c.moveTo(lerp(sx, ex, 0.22) + 1.5, lerp(sy, ey, 0.22));
+          c.lineTo(lerp(sx, ex, 0.7) + 1.5, lerp(sy, ey, 0.7)); c.stroke();
+          c.strokeStyle = 'rgba(90,45,20,.28)'; c.lineWidth = 1.3;
+          c.beginPath(); c.arc(ex, ey, 5.4, 0, Math.PI * 2); c.stroke();
+        }
+        // 손목밴드
+        if (wrist && look.wrist) {
+          c.strokeStyle = far ? look.wristSh : look.wrist;
+          c.lineWidth = far ? 9.4 : 11; c.lineCap = 'butt';
+          c.beginPath();
+          c.moveTo(lerp(ex, hx, 0.70), lerp(ey, hy, 0.70));
+          c.lineTo(lerp(ex, hx, 0.93), lerp(ey, hy, 0.93)); c.stroke();
+          c.lineCap = 'round';
+        }
+        // 주먹
+        c.fillStyle = far ? look.skinSh : look.skin;
+        c.beginPath(); c.arc(hx, hy, far ? 4.4 : 5.2, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(90,45,20,.4)'; c.lineWidth = 1.2; c.stroke();
+        c.fillStyle = far ? look.skinSh : look.skinHi;
+        c.beginPath(); c.arc(hx - 1.2, hy - 1.4, far ? 1.4 : 1.8, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(90,45,20,.45)'; c.lineWidth = 1.1;
+        c.beginPath(); c.moveTo(hx - 2.4, hy + 1.6); c.lineTo(hx + 2.2, hy + 1.2); c.stroke();
+      }
+
+      function drawShorts(c, look, hipY) {
+        var ty = hipY - 4, by = hipY + 21;
+        c.beginPath();
+        c.moveTo(-17, ty); c.lineTo(17, ty);
+        c.quadraticCurveTo(20.5, ty + 8, 19.5, by);
+        c.lineTo(5.5, by); c.lineTo(2, by - 7.5); c.lineTo(-1.5, by); c.lineTo(-19.5, by);
+        c.quadraticCurveTo(-20.5, ty + 8, -17, ty);
+        c.closePath();
+        c.fillStyle = look.shorts; c.fill();
+        c.strokeStyle = 'rgba(6,10,30,.6)'; c.lineWidth = 1.8; c.stroke();
+        // 허리 밴드
+        c.fillStyle = 'rgba(0,0,0,.3)'; c.fillRect(-17, ty, 34, 5.2);
+        c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(-17, ty + 5.2, 34, 1.2);
+        // 옆 스트라이프
+        c.fillStyle = look.shortsTrim;
+        c.beginPath(); c.moveTo(14.2, ty + 5); c.quadraticCurveTo(16.4, ty + 13, 15.4, by); c.lineTo(19, by); c.quadraticCurveTo(19.8, ty + 12, 17, ty + 5); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(-14.2, ty + 5); c.quadraticCurveTo(-16.4, ty + 13, -15.4, by); c.lineTo(-19, by); c.quadraticCurveTo(-19.8, ty + 12, -17, ty + 5); c.closePath(); c.fill();
+        // 주름
+        c.strokeStyle = 'rgba(0,0,0,.24)'; c.lineWidth = 1.3; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-6, ty + 9); c.quadraticCurveTo(-2, ty + 13, -1, ty + 18); c.stroke();
+        c.beginPath(); c.moveTo(8, ty + 8); c.quadraticCurveTo(6, ty + 13, 7, ty + 17); c.stroke();
+      }
+
+      function drawJersey(c, p, look, f, shY, hipY) {
+        var top = shY + 2, bot = hipY + 1;
+        // 넓은 어깨 · 허리로 좁아지는 몸통
+        c.beginPath();
+        c.moveTo(-8, top - 4);
+        c.quadraticCurveTo(-18, top - 4, -22.5, top + 3);
+        c.quadraticCurveTo(-28, top + 11, -21.5, top + 22);
+        c.quadraticCurveTo(-17.5, top + 30, -16, bot);
+        c.lineTo(16, bot);
+        c.quadraticCurveTo(17.5, top + 30, 21.5, top + 22);
+        c.quadraticCurveTo(28, top + 11, 24.5, top + 3);
+        c.quadraticCurveTo(18, top - 4, 9, top - 4);
+        c.closePath();
+        var g = c.createLinearGradient(-24, top, 24, bot);
+        g.addColorStop(0, look.jerseySh); g.addColorStop(0.42, look.jersey); g.addColorStop(1, look.jerseyHi);
+        c.fillStyle = g; c.fill();
+        c.strokeStyle = 'rgba(6,10,30,.62)'; c.lineWidth = 1.8; c.lineJoin = 'round'; c.stroke();
+
+        // 옆면 패널(어두운 색) + 팀 컬러 스트라이프
+        c.save();
+        c.beginPath();
+        c.moveTo(-8, top - 4); c.quadraticCurveTo(-18, top - 4, -22.5, top + 3);
+        c.quadraticCurveTo(-28, top + 11, -21.5, top + 22); c.quadraticCurveTo(-17.5, top + 30, -16, bot);
+        c.lineTo(16, bot); c.quadraticCurveTo(17.5, top + 30, 21.5, top + 22);
+        c.quadraticCurveTo(28, top + 11, 24.5, top + 3); c.quadraticCurveTo(18, top - 4, 9, top - 4);
+        c.closePath(); c.clip();
+        c.fillStyle = 'rgba(0,0,0,.20)';
+        c.beginPath(); c.moveTo(-23, top); c.lineTo(-17, top); c.lineTo(-13, bot); c.lineTo(-18, bot); c.closePath(); c.fill();
+        c.fillStyle = look.trim;
+        c.beginPath(); c.moveTo(-19.5, top + 2); c.lineTo(-17, top + 2); c.lineTo(-13.5, bot); c.lineTo(-16.4, bot); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(20, top + 2); c.lineTo(22.4, top + 2); c.lineTo(16.4, bot); c.lineTo(13.6, bot); c.closePath(); c.fill();
+        // 유니폼 주름 (사선 3줄)
+        c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 1.5; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-8, top + 18); c.quadraticCurveTo(0, top + 24, 6, top + 34); c.stroke();
+        c.beginPath(); c.moveTo(11, top + 13); c.quadraticCurveTo(6, top + 20, 8, top + 30); c.stroke();
+        c.beginPath(); c.moveTo(-12, bot - 6); c.quadraticCurveTo(-4, bot - 12, 4, bot - 5); c.stroke();
+        // 가슴 하이라이트 (근육 입체감)
+        c.fillStyle = 'rgba(255,255,255,.13)';
+        c.beginPath(); c.ellipse(6, top + 21, 10, 6, -0.35, 0, Math.PI * 2); c.fill();
+        c.restore();
+
+        // 어깨 트림 (흰 줄)
+        c.strokeStyle = look.trim; c.lineWidth = 3.0; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-20.5, top + 3.5); c.quadraticCurveTo(-15, top - 1.5, -8, top - 2); c.stroke();
+        c.beginPath(); c.moveTo(22.5, top + 3.5); c.quadraticCurveTo(16, top - 1.5, 9, top - 2); c.stroke();
+        // 암홀 라인
+        c.strokeStyle = 'rgba(6,10,30,.45)'; c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(-18.5, top + 12); c.quadraticCurveTo(-15.5, top + 16, -17.5, top + 24); c.stroke();
+        c.beginPath(); c.moveTo(18.5, top + 12); c.quadraticCurveTo(15.5, top + 16, 17.5, top + 24); c.stroke();
+
+        // V넥 칼라
+        c.fillStyle = 'rgba(6,10,30,.85)';
+        c.beginPath(); c.moveTo(-3.5, top - 3.5); c.lineTo(4.5, top + 9); c.lineTo(5.5, top - 3.5); c.closePath(); c.fill();
+        c.strokeStyle = look.trim; c.lineWidth = 2.2; c.lineCap = 'round'; c.lineJoin = 'round';
+        c.beginPath(); c.moveTo(-5, top - 2); c.lineTo(4.5, top + 11); c.lineTo(7, top - 2); c.stroke();
+
+        // 등번호 (좌우 반전 보정)
+        c.save();
+        c.translate(1.5, top + 25);
+        c.scale(f, 1);
+        c.font = '900 21px "Arial Black", system-ui, -apple-system, sans-serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.lineJoin = 'round';
+        c.strokeStyle = look.numberEdge; c.lineWidth = 3.6; c.strokeText(String(p.num), 0, 0);
+        c.fillStyle = look.number; c.fillText(String(p.num), 0, 0);
+        c.restore();
+      }
+
+      function drawEye(c, x, y, w, h, look, cool) {
+        // 눈흰자 (날카로운 눈매)
+        c.fillStyle = '#ffffff';
+        c.beginPath();
+        c.moveTo(x - w / 2, y + 0.5);
+        c.quadraticCurveTo(x - 0.2, y - h, x + w / 2, y - 0.4);
+        c.quadraticCurveTo(x + 0.3, y + h * 0.8, x - w / 2, y + 0.5);
+        c.closePath(); c.fill();
+        // 눈동자 + 반짝임
+        c.fillStyle = look.eye;
+        c.beginPath(); c.arc(x + w * 0.12, y + 0.2, h * (cool ? 0.56 : 0.68), 0, Math.PI * 2); c.fill();
+        c.fillStyle = '#ffffff';
+        c.beginPath(); c.arc(x + w * 0.24, y - h * 0.22, Math.max(0.6, h * 0.2), 0, Math.PI * 2); c.fill();
+        // 위 눈꺼풀 라인 (진지한 눈빛 — 쿨한 캐릭터는 반쯤 덮음)
+        c.strokeStyle = '#150f1e'; c.lineWidth = cool ? 1.9 : 2.1; c.lineCap = 'round';
+        c.beginPath();
+        if (cool) { c.moveTo(x - w / 2 - 0.5, y - h * 0.15); c.quadraticCurveTo(x, y - h * 0.7, x + w / 2 + 0.7, y - 0.4); }
+        else { c.moveTo(x - w / 2 - 0.5, y - 0.1); c.quadraticCurveTo(x - 0.1, y - h - 0.7, x + w / 2 + 0.7, y - 0.6); }
+        c.stroke();
+      }
+
+      function drawHead(c, p, look, f, hy, mood, shouting, grit) {
+        // 목 (굵고 각진 목)
+        c.fillStyle = look.skinSh;
+        rr(c, -4, hy + 8, 11, 13, 3.5); c.fill();
+        c.fillStyle = 'rgba(80,40,20,.25)'; c.beginPath(); c.ellipse(1.5, hy + 12, 6, 3, 0, 0, Math.PI * 2); c.fill();
+
+        // 얼굴 (각진 턱선 · 광대가 살아있는 3/4 측면)
+        c.beginPath();
+        c.moveTo(-7.5, hy - 8);
+        c.quadraticCurveTo(-11.5, hy - 1, -8.5, hy + 6);
+        c.quadraticCurveTo(-5.5, hy + 11, 0.5, hy + 13.5);
+        c.quadraticCurveTo(8, hy + 15, 11.8, hy + 9.6);
+        c.quadraticCurveTo(15, hy + 5, 14, hy - 2);
+        c.quadraticCurveTo(13.4, hy - 9, 6, hy - 12.5);
+        c.quadraticCurveTo(-2, hy - 14.5, -7.5, hy - 8);
+        c.closePath();
+        var fg = c.createLinearGradient(-8, hy - 10, 12, hy + 12);
+        fg.addColorStop(0, look.skin); fg.addColorStop(0.6, look.skin); fg.addColorStop(1, look.skinHi);
+        c.fillStyle = fg; c.fill();
+        c.strokeStyle = 'rgba(80,40,20,.6)'; c.lineWidth = 1.5; c.lineJoin = 'round'; c.stroke();
+
+        // 볼 그늘 (뒤쪽 광대·턱 아래 입체감)
+        c.fillStyle = 'rgba(120,60,30,.16)';
+        c.beginPath();
+        c.moveTo(-7.5, hy - 4); c.quadraticCurveTo(-5, hy + 7, 2, hy + 12.5);
+        c.quadraticCurveTo(-1.5, hy + 8, -3.5, hy + 1); c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(110,55,25,.5)'; c.lineWidth = 1.4; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(3.5, hy + 4.5); c.quadraticCurveTo(6, hy + 7, 5.2, hy + 10); c.stroke(); // 볼 라인
+
+        // 귀
+        c.fillStyle = look.skin;
+        c.beginPath(); c.ellipse(-6.2, hy + 1.2, 3.2, 4.6, -0.15, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(80,40,20,.55)'; c.lineWidth = 1.2;
+        c.beginPath(); c.moveTo(-6.4, hy - 0.8); c.quadraticCurveTo(-8.2, hy + 1.2, -6.2, hy + 3.2); c.stroke();
+
+        // 눈썹 (사나운 각도)
+        var ey = hy - 1.2;
+        c.strokeStyle = look.brow; c.lineCap = 'round';
+        if (mood === 'cool') {
+          c.lineWidth = 2.5;
+          c.beginPath(); c.moveTo(4.8, ey - 2.6); c.lineTo(12.2, ey - 4.5); c.stroke();
+          c.beginPath(); c.moveTo(3.4, ey - 2.9); c.lineTo(-2.2, ey - 4.4); c.stroke();
+        } else if (mood === 'cocky') {
+          c.lineWidth = 2.7;
+          c.beginPath(); c.moveTo(4.8, ey - 3.4); c.lineTo(12.4, ey - 5.8); c.stroke();
+          c.beginPath(); c.moveTo(3.4, ey - 2.4); c.lineTo(-2.2, ey - 3.4); c.stroke();
+        } else {
+          c.lineWidth = 2.9;
+          c.beginPath(); c.moveTo(4.6, ey - 2.0); c.lineTo(12.4, ey - 5.4); c.stroke();
+          c.beginPath(); c.moveTo(3.4, ey - 2.2); c.lineTo(-2.4, ey - 5.0); c.stroke();
+        }
+
+        // 두 눈 (원근감: 먼 쪽은 작게)
+        drawEye(c, 8.4, ey + 0.4, 5.2, mood === 'cool' ? 2.45 : 2.9, look, mood === 'cool');
+        drawEye(c, 1.4, ey + 0.3, 3.6, 2.3, look, mood === 'cool');
+
+        // 코
+        c.strokeStyle = 'rgba(90,45,20,.75)'; c.lineWidth = 1.5; c.lineCap = 'round'; c.lineJoin = 'round';
+        c.beginPath(); c.moveTo(10.0, hy + 1.2); c.lineTo(11.6, hy + 4.4); c.lineTo(9.2, hy + 5.0); c.stroke();
+
+        // 입 (상황별 표정)
+        if (shouting) {
+          c.fillStyle = '#5a1620';
+          c.beginPath(); c.moveTo(4.6, hy + 7.4); c.quadraticCurveTo(8.5, hy + 6.6, 11.8, hy + 7.6);
+          c.quadraticCurveTo(11.4, hy + 13.2, 7.6, hy + 13.0); c.quadraticCurveTo(4.8, hy + 12.2, 4.6, hy + 7.4); c.closePath(); c.fill();
+          c.fillStyle = '#ffffff'; c.beginPath(); c.moveTo(5.4, hy + 7.6); c.lineTo(11.2, hy + 7.9); c.lineTo(10.8, hy + 9.0); c.lineTo(5.6, hy + 8.8); c.closePath(); c.fill();
+          c.fillStyle = '#d0575e'; c.beginPath(); c.ellipse(8.2, hy + 11.4, 2.4, 1.4, 0, 0, Math.PI * 2); c.fill();
+        } else if (grit) {
+          c.fillStyle = '#ffffff';
+          rr(c, 5.0, hy + 8.0, 6.4, 3.2, 1.4); c.fill();
+          c.strokeStyle = '#3a1a18'; c.lineWidth = 1.3; c.stroke();
+          c.beginPath(); c.moveTo(7.2, hy + 8.1); c.lineTo(7.2, hy + 11.1); c.stroke();
+          c.beginPath(); c.moveTo(9.4, hy + 8.1); c.lineTo(9.4, hy + 11.1); c.stroke();
+        } else if (mood === 'cocky') {
+          c.strokeStyle = '#5a2a1c'; c.lineWidth = 1.8; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(5.2, hy + 9.6); c.quadraticCurveTo(8.4, hy + 11.2, 11.2, hy + 8.4); c.stroke();
+        } else {
+          c.strokeStyle = '#5a2a1c'; c.lineWidth = 1.9; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(5.4, hy + 9.6); c.quadraticCurveTo(8.2, hy + 8.8, 10.8, hy + 9.0); c.stroke();
+        }
+
+        // ── 머리카락 · 헤어밴드 ──
+        drawHair(c, p, look, hy);
+      }
+
+      function drawHair(c, p, look, hy) {
+        var style = look.style;
+        var t = S.t;
+        c.save();
+        if (style === 'buzz') {
+          // 빨간 반삭 + 짧게 선 리젠트 앞머리
+          c.fillStyle = look.hair;
+          c.beginPath();
+          c.moveTo(-9, hy + 2.5);
+          c.quadraticCurveTo(-14.5, hy - 5, -9, hy - 13.5);
+          c.quadraticCurveTo(0, hy - 18.5, 10, hy - 13.5);
+          c.quadraticCurveTo(15.5, hy - 10, 13.8, hy - 5.0);
+          c.quadraticCurveTo(8, hy - 7.6, 2, hy - 6.6);
+          c.quadraticCurveTo(-4, hy - 5.4, -9, hy + 2.5);
+          c.closePath(); c.fill();
+          // 짧게 삐죽 솟은 머리카락
+          c.beginPath();
+          c.moveTo(-5, hy - 13.5); c.lineTo(-3.2, hy - 18.6); c.lineTo(-0.4, hy - 14.4);
+          c.lineTo(2.4, hy - 19.4); c.lineTo(4.6, hy - 14.4); c.lineTo(8.2, hy - 18.2); c.lineTo(9.6, hy - 13.2);
+          c.lineTo(12.8, hy - 15.8); c.lineTo(12.6, hy - 11.2);
+          c.closePath(); c.fill();
+          // 앞머리 라인 짧은 가닥
+          c.beginPath(); c.moveTo(13.8, hy - 5.0); c.lineTo(15.6, hy - 3.2); c.lineTo(12.4, hy - 4.0); c.closePath(); c.fill();
+          c.beginPath(); c.moveTo(11.2, hy - 5.4); c.lineTo(12.6, hy - 2.6); c.lineTo(10.0, hy - 4.8); c.closePath(); c.fill();
+          // 밝은 결
+          c.strokeStyle = look.hairHi; c.globalAlpha = 0.8; c.lineWidth = 1.8; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(-4, hy - 9.6); c.quadraticCurveTo(2, hy - 12.6, 9.4, hy - 10.6); c.stroke();
+          c.globalAlpha = 1;
+          // 구렛나루
+          c.fillStyle = look.hairSh;
+          c.beginPath(); c.moveTo(-6.4, hy - 2); c.lineTo(-3.4, hy - 1.6); c.lineTo(-4.8, hy + 3.4); c.closePath(); c.fill();
+        } else if (style === 'swoop') {
+          // 흑발 쿨 헤어 — 옆으로 흘러내리는 앞머리 + 뒤통수 결
+          c.fillStyle = look.hair;
+          c.beginPath();
+          c.moveTo(-9.5, hy + 5.5);
+          c.quadraticCurveTo(-16.5, hy - 1.5, -14.6, hy - 10);
+          c.quadraticCurveTo(-12.4, hy - 18.5, -3, hy - 20.5);
+          c.quadraticCurveTo(8, hy - 22.5, 15.2, hy - 14);
+          c.quadraticCurveTo(18.2, hy - 9.4, 17.2, hy - 5.2);
+          c.quadraticCurveTo(13, hy - 8.4, 7.8, hy - 8.2);
+          c.lineTo(8.6, hy - 2.2);                          // 한 가닥 앞머리
+          c.lineTo(4.8, hy - 8.2);
+          c.lineTo(2.2, hy - 3.4);                          // 이마 위 짧은 가닥
+          c.lineTo(0.4, hy - 8.8);
+          c.quadraticCurveTo(-3.4, hy - 7.6, -4.6, hy - 2.6);
+          c.lineTo(-5.6, hy + 4.6);                         // 구렛나루
+          c.closePath(); c.fill();
+          // 뒤통수 삐침
+          c.beginPath(); c.moveTo(-11.4, hy - 8.4); c.lineTo(-18.2, hy - 3.6); c.lineTo(-12.2, hy - 1.6); c.closePath(); c.fill();
+          c.beginPath(); c.moveTo(-12.6, hy - 2.4); c.lineTo(-17.4, hy + 1.8); c.lineTo(-11, hy + 1.8); c.closePath(); c.fill();
+          // 쿨한 푸른빛 하이라이트
+          c.strokeStyle = look.hairHi; c.globalAlpha = 0.85; c.lineWidth = 2.2; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(-0.5, hy - 16.6); c.quadraticCurveTo(6, hy - 18.6, 12.8, hy - 13.4); c.stroke();
+          c.lineWidth = 1.5;
+          c.beginPath(); c.moveTo(9.4, hy - 10.6); c.quadraticCurveTo(12.6, hy - 8.8, 14.6, hy - 6.2); c.stroke();
+          c.globalAlpha = 1;
+        } else if (style === 'spike') {
+          // 갈색 스파이크 + 검은 헤어밴드
+          c.fillStyle = look.hair;
+          c.beginPath();
+          c.moveTo(-9.4, hy + 3.4);
+          c.quadraticCurveTo(-14.6, hy - 4, -12.2, hy - 11);
+          c.lineTo(-13.6, hy - 17.6); c.lineTo(-8.8, hy - 13.4);
+          c.lineTo(-6.6, hy - 21.8); c.lineTo(-2.8, hy - 14.6);
+          c.lineTo(1.2, hy - 22.6); c.lineTo(4.4, hy - 14.8);
+          c.lineTo(8.8, hy - 20.4); c.lineTo(10.2, hy - 12.6);
+          c.quadraticCurveTo(14.8, hy - 9.4, 13.8, hy - 4.4);
+          c.quadraticCurveTo(6, hy - 6.6, 0, hy - 5.6);
+          c.quadraticCurveTo(-4.4, hy - 4.6, -9.4, hy + 3.4);
+          c.closePath(); c.fill();
+          c.strokeStyle = look.hairHi; c.globalAlpha = 0.6; c.lineWidth = 1.6; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(-2.4, hy - 12.8); c.lineTo(0.8, hy - 18.4); c.stroke();
+          c.beginPath(); c.moveTo(4.2, hy - 12.8); c.lineTo(5.8, hy - 17.4); c.stroke();
+          c.globalAlpha = 1;
+          drawHeadband(c, p, look, hy, t);
+        } else if (style === 'flat') {
+          // 금발 플랫탑 + 빨간 헤어밴드
+          c.fillStyle = look.hair;
+          c.beginPath();
+          c.moveTo(-10, hy - 1.6);
+          c.quadraticCurveTo(-13.4, hy - 9, -9.4, hy - 13.4);
+          c.lineTo(-9.2, hy - 20.6); c.lineTo(-5.2, hy - 18.8);
+          c.lineTo(-4.2, hy - 22.6); c.lineTo(0, hy - 19.6);
+          c.lineTo(2.4, hy - 23.2); c.lineTo(5.8, hy - 19.6);
+          c.lineTo(8.6, hy - 21.8); c.lineTo(10.8, hy - 14.4);
+          c.quadraticCurveTo(14.4, hy - 10.6, 13.4, hy - 4.6);
+          c.quadraticCurveTo(7.4, hy - 7.4, 1.4, hy - 6.6);
+          c.quadraticCurveTo(-4.4, hy - 5.6, -10, hy - 1.6);
+          c.closePath(); c.fill();
+          // 옆머리 짧게
+          c.beginPath(); c.moveTo(-9.4, hy - 3); c.lineTo(-12.4, hy + 2.4); c.lineTo(-8.2, hy + 1.4); c.closePath(); c.fill();
+          c.strokeStyle = look.hairHi; c.globalAlpha = 0.75; c.lineWidth = 1.7; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(-4.4, hy - 14.6); c.lineTo(6.4, hy - 15.2); c.stroke();
+          c.globalAlpha = 1;
+          drawHeadband(c, p, look, hy, t);
+          // 턱 끝 짧은 수염
+          c.fillStyle = look.hairSh;
+          c.beginPath(); c.moveTo(7.2, hy + 12.6); c.lineTo(10.4, hy + 11.2); c.lineTo(8.4, hy + 15.4); c.closePath(); c.fill();
+        }
+        c.restore();
+      }
+
+      function drawHeadband(c, p, look, hy, t) {
+        if (!look.band) return;
+        // 이마를 두른 헤어밴드
+        c.save();
+        c.strokeStyle = look.band; c.lineWidth = 4.4; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-11.4, hy - 8.4); c.quadraticCurveTo(1, hy - 11.2, 14.2, hy - 8.0); c.stroke();
+        c.strokeStyle = look.bandHi; c.lineWidth = 1.5; c.globalAlpha = 0.9;
+        c.beginPath(); c.moveTo(-9.4, hy - 8.7); c.quadraticCurveTo(1, hy - 10.8, 12.2, hy - 8.2); c.stroke();
+        c.globalAlpha = 1;
+        if (look.bandTails) {
+          // 뒤로 나부끼는 헤어밴드 꼬리
+          var w1 = Math.sin(t * 9 + p.idx * 1.7) * 3.4;
+          var w2 = Math.sin(t * 9 + p.idx * 1.7 + 1.1) * 4.2;
+          c.strokeStyle = look.band; c.lineWidth = 3.2;
+          c.beginPath(); c.moveTo(-11.2, hy - 8.4); c.quadraticCurveTo(-18, hy - 6.8 + w1, -25.5, hy - 3.4 + w2); c.stroke();
+          c.beginPath(); c.moveTo(-11.2, hy - 7.6); c.quadraticCurveTo(-16.5, hy - 3.6 + w2 * 0.7, -22.5, hy + 0.8 + w1); c.stroke();
+        }
+        c.restore();
+      }
+
       function drawPlayer(c, p) {
         var feetY = GROUND - p.airY;
         var f = p.facing || 1;
+        var look = lookOf(p);
         var isBlue = p.team === 'blue';
-        var teamCol = isBlue ? '#2f6bff' : '#ff4a5c';
-        var teamDark = isBlue ? '#1b3fb4' : '#bf2a3c';
-        var skin = isBlue ? '#f6cfa4' : '#e9b98e';
-        var hair = isBlue ? '#241a12' : '#3b1f14';
+        var teamCol = isBlue ? '#3f78ff' : '#ff4a5c';
 
         // 바닥 그림자
         var sc = clamp(1 - p.airY / 300, 0.3, 1);
         c.save();
-        c.globalAlpha = 0.3 * sc;
+        c.globalAlpha = 0.32 * sc;
         c.fillStyle = '#3a1d06';
-        c.beginPath(); c.ellipse(p.x, GROUND + 9, 30 * sc, 8 * sc, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(p.x, GROUND + 9, (30 + p.airY * 0.035) * sc, 8 * sc, 0, 0, Math.PI * 2); c.fill();
         c.restore();
+
+        // 대시 스피드 라인 (지면)
+        if (p.dashT > 0) {
+          c.save();
+          c.strokeStyle = 'rgba(255,240,170,.85)'; c.lineCap = 'round';
+          for (var di = 0; di < 4; di++) {
+            var dy = feetY - 20 - di * 15;
+            var dx0 = p.x - f * (24 + di * 5 + ((S.t * 320) % 12));
+            c.lineWidth = 2.8 - di * 0.4; c.globalAlpha = 0.82 - di * 0.17;
+            c.beginPath(); c.moveTo(dx0, dy); c.lineTo(dx0 - f * (20 + di * 8), dy); c.stroke();
+          }
+          c.restore();
+        }
 
         c.save();
         c.translate(p.x, feetY);
@@ -1278,76 +1804,144 @@
         var run = Math.abs(p.vx) > 20 && p.onGround && !p.charging;
         var air = !p.onGround && p.dunkT <= 0;
         var dunking = p.dunkT > 0;
-        var bob = dunking ? 0 : (run ? Math.abs(Math.sin(p.anim)) * 3 : (p.charging ? 4 : Math.sin(S.t * 2.2 + p.idx * 1.7) * 1.2));
-        var bodyDy = bob;
-        var shY = -92 + bodyDy;
-
-        // 먼 쪽 팔
-        if (air && p.jumpKind === 'block') drawArmTo(c, -6, shY, -12, -148, skin, true);
-        else if (p.stealT > 0) drawArmTo(c, -6, shY, -14, -70 + bodyDy, skin, true);
-        else drawArmTo(c, -4, shY, -10 + (run ? -Math.sin(p.anim) * 12 : 0), -68 + bodyDy, skin, true);
-
-        // 다리
-        var sw = run ? Math.sin(p.anim) : 0;
-        var f1x, f1y, f2x, f2y;
-        if (dunking) { f1x = 24; f1y = -8; f2x = -22; f2y = -14; }
-        else if (air) { f1x = 13; f1y = (p.jumpKind === 'block' ? -4 : -18); f2x = -8; f2y = -24; }
-        else { f1x = 4 + sw * 18; f1y = 0; f2x = -6 - sw * 18; f2y = 0; }
-        drawLeg(c, 0, -56 + bodyDy, f2x, f2y, skin, teamDark, true);
-        drawLeg(c, 2, -56 + bodyDy, f1x, f1y, skin, teamDark, false);
-
-        // 반바지
-        c.fillStyle = teamDark;
-        rr(c, -17, -68 + bodyDy, 35, 26, 9); c.fill();
-        c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 2; c.stroke();
-        c.fillStyle = 'rgba(255,255,255,.9)';
-        c.fillRect(-15, -66 + bodyDy, 5, 22);
-        c.fillRect(14, -66 + bodyDy, 5, 22);
-
-        // 유니폼
-        c.fillStyle = teamCol;
-        rr(c, -17, -104 + bodyDy, 35, 44, 10); c.fill();
-        c.strokeStyle = 'rgba(0,0,0,.3)'; c.lineWidth = 2; c.stroke();
-        c.fillStyle = 'rgba(255,255,255,.92)';
-        rr(c, -17, -104 + bodyDy, 35, 7, 4); c.fill();
-        c.save();
-        c.translate(1, -79 + bodyDy); c.scale(f, 1);
-        c.fillStyle = '#ffffff'; c.font = '900 16px system-ui, sans-serif';
-        c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText(String(p.num), 0, 0);
-        c.restore();
-
-        // 머리
-        var hy = -118 + bodyDy;
-        c.fillStyle = hair;
-        c.beginPath(); c.arc(-1, hy - 3, 16.5, 0, Math.PI * 2); c.fill();
-        c.fillStyle = skin;
-        c.beginPath(); c.arc(4, hy, 13.5, 0, Math.PI * 2); c.fill();
-        c.fillStyle = hair;
-        c.beginPath(); c.arc(4, hy - 1, 13.8, Math.PI * 1.02, Math.PI * 1.92); c.lineTo(8, hy - 5); c.closePath(); c.fill();
-        c.fillStyle = isBlue ? '#ffe27a' : '#ffffff';
-        rr(c, -9, hy - 12, 25, 5.5, 2.5); c.fill();
-        c.fillStyle = '#1b1230';
-        c.beginPath(); c.arc(11, hy + 1, 2.2, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = 'rgba(90,40,20,.8)'; c.lineWidth = 1.6; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(8, hy + 7.5); c.lineTo(13, hy + 7.5); c.stroke();
-        c.fillStyle = skin; c.beginPath(); c.arc(-1, hy + 1, 3.6, 0, Math.PI * 2); c.fill();
-
-        // 가까운 쪽 팔
-        var sx = 6, sy = shY + 2;
+        var chargingNow = !!p.charging;
+        var faking = p.fakeT > 0;
+        var jpWind = p.jumpPassT > 0;
         var holding = (ball.mode === 'held' && ball.owner === p);
-        if (holding) {
-          var hx = (ball.x - p.x) * f / (spinScale || 1);
-          var hy2 = ball.y - feetY + 2;
-          drawArmTo(c, sx, sy, hx, hy2, skin, false);
-        } else if (air && p.jumpKind === 'block') {
-          drawArmTo(c, sx, sy, 10, -150 + bodyDy, skin, false);
-        } else if (air && p.jumpKind === 'shot') {
-          drawArmTo(c, sx, sy, 14, -146 + bodyDy, skin, false);
+        var bob = dunking ? 0 : (run ? Math.abs(Math.sin(p.anim)) * 3 : (chargingNow || faking ? 5 : Math.sin(S.t * 2.2 + p.idx * 1.7) * 1.2));
+        var bodyDy = bob;
+        var hipY = -52 + bodyDy;
+        var shY = -94 + bodyDy;
+        var hy = -116 + bodyDy;
+        var sw = run ? Math.sin(p.anim) : 0;
+        var sw2 = run ? Math.sin(p.anim + Math.PI) : 0;
+
+        // ── 다리 포즈 (관절 각도) ──
+        var nk = { kx: 7, ky: -24, fx: 4, fy: -3 };
+        var fk = { kx: -4, ky: -24, fx: -7, fy: -3 };
+        if (dunking) {
+          var dtk = clamp(p.dunkT / p.dunkDur, 0, 1);
+          nk = { kx: 19, ky: -34, fx: 15, fy: -19 - Math.sin(dtk * Math.PI) * 4 };
+          fk = { kx: -8, ky: -30, fx: -21, fy: -13 };
+        } else if (air) {
+          if (p.jumpKind === 'block') {
+            nk = { kx: 9, ky: -26, fx: 5, fy: -9 };
+            fk = { kx: -6, ky: -25, fx: -12, fy: -7 };
+          } else if (p.jumpKind === 'pass') {
+            nk = { kx: 15, ky: -32, fx: 17, fy: -15 };
+            fk = { kx: -9, ky: -30, fx: -15, fy: -17 };
+          } else {
+            nk = { kx: 13, ky: -30, fx: 11, fy: -12 };
+            fk = { kx: -3, ky: -27, fx: -9, fy: -4 };
+          }
+        } else if (chargingNow || faking) {
+          nk = { kx: 13, ky: -21, fx: 9, fy: -3 };
+          fk = { kx: -3, ky: -21, fx: -9, fy: -3 };
         } else if (p.stealT > 0) {
-          drawArmTo(c, sx, sy, 38, -82 + bodyDy, skin, false);
+          nk = { kx: 15, ky: -22, fx: 17, fy: -3 };
+          fk = { kx: -4, ky: -22, fx: -9, fy: -3 };
+        } else if (run) {
+          var liftN = Math.max(0, Math.cos(p.anim)), liftF = Math.max(0, Math.cos(p.anim + Math.PI));
+          nk = { kx: 5 + sw * 9 + liftN * 5, ky: -24 - liftN * 3, fx: 3 + sw * 18, fy: -3 - liftN * 12 };
+          fk = { kx: -1 + sw2 * 9 + liftF * 5, ky: -24 - liftF * 3, fx: -3 + sw2 * 18, fy: -3 - liftF * 12 };
+        }
+
+        // ── 팔 포즈 ──
+        var nSh = { x: 7, y: shY + 4 };
+        var fSh = { x: -10, y: shY + 4 };
+        var nArm = { ex: 11, ey: shY + 15, hx: 14, hy: shY + 29 };
+        var fArm = { ex: -8, ey: shY + 15, hx: -12, hy: shY + 28 };
+        var highHold = holding && (chargingNow || faking || jpWind || dunking || (air && (p.jumpKind === 'shot' || p.jumpKind === 'shotjump' || p.jumpKind === 'pass')));
+        var bhx = (ball.x - p.x) * f / (spinScale || 1);
+        var bhy = ball.y - feetY + 2;
+        if (highHold) {
+          // 머리 위로 공을 든 자세 (점프슛·차지·페이크·덩크·점프 패스 준비)
+          nArm = { ex: 18, ey: shY - 13, hx: bhx, hy: bhy };
+          fArm = { ex: -2, ey: shY - 14, hx: bhx - 5, hy: bhy + 2 };
+        } else if (holding) {
+          // 드리블: 손은 공 위에서 리듬 타며 바닥을 친다
+          nArm = { ex: 15, ey: shY + 18, hx: bhx, hy: Math.min(bhy - 9, shY + 30) };
+          fArm = { ex: -9 - sw * 5, ey: shY + 15, hx: -15 - sw * 11, hy: shY + 25 - Math.abs(sw) * 4 };
+        } else if (dunking) {
+          nArm = { ex: 14, ey: shY - 22, hx: 19, hy: shY - 46 };
+          fArm = { ex: -12, ey: shY + 10, hx: -22, hy: shY + 20 };
+        } else if (air && p.jumpKind === 'block') {
+          nArm = { ex: 15, ey: shY - 25, hx: 11, hy: shY - 57 };
+          fArm = { ex: -4, ey: shY - 25, hx: -8, hy: shY - 55 };
+        } else if (air && p.jumpKind === 'pass') {
+          // 공중 패스 팔로스루 — 앞으로 뻗은 두 팔
+          nArm = { ex: 18, ey: shY + 8, hx: 31, hy: shY + 2 };
+          fArm = { ex: 5, ey: shY + 11, hx: 18, hy: shY + 8 };
+        } else if (air && (p.jumpKind === 'shot' || p.jumpKind === 'shotjump')) {
+          nArm = { ex: 16, ey: shY - 22, hx: 16, hy: shY - 51 };
+          fArm = { ex: 2, ey: shY - 20, hx: 8, hy: shY - 47 };
+        } else if (p.stealT > 0) {
+          nArm = { ex: 21, ey: shY + 12, hx: 38, hy: shY + 15 };
+          fArm = { ex: -2, ey: shY + 14, hx: 8, hy: shY + 18 };
+        } else if (!holding && p === S.ctrl && ball.mode === 'held' && ball.owner && ball.owner.team !== p.team) {
+          // 수비 스탠스(내가 조종하는 수비수): 양팔을 벌려 길을 막는다
+          nArm = { ex: 15, ey: shY + 13, hx: 22, hy: shY + 23 };
+          fArm = { ex: -13, ey: shY + 13, hx: -20, hy: shY + 23 };
+        } else if (run) {
+          nArm = { ex: 8 + sw2 * 6, ey: shY + 15, hx: 10 + sw2 * 16, hy: shY + 28 - Math.abs(sw2) * 5 };
+          fArm = { ex: -8 + sw * 6, ey: shY + 15, hx: -12 + sw * 16, hy: shY + 27 - Math.abs(sw) * 5 };
+        }
+
+        // 멀리 있는 팔 (몸통 뒤)
+        drawArmLimb(c, fSh.x, fSh.y, fArm.ex, fArm.ey, fArm.hx, fArm.hy, look, true, true);
+        // 다리 (먼 쪽 → 가까운 쪽)
+        drawLegLimb(c, -4, hipY + 3, fk.kx, fk.ky, fk.fx, fk.fy, look, true);
+        drawLegLimb(c, 3, hipY + 3, nk.kx, nk.ky, nk.fx, nk.fy, look, false);
+        // 반바지 · 유니폼
+        drawShorts(c, look, hipY);
+        drawJersey(c, p, look, f, shY, hipY);
+
+        // 머리 · 표정
+        var shouting = dunking || jpWind || (air && p.jumpKind === 'pass');
+        var grit = chargingNow || p.stealT > 0 || p.dashT > 0 || faking;
+        drawHead(c, p, look, f, hy, look.mood, shouting, grit);
+
+        // 가까운 팔 (맨 앞)
+        drawArmLimb(c, nSh.x, nSh.y, nArm.ex, nArm.ey, nArm.hx, nArm.hy, look, false, true);
+
+        // 차지 집중 링
+        if (chargingNow || faking) {
+          var cr = 24 + ((p.charge || 0) * 15);
+          c.strokeStyle = 'rgba(255,226,122,' + (0.45 + 0.25 * Math.sin(S.t * 14)).toFixed(3) + ')';
+          c.lineWidth = 2.2;
+          c.beginPath(); c.ellipse(0, 1, cr, cr * 0.3, 0, 0, Math.PI * 2); c.stroke();
+        }
+
+        // 땀방울 (대시 · 덩크 · 점프 패스 · 고차지)
+        if (p.dashT > 0 || dunking || jpWind || (chargingNow && p.charge > 0.55)) {
+          for (var sidx = 0; sidx < 3; sidx++) {
+            var ph = (S.t * 2.4 + sidx * 0.37 + p.idx * 0.21) % 1;
+            var sdx = -16 - ph * 26 + sidx * 9 - p.idx * 3;
+            var sdy = hy - 10 - Math.sin(ph * Math.PI) * 14 + sidx * 7 + ph * 24;
+            c.fillStyle = 'rgba(200,245,255,' + (0.9 * (1 - ph)).toFixed(3) + ')';
+            c.beginPath(); c.ellipse(sdx, sdy, 2.1, 3.5, -0.5 + sidx * 0.4, 0, Math.PI * 2); c.fill();
+          }
+        }
+        c.restore();
+      }
+
+      /* 모션 잔상 실루엣 */
+      function drawGhost(c, teamCol, g) {
+        var a = clamp(g.life / g.max, 0, 1) * 0.30;
+        c.save();
+        c.globalAlpha = a;
+        c.translate(g.x, GROUND - g.airY);
+        c.scale((g.facing || 1), 1);
+        c.fillStyle = teamCol;
+        rr(c, -18, -104, 36, 52, 12); c.fill();
+        c.beginPath(); c.arc(3, -120, 15, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = teamCol; c.lineWidth = 12; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(-4, -54); c.lineTo(-8, -24); c.lineTo(-5, -2); c.stroke();
+        c.beginPath(); c.moveTo(4, -54); c.lineTo(9, -26); c.lineTo(g.armUp ? 15 : 4, g.armUp ? -14 : -2); c.stroke();
+        if (g.armUp) {
+          c.beginPath(); c.moveTo(8, -94); c.lineTo(13, -124); c.lineTo(12, -146); c.stroke();
         } else {
-          drawArmTo(c, sx, sy, 12 + (run ? Math.sin(p.anim + Math.PI) * 12 : 0), -70 + bodyDy, skin, false);
+          c.beginPath(); c.moveTo(8, -94); c.lineTo(14, -72); c.lineTo(14, -58); c.stroke();
         }
         c.restore();
       }
@@ -1406,6 +2000,12 @@
         c.strokeText(label, gx, y0 - 12);
         c.fillStyle = inGreen ? '#7dffa8' : (S.charge > GREEN_HI ? '#ff7f96' : '#ffe27a');
         c.fillText(label, gx, y0 - 12);
+        // 공중 점프 패스 안내
+        c.font = '900 11.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.lineWidth = 4; c.strokeStyle = 'rgba(6,10,30,.88)';
+        c.strokeText('E = ⚡ 점프 패스!', gx, y0 + h + 17);
+        c.fillStyle = '#ffd27a';
+        c.fillText('E = ⚡ 점프 패스!', gx, y0 + h + 17);
 
         // 포물선 미리보기 — 게이지가 차오르는 만큼 골대 쪽으로 자란다
         var hx = p.x + p.facing * 12, hy = GROUND - p.airY - HOLD_H;
@@ -1431,6 +2031,26 @@
         }
       }
 
+      function drawKeyBadge(c, x, y, key, label, accent) {
+        c.save();
+        c.font = '900 12px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        var tw = c.measureText(label).width;
+        var kw = 19, gap = 5, padX = 6, h = 22;
+        var total = kw + gap + tw + padX * 2;
+        var bx = clamp(x - total / 2, 6, W - total - 6);
+        var by = y;
+        rr(c, bx, by, total, h, 8); c.fillStyle = 'rgba(8,12,36,.88)'; c.fill();
+        c.strokeStyle = accent; c.lineWidth = 2; c.stroke();
+        rr(c, bx + padX, by + 3, kw, h - 6, 5); c.fillStyle = accent; c.fill();
+        c.fillStyle = '#101538'; c.font = '900 12.5px system-ui, -apple-system, sans-serif';
+        c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillText(key, bx + padX + kw / 2, by + h / 2 + 0.6);
+        c.fillStyle = '#ffffff'; c.font = '900 12px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.textAlign = 'left';
+        c.fillText(label, bx + padX + kw + gap, by + h / 2 + 0.6);
+        c.restore();
+      }
+
       function drawIndicators(c) {
         if (S.phase !== 'play') return;
         var p = S.ctrl;
@@ -1441,6 +2061,35 @@
         c.setLineDash([8, 7]); c.lineDashOffset = -S.t * 26;
         c.beginPath(); c.ellipse(p.x, GROUND + 8, 32 * rs, 9 * rs, 0, 0, Math.PI * 2); c.stroke();
         c.restore();
+        // 공을 가진 선수(또는 수비 중 내 선수) 발밑에 E 키 안내
+        var heldBlue = (ball.mode === 'held' && ball.owner && ball.owner.team === 'blue');
+        if (heldBlue) {
+          var bh = ball.owner;
+          var jpReady = (S.charging && S.chargeHold) || !bh.onGround;
+          drawKeyBadge(c, bh.x, GROUND + 19, 'E', jpReady ? '⚡ 점프 패스!' : '패스', jpReady ? '#ffb84d' : '#ffe27a');
+        } else if (ball.mode === 'held' && ball.owner && ball.owner.team === 'red') {
+          drawKeyBadge(c, p.x, GROUND + 19, 'E', '스틸', '#7df3ff');
+        }
+        // 점프 패스로 노마크 찬스가 열린 선수 표시
+        for (var bi = 0; bi < blue.length; bi++) {
+          var bp = blue[bi];
+          if (bp.openT > 0) {
+            var pulse = 0.5 + 0.5 * Math.sin(S.t * 13);
+            c.save();
+            c.strokeStyle = 'rgba(125,255,168,' + (0.55 + 0.4 * pulse).toFixed(3) + ')';
+            c.lineWidth = 3.4; c.setLineDash([6, 5]); c.lineDashOffset = S.t * 30;
+            c.beginPath(); c.ellipse(bp.x, GROUND + 8, 35 + pulse * 5, 10 + pulse * 2, 0, 0, Math.PI * 2); c.stroke();
+            c.setLineDash([]);
+            var oy = GROUND - bp.airY - 168 + Math.sin(S.t * 8) * 2;
+            var ox = Math.min(W - 62, Math.max(62, bp.x));
+            c.font = '900 13px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+            c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+            c.lineWidth = 4.5; c.strokeStyle = 'rgba(5,26,16,.92)';
+            c.strokeText('✦ 노마크 찬스!', ox, oy);
+            c.fillStyle = '#9dffbe'; c.fillText('✦ 노마크 찬스!', ox, oy);
+            c.restore();
+          }
+        }
         var chargingNow = S.charging && S.chargeHold && ball.owner === p;
         if (!chargingNow) {
           var cy = GROUND - p.airY - 156 + Math.sin(S.t * 6) * 3;
@@ -1500,6 +2149,10 @@
         var order = [];
         for (var i = 0; i < all.length; i++) if (all[i] !== S.ctrl) order.push(all[i]);
         if (S.ctrl) order.push(S.ctrl);
+        for (i = 0; i < order.length; i++) {
+          var gp = order[i], gcol = gp.team === 'blue' ? '#5b92ff' : '#ff5c6e';
+          for (var gk = 0; gk < gp.ghosts.length; gk++) drawGhost(ctx, gcol, gp.ghosts[gk]);
+        }
         for (i = 0; i < order.length; i++) drawPlayer(ctx, order[i]);
         drawBall(ctx);
         drawIndicators(ctx);
@@ -1587,8 +2240,9 @@
                 shot: ball.shot ? { team: ball.shot.team, three: ball.shot.three, made: ball.shot.made, scored: ball.shot.scored, acc: ball.shot.acc } : null
               },
               players: all.map(function (p) {
-                return { team: p.team, idx: p.idx, x: Math.round(p.x), airY: Math.round(p.airY), onGround: p.onGround, charging: p.charging, dunkT: p.dunkT, stealT: p.stealT, dashT: p.dashT, stunT: p.stunT, blockArms: p.blockArms, aiCharge: p.aiCharge };
+                return { team: p.team, idx: p.idx, x: Math.round(p.x), airY: Math.round(p.airY), onGround: p.onGround, charging: p.charging, dunkT: p.dunkT, stealT: p.stealT, dashT: p.dashT, stunT: p.stunT, blockArms: p.blockArms, aiCharge: p.aiCharge, jumpKind: p.jumpKind, jumpPassT: p.jumpPassT, openT: p.openT, vy: Math.round(p.vy) };
               }),
+              pass: ball.pass ? { air: !!ball.pass.air, from: ball.pass.from ? ball.pass.from.idx : -1, to: ball.pass.to ? ball.pass.to.idx : -1, t: ball.pass.t, dur: ball.pass.dur } : null,
               banner: bannerEl.textContent, bannerCls: bannerEl.className,
               overlay: overlay.classList.contains('show'), ovTitle: ovTitle.textContent, ovSub: ovSub.textContent,
               hud: { my: myEl.textContent, ai: aiEl.textContent, time: timeEl.textContent, stage: stageEl.textContent },
@@ -1606,6 +2260,7 @@
           startDunk: function () { if (ball.owner) startDunk(ball.owner); },
           steal: function () { if (ball.owner) stealBall(S.ctrl, ball.owner); },
           pass: function () { if (ball.owner) startPass(ball.owner, ball.owner === blue[0] ? blue[1] : blue[0]); },
+          jumpPass: function () { if (ball.owner) startJumpPass(ball.owner); },
           grant: function (team) {
             var p = team === 'blue' ? blue[0] : red[0];
             ball.owner = p; ball.mode = 'held'; ball.shot = null; ball.pass = null; ball.vx = 0; ball.vy = 0;
