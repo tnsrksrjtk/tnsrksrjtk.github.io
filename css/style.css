@@ -3107,6 +3107,20 @@ body.in-game .game-shell > .hud.game-hudbar .pill .val{
   color:#e8365d !important;text-shadow:none !important;letter-spacing:.06em;
 }
 
+/* 생명 7개(♥ 7개)가 좁은 화면에서도 잘리지 않도록 하트 글자를 살짝 줄인다 */
+.game-shell > .hud.game-hudbar .pill .val.ac-hearts,
+body.in-game .game-shell > .hud.game-hudbar .pill .val.ac-hearts{
+  letter-spacing:0;white-space:nowrap;
+}
+@media (max-width:680px){
+  .game-shell > .hud.game-hudbar .pill .val.ac-hearts,
+  body.in-game .game-shell > .hud.game-hudbar .pill .val.ac-hearts{font-size:13px}
+}
+@media (min-width:681px) and (max-width:980px){
+  .game-shell > .hud.game-hudbar .pill .val.ac-hearts,
+  body.in-game .game-shell > .hud.game-hudbar .pill .val.ac-hearts{font-size:16px}
+}
+
 /* 화면 구석에서 겹치던 보조 HUD(속도·시간 등)는 상단 바의 아래 줄로 */
 .game-shell > .hud.game-hudbar .hud-extra,
 body.in-game .game-shell > .hud.game-hudbar .hud-extra{
