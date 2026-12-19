@@ -1,7 +1,9 @@
 /* 동구 아케이드 — 게임 9: 동구 닌자 액션 (완전 횡스크롤 액션 · Three.js)
    · 옆에서 보는 완전 횡스크롤 시점 · 다층 패럴랙스 배경(달·구름·산·성곽·대나무숲·등불·벚꽃잎)
    · 관절이 살아있는 닌자와 다양한 적 · 적 표창을 베기로 튕겨내는 패링 · 플레이어 표창 던지기
-   · 생명 7개 · 낙하산 궁병(화살) · 창병(창 투척) · 도끼병(도끼 휘두르기) · 매복 닌자(기습 표창) · 사냥개 무리 돌진
+   · 생명 7개 · 낙하산 궁병(화살) · 창병(창 투척) · 도끼병(도끼 휘두르기) · 매복 닌자(등 뒤 기습 표창) · 사냥개 무리 돌진
+   · 뒤(왼쪽)에서 날아오는 비행 닌자 · 뒤에서 내려오는 낙하산 궁병 · 이단 점프 높이 대폭 상향
+   · 피격 시 붉은 플래시·넉백·피격 자세·화면 섬광 + 맞은 적의 무기(화살·창·표창·도끼 등)는 그 즉시 부서져 사라짐
    · 스테이지별 다른 보스 3종(암흑 도깨비 닌자 / 대왕 요괴 / 기계 지옥 닌자 군주) — 높이 점프 내려찍기(충격파) · 땅속 잠행 후 경고 표시 → 뛰어올라 공격 */
 (function () {
   'use strict';
@@ -388,6 +390,40 @@
     return g;
   }
 
+  /* ── 비행 닌자 (뒤쪽에서 수평으로 날아오는 기습 적) ─────
+     표창 닌자 몸체에 하늘색 글라이더 날개를 달아 뒤에서 날아오는 것이 한눈에 보이게 */
+  function makeWingNinja() {
+    var g = makeGrunt('thrower');
+    var ud = g.userData;
+    var wingG = new THREE.Group();
+    wingG.position.set(-0.22, 0.56, -0.28);
+    // 접힌 듯 뒤로 뻗은 삼각 글라이더 날개 (옆모습 실루엣)
+    var wingShape = new THREE.Shape();
+    wingShape.moveTo(0.18, 0.32);
+    wingShape.lineTo(-1.42, 1.0);
+    wingShape.lineTo(-1.78, 0.22);
+    wingShape.lineTo(-1.05, -0.3);
+    wingShape.closePath();
+    var wingGeo = new THREE.ShapeGeometry(wingShape);
+    var wingM = new THREE.MeshBasicMaterial({ color: 0x1b4f72, side: THREE.DoubleSide });
+    var wingEdgeM = new THREE.MeshBasicMaterial({ color: 0x7df3ff, side: THREE.DoubleSide });
+    var w1 = new THREE.Mesh(wingGeo, wingM); wingG.add(w1);
+    var w1e = new THREE.Mesh(wingGeo, wingEdgeM); w1e.scale.set(1.12, 1.12, 1); w1e.position.z = -0.02; wingG.add(w1e);
+    var w1c = new THREE.Mesh(wingGeo, wingM); w1c.scale.set(0.78, 0.78, 1); w1c.position.set(-0.08, 0.02, 0.02); wingG.add(w1c);
+    var w2 = new THREE.Mesh(wingGeo, wingM); w2.position.z = -0.22; w2.scale.set(0.9, 0.9, 1); wingG.add(w2);
+    var wingGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: K.glowTexture('rgba(120,225,255,.9)'), color: 0x7df3ff, transparent: true, opacity: 0.5,
+      blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    wingGlow.scale.set(2.2, 1.6, 1); wingGlow.position.set(-0.7, 0.7, 0.1); wingG.add(wingGlow);
+    ud.hips.add(wingG);
+    ud.wings = wingG;
+    ud.wingGlow = wingGlow;
+    // 비행 닌자 전용 하늘빛 후광 (뒤에서 오는 적임을 색으로 구분)
+    if (ud.aura) { ud.aura.material.color.set(0x7df3ff); ud.aura.material.opacity = 0.34; }
+    return g;
+  }
+
   /* ── 사냥개 (낮고 빠르게 달려오는 짐승 적) ───── */
   function makeDog() {
     var g = new THREE.Group();
@@ -570,7 +606,7 @@
 
     g.userData = {
       body: torso, flashMesh: torso, flashBase: purple2, rageBase: mat(0xff7a5a, { rough: 0.5 }),
-      head: head, armL: armL, armR: armR, legL: legL, legR: legR, cape: cape, sword: sword, star: star,
+      head: head, armL: armL, armR: armR, legL: legL, legR: legR, cape: cape, sword: sword, star: star, weaponNode: sword,
       armZ: 0.62, eyeM: eyeM, eyeGlow: eyeGlow, sGlow: sGlow, aura: aura, shadow: shadow, shadowX: 1.25, shadowZ: 0.6,
       height: 2.9, kind: 'dokkaebi'
     };
@@ -715,7 +751,7 @@
 
     g.userData = {
       body: torso, flashMesh: torso, flashBase: skinM, rageBase: mat(0xffb060, { rough: 0.5 }),
-      head: head, armL: armL, armR: armR, legL: legL, legR: legR, club: club, cGlow: cGlow, mouthGlow: null,
+      head: head, armL: armL, armR: armR, legL: legL, legR: legR, club: club, cGlow: cGlow, weaponNode: club, mouthGlow: null,
       armZ: 0.66, eyeM: eyeM, eyeGlow: eyeGlow, aura: aura, shadow: shadow, shadowX: 1.5, shadowZ: 0.7,
       height: 3.2, kind: 'ogre'
     };
@@ -815,7 +851,7 @@
 
     g.userData = {
       body: torso, flashMesh: torso, flashBase: steelB, rageBase: mat(0xff8a6a, { rough: 0.4 }),
-      head: head, armL: armL, armR: armR, legL: legL, legR: legR,
+      head: head, armL: armL, armR: armR, legL: legL, legR: legR, weaponNode: eBlade,
       coreM: coreM, coreGlow: coreGlow, visor: visor, visorGlow: visorGlow, bGlow: bGlow, mGlow: mGlow, flameL: flameL, flameR: flameR, jet: jet,
       armZ: 0.62, aura: aura, shadow: shadow, shadowX: 1.2, shadowZ: 0.6,
       height: 3.0, kind: 'mecha'
@@ -1194,6 +1230,28 @@
       scene.add(heroMesh);
       var hero = heroMesh.userData;
       var whiteMat = mat(0xffffff, { rough: 0.5 });
+
+      // ── 피격 연출: 영웅 붉은 플래시용 재질(원래 재질은 보관했다가 되돌림) · 붉은 후광 · 화면 붉은 섬광 ──
+      var heroRedMat = new THREE.MeshBasicMaterial({ color: 0xff4258 });
+      var heroHitMeshes = [];
+      heroMesh.traverse(function (o) { if (o.isMesh && o !== hero.shadow) { o.userData.origMat = o.material; heroHitMeshes.push(o); } });
+      function setHeroHitFlash(on) {
+        for (var i = 0; i < heroHitMeshes.length; i++) {
+          var o = heroHitMeshes[i];
+          if (on) { if (o.material !== heroRedMat) o.material = heroRedMat; }
+          else if (o.material === heroRedMat) o.material = o.userData.origMat;
+        }
+      }
+      var heroHitGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: K.glowTexture('rgba(255,70,100,.95)'), color: 0xff3b5c, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false
+      }));
+      heroHitGlow.scale.set(3.2, 3.8, 1); heroHitGlow.position.set(0, 1.1, 0.35);
+      heroMesh.add(heroHitGlow);
+      var hitFlashEl = document.createElement('div');
+      hitFlashEl.setAttribute('aria-hidden', 'true');
+      hitFlashEl.style.cssText = 'position:absolute;inset:0;pointer-events:none;opacity:0;z-index:5;background:radial-gradient(ellipse at center, rgba(255,60,90,0) 34%, rgba(255,36,68,.72) 100%);';
+      wrap.appendChild(hitFlashEl);
 
       // ── 이펙트 텍스처 (검기 초승달 · 충격파 불꽃 · 경고 표식 · 셰브론) ──
       var slashTex = K.canvasTex(256, 256, function (c) {
@@ -1789,9 +1847,9 @@
       var shurikens = [];
       var jumpRings = [];
       var fxList = [];
-      function spawnJumpRing(x, y) {
+      function spawnJumpRing(x, y, color) {
         var m = new THREE.Mesh(K.geo('acJumpRing', function () { return new THREE.PlaneGeometry(1, 1); }),
-          new THREE.MeshBasicMaterial({ map: jumpRingTex, color: 0xbff6ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+          new THREE.MeshBasicMaterial({ map: jumpRingTex, color: color || 0xbff6ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
         m.position.set(x, y, 0.75);
         m.scale.set(0.45, 0.45, 1);
         scene.add(m);
@@ -1822,9 +1880,9 @@
             sliding: 0, attackT: 0, attackCd: 0, throwCd: 0, aimT: 0, swingId: 0,
             landT: 0, hurtT: 0, spinT: 0, stepT: 0, aimX: 1, aimY: 0
           },
-          clearT: 0, bossIntro: 0, banner: null, bannerT: 0,
+          clearT: 0, bossIntro: 0, banner: null, bannerT: 0, hitStop: 0,
           kills: 0, parries: 0, combo: 0, comboT: 0, powerT: 0,
-          nextParaX: 13, paraSpawned: 0
+          nextParaX: 13, nextWingX: 18, paraSpawned: 0, paraTrig: 0
         };
       }
 
@@ -2043,10 +2101,12 @@
         return e;
       }
 
-      function spawnParatrooper() {
+      function spawnParatrooper(behind) {
         var h = state.hero;
         var len = world.len;
-        var sx = clamp(h.x + 10.5 + rand(0, 1.8), 7, len + 6);
+        var isBehind = behind === true;
+        // 앞쪽(오른쪽) 또는 뒤쪽(왼쪽) 공중에서 낙하산을 타고 내려온다
+        var sx = isBehind ? clamp(h.x - 6.8 - rand(0, 1.0), 2.2, len + 6) : clamp(h.x + 10.5 + rand(0, 1.8), 7, len + 6);
         var mesh = makeGrunt('para');
         var chute = makeParachute();
         mesh.add(chute);
@@ -2060,13 +2120,45 @@
           t: rand(0, 4), walk: rand(0, TAU), hitT: 0, atkCd: 1.2, throwCd: 1.5,
           dead: false, alerted: true, swingId: -1, slamCd: 0, slamWind: 0, throwWind: 0,
           support: null, air: true, falling: false, vy: 0, chute: chute,
-          drift: (h.x < sx ? -1 : 1) * (0.65 + rand(0, 0.45)), x0: null, x1: null,
-          paraPhase: rand(0, TAU),
+          // 뒤쪽에서 내려오는 궁병은 천천히만 떠내려와 등 뒤에 머무른다
+          drift: (h.x < sx ? -1 : 1) * (isBehind ? (0.32 + rand(0, 0.22)) : (0.65 + rand(0, 0.45))), x0: null, x1: null,
+          paraPhase: rand(0, TAU), behind: isBehind,
           hidden: false, arrowCd: 0.5 + rand(0, 0.5), arrowWind: 0, leapVx: 0, leapCd: 0, spearHideT: 0
         };
         enemies.push(e);
         state.paraSpawned += 1;
-        popText('낙하산 궁병!', '#ffd27a', sx, 8.7);
+        popText(isBehind ? '뒤에서 낙하산 궁병!' : '낙하산 궁병!', '#ffd27a', sx, 8.7);
+        return e;
+      }
+
+      function countParas() {
+        var n = 0;
+        for (var i = 0; i < enemies.length; i++) { if (!enemies[i].dead && enemies[i].kind === 'para') n++; }
+        return n;
+      }
+
+      // 뒤(왼쪽)에서 수평으로 날아오는 비행 닌자 — 등 뒤를 노리는 두 번째 위협
+      function spawnRearWing(offset) {
+        var h = state.hero;
+        var len = world.len;
+        var sx = clamp(h.x - 12.5 - (offset || 0), 1.5, len - 2);
+        var sy = 3.3 + rand(0, 1.1);
+        var mesh = makeWingNinja();
+        mesh.position.set(sx, sy, 0);
+        scene.add(mesh);
+        var hp = 4 + Math.floor((state.stage - 1) * 0.5);
+        var e = {
+          id: ++enemySeq, kind: 'wing', mesh: mesh, x: sx, y: sy, facing: 1,
+          hp: hp, maxHp: hp, speed: 7.6 + Math.min(2.4, (state.stage - 1) * 0.45),
+          t: rand(0, 4), walk: rand(0, TAU), hitT: 0, atkCd: 1.2, throwCd: 0.45,
+          dead: false, alerted: true, swingId: -1, slamCd: 0, slamWind: 0, throwWind: 0,
+          support: null, air: true, falling: false, vy: 0, chute: null, drift: 0,
+          x0: null, x1: null, flyBaseY: sy, flyPhase: rand(0, TAU), shotsLeft: 0,
+          hidden: false, arrowCd: 1, arrowWind: 0, leapVx: 0, leapCd: 0, spearHideT: 0
+        };
+        enemies.push(e);
+        popText('뒤에서 날아오는 닌자!', '#9fefff', sx, sy + 2.0);
+        SND.play('whoosh');
         return e;
       }
 
@@ -2114,7 +2206,7 @@
           var ok = ob.kind === 'stone' ? (rnd2() < 0.45 ? 'thrower' : rnd2() < 0.4 ? 'spear' : 'grunt') : (rnd2() < 0.5 ? 'grunt' : rnd2() < 0.55 ? 'spear' : 'thrower');
           spawnEnemy(ok, ob.x, ob.top, ob.support);
         }
-        // ── 풀숲·바위·나무 구조물 뒤에 숨은 매복 닌자 (주인공이 가까우면 튀어나와 기습 표창) ──
+        // ── 풀숲·바위·나무 구조물 뒤에 숨은 매복 닌자 (주인공이 지나간 뒤 등 뒤에서 튀어나와 기습 표창) ──
         for (var ai = 0; ai < world.ambushSpots.length; ai++) {
           var asp = world.ambushSpots[ai];
           var ae = spawnEnemy('ambush', asp.x, 0);
@@ -2132,8 +2224,11 @@
         state.bossIntro = 0;
         state.invuln = 1.0;
         state.powerT = 0;
+        state.hitStop = 0;
         state.nextParaX = 13;
+        state.nextWingX = 18;
         state.paraSpawned = 0;
+        state.paraTrig = 0;
         state.lives = Math.min(MAX_LIVES, state.lives + (n > 1 ? 1 : 0));
         clearDynamic();
         buildWorld(n);
@@ -2163,7 +2258,7 @@
         boss = {
           def: def, mesh: mesh, x: len + 3, y: 0, hp: bhp, maxHp: bhp,
           t: 0, state: 'idle', stateT: 1.5, dir: -1, // faces left toward hero
-          vx: 0, vy: 0, hitT: 0, swingId: -1, grounded: true, phase2: false, sink: 0, invuln: false,
+          vx: 0, vy: 0, hitT: 0, swingId: -1, grounded: true, phase2: false, sink: 0, invuln: false, disarmT: 0,
           x0: len - 6, x1: len + 12, landMark: null, landMats: null, warnG: null
         };
         scene.add(mesh);
@@ -2331,7 +2426,8 @@
           state.kills += 1;
           state.combo += 1;
           state.comboT = 2.5;
-          var baseSc = e.kind === 'brute' ? 280 : e.kind === 'dog' ? 150 : e.kind === 'spear' ? 210 : e.kind === 'ambush' ? 230 : e.kind === 'para' ? (wasAir ? 260 : 170) : e.kind === 'thrower' ? 190 : 120;
+          var baseSc = e.kind === 'brute' ? 280 : e.kind === 'dog' ? 150 : e.kind === 'spear' ? 210 : e.kind === 'ambush' ? 230 : e.kind === 'para' ? (wasAir ? 260 : 170) : e.kind === 'thrower' ? 190 : e.kind === 'wing' ? 250 : 120;
+          if (e.kind === 'wing' && e.air) popText('공중 격추!', '#ffe27a', e.x, e.y + 2.2);
           var sc = baseSc * (1 + Math.min(1, Math.floor(state.combo / 4) * 0.25));
           state.score += Math.round(sc);
           popText('+' + Math.round(sc), '#ffe27a', e.x, e.y + 1.8);
@@ -2448,17 +2544,56 @@
 
       function hurtHero(fromX) {
         var h = state.hero;
-        if (state.invuln > 0 || state.status !== 'playing') return;
+        if (state.invuln > 0 || state.status !== 'playing') return false;
         SND.play('hurt');
         state.lives -= 1;
         state.invuln = 1.5;
-        h.hurtT = 0.35;
-        h.vx = (h.x < (fromX === undefined ? h.x : fromX) ? -1 : 1) * 0; // 자리 유지
-        camShake = Math.max(camShake, 0.8);
-        burst(h.x, h.y + 1.1, 0xff4d6d, 14, 7);
-        popText('-1 ♥', '#ff6a80', h.x, h.y + 2.2);
+        h.hurtT = 0.55;
+        // 맞은 쪽 반대 방향으로 확실히 밀러나는 피격 넉백 + 살짝 떠오름
+        var srcX = fromX === undefined ? h.x + 1 : fromX;
+        var dir = h.x < srcX ? -1 : h.x > srcX ? 1 : -h.facing;
+        h.vx = dir * 10.5;
+        if (h.onGround || h.y < 0.4) { h.vy = 5.4; h.onGround = false; }
+        h.sliding = 0; h.attackT = 0; h.spinT = 0; h.aimT = 0;
+        // 맞은 느낌: 짧은 정지 + 화면 흔들림 + 붉은 섬광/파편/고리 + 피격 자세
+        state.hitStop = 0.085;
+        camShake = Math.max(camShake, 1.05);
+        burst(h.x, h.y + 1.15, 0xff3b55, 20, 9);
+        burst(h.x, h.y + 1.15, 0xffffff, 10, 6.5);
+        burst(h.x, h.y + 1.15, 0xff9a6a, 8, 7);
+        spawnJumpRing(h.x, h.y + 1.1, 0xff4a63);
+        heroHitGlow.material.opacity = 1;
+        popText('피격! -1 ♥', '#ff5470', h.x, h.y + 2.6);
         if (state.lives <= 0) { state.lives = 0; gameOver(); }
         updateHud();
+        return true;
+      }
+
+      // 적이 든 무기(도끼·칼·창·활·표창)가 주인공을 맞히면 그 무기는 부서져 사라지고, 빈손이 된 적은 겁을 먹고 도망친다
+      function breakEnemyWeapon(e) {
+        if (!e || e.dead || e.disarmed) return;
+        var ud = e.mesh && e.mesh.userData;
+        if (!ud || !ud.weapon) return;
+        e.disarmed = true;
+        e.disarmT = 5.0;
+        e.throwWind = 0; e.slamWind = 0; e.arrowWind = 0; e.slamCd = 999;
+        if (ud.weapon.visible !== false) {
+          ud.weapon.visible = false;
+          var wx = e.x + e.facing * 0.9, wy = e.y + 1.25;
+          burst(wx, wy, 0xffe27a, 12, 7);
+          burst(wx, wy, 0xffffff, 8, 5.5);
+          burst(wx, wy, 0xff8a5a, 8, 6);
+          popText('무기 파괴!', '#ffd27a', e.x, e.y + 2.4);
+          SND.play('hit');
+          camShake = Math.max(camShake, 0.35);
+        }
+      }
+
+      // 적의 근접/몸통 공격: 주인공이 실제로 맞았을 때만 그 적의 무기를 부순다
+      function enemyHitHero(e, fromX) {
+        var hit = hurtHero(fromX === undefined ? (e ? e.x : undefined) : fromX);
+        if (hit && e && e.kind !== 'dog' && e.kind !== 'wing') breakEnemyWeapon(e);
+        return hit;
       }
 
       function gameOver() {
@@ -2480,6 +2615,12 @@
         slashMesh.visible = false; slashMesh.material.opacity = 0;
         parryFlash.material.opacity = 0;
         heroMesh.rotation.z = 0;
+        // 피격 연출(붉은 플래시·후광)이 결과 화면에 남지 않도록 정리
+        state.hero.hurtT = 0;
+        setHeroHitFlash(false);
+        hitFlashEl.style.opacity = '0';
+        heroHitGlow.material.opacity = 0;
+        heroMesh.visible = true;
         hideBanner();
         bossBar.hidden = true;
         var score = Math.floor(state.score);
@@ -2505,6 +2646,9 @@
         overlay.classList.remove('show');
         hideBanner();
         clearDynamic();
+        setHeroHitFlash(false);
+        hitFlashEl.style.opacity = '0';
+        heroHitGlow.material.opacity = 0;
         state = newState();
         parryCount = 0;
         startStage(1);
@@ -2524,14 +2668,15 @@
         if (h.jumps < 2) {
           var second = h.jumps >= 1;   // 공중 2번째 점프면 강한 이단 점프
           h.jumps += 1;
-          h.vy = second ? 13.2 : 11.6;
+          h.vy = second ? 17.2 : 11.6;   // 이단 점프 높이 대폭 상향 (기존 13.2 → 17.2)
           h.sliding = 0;
           if (second) {
             h.spinT = JUMP_SPIN_T;
             spawnJumpRing(h.x, h.y + 0.55);
-            burst(h.x, h.y + 0.5, 0xbff6ff, 12, 5.5);
-            burst(h.x, h.y + 0.5, 0xffffff, 6, 3.4);
-            camShake = Math.max(camShake, 0.14);
+            spawnJumpRing(h.x, h.y + 0.75, 0x7df3ff);
+            burst(h.x, h.y + 0.5, 0xbff6ff, 14, 6);
+            burst(h.x, h.y + 0.5, 0xffffff, 8, 4);
+            camShake = Math.max(camShake, 0.16);
             popText('이단 점프!', '#9fefff', h.x, h.y + 2.2);
           } else {
             burst(h.x, h.y + 0.4, 0xbff6ff, 4, 2.8);
@@ -2716,25 +2861,22 @@
           e.t += dt;
           if (e.hitT > 0) e.hitT -= dt;
 
-          // ── 매복 닌자: 풀숲·바위·구조물 뒤에 숨어 있다가 주인공이 가까우면 튀어나와 기습 표창 ──
+          // ── 매복 닌자: 풀숲·바위·구조물 뒤에 숨어 있다가 주인공이 구조물을 지나간 뒤 등 뒤에서 튀어나와 기습 표창 ──
           if (e.hidden) {
-            if (state.phase === 'run' && h.x > e.x - 4.2 && h.x < e.x + 2.2) {
+            if (state.phase === 'run' && h.x > e.x + 1.1 && h.x < e.x + 8.5) {
               e.hidden = false; e.mesh.visible = true; e.alerted = true;
-              e.facing = h.x >= e.x ? 1 : -1;
-              e.vy = 9.8; e.leapVx = e.facing * 4.2; e.y = 0.02;
-              e.throwWind = 0.26; e.throwCd = Math.max(1.0, 1.55 - state.stage * 0.1);
+              e.facing = h.x >= e.x ? 1 : -1;   // 지나간 주인공의 등 뒤를 바라본다
+              e.x += e.facing * 0.4;              // 구조물 뒤에서 살짝 튀어나오며
+              e.vy = 11.2; e.leapVx = e.facing * 6.0; e.y = 0.02;
+              e.throwWind = 0.24; e.throwCd = Math.max(1.0, 1.55 - state.stage * 0.1);
               for (var asp2 = 0; asp2 < world.ambushSpots.length; asp2++) {
-                if (world.ambushSpots[asp2].enemy === e) {
-                  world.ambushSpots[asp2].used = true;
-                  if (world.ambushSpots[asp2].prop) world.ambushSpots[asp2].prop.visible = false;
-                  break;
-                }
+                if (world.ambushSpots[asp2].enemy === e) { world.ambushSpots[asp2].used = true; break; }
               }
-              burst(e.x, 0.9, 0x6dffb0, 14, 6);
-              burst(e.x + 0.3, 0.4, 0x2e7a4a, 10, 5);
-              popText('기습!!', '#7dffb0', e.x, 2.6);
+              burst(e.x, 0.9, 0x6dffb0, 16, 7);
+              burst(e.x + 0.3, 0.4, 0x2e7a4a, 12, 5.5);
+              popText('등 뒤 기습!!', '#7dffb0', e.x, 2.8);
               SND.play('whoosh');
-              camShake = Math.max(camShake, 0.2);
+              camShake = Math.max(camShake, 0.26);
             } else { continue; }
           }
 
@@ -2755,15 +2897,76 @@
             }
           }
 
+          // ── 비행 닌자: 주인공 뒤(왼쪽)에서 수평으로 날아와 등 뒤로 표창을 던지고, 지나치면 날개를 접고 기습 착지 ──
+          if (e.air && e.kind === 'wing') {
+            e.facing = 1;
+            e.x += e.speed * dt;
+            e.y = e.flyBaseY + Math.sin(e.t * 4.2 + e.flyPhase) * 0.32;
+            e.throwCd -= dt;
+            if (e.throwWind > 0) {
+              e.throwWind -= dt;
+              if (e.throwWind <= 0) {
+                var wsx = e.x + 0.55, wsy = e.y + 1.2;
+                var wdx = h.x - wsx, wdy = (h.y + 1.05) - wsy;
+                var wdl = Math.sqrt(wdx * wdx + wdy * wdy) || 1;
+                var wsp = 9.6 + state.stage * 0.45;
+                var wa = Math.atan2(wdy, wdx);
+                var wn = (e.shotsLeft > 0) ? 2 : 1;
+                for (var wi = 0; wi < wn; wi++) {
+                  var woff = wn > 1 ? (wi - (wn - 1) / 2) * 0.13 : 0;
+                  spawnShuriken('enemy', wsx, wsy, Math.cos(wa + woff) * wsp, Math.sin(wa + woff) * wsp);
+                }
+                SND.play('shuriken');
+                burst(wsx, wsy, 0xffb060, 6, 4);
+                if (e.shotsLeft > 0) { e.shotsLeft -= 1; e.throwWind = 0.24; }
+              }
+            } else if (e.throwCd <= 0 && e.x < h.x - 1.2 && h.x - e.x < 13) {
+              e.throwWind = 0.36;
+              e.throwCd = Math.max(0.85, 1.5 - state.stage * 0.1);
+              e.shotsLeft = state.stage >= 2 ? 1 : 0;
+              popText('뒤에서 표창!', '#ffb066', e.x, e.y + 2.2);
+            }
+            // 비행 중 몸통 충돌
+            if (Math.abs(e.x - h.x) < 0.8 && Math.abs((e.y + 1.1) - (h.y + 1.0)) < 1.3) enemyHitHero(e);
+            e.mesh.position.set(e.x, e.y, 0);
+            e.mesh.rotation.y = 0;
+            var udWing = e.mesh.userData;
+            if (udWing.wings) udWing.wings.rotation.z = Math.sin(e.t * 16) * 0.22;
+            if (udWing.wingGlow) udWing.wingGlow.material.opacity = 0.4 + Math.sin(e.t * 12) * 0.18;
+            var wkF = Math.sin(e.t * 5.5) * 0.4;
+            udWing.legL.hp.rotation.z = wkF; udWing.legR.hp.rotation.z = -wkF;
+            udWing.legL.kn.rotation.z = -0.5 - Math.max(0, wkF) * 0.3;
+            udWing.legR.kn.rotation.z = -0.5 - Math.max(0, -wkF) * 0.3;
+            udWing.armL.sh.rotation.z = -1.15 + Math.sin(e.t * 5.5) * 0.15;
+            udWing.armR.sh.rotation.z = e.throwWind > 0 ? lerp(0.5, 2.3, 1 - e.throwWind / 0.36) : 0.9;
+            udWing.hips.rotation.z = 0.2;
+            if (udWing.aura) udWing.aura.material.opacity = 0.3 + Math.sin(e.t * 6) * 0.08 + (e.hitT > 0 ? 0.35 : 0);
+            if (udWing.charge) {
+              udWing.charge.visible = e.throwWind > 0;
+              if (e.throwWind > 0) { var cgw = 1.2 + (1 - e.throwWind / 0.36) * 1.4; udWing.charge.scale.set(cgw, cgw, 1); }
+            }
+            // 주인공을 지나쳤거나 맵 끝에 닿으면 날개를 접고 아래로 떨어져 착지(지상 표창 닌자로 전환)
+            if (e.x > h.x + 1.2 || e.x > world.len + 6) {
+              e.air = false; e.throwWind = 0; e.vy = 1.2; e.falling = true;
+              e.kind = 'thrower'; e.throwCd = 0.45;
+              if (udWing.wings) udWing.wings.visible = false;
+              udWing.hips.rotation.z = 0;
+              burst(e.x, e.y + 0.8, 0x9fefff, 8, 5);
+            }
+            continue;
+          }
+
           // ── 낙하산 궁병: 천천히 하강하며 화살을 쏘고, 착지하면 지상 궁병으로 전환 ──
-          if (e.air) {
+          if (e.air && e.kind === 'para') {
             e.facing = h.x >= e.x ? 1 : -1;
             e.y -= 0.98 * dt;
             e.x += e.drift * dt + Math.sin(e.t * 2.1 + e.paraPhase) * 0.35 * dt;
             e.x = clamp(e.x, 2, world.len + 7);
             // 공중에서도 활로 화살을 쏜다
             var adxA = Math.abs(h.x - e.x);
-            if (e.arrowWind > 0) {
+            if (e.disarmed) {
+              e.arrowWind = 0; e.arrowCd = 999;   // 활이 부서져 화살을 쏘지 못한다
+            } else if (e.arrowWind > 0) {
               e.arrowWind -= dt;
               if (e.arrowWind <= 0 && e.y > 1.2) {
                 var asx = e.x + e.facing * 0.55, asy = e.y + 1.25;
@@ -2799,7 +3002,7 @@
               udA.hips.position.y = 0.92 + Math.sin(e.t * 3.2) * 0.03;
               if (udA.aura) udA.aura.material.opacity = 0.3 + Math.sin(e.t * 4) * 0.08;
               if (udA.bowGlow) udA.bowGlow.material.opacity = e.arrowWind > 0 ? 0.95 : 0.55;
-              if (Math.abs(e.x - h.x) < 0.75 && Math.abs((e.y + 1.1) - (h.y + 1.0)) < 1.3 && h.sliding <= 0.1) hurtHero(e.x);
+              if (Math.abs(e.x - h.x) < 0.75 && Math.abs((e.y + 1.1) - (h.y + 1.0)) < 1.3 && h.sliding <= 0.1) enemyHitHero(e);
               continue;
             }
           }
@@ -2812,6 +3015,29 @@
 
           if (e.alerted) {
             e.facing = dx >= 0 ? 1 : -1;
+            // 무기가 부서진 적은 겁을 먹고 주인공 반대쪽으로 도망친다 (무기 없이 싸우지 못함)
+            if (e.disarmed) {
+              e.disarmT -= dt;
+              var away = dx >= 0 ? -1 : 1;
+              e.x += away * e.speed * 1.9 * dt;
+              e.walk += dt * 12;
+              e.x = clamp(e.x, 1, world.len + 14);
+              if (!e.air && (e.disarmT <= 0 || Math.abs(e.x - h.x) > 17)) { e.dead = true; e.fled = true; scene.remove(e.mesh); enemies.splice(i, 1); continue; }
+              e.mesh.position.set(e.x, e.y, 0);
+              e.mesh.rotation.y = e.facing > 0 ? 0 : Math.PI;
+              var udD = e.mesh.userData;
+              if (udD.legL) {
+                var wkD = Math.sin(e.walk) * 0.95;
+                udD.legL.hp.rotation.z = wkD; udD.legR.hp.rotation.z = -wkD;
+                udD.legL.kn.rotation.z = -Math.max(0, wkD) * 0.9;
+                udD.legR.kn.rotation.z = -Math.max(0, -wkD) * 0.9;
+                udD.armL.sh.rotation.z = -wkD * 0.8 - 1.15;
+                udD.armR.sh.rotation.z = -1.15 + Math.sin(e.t * 14) * 0.45;   // 빈손으로 팔을 흔들며 도망
+                if (udD.charge) udD.charge.visible = false;
+                if (udD.aura) udD.aura.material.opacity = 0.12;
+              }
+              continue;
+            }
             if (e.kind === 'thrower' || e.kind === 'ambush') {
               // 일정 거리 유지하며 표창 던지기 (0.42초 충전 예고 후 발사)
               if (adx < 6) e.x -= Math.sign(dx) * e.speed * dt;
@@ -2826,7 +3052,16 @@
                   var ddx = tx - sx, ddy = ty - sy;
                   var dl = Math.sqrt(ddx * ddx + ddy * ddy) || 1;
                   var sp = 8.8 + state.stage * 0.4;
-                  spawnShuriken('enemy', sx, sy, ddx / dl * sp, ddy / dl * sp);
+                  if (e.kind === 'ambush') {
+                    // 등 뒤 기습 : 세 갈래 부채형 표창
+                    var ang0 = Math.atan2(ddy, ddx);
+                    spawnShuriken('enemy', sx, sy, Math.cos(ang0 - 0.15) * sp, Math.sin(ang0 - 0.15) * sp);
+                    spawnShuriken('enemy', sx, sy, Math.cos(ang0) * sp, Math.sin(ang0) * sp);
+                    spawnShuriken('enemy', sx, sy, Math.cos(ang0 + 0.15) * sp, Math.sin(ang0 + 0.15) * sp);
+                    SND.play('shuriken');
+                  } else {
+                    spawnShuriken('enemy', sx, sy, ddx / dl * sp, ddy / dl * sp);
+                  }
                   burst(sx, sy, 0xffb060, 6, 4);
                 }
               } else if (e.throwCd <= 0 && adx < 15 && Math.abs(h.y - e.y) < 4.5) {
@@ -2880,7 +3115,7 @@
                   burst(axeX, e.y + 1.0, 0xffb040, 12, 7);
                   burst(axeX, e.y + 1.1, 0xffffff, 6, 5);
                   camShake = Math.max(camShake, 0.38);
-                  if (Math.abs(axeX - h.x) < 1.75 && Math.abs((e.y + 1.1) - (h.y + 1.0)) < 1.9) hurtHero(e.x);
+                  if (Math.abs(axeX - h.x) < 1.75 && Math.abs((e.y + 1.1) - (h.y + 1.0)) < 1.9) enemyHitHero(e);
                 }
               } else if (adx < 2.9 && e.slamCd <= 0 && Math.abs(h.y - e.y) < 1.6) {
                 e.slamCd = 1.9;
@@ -2945,7 +3180,7 @@
             var busy = e.slamWind > 0 || e.throwWind > 0 || e.arrowWind > 0;
             var touchR = e.kind === 'dog' ? 1.05 : 0.95;
             var touchH = e.kind === 'dog' ? 1.3 : 1.5;
-            if (!busy && Math.abs(e.x - h.x) < touchR && Math.abs((e.y + (e.kind === 'dog' ? 0.8 : 1.1)) - (h.y + 1.0)) < touchH && h.sliding <= 0.1) hurtHero(e.x);
+            if (!busy && Math.abs(e.x - h.x) < touchR && Math.abs((e.y + (e.kind === 'dog' ? 0.8 : 1.1)) - (h.y + 1.0)) < touchH && h.sliding <= 0.1) enemyHitHero(e);
           }
 
           // ── 메시를 판정 위치에 정확히 동기화하고 옆모습 걷기 애니메이션 ──
@@ -3037,7 +3272,7 @@
         var opts = [];
         var total = 0;
         function add(k, v) { if (v > 0) { total += v; opts.push([k, total]); } }
-        add('melee', adx < 4.4 ? w.melee * 1.8 : 0);
+        add('melee', (adx < 4.4 && !b.disarmT) ? w.melee * 1.8 : 0);
         add('jump', w.jump);
         add('dash', w.dash);
         add('burrow', adx > 1.2 ? w.burrow : 0);
@@ -3088,6 +3323,18 @@
         var bH = def.height;
         b.t += dt;
         if (b.hitT > 0) b.hitT -= dt;
+        // 보스 무기가 격추되어 사라진 동안(disarmT)은 다시 나타나고 근접 공격을 못 한다
+        if (b.disarmT > 0) {
+          b.disarmT -= dt;
+          if (b.disarmT <= 0) {
+            b.disarmT = 0;
+            var udWn = b.mesh.userData.weaponNode;
+            if (udWn) udWn.visible = true;
+            burst(b.x + b.dir * 1.0, b.y + bH * 0.6, 0xffe27a, 12, 7);
+            burst(b.x + b.dir * 1.0, b.y + bH * 0.6, 0xffffff, 6, 5);
+            popText('무기 재소환!', '#ffd27a', b.x, b.y + bH + 0.5);
+          }
+        }
         if (!b.phase2 && b.hp / b.maxHp < 0.5) {
           b.phase2 = true;
           banner(def.name + ' 격노!!', 'boss', 1.5);
@@ -3198,7 +3445,18 @@
             burst(mx, b.y + bH * 0.45, 0xffc070, 12, 7);
             camShake = Math.max(camShake, 0.45);
             SND.play('slash');
-            if (Math.abs(h.x - mx) < def.melee.range * 0.72 + 0.5 && Math.abs(h.y - b.y) < 2.2) hurtHero(b.x);
+            if (Math.abs(h.x - mx) < def.melee.range * 0.72 + 0.5 && Math.abs(h.y - b.y) < 2.2) {
+              if (hurtHero(b.x)) {
+                // 보스의 무기가 주인공을 맞히면 그 무기는 그 자리에서 부서져 사라진다 (잠시 후 재소환)
+                b.disarmT = 1.5;
+                var budM = b.mesh.userData;
+                if (budM.weaponNode) budM.weaponNode.visible = false;
+                burst(mx, b.y + bH * 0.5, 0xffe27a, 14, 8);
+                burst(mx, b.y + bH * 0.5, 0xffffff, 8, 6);
+                popText('보스 무기 격추!', '#ffd27a', b.x, b.y + bH + 0.6);
+                SND.play('hit');
+              }
+            }
           }
         } else if (b.state === 'meleeStrike') {
           b.stateT -= dt;
@@ -3227,6 +3485,7 @@
 
         // ── 보스 메시: 위치·자세·이펙트 ──
         var ud = b.mesh.userData;
+        if (ud.weaponNode) ud.weaponNode.visible = !(b.disarmT > 0);
         if (b.mesh.visible) {
           var near = b.dir > 0 ? 1 : -1;
           var az = (ud.armZ || 0.6) * near;
@@ -3319,9 +3578,13 @@
               parryShuriken(s);
               continue;
             }
-            // 플레이어 명중
+            // 플레이어 명중: 상대 무기가 주인공을 맞히면 뚫고 지나가지 않고 그 자리에서 즉시 부서져 사라진다
             if (Math.abs(s.x - h.x) < (s.hitR || 0.62) && s.y > h.y + 0.05 && s.y < h.y + (h.sliding > 0 ? 0.8 : 1.95)) {
-              hurtHero(s.x);
+              if (hurtHero(s.x)) {
+                popText('무기 격파!', '#ffd27a', s.x, s.y + 0.9);
+                burst(s.x, s.y, 0xffe27a, 10, 7);
+                burst(s.x, s.y, 0xffffff, 6, 5.5);
+              }
               kill = true;
             }
           } else {
@@ -3380,7 +3643,10 @@
             }
           }
           if (kill || s.life <= 0 || s.x < -30 || s.x > world.len + 40 || s.y < -4 || s.y > 26) {
-            if (kill && s.owner === 'enemy') burst(s.x, s.y, 0xffb0a0, 4, 4);
+            if (kill && s.owner === 'enemy') {
+              burst(s.x, s.y, 0xffb0a0, 8, 5.5);
+              burst(s.x, s.y, 0xffe27a, 4, 4);
+            }
             removeShuriken(s); shurikens.splice(i, 1);
           }
         }
@@ -3411,6 +3677,10 @@
           if (!s.hit && state.status === 'playing' && Math.abs(s.x - h.x) < 0.9 && h.y < 0.85) {
             s.hit = true;
             hurtHero(s.x - s.dir);
+            // 충격파도 주인공을 맞힌 순간 그 자리에서 소멸한다 (뚫고 지나가지 않음)
+            s.life = Math.min(s.life, 0.08);
+            burst(s.x, 0.8, 0xffb040, 10, 6);
+            burst(s.x, 0.6, 0xffffff, 5, 4.5);
           }
           if (s.life <= 0 || s.x < -20 || s.x > world.len + 30) {
             scene.remove(s.g);
@@ -3499,6 +3769,10 @@
         var ph = h.walk;
         var sw = Math.sin(ph);
         var atk = h.attackT > 0 ? (1 - h.attackT / ATTACK_T) : -1; // 0→1 진행
+        // 피격 연출: 붉은 플래시 깜빡임 + 뒤로 젖혀지는 피격 자세
+        var hurt = h.hurtT > 0;
+        var hitFlashOn = hurt && h.hurtT > 0.08 && ((0.55 - h.hurtT) % 0.17) < 0.11;
+        setHeroHitFlash(hitFlashOn);
 
         // 다리 — 옆모습 XY 평면에서 앞뒤로 스윙 (rotation.z)
         if (h.sliding > 0) {
@@ -3569,6 +3843,22 @@
         U.sword.rotation.z = beta - shR - elR;
         U.star.rotation.z += dt * (h.aimT > 0.015 ? 34 : 2);
         U.star.scale.setScalar(0.3 * (state.powerT > 0 ? 1.45 : 1));
+        // 피격 자세: 상체가 뒤로 젖혀지고 팔·다리가 휘청거리며 머리가 젖혀진다
+        if (hurt) {
+          var hb = Math.sin(clamp(1 - h.hurtT / 0.55, 0, 1) * Math.PI);
+          U.hips.rotation.z = 0.52 * hb;
+          U.hips.position.y = 0.98;
+          U.head.rotation.z = 0.4 * hb;
+          U.legL.hp.rotation.z = 0.85 * hb; U.legR.hp.rotation.z = 0.38 * hb;
+          U.legL.kn.rotation.z = -0.62 * hb - 0.05; U.legR.kn.rotation.z = -0.3 * hb - 0.05;
+          U.armR.sh.rotation.z = -0.95 - 0.35 * hb; U.armR.el.rotation.z = 0.55 + 0.35 * hb;
+          U.armL.sh.rotation.z = -1.2 + 0.3 * Math.sin(state.time * 26);
+          U.armL.el.rotation.z = 0.5;
+          U.sword.rotation.z = -0.35 - U.armR.sh.rotation.z - U.armR.el.rotation.z;
+          heroMesh.rotation.z = -0.08 * hb * (h.facing > 0 ? 1 : -1);
+        } else {
+          U.head.rotation.z = 0;
+        }
         // 칼 반짝임
         U.swordGlow.material.opacity = 0.5 + Math.sin(state.time * 7) * 0.12 + (atk >= 0 ? 0.35 : 0);
         U.swordSpark.scale.setScalar(0.55 + 0.15 * Math.sin(state.time * 11));
@@ -3577,8 +3867,8 @@
         U.shadow.scale.set(0.55 * shScale, 1, 0.28 * shScale);
         U.shadow.position.y = -h.y + 0.02;
 
-        // 깜빡임 (무적)
-        heroMesh.visible = !(state.invuln > 0 && Math.floor(state.time * 14) % 2 === 0);
+        // 깜빡임 (무적) — 피격 직후에는 붉은 플래시가 보이도록 잠시 깜빡임 없음
+        heroMesh.visible = hurt ? true : !(state.invuln > 0 && Math.floor(state.time * 14) % 2 === 0);
       }
 
       function updateHeroHud(dt) {
@@ -3607,6 +3897,16 @@
         if (parryFlash.material.opacity > 0) {
           parryFlash.material.opacity = Math.max(0, parryFlash.material.opacity - dt * 4.5);
           parryFlash.scale.setScalar(3 + (1 - parryFlash.material.opacity) * 2);
+        }
+        // 피격 붉은 섬광: 화면 가장자리 붉은 비네트 + 영웅 붉은 후광
+        var hkNow = h.hurtT > 0 ? clamp(h.hurtT / 0.55, 0, 1) : 0;
+        if (hkNow > 0) {
+          var hfPulse = 0.72 + 0.28 * Math.abs(Math.sin(state.time * 42));
+          hitFlashEl.style.opacity = ((0.3 + 0.7 * hkNow) * hfPulse).toFixed(3);
+          heroHitGlow.material.opacity = (0.35 + 0.55 * hkNow) * (0.6 + 0.4 * Math.abs(Math.sin(state.time * 38)));
+        } else {
+          if (hitFlashEl.style.opacity !== '0') hitFlashEl.style.opacity = '0';
+          heroHitGlow.material.opacity = 0;
         }
       }
 
@@ -3649,6 +3949,18 @@
 
       function update(dt) {
         var st = state;
+        if (st.hitStop > 0) {
+          // 피격 순간 짧은 정지(히트 스톱): 화면·파티클·피격 플래시만 계속 진행
+          st.hitStop = Math.max(0, st.hitStop - dt);
+          st.time += dt;
+          updateParts(dt);
+          updateFx(dt);
+          updateJumpRings(dt);
+          updateWarns(dt);
+          updateHeroHud(dt);
+          updateBg(dt);
+          return;
+        }
         st.time += dt;
         if (st.invuln > 0) st.invuln -= dt;
         if (st.powerT > 0) st.powerT = Math.max(0, st.powerT - dt);
@@ -3673,7 +3985,16 @@
           spawnParatrooper();
           if (st.stage >= 2 && Math.random() < 0.55) spawnParatrooper();
           if (st.stage >= 3 && Math.random() < 0.35) spawnParatrooper();
+          // 뒤쪽(왼쪽)에서도 낙하산 궁병이 내려와 등 뒤를 노린다 (두 번에 한 번꼴 · 스테이지 3부터는 매번)
+          st.paraTrig += 1;
+          if (st.hero.x > 15 && (st.paraTrig % 2 === 0 || st.stage >= 3) && countParas() < 7) spawnParatrooper(true);
           st.nextParaX = st.hero.x + 11 + Math.random() * 4;
+        }
+        // 뒤에서 날아오는 비행 닌자: 일정 거리 전진할 때마다 뒤쪽(왼쪽)에서 수평으로 날아온다
+        if (st.phase === 'run' && st.hero.x < world.len - 10 && st.hero.x > 12 && st.hero.x >= st.nextWingX) {
+          spawnRearWing();
+          if (st.stage >= 3) spawnRearWing(2.2);
+          st.nextWingX = st.hero.x + 15 + Math.random() * 5;
         }
         // 사냥개 무리 돌진: 주인공이 다가가면 앞쪽에서 무리가 달려온다
         if (st.phase === 'run' && world.dogTriggers) {
