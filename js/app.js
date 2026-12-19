@@ -758,6 +758,49 @@
         '</g>' +
         '<path d="M214 22 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#ffe27a" class="a-spin"/>' +
       '</svg>',
+    freekick:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="fkSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1240"/><stop offset="1" stop-color="#2a49b0"/></linearGradient>' +
+          '<linearGradient id="fkGrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3cb878"/><stop offset="1" stop-color="#1f8550"/></linearGradient>' +
+        '</defs>' +
+        '<rect width="240" height="140" rx="10" fill="url(#fkSky)"/>' +
+        '<g fill="#fff" opacity=".8"><circle cx="24" cy="16" r="2.4" class="a-bob"/><circle cx="52" cy="10" r="1.8" class="a-bob d2"/><circle cx="86" cy="14" r="2" class="a-bob d3"/><circle cx="206" cy="54" r="1.8" class="a-bob d2"/></g>' +
+        '<rect x="0" y="62" width="240" height="78" fill="url(#fkGrass)"/>' +
+        '<g fill="#fff" opacity=".07"><rect x="0" y="80" width="240" height="14"/><rect x="0" y="108" width="240" height="18"/></g>' +
+        '<rect x="114" y="28" width="122" height="40" fill="rgba(8,14,46,.28)"/>' +
+        '<g stroke="rgba(255,255,255,.5)" stroke-width="1">' +
+          '<path d="M126 28v40M138 28v40M150 28v40M162 28v40M174 28v40M186 28v40M198 28v40M210 28v40M222 28v40"/>' +
+          '<path d="M114 38h122M114 48h122M114 58h122"/>' +
+        '</g>' +
+        '<rect x="111" y="26" width="7" height="46" rx="2" fill="#fff" stroke="#1c2258" stroke-width="1.2"/>' +
+        '<rect x="232" y="26" width="7" height="46" rx="2" fill="#fff" stroke="#1c2258" stroke-width="1.2"/>' +
+        '<rect x="110" y="21" width="130" height="8" rx="3" fill="#fff" stroke="#1c2258" stroke-width="1.2"/>' +
+        '<g class="a-bob d2">' +
+          '<circle cx="176" cy="52" r="7" fill="#f4c9a0" stroke="#1c2258" stroke-width="1.2"/>' +
+          '<rect x="167" y="58" width="18" height="15" rx="5" fill="#ffb02e" stroke="#1c2258" stroke-width="1.2"/>' +
+          '<path d="M169 60 L160 49 M183 60 L192 49" stroke="#ffb02e" stroke-width="4.5" stroke-linecap="round"/>' +
+          '<circle cx="158" cy="47" r="4.4" fill="#7df3ff" stroke="#1c2258" stroke-width="1"/>' +
+          '<circle cx="194" cy="47" r="4.4" fill="#7df3ff" stroke="#1c2258" stroke-width="1"/>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+          '<rect x="88" y="84" width="12" height="20" rx="4" fill="#e8455f" stroke="#fff" stroke-width="1.4"/>' +
+          '<circle cx="94" cy="79" r="5.4" fill="#f4c9a0" stroke="#fff" stroke-width="1.2"/>' +
+          '<rect x="103" y="87" width="12" height="20" rx="4" fill="#d7263d" stroke="#fff" stroke-width="1.4"/>' +
+          '<circle cx="109" cy="82" r="5.4" fill="#f4c9a0" stroke="#fff" stroke-width="1.2"/>' +
+        '</g>' +
+        '<path d="M52 104 C120 96 196 84 228 34" fill="none" stroke="#fff5b8" stroke-width="2.6" stroke-dasharray="6 5" stroke-linecap="round" class="a-dash"/>' +
+        '<path d="M228 34 l-9 9 M228 34 l-12 -1" stroke="#fff5b8" stroke-width="2.6" stroke-linecap="round" fill="none"/>' +
+        '<g transform="translate(52 104)">' +
+          '<g class="a-spin">' +
+            '<circle cx="0" cy="0" r="15" fill="#fff" stroke="#1c2258" stroke-width="2"/>' +
+            '<path d="M0 -9 l6 4 -2 7 -8 0 -2 -7z" fill="#1c2258"/>' +
+            '<path d="M-13 -6 l6 2 -1 5 -6 -2z M10 -8 l6 4 -3 5 -5 -4z M-10 8 l6 -2 2 5 -6 2z M9 9 l5 -4 3 6 -6 2z" fill="#1c2258"/>' +
+          '</g>' +
+        '</g>' +
+        '<circle cx="118" cy="86" r="12" fill="none" stroke="#ffe27a" stroke-width="2.2" stroke-dasharray="4 4" class="a-pulse"/>' +
+        '<path d="M206 98 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -892,12 +935,12 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (21종 · 4개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (22종 · 4개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
     { id: 'action', label: '⚔️ 액션 · 러너', tab: '⚔️ 액션·러너', ids: ['action', 'crowd', 'blade', 'maze', 'ageofwar'] },
     { id: 'arcade', label: '🏎️ 슈팅 · 레이싱 · 아케이드', tab: '🏎️ 슈팅·레이싱·아케이드', ids: ['shooter', 'racing', 'sled', 'brick', 'fishing', 'defender'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['tower', 'word', 'spot', 'mines', 'rescue', 'merge'] },
-    { id: 'board', label: '🎱 보드 · 당구', tab: '🎱 보드·당구', ids: ['janggi', 'omok', 'billiards3', 'billiards4'] }
+    { id: 'board', label: '🎱 보드 · 당구 · 스포츠', tab: '🎱 보드·당구·스포츠', ids: ['janggi', 'omok', 'billiards3', 'billiards4', 'freekick'] }
   ];
   var activeGenre = 'all';
 
@@ -1016,7 +1059,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
@@ -1155,7 +1198,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 21종';
+    document.title = '동구 아케이드 — 무료 미니게임 22종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
