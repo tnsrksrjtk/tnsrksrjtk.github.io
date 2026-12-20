@@ -144,18 +144,20 @@
 
   /* ── 구종(당점) 정의와 분류 ───────────────────────────────────────
      당점 오른쪽(+, 시계 회전) → 슬라이더(오른쪽 꺾임)
-     당점 왼쪽(−, 반시계 회전) → 커브(왼쪽 꺾임) · 아래 → 포크볼 · 위 → 체인지업 · 중앙 → 포심 직구 */
+     당점 왼쪽(−, 반시계 회전) → 커브(왼쪽 꺾임) · 아래 → 포크볼 · 위 → 체인지업 · 중앙 → 포심 직구
+     late = 꺾임이 몰리는 정도(클수록 마지막 1/3에서 확 꺾이는 late break)
+     fx = 궤적 잔상 연출 — flame(불꽃) · blade(노란 날카로운 선) · arc(파란 큰 호) · dive(초록 급강하) · fade(분홍 완급) */
   var PITCHES = {
-    fastball: { id: 'fastball', name: '포심 직구', color: '#ff9a5a', baseT: 0.50, baseKmh: 156, late: 1.7,
+    fastball: { id: 'fastball', name: '포심 직구', color: '#ff9a5a', accent: '#fff3d0', fx: 'flame', baseT: 0.50, baseKmh: 156, late: 1.6,
       desc: '강속구! 거의 직진(살짝 뜸) — 가운데로 몰리면 장타 위험!' },
-    slider: { id: 'slider', name: '슬라이더', color: '#7df3ff', baseT: 0.60, baseKmh: 139, late: 2.0,
-      desc: '오른쪽으로 꺽이며 살짝 떨어지는 변화구.' },
-    curve: { id: 'curve', name: '커브', color: '#c08bff', baseT: 0.78, baseKmh: 121, late: 2.25,
-      desc: '왼쪽으로 크게 휘며 떨어지는 느린 변화구.' },
-    fork: { id: 'fork', name: '포크볼', color: '#7dffa8', baseT: 0.64, baseKmh: 131, late: 2.9,
-      desc: '홈 앞에서 뚝 떨어지는 드롭볼 — 떨어지면 볼 위험!' },
-    changeup: { id: 'changeup', name: '체인지업', color: '#ffe27a', baseT: 0.74, baseKmh: 127, late: 1.8,
-      desc: '느려서 타이밍을 빼앗는 완급구.' }
+    slider: { id: 'slider', name: '슬라이더', color: '#ffe14d', accent: '#fffbe0', fx: 'blade', baseT: 0.60, baseKmh: 139, late: 2.7,
+      desc: '오른쪽으로 크게 휘었다가 날카롭게 떨어지는 변화구.' },
+    curve: { id: 'curve', name: '커브', color: '#5aa8ff', accent: '#d6f0ff', fx: 'arc', baseT: 0.78, baseKmh: 121, late: 3.1,
+      desc: '왼쪽으로 크게 휘며 홈 앞에서 뚝 떨어지는 느린 변화구.' },
+    fork: { id: 'fork', name: '포크볼', color: '#7dffa8', accent: '#e4ffec', fx: 'dive', baseT: 0.64, baseKmh: 131, late: 5.8,
+      desc: '홈 앞에서 뚝 떨어지는 급강하 드롭볼 — 떨어지면 볼 위험!' },
+    changeup: { id: 'changeup', name: '체인지업', color: '#ff9ad5', accent: '#ffe6f6', fx: 'fade', baseT: 0.74, baseKmh: 127, late: 2.6,
+      desc: '느려서 타이밍을 빼앗는 완급구 — 살짝 떨어지며 흐른다.' }
   };
 
   function classifyPitch(spin) {
@@ -166,25 +168,34 @@
     return sy > 0 ? 'fork' : 'changeup';
   }
 
-  /* 당점·파워·바람 → 궤적 모델 (도착점 = 조준점 + (bx, by)) — 축소한 존에 맞춰 변화량도 비례 축소 */
+  /* 당점·파워·바람 → 궤적 모델
+     (bx, by) = 공이 궤적에서 확 꺾이는 최대 변화량 — 공은 조준점(최종 도착점)을 향해
+     처음엔 (조준점 − 변화벡터) 쪽으로 나아가다가 마지막 1/3에서 (bx, by)만큼 확 휘어 조준점에 꽂힌다.
+     변화량을 대폭 키워(구종별 약 2.5~3배 + 마지막 1/3에 몰리는 late break) 커브·슬라이더·포크볼이 화면에서 한눈에 휘어 보이게 한다 */
   function pitchModel(spin, power, wind) {
     var type = classifyPitch(spin);
     var def = PITCHES[type];
     var sx = spin.x, sy = spin.y;
     var wl = wind ? (wind.lvl || 0) * (wind.dir || 0) : 0;
-    var bx = sx * 48 + wl * 4.8;
+    var bx = sx * 96 + wl * 6;
     var vert = 0;
-    if (sy > 0) vert += sy * 65; else vert += (-sy) * 21.5;
-    if (sx > 0) vert += sx * 18.5; else if (sx < 0) vert += (-sx) * 32;
-    var by = -9 + vert;                       // 기본 포심 직구: 살짝 뜨는 −9px
-    bx = clamp(bx, -64, 64);
-    by = clamp(by, -21, 73);
+    if (sy > 0) vert += sy * 122; else vert += (-sy) * 52;
+    if (sx > 0) vert += sx * 24; else if (sx < 0) vert += (-sx) * 48;
+    var by = -10 + vert;                      // 기본 포심 직구: 살짝 뜨는 −10px
+    var mag = Math.sqrt(sx * sx + sy * sy);
+    var diag = Math.min(Math.abs(sx), Math.abs(sy));
+    // 대각선 끝(두 회전을 섞은 코너 — 예: 왼쪽+아래 = 크게 휘며 뚝 떨어지는 커브)까지 꼭 끌면 '번개 마구'
+    // 꺾임 12% 증폭 + 무지개 번개 잔상
+    var bolt = (type !== 'fastball' && mag >= 0.90 && diag >= 0.42);
+    if (bolt) { bx *= 1.12; by = -10 + (by + 10) * 1.12; }
+    bx = clamp(bx, -132, 132);
+    by = clamp(by, -28, 140);
     var pw = clamp(power, 20, 100);
     var T = def.baseT * (1.45 - 0.45 * (pw / 100));
     var kmh = Math.round(def.baseKmh * (0.78 + 0.22 * (pw / 100)));
     return {
-      type: type, def: def, name: def.name, color: def.color,
-      sx: sx, sy: sy, bx: bx, by: by, late: def.late,
+      type: type, def: def, name: def.name, color: def.color, accent: def.accent || '#ffffff', fxStyle: def.fx || 'line',
+      sx: sx, sy: sy, bx: bx, by: by, late: def.late, bolt: bolt,
       T: T, kmh: kmh, power: pw, wind: wl
     };
   }
@@ -276,8 +287,12 @@
     return { wx: 0, wz: 0 };
   }
 
+  /* 공 위치 (u: 0=릴리스 → 1=조준점). 직선(REL→조준점) 위에 변화 성분 (u^late − u)를 더한다 —
+     u=0과 u=1에서 0이 되어 공은 정확히 조준점에 꽂히고, 초반엔 (조준점 − 변화벡터) 쪽으로 나아가다
+     마지막 1/3에서 변화벡터만큼 확 휘어 들어온다(late break) */
   function ballPosAt(m, aim, u) {
-    var e = Math.pow(Math.max(0, u), m.late);
+    u = clamp(u, 0, 1);
+    var e = Math.pow(u, m.late) - u;
     return {
       x: REL.x + (aim.x - REL.x) * u + m.bx * e,
       y: REL.y + (aim.y - REL.y) * u + m.by * e
@@ -323,7 +338,7 @@
            foul · out(범타) · hit(안타) · homerun */
   function judgePitch(m, aim, count, batter, rng) {
     rng = rng || Math.random;
-    var fx = aim.x + m.bx, fy = aim.y + m.by;
+    var fx = aim.x, fy = aim.y;               // 변화구도 조준점(최종 도착점)에 정확히 꽂힌다
     var dxOut = Math.max(0, ZONE.x0 - fx, fx - ZONE.x1);
     var dyOut = Math.max(0, ZONE.y0 - fy, fy - ZONE.y1);
     var outDist = Math.sqrt(dxOut * dxOut + dyOut * dyOut);
@@ -334,7 +349,7 @@
     // 타자가 속는 정도(타이밍·구질 읽기)
     var D = 0;
     D += ({ fastball: 0, slider: 0.20, curve: 0.32, fork: 0.36, changeup: 0.42 })[m.type] || 0;
-    D += Math.min(0.22, (Math.abs(m.bx) + Math.max(0, m.by)) / 190);
+    D += Math.min(0.22, (Math.abs(m.bx) + Math.max(0, m.by)) / 400);
     D += (inZone ? (1 - centerFrac) : 1) * 0.14;
     if (m.type === 'fastball') D -= centerFrac * 0.22;
     D = clamp(D, 0, 1);
@@ -527,7 +542,7 @@
               '<div class="pt-spinrow">' +
                 '<div class="pt-spinwrap">' +
                   '<canvas class="pt-spin" id="pt-spin" width="150" height="150" role="img" aria-label="야구공 당점(그립 회전) 조절 패드"></canvas>' +
-                  '<span class="pt-spinlegend">위 체인지업 · 아래 포크볼 · 좌 커브 · 우 슬라이더</span>' +
+                  '<span class="pt-spinlegend">위 체인지업 · 아래 포크볼 · 좌 커브 · 우 슬라이더 · 대각선 끝 ⚡번개 마구</span>' +
                 '</div>' +
               '</div>' +
               '<div class="pt-pitchchip" id="pt-pitchchip">● 포심 직구 · 142km/h · 직진</div>' +
@@ -544,7 +559,7 @@
               '<p class="pt-rule" id="pt-rule"></p>' +
               '<div class="pt-modes"><button class="btn" type="button" id="pt-new">🔄 새 게임</button></div>' +
             '</div>' +
-            '<p class="pt-hint"><b>스트라이크 존을 클릭·드래그</b>해 코스를 조준하고, 화면 아래 <b>공을 당겨 놓거나 톡 탭</b>하면 <b>제구·스피드 게이지</b>가 나타나요. 바늘이 <b>중앙 기준선</b>에 왔을 때 <b>Space·클릭·탭</b>으로 멈추면 완벽 제구! 벗어날수록 구속이 떨어지고 <b>실투(가운데 몰림·존 밖)</b>가 나요. 오른쪽 <b>당점 패드</b>로 <b>포심·슬라이더·커브·포크볼·체인지업</b>을 고르세요!</p>' +
+            '<p class="pt-hint"><b>스트라이크 존을 클릭·드래그</b>해 코스를 조준하고, 화면 아래 <b>공을 당겨 놓거나 톡 탭</b>하면 <b>제구·스피드 게이지</b>가 나타나요. 바늘이 <b>중앙 기준선</b>에 왔을 때 <b>Space·클릭·탭</b>으로 멈추면 완벽 제구! 벗어날수록 구속이 떨어지고 <b>실투(가운데 몰림·존 밖)</b>가 나요. 오른쪽 <b>당점 패드</b>로 <b>포심·슬라이더·커브·포크볼·체인지업</b>을 고르세요 — 변화구는 조준한 곳으로 <b>홈 앞에서 확 휘어 꽂히고</b>, 당점을 대각선 끝까지 끌면 <b>⚡번개 마구</b>가 터져요!</p>' +
           '</div>' +
         '</div>';
 
@@ -880,8 +895,7 @@
         var fx, fy;
         if (S.pitch && S.pitch.res && S.phase !== 'aim' && S.phase !== 'gauge') { fx = S.pitch.res.final.x; fy = S.pitch.res.final.y; }
         else {
-          var pm = pitchModel(S.spin, S.power, S.wind);
-          fx = S.aim.x + pm.bx; fy = S.aim.y + pm.by;
+          fx = S.aim.x; fy = S.aim.y;             // 미트는 최종 도착점(조준점)을 기다린다
         }
         var mp = catcherMittPos(fx, fy);
         var mx = mp.x - 480, my = mp.y - 273;          // 발밑 원점 로컬 좌표
@@ -1904,25 +1918,33 @@
          traveled: 0..1 — 실제로 날아간 구간을 더 밝게 덧그린다 */
       function drawPitchCurve(c, m, aim, alpha, arrow, traveled) {
         if (!m || !aim) return;
-        var pts = pathPoints(m, aim, 0.02, 1, 26);
+        var pts = pathPoints(m, aim, 0.02, 1, 30);
         if (pts.length < 2) return;
-        // 1) 글로우
+        // 1) 글로우 (번개 마구는 보라빛 번개 글로우 한 겹 더)
         c.save();
-        c.globalAlpha = 0.34 * alpha;
-        c.strokeStyle = m.color; c.lineWidth = 10; c.lineCap = 'round'; c.lineJoin = 'round';
-        c.shadowColor = m.color; c.shadowBlur = 12;
+        c.globalAlpha = 0.40 * alpha;
+        c.strokeStyle = m.color; c.lineWidth = 13; c.lineCap = 'round'; c.lineJoin = 'round';
+        c.shadowColor = m.color; c.shadowBlur = 15;
         c.beginPath(); c.moveTo(pts[0].x, pts[0].y);
         for (var i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y);
         c.stroke();
+        if (m.bolt) {
+          c.globalAlpha = 0.42 * alpha;
+          c.strokeStyle = '#b06bff'; c.lineWidth = 19; c.shadowColor = '#b06bff'; c.shadowBlur = 20;
+          c.beginPath(); c.moveTo(pts[0].x, pts[0].y);
+          for (i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y);
+          c.stroke();
+        }
         c.restore();
         // 2) 본선 (어두운 테두리 → 구종 색)
-        strokePath(c, pts, 'rgba(8,14,44,.72)', 6.0, 0.85 * alpha);
-        strokePath(c, pts, m.color, 3.5, 1.0 * alpha);
+        strokePath(c, pts, 'rgba(8,14,44,.80)', 7.0, 0.9 * alpha);
+        strokePath(c, pts, m.color, 4.4, 1.0 * alpha);
+        strokePath(c, pts, m.accent || '#ffffff', 1.4, 0.55 * alpha);
         // 3) 흐르는 점선 (손 → 홈 방향으로 흘러간다)
         c.save();
         c.globalAlpha = 0.95 * alpha;
         c.setLineDash([6, 9]); c.lineDashOffset = -((S.time * 90) % 15);
-        c.strokeStyle = 'rgba(255,255,255,.96)'; c.lineWidth = 1.8; c.lineCap = 'round';
+        c.strokeStyle = 'rgba(255,255,255,.96)'; c.lineWidth = 2.0; c.lineCap = 'round';
         c.beginPath(); c.moveTo(pts[0].x, pts[0].y);
         for (var j = 1; j < pts.length; j++) c.lineTo(pts[j].x, pts[j].y);
         c.stroke();
@@ -1934,14 +1956,14 @@
         }
         // 5) 화살촉
         if (arrow) {
-          var e = pts[pts.length - 1], q = pts[pts.length - 3];
+          var e = pts[pts.length - 1], q = pts[pts.length - 4];
           var ang = Math.atan2(e.y - q.y, e.x - q.x);
           c.save();
           c.globalAlpha = alpha;
           c.translate(e.x, e.y); c.rotate(ang);
           c.fillStyle = m.color;
-          c.strokeStyle = 'rgba(8,14,44,.6)'; c.lineWidth = 1.6; c.lineJoin = 'round';
-          c.beginPath(); c.moveTo(11, 0); c.lineTo(-5, -6.6); c.lineTo(-1.5, 0); c.lineTo(-5, 6.6); c.closePath();
+          c.strokeStyle = 'rgba(8,14,44,.65)'; c.lineWidth = 1.8; c.lineJoin = 'round';
+          c.beginPath(); c.moveTo(13.5, 0); c.lineTo(-6, -7.6); c.lineTo(-1.8, 0); c.lineTo(-6, 7.6); c.closePath();
           c.fill(); c.stroke();
           c.restore();
         }
@@ -1951,16 +1973,12 @@
         var m = S.pitch;
         if (!m || !m.aim || !m.res) return;
         if (S.phase === 'windup') {
-          drawPitchCurve(c, m, m.aim, 0.75, true, 0);
+          drawPitchCurve(c, m, m.aim, 0.80, true, 0);
         } else if (S.phase === 'flight') {
-          var u = clamp(S.t / m.T, 0, 1);
-          drawPitchCurve(c, m, m.aim, 0.42, false, 0);
-          // 실제 날아간 구간을 선명한 흰 궤적으로 덧그린다
-          var tp = pathPoints(m, m.aim, 0.02, Math.max(0.02, u), 20);
-          strokePath(c, tp, m.color, 3.4, 0.85);
-          strokePath(c, tp, 'rgba(255,255,255,.8)', 1.4, 0.8);
+          // 예정 궤적은 옅게 깔고, 실제 날아간 자리는 아래의 구종별 리본 잔상(drawPitchTrail)이 선명하게 그린다
+          drawPitchCurve(c, m, m.aim, 0.26, false, 0);
         } else if (S.phase === 'result') {
-          var a = (S.catchFlash > 0 ? 0.35 : 0.2);
+          var a = (S.catchFlash > 0 ? 0.30 : 0.16);
           drawPitchCurve(c, m, m.aim, a, false, 0);
         }
       }
@@ -1969,12 +1987,26 @@
       function drawAim(c) {
         if ((S.phase !== 'aim' && S.phase !== 'gauge') || S.over) return;
         var m = (S.phase === 'gauge' && S.pitch) ? S.pitch : pitchModel(S.spin, S.power, S.wind);
-        var fx = S.aim.x + m.bx, fy = S.aim.y + m.by;
+        var fx = S.aim.x, fy = S.aim.y;         // 예상 도착점 = 조준점 (변화구도 조준점에 꽂힌다)
         var dxOut = Math.max(0, ZONE.x0 - fx, fx - ZONE.x1);
         var dyOut = Math.max(0, ZONE.y0 - fy, fy - ZONE.y1);
         var outDist = Math.sqrt(dxOut * dxOut + dyOut * dyOut);
         var inZone = outDist <= 0.5;
         c.save();
+        // 타자가 처음 읽는 직선(초기 진행 방향 연장선) — 변화구가 그 선에서 얼마나 벗어나 꽂히는지 한눈에 보인다
+        if (Math.sqrt(m.bx * m.bx + m.by * m.by) >= 14) {
+          var gex = S.aim.x - m.bx, gey = S.aim.y - m.by;
+          c.save();
+          c.globalAlpha = S.phase === 'gauge' ? 0.22 : 0.34;
+          c.strokeStyle = '#ffffff'; c.lineWidth = 1.5; c.setLineDash([3, 6]);
+          c.lineDashOffset = -((S.time * 40) % 9);
+          c.beginPath(); c.moveTo(REL.x, REL.y); c.lineTo(gex, gey); c.stroke();
+          c.setLineDash([]);
+          c.globalAlpha = S.phase === 'gauge' ? 0.34 : 0.55;
+          c.strokeStyle = '#ffffff'; c.lineWidth = 1.4;
+          c.beginPath(); c.arc(gex, gey, 3.6, 0, Math.PI * 2); c.stroke();
+          c.restore();
+        }
         // 마구 궤적선 — 손에서 홈플레이트까지 꺾여 날아가는 길 (글로우 + 색선 + 흐르는 점선 + 화살촉)
         drawPitchCurve(c, m, S.aim, S.phase === 'gauge' ? 0.65 : 1, true, 0);
         // 예상 도착점 마커 (콤팩트)
@@ -2030,7 +2062,7 @@
           c.fillStyle = '#ffffff';
           c.font = '900 12px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
           c.textAlign = 'center'; c.textBaseline = 'middle';
-          c.fillText((drag && drag.pulling ? '놓으면 게이지 시작!  ' : '') + m.name + ' · 파워 ' + S.power + '% · ' + m.kmh + 'km/h', W / 2, gy0 + gh + 15);
+          c.fillText((drag && drag.pulling ? '놓으면 게이지 시작!  ' : '') + (m.bolt ? '⚡번개 마구 ' : '') + m.name + ' · 파워 ' + S.power + '% · ' + m.kmh + 'km/h', W / 2, gy0 + gh + 15);
           // 공 안내 칩 (조준 중에만 — 존 위쪽 잔디에 띄운다)
           if (!drag || !drag.pulling) {
             var hint = '🧤 공을 당겨 놓거나 톡 탭 → 제구 게이지!';
@@ -2120,18 +2152,128 @@
         c.restore();
       }
 
+      /* ── 구종별 마구 궤적 잔상(리본) — 공이 지나간 길을 구종 색·연출로 선명하게 그린다 ──
+         flame(직구 불꽃) · blade(슬라이더 노란 칼선) · arc(커브 파란 큰 호) · dive(포크 초록 급강하) · fade(체인지업 분홍 물결)
+         번개 마구(bolt)면 무지개 번개가 지지직 따라붙는다 */
+      function drawPitchTrail(c) {
+        var m = S.pitch, tr = S.trail, n = tr.length, i;
+        if (!tr || n < 2) return;
+        var style = m ? (m.fxStyle || 'line') : 'line';
+        var col = m ? m.color : '#fff6c2';
+        var acc = m ? (m.accent || '#ffffff') : '#ffffff';
+        var t = S.time;
+        var a, b, k, lf, w;
+        c.save();
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        // 1) 바깥 글로우 리본
+        for (i = 1; i < n; i++) {
+          a = tr[i - 1]; b = tr[i]; k = i / (n - 1); lf = clamp(b.life, 0, 1);
+          if (lf <= 0.01) continue;
+          w = b.r * (0.55 + 1.55 * k);
+          c.globalAlpha = 0.14 * lf * (0.35 + 0.65 * k);
+          c.strokeStyle = col; c.lineWidth = w * (style === 'arc' ? 4.4 : style === 'blade' ? 2.6 : 3.6);
+          c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+        }
+        // 2) 본 리본 + 밝은 코어
+        for (i = 1; i < n; i++) {
+          a = tr[i - 1]; b = tr[i]; k = i / (n - 1); lf = clamp(b.life, 0, 1);
+          if (lf <= 0.01) continue;
+          w = b.r * (0.55 + 1.55 * k);
+          c.globalAlpha = 0.70 * lf * (0.30 + 0.70 * k);
+          c.strokeStyle = col; c.lineWidth = w * (style === 'blade' ? 1.0 : style === 'arc' ? 2.2 : 1.6);
+          c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+          c.globalAlpha = 0.90 * lf * (0.25 + 0.75 * k);
+          c.strokeStyle = acc; c.lineWidth = Math.max(0.7, w * (style === 'arc' ? 0.66 : 0.5));
+          c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+        }
+        // 3) 구종별 잔상 연출
+        if (style === 'flame') {
+          // 직구 — 타오르는 불꽃 혀 + 불티
+          for (i = 2; i < n; i += 2) {
+            b = tr[i]; k = i / (n - 1); lf = clamp(b.life, 0, 1); if (lf <= 0.01) continue;
+            var fl = 0.55 + 0.45 * Math.sin(t * 36 + i * 1.7);
+            var fr = b.r * (1.3 + 2.4 * k) * fl;
+            c.globalAlpha = 0.30 * lf * k;
+            c.fillStyle = i % 4 === 0 ? '#ffd36b' : '#ff7a2a';
+            c.beginPath(); c.arc(b.x + Math.sin(t * 24 + i * 2.1) * 2.4, b.y - fr * 0.3, fr, 0, Math.PI * 2); c.fill();
+            c.globalAlpha = 0.6 * lf * k;
+            c.fillStyle = '#fff3cf';
+            c.beginPath(); c.arc(b.x, b.y, Math.max(0.8, b.r * 0.72 * fl), 0, Math.PI * 2); c.fill();
+          }
+        } else if (style === 'blade') {
+          // 슬라이더 — 날카로운 노란 칼선 + 옆으로 튀는 스파크
+          for (i = 3; i < n; i += 2) {
+            a = tr[i - 1]; b = tr[i]; k = i / (n - 1); lf = clamp(b.life, 0, 1); if (lf <= 0.01) continue;
+            var ddx = b.x - a.x, ddy = b.y - a.y, dl = Math.sqrt(ddx * ddx + ddy * ddy) || 1;
+            var nx = -ddy / dl, ny = ddx / dl, hl = (4 + 7 * k) * (0.6 + 0.4 * Math.sin(i * 2.3 + t * 12));
+            c.globalAlpha = 0.78 * lf * k;
+            c.strokeStyle = '#fff6bf'; c.lineWidth = 1.5;
+            c.beginPath(); c.moveTo(b.x - nx * hl, b.y - ny * hl); c.lineTo(b.x + nx * hl, b.y + ny * hl); c.stroke();
+          }
+        } else if (style === 'arc') {
+          // 커브 — 파란 호를 따라 반짝이는 별가루
+          for (i = 2; i < n; i += 2) {
+            b = tr[i]; k = i / (n - 1); lf = clamp(b.life, 0, 1); if (lf <= 0.01) continue;
+            var tw = 0.5 + 0.5 * Math.sin(t * 18 + i * 2.3);
+            var ox = Math.sin(i * 1.3) * 7 * k, oy = Math.cos(i * 2.1) * 7 * k - 2;
+            c.globalAlpha = 0.75 * lf * k * tw;
+            c.fillStyle = '#d6f0ff';
+            c.beginPath(); c.arc(b.x + ox, b.y + oy, 1.1 + 1.5 * tw * k, 0, Math.PI * 2); c.fill();
+          }
+        } else if (style === 'dive') {
+          // 포크볼 — 초록 급강하 빗금 (떨어지는 기세)
+          for (i = 2; i < n; i += 2) {
+            b = tr[i]; k = i / (n - 1); lf = clamp(b.life, 0, 1); if (lf <= 0.01) continue;
+            var fall = ((t * 130 + i * 9) % 20);
+            c.globalAlpha = 0.6 * lf * k;
+            c.strokeStyle = '#a4ffc4'; c.lineWidth = 1.6;
+            c.beginPath(); c.moveTo(b.x, b.y + 2); c.lineTo(b.x - 1.2, b.y + 7 + fall * 0.7); c.stroke();
+          }
+        } else if (style === 'fade') {
+          // 체인지업 — 분홍 물결 고리 (느릿느릿 번지는 완급)
+          for (i = 3; i < n; i += 5) {
+            b = tr[i]; k = i / (n - 1); lf = clamp(b.life, 0, 1); if (lf <= 0.01) continue;
+            var ph = (t * 2.2 + i * 0.37) % 1;
+            c.globalAlpha = (1 - ph) * 0.6 * lf * k;
+            c.strokeStyle = '#ffc2e6'; c.lineWidth = 1.6;
+            c.beginPath(); c.arc(b.x, b.y, b.r * (1.3 + ph * 2.8), 0, Math.PI * 2); c.stroke();
+          }
+        }
+        // 4) 번개 마구 — 무지개 번개가 지지직 따라붙는다 (톱니 번개 + 흰 코어)
+        if (m && m.bolt) {
+          var seed = Math.floor(t * 24);
+          var jp = [];
+          for (i = 0; i < n; i++) {
+            b = tr[i]; k = i / (n - 1); lf = clamp(b.life, 0, 1);
+            var amp = b.r * 4.8 * k;
+            jp.push({
+              x: b.x + (rnd(i * 7.3 + seed * 3.17) - 0.5) * amp,
+              y: b.y + (rnd(i * 5.1 + seed * 2.71) - 0.5) * amp,
+              lf: lf, k: k
+            });
+          }
+          for (i = 1; i < n; i++) {
+            a = jp[i - 1]; b = jp[i];
+            if (b.lf <= 0.01) continue;
+            k = b.k; lf = b.lf;
+            var hue = Math.round((i * 9 + t * 380) % 360);
+            c.globalAlpha = 0.72 * lf * (0.35 + 0.65 * k);
+            c.strokeStyle = 'hsl(' + hue + ',100%,64%)';
+            c.lineWidth = 1.2 + 4.2 * k;
+            c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+            c.globalAlpha = 0.95 * lf * (0.35 + 0.65 * k);
+            c.strokeStyle = '#ffffff';
+            c.lineWidth = 0.8 + 1.5 * k;
+            c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+          }
+        }
+        c.restore();
+      }
+
       /* ── 공 + 잔상 ── */
       function drawTrailAndBall(c) {
         var i, p;
-        // 잔상
-        for (i = 0; i < S.trail.length; i++) {
-          p = S.trail[i];
-          if (p.life <= 0) continue;
-          c.globalAlpha = Math.max(0, p.life) * 0.5;
-          c.fillStyle = p.color || '#fff6c2';
-          c.beginPath(); c.arc(p.x, p.y, p.r * (0.35 + p.life * 0.6), 0, Math.PI * 2); c.fill();
-        }
-        c.globalAlpha = 1;
+        drawPitchTrail(c);
         var m = S.pitch;
         if (S.phase === 'aim' || S.phase === 'gauge') {
           var bobY = Math.sin(S.time * 1.7) * 1.4 * 1.2;   // 투수 손과 같은 호흡(보브) — 손가락이 공을 정확히 감싼다
@@ -2159,6 +2301,16 @@
           var u = clamp(S.t / m.T, 0, 1);
           var bp = ballPosAt(m, m.aim, u);
           var r = ballRAt(u);
+          // 비행 중 공 주변 구종 색 후광 (번개 마구는 더 밝게)
+          c.save();
+          var hr = r * (m.bolt ? 4.4 : 3.6);
+          var hg = c.createRadialGradient(bp.x, bp.y, r * 0.35, bp.x, bp.y, hr);
+          hg.addColorStop(0, m.bolt ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.55)');
+          hg.addColorStop(0.42, m.color);
+          hg.addColorStop(1, 'rgba(8,14,44,0)');
+          c.globalAlpha = m.bolt ? 0.62 : 0.46; c.fillStyle = hg;
+          c.beginPath(); c.arc(bp.x, bp.y, hr, 0, Math.PI * 2); c.fill();
+          c.restore();
           drawBaseball(c, bp.x, bp.y, r, S.ball.q);
           return;
         }
@@ -2608,34 +2760,42 @@
         c.beginPath(); c.moveTo(75, 26); c.lineTo(75, 130); c.moveTo(23, 78); c.lineTo(127, 78); c.stroke();
         // 야구공 (지정한 회전 방향으로 실밥이 돈다)
         drawBaseball(c, 75, 78, 43, S.padQ);
-        // 라벨 (어두운 테두리로 공 위에서도 읽히게)
+        // 라벨 (어두운 테두리로 공 위에서도 읽히게 — 구종 색과 일치)
         c.font = '900 9px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.lineWidth = 3; c.strokeStyle = 'rgba(8,14,44,.92)'; c.fillStyle = '#ffe27a';
+        c.lineWidth = 3; c.strokeStyle = 'rgba(8,14,44,.92)';
+        c.fillStyle = PITCHES.changeup.color;
         c.strokeText('체인지업', 75, 10); c.fillText('체인지업', 75, 10);
-        c.fillStyle = '#7dffa8';
+        c.fillStyle = PITCHES.fork.color;
         c.strokeText('포크볼', 75, 140); c.fillText('포크볼', 75, 140);
-        c.fillStyle = '#c8d4ff'; c.textAlign = 'left';
+        c.fillStyle = PITCHES.curve.color; c.textAlign = 'left';
         c.strokeText('커브', 5, 78); c.fillText('커브', 5, 78);
-        c.textAlign = 'right';
+        c.textAlign = 'right'; c.fillStyle = PITCHES.slider.color;
         c.strokeText('슬라이더', 145, 78); c.fillText('슬라이더', 145, 78);
         // 회전 방향 화살표 (고리)
         var sx = S.spin.x, sy = S.spin.y, mag = Math.sqrt(sx * sx + sy * sy);
+        var padBolt = (mag >= 0.90 && Math.min(Math.abs(sx), Math.abs(sy)) >= 0.42);
         c.save();
         c.lineWidth = 3; c.lineCap = 'round';
         if (mag < 0.25) {
           // 직구: 강속구 표시
-          c.fillStyle = '#ff9a5a'; c.font = '900 11px system-ui, sans-serif'; c.textAlign = 'center';
+          c.fillStyle = PITCHES.fastball.color; c.font = '900 11px system-ui, sans-serif'; c.textAlign = 'center';
           c.fillText('⚡직구', 75, 55);
+        } else if (padBolt) {
+          // 번개 마구 — 대각선 끝까지 끌면 무지개 고리!
+          c.strokeStyle = 'hsl(' + Math.round((S.time * 300) % 360) + ',100%,72%)';
+          c.beginPath(); c.arc(75, 78, 56, Math.PI * 1.12, Math.PI * 1.88); c.stroke();
+          c.fillStyle = '#fffbe0'; c.font = '900 10px system-ui, sans-serif'; c.textAlign = 'center';
+          c.fillText('⚡번개 마구', 75, 55);
         } else if (Math.abs(sx) >= Math.abs(sy)) {
           // 좌우 회전 화살표 (윗쪽 고리)
-          c.strokeStyle = sx > 0 ? '#7df3ff' : '#c08bff';
+          c.strokeStyle = sx > 0 ? PITCHES.slider.color : PITCHES.curve.color;
           c.beginPath(); c.arc(75, 78, 56, Math.PI * 1.12, Math.PI * 1.88); c.stroke();
           // 화살촉: sx>0 → 시계 방향(오른쪽으로 끝), sx<0 → 반시계
           var ah = sx > 0 ? Math.PI * 1.88 : Math.PI * 1.12;
           var hx = 75 + Math.cos(ah) * 56, hy = 78 + Math.sin(ah) * 56;
           var tx = -Math.sin(ah) * (sx > 0 ? 1 : -1), ty = Math.cos(ah) * (sx > 0 ? 1 : -1);
-          c.fillStyle = sx > 0 ? '#7df3ff' : '#c08bff';
+          c.fillStyle = sx > 0 ? PITCHES.slider.color : PITCHES.curve.color;
           c.beginPath();
           c.moveTo(hx + tx * 9, hy + ty * 9);
           c.lineTo(hx - tx * 3 + Math.cos(ah) * 7 * (sx > 0 ? 1 : -1), hy - ty * 3 + Math.sin(ah) * 7 * (sx > 0 ? 1 : -1));
@@ -2643,7 +2803,7 @@
           c.closePath(); c.fill();
         } else {
           // 위아래 회전 화살표 (좌측 옆 고리)
-          c.strokeStyle = sy > 0 ? '#7dffa8' : '#ffe27a';
+          c.strokeStyle = sy > 0 ? PITCHES.fork.color : PITCHES.changeup.color;
           c.beginPath(); c.arc(75, 78, 56, sy > 0 ? Math.PI * 0.62 : Math.PI * 1.62, sy > 0 ? Math.PI * 1.38 : Math.PI * 2.38); c.stroke();
         }
         c.restore();
@@ -2672,6 +2832,8 @@
         if (type === 'curve' && sy > 0.18) extra = ' · 낙차 추가';
         if (type === 'fork' && Math.abs(sx) > 0.18) extra = sx > 0 ? ' · 살짝 오른쪽' : ' · 살짝 왼쪽';
         if (type === 'changeup' && Math.abs(sx) > 0.18) extra = sx > 0 ? ' · 살짝 오른쪽' : ' · 살짝 왼쪽';
+        var mag = Math.sqrt(sx * sx + sy * sy);
+        if (type !== 'fastball' && mag >= 0.90 && Math.min(Math.abs(sx), Math.abs(sy)) >= 0.42) extra += ' · ⚡번개 마구!';
         return head + extra + ' — ' + def.desc;
       }
       function breakText(m) {
@@ -2679,6 +2841,7 @@
         if (Math.abs(m.bx) >= 12) parts.push((m.bx > 0 ? '오른쪽 ' : '왼쪽 ') + Math.round(Math.abs(m.bx)) + 'px');
         if (m.by >= 25) parts.push('낙차 ' + Math.round(m.by) + 'px');
         else if (m.by <= -8) parts.push('뜨는 기세 ' + Math.round(-m.by) + 'px');
+        if (m.bolt) parts.push('⚡번개 마구');
         if (m.wind) parts.push('바람 ' + (m.wind > 0 ? '→' : '←'));
         return parts.length ? parts.join(' · ') : '직진';
       }
@@ -2691,7 +2854,7 @@
         if (m.wild === 'middle') extra = ' · <span style="color:#ff6b7a">실투(몰림)</span>';
         else if (m.wild === 'outside') extra = ' · <span style="color:#ff8a5a">실투(존 밖)</span>';
         else if (m.gaugeGrade === 'perfect') extra = ' · <span style="color:#7dffa8">완벽 제구</span>';
-        pitchChipEl.innerHTML = '<span style="color:' + m.color + '">●</span> ' + m.name + ' · ' + m.kmh + 'km/h · ' + breakText(m) + extra;
+        pitchChipEl.innerHTML = '<span style="color:' + m.color + '">●</span> ' + (m.bolt ? '⚡번개 마구 ' : '') + m.name + ' · ' + m.kmh + 'km/h · ' + breakText(m) + extra;
       }
       function updateScoutUi() {
         var b = S.batter;
@@ -2934,13 +3097,13 @@
         var p = gaugePos();
         var m = S.pitch;
         var g = applyGauge(p, S.aim, m, Math.random);
-        var fx0 = S.aim.x + m.bx, fy0 = S.aim.y + m.by;
-        var fx = fx0 + g.dx, fy = fy0 + g.dy;
+        var fx = S.aim.x + g.dx, fy = S.aim.y + g.dy;
         if (g.absFinal) { fx = g.absFinal.x; fy = g.absFinal.y; }
-        /* 최종 도착점에 맞도록 aim을 보정(변화구의 휘어짐은 그대로 유지) */
+        /* 게이지 보정량(흔들림·실투)만 최종 도착점에 반영 — 변화구의 큰 꺾임은 그대로 두고
+           조준한 곳(도착점)에 정확히 꽂히도록 aim을 확정한다 */
         m.aim = {
-          x: clamp(fx - m.bx, ZONE.x0 - 46, ZONE.x1 + 46),
-          y: clamp(fy - m.by, ZONE.y0 - 26, ZONE.y1 + 44)
+          x: clamp(fx, ZONE.x0 - 40, ZONE.x1 + 40),
+          y: clamp(fy, ZONE.y0 - 30, ZONE.y1 + 44)
         };
         m.kmh = Math.max(96, Math.round(m.baseKmh * g.kmhMul));
         m.T = m.baseT * g.speedMul;
@@ -3031,6 +3194,7 @@
             var label = out === 'called' ? '루킹 삼진!' : '헛스윙 삼진!';
             setCallFx('STRIKE OUT!', out === 'called' ? '루킹 삼진!' : '헛스윙 삼진!', out === 'called' ? '#ffd24d' : '#ff5c7a');
             if (out === 'swingmiss') S.slashFx = { x: fx, y: fy, t: 0, dur: 0.4, rot: -0.32, color: '#ff8a9a' };
+            if (out === 'swingmiss') S.swing.miss = true;
             showBanner(label + ' +' + gained, 'clear', 1350);
             addPop(px, py, '+' + gained, '#ffe27a', 24);
             if (tags.length) addPop(px, py - 28, tags.join(' · ') + ' 보너스', '#9fe8ff', 17);
@@ -3045,6 +3209,7 @@
             setCallFx('STRIKE!', out === 'called' ? '루킹 스트라이크' : '헛스윙!', out === 'called' ? '#ffd24d' : '#ff5c7a');
             if (out === 'swingmiss') {
               S.slashFx = { x: fx, y: fy, t: 0, dur: 0.4, rot: -0.32, color: '#ff8a9a' };
+              S.swing.miss = true;                // 방망이가 공을 지나쳐 버린 '속은' 밸런스 붕괴 모션
               S.shake = Math.max(S.shake, 4.5);
               S.zoom = Math.max(S.zoom, 0.02);
             }
@@ -3131,6 +3296,8 @@
           spawnSparks(fx, fy, out === 'homerun' ? 16 : out === 'hit' ? 11 : 6, out === 'homerun' ? '#ffb15a' : '#ffe27a');
         } else {
           S.ballAnim = { kind: out, x: fx, y: fy, mx: mx, my: my, catchT: -1, life: 1 };
+          // 미트에 꽂히는 순간 구종 색 스파크 한 줌 (변화구의 마무리 맛)
+          spawnSparks(fx, fy, out === 'swingmiss' ? 8 : 5, m.color);
         }
         SND.play('snap');
         applyOutcome(res);
@@ -3214,7 +3381,7 @@
         S.time += dt;
         var i;
         for (i = S.trail.length - 1; i >= 0; i--) {
-          S.trail[i].life -= dt * 1.4;
+          S.trail[i].life -= dt * 1.05;
           if (S.trail[i].life <= 0) S.trail.splice(i, 1);
         }
         if (S.catchFlash > 0) S.catchFlash = Math.max(0, S.catchFlash - dt * 2.4);
@@ -3286,8 +3453,10 @@
         } else if (S.phase === 'flight' && S.pitch) {
           S.t += dt;
           var m = S.pitch;
-          // 타자 스윙 타이밍 (도착 직전)
-          if (m.res.swing && !S.swing.done && S.t >= Math.max(0, m.T - 0.19)) {
+          // 타자 스윙 타이밍 — 변화구는 변화가 크게 꺾이기 전에 방망이가 먼저 지나가도록 살짝 이르게 휘둘러
+          // '속아 넘어가는' 헛스윙을 만든다 (직구 0.19초 · 슬라이더 0.215초 · 커브·포크·체인지업 0.235초 전)
+          var swingLead = 0.19 + (m.type === 'fastball' ? 0 : (m.type === 'slider' ? 0.025 : 0.045));
+          if (m.res.swing && !S.swing.done && S.t >= Math.max(0, m.T - swingLead)) {
             S.swing.done = true; S.swing.active = true; S.swing.t = 0;
             SND.play('slash');
           }
@@ -3297,8 +3466,12 @@
           var u = clamp(S.t / m.T, 0, 1);
           var bp = ballPosAt(m, m.aim, u);
           S.ball.x = bp.x; S.ball.y = bp.y;
-          S.trail.push({ x: bp.x, y: bp.y, r: ballRAt(u), life: 1, color: m.color });
-          if (S.trail.length > 34) S.trail.shift();
+          // 궤적 잔상 표본 — 프레임레이트와 무관하게 2px 이상 움직일 때마다 촘촘히 남긴다
+          var tl = S.trail.length ? S.trail[S.trail.length - 1] : null;
+          if (!tl || Math.abs(tl.x - bp.x) + Math.abs(tl.y - bp.y) >= 2) {
+            S.trail.push({ x: bp.x, y: bp.y, r: ballRAt(u), life: 1, color: m.color, u: u });
+            if (S.trail.length > 72) S.trail.shift();
+          }
           if (u >= 1) onPlate();
         } else if (S.phase === 'result') {
           acc += dt;
