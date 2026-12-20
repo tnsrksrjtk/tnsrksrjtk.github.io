@@ -14,17 +14,17 @@
     st.id = 'mg-style';
     st.textContent = [
       '.theme-matgo{background:radial-gradient(circle at 50% 42%, #2f9e6a 0%, #14603f 46%, #082a22 100%)}',
-      '.mg-root{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px}',
+      '.mg-root{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}',
       '.mg-stage-wrap{position:relative;width:100%;max-width:760px;aspect-ratio:760/940;border-radius:16px;overflow:hidden;',
       '  border:4px solid #0c2b22;box-shadow:0 0 0 2px rgba(255,215,120,.35),0 16px 34px rgba(0,0,0,.5);background:#0b2a20;touch-action:none}',
       '.mg-canvas{width:100%;height:100%;display:block;touch-action:none;cursor:pointer}',
-      '.mg-stage-wrap .mg-banner{top:24%;font-size:clamp(22px,4.6vw,42px);letter-spacing:.04em;',
+      '.mg-stage-wrap .mg-banner{top:24%;font-size:clamp(24px,4.8vw,48px);letter-spacing:.04em;',
       '  text-shadow:0 2px 0 rgba(6,20,14,.95),0 0 16px rgba(6,20,14,.9),0 0 26px rgba(255,220,90,.9)}',
       '.mg-banner.hot{color:#fff3a8;text-shadow:0 2px 0 rgba(60,20,0,.9),0 0 14px rgba(60,20,0,.9),0 0 26px rgba(255,150,30,.95)}',
       '.mg-banner.bad{color:#ffd6dd;text-shadow:0 2px 0 rgba(40,0,8,.9),0 0 14px rgba(40,0,8,.9),0 0 26px rgba(255,60,90,.95)}',
-      '.mg-banner.boom{color:#fff;text-shadow:0 2px 0 rgba(60,10,0,.9),0 0 26px rgba(255,120,20,1);font-size:clamp(26px,5.4vw,50px)}',
+      '.mg-banner.boom{color:#fff;text-shadow:0 2px 0 rgba(60,10,0,.9),0 0 26px rgba(255,120,20,1);font-size:clamp(28px,5.6vw,54px)}',
       '.mg-banner.shake{color:#d8f6ff;text-shadow:0 2px 0 rgba(0,20,40,.9),0 0 26px rgba(60,190,255,.95)}',
-      '.mg-banner.bonus{color:#ffe9a8;font-size:clamp(18px,3.6vw,32px)}',
+      '.mg-banner.bonus{color:#ffe9a8;font-size:clamp(20px,3.8vw,34px)}',
       '.mg-banner.go{color:#b8ffdf;text-shadow:0 2px 0 rgba(0,30,20,.9),0 0 26px rgba(52,245,165,.95)}',
       '.mg-banner.bad2{color:#ffe0e6;text-shadow:0 2px 0 rgba(40,0,8,.9),0 0 26px rgba(255,90,120,.95)}',
       '.mg-stage-wrap.mg-shake{animation:mgShake .32s linear}',
@@ -47,9 +47,28 @@
       '.mg-break span.x2{background:rgba(255,92,122,.24);border-color:rgba(255,120,150,.6);color:#ffd9e2}',
       '.mg-break span.go{background:rgba(52,245,165,.2);border-color:rgba(52,245,165,.55);color:#c8ffe6}',
       '.mg-result p.mg-ovmoney{font-size:13px;margin:0 0 8px;color:#cfe0ff}',
+      /* ── 점수·보유 머니 대형 스코어보드 (모바일: 게임판 위 3칸 / 데스크톱: 오른쪽 사이드) ── */
+      '.mg-side{display:contents}',
+      '.mg-scoreboard{order:-1;width:100%;display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:6px}',
+      '.mg-sb-card{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;',
+      '  padding:6px 5px 7px;border-radius:12px;border:2px solid rgba(140,170,255,.45);',
+      '  background:linear-gradient(180deg,#1c2f6e 0%,#0d1840 100%);box-shadow:inset 0 1px 0 rgba(170,205,255,.28),0 3px 0 #0c1238;color:#fff}',
+      '.mg-sb-head{display:flex;align-items:center;justify-content:center;gap:4px;font-size:12.5px;font-weight:900;color:#dbe6ff;line-height:1.2;white-space:nowrap}',
+      '.mg-sb-val{font-size:clamp(22px,6vw,30px);font-weight:900;line-height:1.08;letter-spacing:-.01em;font-variant-numeric:tabular-nums;',
+      '  text-shadow:0 2px 0 rgba(0,0,0,.55);white-space:nowrap;color:#fff}',
+      '.mg-sb-me{border-color:#ffd66b;background:linear-gradient(180deg,#364c95 0%,#182a63 100%)}',
+      '.mg-sb-me .mg-sb-val{color:#ffe27a}',
+      '.mg-sb-ai .mg-sb-val{color:#d3e4ff}',
+      '.mg-sb-money{border-color:#7ff0c0}',
+      '.mg-sb-money .mg-sb-val{color:#a8ffd8}',
+      '.mg-sb-tag{display:inline-block;font-size:10.5px;font-weight:900;padding:1px 5px;border-radius:6px;background:#ffcf3d;color:#3a2200;line-height:1.25}',
+      '.mg-sb-sub{font-size:11.5px;font-weight:800;color:#c9d6f8;line-height:1.25;white-space:nowrap}',
+      '.mg-sb-sub b{color:#ffe27a}',
+      '.mg-sb-meta{display:none}',
+      '.mg-sb-card.is-turn{box-shadow:0 0 0 2px #ffe27a,0 0 18px rgba(255,220,90,.5),inset 0 1px 0 rgba(170,205,255,.28)}',
       '.mg-controls{width:100%;max-width:760px;display:flex;flex-direction:column;gap:8px}',
       '.mg-group{display:flex;flex-direction:column;gap:6px}',
-      '.mg-lbl{font-size:11.5px;font-weight:800;color:#9fb3e6;letter-spacing:.04em}',
+      '.mg-lbl{font-size:12px;font-weight:900;color:#a9bcf0;letter-spacing:.04em}',
       '.mg-diff{display:flex;gap:6px}',
       '.mg-diff .btn{flex:1 1 0;min-height:42px;font-size:13px}',
       '.mg-diff .mg-dif.is-active{background:linear-gradient(180deg,#ffe88f 0%,#ffc83d 48%,#ff9f1c 100%);border-color:#fff0c0;color:#1c1226}',
@@ -60,13 +79,17 @@
       '.mg-rule{padding:8px 10px;border-radius:11px;background:rgba(9,15,45,.55);border:1.5px solid rgba(140,170,255,.3);',
       '  font-size:11.5px;color:#cdd9ff;line-height:1.65;word-break:keep-all}',
       '.mg-rule b{color:#ffe27a}',
+      '.mg-rule-details{width:100%}',
+      '.mg-rule-details > summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:5px;font-size:12px;font-weight:900;color:#a9bcf0;letter-spacing:.04em;padding:3px 0;user-select:none}',
+      '.mg-rule-details > summary::-webkit-details-marker{display:none}',
+      '.mg-rule-details > summary::before{content:"▸";font-size:13px;color:#ffd66b}',
+      '.mg-rule-details[open] > summary::before{content:"▾"}',
+      '.mg-rule-details .mg-rule{margin-top:5px}',
       '.mg-actions{display:flex;gap:6px}',
       '.mg-actions .btn{flex:1 1 auto;min-height:44px;font-size:13px}',
       '.mg-hint{margin:0;font-size:12.5px;color:#d5defa;text-align:center;line-height:1.65;max-width:760px}',
       '.mg-hint b{color:#ffe27a}',
       '@media (max-width:680px){',
-      '  body.in-game #game-view:has(.mg-root) .hud .pill{padding:3px 7px}',
-      '  body.in-game #game-view:has(.mg-root) .hud .pill .val{font-size:14px}',
       '  .mg-hint{font-size:11.5px;line-height:1.6}',
       '  .mg-rule{font-size:10.5px;padding:6px 8px}',
       '  .mg-scorebox{font-size:11px;padding:6px 8px}',
@@ -77,37 +100,95 @@
       '  .mg-diff .btn{min-height:44px}',
       '}',
       '@media (min-width:860px){',
-      '  body.in-game .mg-root{display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,22vw,340px);',
-      '    grid-template-rows:auto auto auto auto;align-content:start;align-items:start;gap:9px 14px;width:100%;max-width:none;margin:0}',
-      '  body.in-game .mg-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 285px) * 0.8085))}',
-      '  body.in-game .mg-controls{grid-column:2;grid-row:1;width:100%;max-width:none;background:rgba(9,15,45,.55);',
-      '    border:2px solid rgba(140,170,255,.3);border-radius:14px;padding:9px 10px;box-shadow:inset 0 1px 0 rgba(160,200,255,.16);gap:8px}',
-      '  body.in-game .mg-hint{grid-column:2;grid-row:2;max-width:none;width:100%;text-align:left;font-size:12px;line-height:1.6;',
-      '    color:#dbe4ff;background:rgba(255,255,255,.06);border:1px dashed rgba(160,190,255,.4);border-radius:12px;padding:8px 10px;margin:0}',
-      '  body.in-game .mg-root > #game-guide.one-line{grid-column:2;grid-row:3;max-width:none;width:100%;margin:0;padding:7px 10px;',
+      '  body.in-game #game-view:has(.mg-root) .mg-root{display:grid;grid-template-columns:minmax(0,1fr) clamp(232px,19vw,300px) !important;',
+      '    grid-template-areas:"stage side" "hint hint" "guide guide";grid-template-rows:auto auto auto;align-content:start;align-items:start;gap:8px 10px;width:100%;max-width:none;margin:0}',
+      '  body.in-game #game-view:has(.mg-root) .mg-side{grid-area:side;display:flex;flex-direction:column;gap:8px;min-width:0;width:100%}',
+      '  body.in-game #game-view:has(.mg-root) .mg-stage-wrap{grid-area:stage;margin:0 auto;aspect-ratio:1120/720;',
+      '    max-width:min(100%,calc((100dvh - 220px) * 1.5556))}',
+      '  body.in-game:not(.game-zoomed) #game-view:not(:fullscreen):has(.mg-root) .mg-stage-wrap{max-width:min(100%,calc((100dvh - 220px) * 1.5556)) !important}',
+      '  body.in-game #game-view:has(.mg-root) .mg-scoreboard{width:100%;display:flex;flex-direction:column;gap:7px}',
+      '  body.in-game #game-view:has(.mg-root) .mg-sb-card{align-items:flex-start;padding:6px 12px 7px;border-radius:14px;gap:0}',
+      '  body.in-game #game-view:has(.mg-root) .mg-sb-head{justify-content:flex-start;font-size:14.5px;gap:6px}',
+      '  body.in-game #game-view:has(.mg-root) .mg-sb-val{font-size:clamp(34px,3.4vw,46px);line-height:1.02}',
+      '  body.in-game #game-view:has(.mg-root) .mg-sb-money .mg-sb-val{font-size:clamp(26px,2.6vw,36px)}',
+      '  body.in-game #game-view:has(.mg-root) .mg-sb-sub{font-size:13px}',
+      '  body.in-game #game-view:has(.mg-root) .mg-sb-tag{font-size:11.5px;padding:1px 6px}',
+      '  body.in-game #game-view:has(.mg-root) .mg-sb-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 11px;border-radius:11px;',
+      '    background:rgba(9,15,45,.55);border:1.5px solid rgba(140,170,255,.3);font-size:12.5px;font-weight:800;color:#cfdcff}',
+      '  body.in-game #game-view:has(.mg-root) .mg-sb-meta b{color:#ffe27a;font-size:14.5px;font-weight:900}',
+      '  body.in-game #game-view:has(.mg-root) .mg-controls{width:100%;max-width:none;background:rgba(9,15,45,.55);',
+      '    border:2px solid rgba(140,170,255,.3);border-radius:14px;padding:8px 9px !important;box-shadow:inset 0 1px 0 rgba(160,200,255,.16);gap:6px !important}',
+      '  body.in-game #game-view:has(.mg-root) .mg-diff .btn{min-height:38px !important;font-size:12.5px;padding:6px 8px}',
+      '  body.in-game #game-view:has(.mg-root) .mg-hint{grid-area:hint;max-width:none;width:100%;text-align:left;font-size:12.5px !important;line-height:1.45 !important;',
+      '    color:#dbe4ff;background:rgba(255,255,255,.06);border:1px dashed rgba(160,190,255,.4);border-radius:12px;padding:5px 10px !important;margin:0}',
+      '  body.in-game #game-view:has(.mg-root) .mg-rule, body.in-game #game-view:has(.mg-root) .mg-scorebox{font-size:12px !important;line-height:1.45 !important}',
+      '  body.in-game #game-view:has(.mg-root) .mg-scorebox{padding:5px 9px !important}',
+      '  body.in-game #game-view:has(.mg-root) .mg-root > #game-guide.one-line{grid-area:guide;max-width:none;width:100%;margin:0;padding:5px 10px;',
       '    background:rgba(9,15,45,.55);border:1.5px dashed rgba(160,190,255,.42);border-radius:12px;box-shadow:none;color:#dbe4ff;',
       '    font-size:11.5px;font-weight:800;line-height:1.5;justify-content:flex-start;text-align:left}',
-      '  body.in-game #game-view:has(.mg-root){--game-w:calc((100dvh - 285px) * 0.8085 + clamp(250px,22vw,340px) + 14px)}',
-      '  body.in-game.game-zoomed .mg-root > #game-guide.one-line,',
-      '  body.in-game #game-view:fullscreen .mg-root > #game-guide.one-line{grid-column:2;grid-row:3;margin:0;padding:5px 9px;font-size:10.5px;justify-content:flex-start;text-align:left}',
-      '  body.in-game.game-zoomed .mg-hint, body.in-game #game-view:fullscreen .mg-hint{display:none}',
-      '  body.in-game.game-zoomed .mg-stage-wrap, body.in-game #game-view:fullscreen .mg-stage-wrap{max-width:min(100%,calc((100dvh - 130px) * 0.8085))}',
-      '}'
-    ].join('\n');
+      '  html body.in-game #game-view:has(.mg-root){--game-w:calc((100dvh - 210px) * 1.5556 + clamp(232px,19vw,300px) + 10px) !important}',
+      '  body.in-game.game-zoomed #game-view:has(.mg-root) .mg-hint, body.in-game #game-view:fullscreen:has(.mg-root) .mg-hint{display:none}',
+      '  body.in-game.game-zoomed #game-view:has(.mg-root) .mg-stage-wrap, body.in-game #game-view:fullscreen:has(.mg-root) .mg-stage-wrap{max-width:min(100%,calc((100dvh - 120px) * 1.5556)) !important}',
+      '}'    ].join('\n');
     document.head.appendChild(st);
   })();
 
   /* ── 상수 ───────────────────────────────────────────────────────── */
   var BEST_KEY = 'best_matgo';
+  /* 캔버스 논리 크기 — 좁은 화면(세로형 760×940) / 와이드 데스크톱(가로형 1120×720) 두 레이아웃 */
   var CW = 760, CH = 940;
+  var WIDE = false;                                            /* true = 와이드(가로) 레이아웃 */
   var START_MONEY = 100000, REFILL_MONEY = 50000, POINT_MONEY = 100;
   var FONT = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
 
   var DECK_W = 84, DECK_H = 118, DECK_X = 338, DECK_Y = 244;   /* 중앙 덱(뒤집힌 쌓인 패) — 바닥 패가 둘러싼다 */
   var FIELD_CY = 303;                                          /* 바닥 패 무리 세로 중심 */
+  var FIELD_MAX_H = 308;                                       /* 바닥 패 블록 최대 높이 */
   var HAND_W = 100, HAND_H = 142, HAND_GAP = 10, HAND_Y0 = 552, HAND_ROW_H = 150, HAND_PER_ROW = 5;
   var TAKEN_W = 34, TAKEN_H = 48, TAKEN_STEP = 25;
   var AI_TAKEN_Y = 70, PLAYER_TAKEN_Y = 488;
+  var TAKEN_SAFE_X = 150;                                      /* 먹은 패 줄 왼쪽 라벨 필 예약 폭 */
+  var AI_BACK_W = 40, AI_BACK_H = 54, AI_BACK_STEP = 22, AI_BACK_Y = 6;
+  var HAND_BOX_X = 104, HAND_BOX_Y = 538, HAND_BOX_W = 552, HAND_BOX_H = 292;
+
+  /* 현재 캔버스 레이아웃 지표를 적용한다. wide = 데스크톱 와이드(1120×720), false = 세로형(760×940) */
+  function applyLayout(wide) {
+    WIDE = !!wide;
+    if (WIDE) {
+      CW = 1120; CH = 720;
+      DECK_W = 96; DECK_H = 134; DECK_X = Math.round((CW - DECK_W) / 2); DECK_Y = 273;
+      FIELD_CY = 340; FIELD_MAX_H = 282;
+      HAND_W = 100; HAND_H = 142; HAND_GAP = 8; HAND_Y0 = 564; HAND_ROW_H = 150; HAND_PER_ROW = 10;
+      TAKEN_W = 52; TAKEN_H = 74; TAKEN_STEP = 52;
+      AI_TAKEN_Y = 72; PLAYER_TAKEN_Y = 486;
+      TAKEN_SAFE_X = 196;
+      AI_BACK_W = 40; AI_BACK_H = 54; AI_BACK_STEP = 22; AI_BACK_Y = 12;
+      HAND_BOX_X = 14; HAND_BOX_Y = HAND_Y0 - 8; HAND_BOX_W = CW - 28; HAND_BOX_H = HAND_H + 16;
+    } else {
+      CW = 760; CH = 940;
+      DECK_W = 84; DECK_H = 118; DECK_X = 338; DECK_Y = 244;
+      FIELD_CY = 303; FIELD_MAX_H = 308;
+      HAND_W = 100; HAND_H = 142; HAND_GAP = 10; HAND_Y0 = 552; HAND_ROW_H = 150; HAND_PER_ROW = 5;
+      TAKEN_W = 34; TAKEN_H = 48; TAKEN_STEP = 25;
+      AI_TAKEN_Y = 70; PLAYER_TAKEN_Y = 488;
+      TAKEN_SAFE_X = 150;
+      AI_BACK_W = 40; AI_BACK_H = 54; AI_BACK_STEP = 22; AI_BACK_Y = 6;
+      HAND_BOX_X = 104; HAND_BOX_Y = HAND_Y0 - 14; HAND_BOX_W = CW - 208; HAND_BOX_H = 292;
+    }
+    var st = document.querySelector('.mg-root .mg-stage-wrap');
+    if (st) st.classList.toggle('mg-wide', WIDE);
+    if (canvas && ctx) {
+      var dpr = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      canvas.width = Math.round(CW * dpr);
+      canvas.height = Math.round(CH * dpr);
+      try { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); } catch (e) {}
+    }
+  }
+
+  function fieldFallbackRect() {
+    var h = 136, w = Math.round(h * 0.704);
+    return { x: CW / 2 - w / 2, y: FIELD_CY - h / 2, w: w, h: h };
+  }
 
   var MONTH_INFO = {
     1: { name: '송학' },
@@ -284,6 +365,7 @@
   }
   var ac = null;           /* AbortController */
   var canvas = null, ctx = null;
+  var wideMq = null;       /* (min-width:860px) 레이아웃 전환 감지 */
 
   function later(fn, ms) {
     var id = setTimeout(function () {
@@ -485,24 +567,34 @@
     for (var i = 0; i < rs.length; i++) m[rs[i].card.id] = { x: rs[i].x, y: rs[i].y, w: rs[i].w, h: rs[i].h };
     return m;
   }
+  function takenRowGeom(p) {
+    var list = S.taken[p].slice().sort(cmpTaken);
+    var n = list.length;
+    var step = TAKEN_STEP, total = 0;
+    if (n > 1) {
+      var availW = CW - TAKEN_SAFE_X - 10;
+      step = Math.min(TAKEN_STEP, Math.max(8, Math.floor((availW - TAKEN_W) / (n - 1))));
+    }
+    if (n) total = (n - 1) * step + TAKEN_W;
+    var x0 = Math.max(TAKEN_SAFE_X, Math.round((CW - total) / 2));
+    if (n && x0 + total > CW - 8) x0 = Math.max(8, CW - 8 - total);
+    return { list: list, x0: x0, step: step, total: total };
+  }
   function takenMap() {
     var m = {};
     for (var p = 0; p < 2; p++) {
-      var list = S.taken[p].slice().sort(cmpTaken);
-      var total = list.length ? (list.length - 1) * TAKEN_STEP + TAKEN_W : 0;
-      var x0 = (CW - total) / 2;
+      var g = takenRowGeom(p);
       var y = p === 1 ? AI_TAKEN_Y : PLAYER_TAKEN_Y;
-      for (var i = 0; i < list.length; i++) {
-        m[list[i].id] = { card: list[i], p: p, x: x0 + i * TAKEN_STEP, y: y, w: TAKEN_W, h: TAKEN_H };
+      for (var i = 0; i < g.list.length; i++) {
+        m[g.list[i].id] = { card: g.list[i], p: p, x: g.x0 + i * g.step, y: y, w: TAKEN_W, h: TAKEN_H };
       }
     }
     return m;
   }
   function takenSlotRect(p, card) {
-    var list = S.taken[p].slice().sort(cmpTaken);
-    var idx = list.indexOf(card); if (idx < 0) idx = list.length - 1;
-    var total = (list.length - 1) * TAKEN_STEP + TAKEN_W;
-    return { x: (CW - total) / 2 + idx * TAKEN_STEP, y: p === 1 ? AI_TAKEN_Y : PLAYER_TAKEN_Y, w: TAKEN_W, h: TAKEN_H };
+    var g = takenRowGeom(p);
+    var idx = g.list.indexOf(card); if (idx < 0) idx = g.list.length - 1;
+    return { x: g.x0 + idx * g.step, y: p === 1 ? AI_TAKEN_Y : PLAYER_TAKEN_Y, w: TAKEN_W, h: TAKEN_H };
   }
   function deckTopRect() { return { x: DECK_X, y: DECK_Y, w: DECK_W, h: DECK_H }; }
   function handCardSourceRect(p, idx) {
@@ -512,8 +604,8 @@
       return { x: CW / 2 - HAND_W / 2, y: HAND_Y0, w: HAND_W, h: HAND_H };
     }
     var n = S.hands[1].length;
-    var backsW = n ? 40 + (n - 1) * 22 : 40;
-    return { x: (CW - backsW) / 2 + idx * 22, y: 6, w: 40, h: 54 };
+    var backsW = n ? AI_BACK_W + (n - 1) * AI_BACK_STEP : AI_BACK_W;
+    return { x: (CW - backsW) / 2 + idx * AI_BACK_STEP, y: AI_BACK_Y, w: AI_BACK_W, h: AI_BACK_H };
   }
   function removePendingFieldCards(ctxObj) {
     var ids = ctxObj && ctxObj.pendingFieldIds;
@@ -749,7 +841,7 @@
       S.field.push(card);
       sortField();
       addEvent('toField', p, card.id);
-      var dst0 = fieldRectMap()[card.id] || { x: CW / 2 - 50, y: FIELD_CY - 68, w: 96, h: 136 };
+      var dst0 = fieldRectMap()[card.id] || fieldFallbackRect();
       launchFlight({
         card: card, from: src, to: dst0, dur: FLY_HAND_MS, arc: 30,
         onLand: function () {
@@ -766,7 +858,7 @@
     /* 바닥 1장과 같은 달 → 그 패 위에 딱! 맞대고 먹기 */
     if (sameOnField.length === 1) {
       var fcard = sameOnField[0];
-      var tr1 = fieldRectMap()[fcard.id] || { x: CW / 2 - 50, y: FIELD_CY - 68, w: 96, h: 136 };
+      var tr1 = fieldRectMap()[fcard.id] || fieldFallbackRect();
       launchFlight({
         card: card, from: src, to: tr1, dur: FLY_HAND_MS, arc: 30,
         onLand: function () {
@@ -790,7 +882,7 @@
     if (sameOnField.length === 2) {
       var pair2 = sameOnField.slice(0, 2);
       var fm2 = fieldRectMap();
-      var r0 = fm2[pair2[0].id] || { x: CW / 2 - 50, y: FIELD_CY - 68, w: 96, h: 136 };
+      var r0 = fm2[pair2[0].id] || fieldFallbackRect();
       var r1 = fm2[pair2[1].id] || r0;
       var over = { x: r0.x + 14, y: r0.y - 10, w: r0.w, h: r0.h };
       launchFlight({
@@ -820,7 +912,7 @@
     /* 바닥에 3장(뻑 스택) + 내 4번째 패 */
     var three = sameOnField.slice(0, 3);
     var fm3 = fieldRectMap();
-    var tr3 = fm3[three[0].id] || { x: CW / 2 - 50, y: FIELD_CY - 68, w: 96, h: 136 };
+    var tr3 = fm3[three[0].id] || fieldFallbackRect();
     launchFlight({
       card: card, from: src, to: tr3, dur: FLY_HAND_MS, arc: 30,
       onLand: function () {
@@ -887,7 +979,7 @@
     var mode = ctxObj.mode;
     var lastOne = S.hands[p].length === 0;
     var pendingRects = ctxObj.pendingRects || null;
-    var fallbackRect = { x: CW / 2 - 50, y: FIELD_CY - 68, w: 96, h: 136 };
+    var fallbackRect = fieldFallbackRect();
 
     /* 쪽: 바닥에 없어 낸 패 + 뒤집은 패가 같은 달 */
     if (mode === 'open' && f.m === ctxObj.played.m) {
@@ -2662,10 +2754,10 @@
   /* ── 모서리 배지 (월 숫자 · 광/쌍) ─────────────────────────────── */
   function hwMonthBadge(c, m) {
     c.save();
-    c.beginPath(); c.arc(15, 15, 10, 0, Math.PI * 2);
+    c.beginPath(); c.arc(15, 15, 11.4, 0, Math.PI * 2);
     c.fillStyle = '#fffdf2'; c.fill();
-    c.strokeStyle = '#111111'; c.lineWidth = 2.8; c.stroke();
-    c.fillStyle = '#111111'; c.font = '900 12.5px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.strokeStyle = '#111111'; c.lineWidth = 3.2; c.stroke();
+    c.fillStyle = '#111111'; c.font = '900 14.5px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText(String(m), 15, 15.8);
     c.restore();
   }
@@ -2673,21 +2765,21 @@
   function hwTypeBadge(c, card) {
     if (card.t === 'gwang') {
       c.save();
-      c.beginPath(); c.arc(85, 15, 11.2, 0, Math.PI * 2);
+      c.beginPath(); c.arc(84.5, 15, 12.4, 0, Math.PI * 2);
       c.fillStyle = card.bi ? '#1654c8' : '#d61a1a'; c.fill();
-      c.strokeStyle = '#111111'; c.lineWidth = 2.8; c.stroke();
-      c.strokeStyle = '#f7c600'; c.lineWidth = 1.8; c.beginPath(); c.arc(85, 15, 8.4, 0, Math.PI * 2); c.stroke();
-      c.fillStyle = '#fffdf2'; c.font = '900 12.5px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText(card.bi ? '雨' : '光', 85, 15.8);
+      c.strokeStyle = '#111111'; c.lineWidth = 3.2; c.stroke();
+      c.strokeStyle = '#f7c600'; c.lineWidth = 2; c.beginPath(); c.arc(84.5, 15, 9.2, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#fffdf2'; c.font = '900 14px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(card.bi ? '雨' : '光', 84.5, 15.8);
       c.restore();
     } else if (card.t === 'bonus') {
       c.save();
-      c.beginPath(); c.arc(85, 15, 11.2, 0, Math.PI * 2);
+      c.beginPath(); c.arc(84.5, 15, 12.4, 0, Math.PI * 2);
       c.fillStyle = '#d61a1a'; c.fill();
-      c.strokeStyle = '#111111'; c.lineWidth = 2.8; c.stroke();
-      c.strokeStyle = '#f7c600'; c.lineWidth = 1.8; c.beginPath(); c.arc(85, 15, 8.4, 0, Math.PI * 2); c.stroke();
-      c.fillStyle = '#fffdf2'; c.font = '900 12.5px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.fillText('쌍', 85, 15.8);
+      c.strokeStyle = '#111111'; c.lineWidth = 3.2; c.stroke();
+      c.strokeStyle = '#f7c600'; c.lineWidth = 2; c.beginPath(); c.arc(84.5, 15, 9.2, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#fffdf2'; c.font = '900 14px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText('쌍', 84.5, 15.8);
       c.restore();
     }
   }
@@ -2759,7 +2851,8 @@
   }
 
   /* 바닥 패 배치 — 가운데 뒤집힌 덱을 중심으로 좌측 무리 · 우측 무리로 둘러싼다.
-     8장: 좌 2×2 · 우 2×2 (큼직하게) / 9~12장: 좌우 2열 × 3행 / 13장~: 좌우 3열로 확장 */
+     와이드: 8장 좌 2×2·우 2×2 (96×137) / 9~12장 좌우 2열×3행 / 13장~ 좌우 3열
+     세로형: 8장 좌 2×2·우 2×2 (96×136) / 9~12장 좌우 2열×3행 / 13장~ 좌우 3열 */
   function fieldRects() {
     var n = S.field.length;
     var rects = [];
@@ -2770,16 +2863,29 @@
     if (n <= 12) {
       cols = 2;
       rows = Math.max(1, Math.ceil(leftCount / cols));
-      H = rows >= 3 ? 104 : 136;
+      if (WIDE) {
+        if (rows >= 3) { gapX = 7; gapY = 8; H = Math.floor((FIELD_MAX_H - 2 * gapY) / 3); }
+        else { gapX = 12; gapY = 8; H = Math.floor((FIELD_MAX_H - gapY) / 2); }
+        innerGap = 44;
+      } else {
+        H = rows >= 3 ? 104 : 136;
+        gapX = 8; gapY = 10; innerGap = 70;
+      }
       W = Math.round(H * 0.704);
-      gapX = 8; gapY = 10; innerGap = 70;
     } else {
       cols = 3;
       var sideMax = Math.ceil(n / 2);
       rows = Math.max(3, Math.ceil(sideMax / cols));
-      H = Math.min(104, Math.floor((356 - (rows - 1) * 6) / rows));
+      if (WIDE) {
+        gapX = 6; gapY = 5;
+        H = Math.min(88, Math.floor((FIELD_MAX_H - (rows - 1) * gapY) / rows));
+        innerGap = 44;
+      } else {
+        gapX = 8; gapY = 6;
+        H = Math.min(104, Math.floor((356 - (rows - 1) * 6) / rows));
+        innerGap = 34;
+      }
       W = Math.round(H * 0.704);
-      gapX = 8; gapY = 6; innerGap = 34;
     }
     var blockW = cols * W + (cols - 1) * gapX;
     var leftInner = cx - DECK_W / 2 - innerGap;
@@ -2812,30 +2918,107 @@
     return null;
   }
 
-  function drawChip(c, x, y, w, h, lbl, val, accent) {
-    rr(c, x, y, w, h, 12);
-    c.fillStyle = 'rgba(8,18,36,.72)'; c.fill();
-    c.strokeStyle = accent || 'rgba(255,220,130,.55)'; c.lineWidth = 2; c.stroke();
+  /* ── 캔버스 글씨 도우미: 진한 알약 배경 + 굵은 고딕으로 어디서나 선명하게 ── */
+  function drawPill(c, text, x, y, h, fs, opt) {
+    opt = opt || {};
+    var padX = opt.padX != null ? opt.padX : Math.round(fs * 0.62);
+    c.save();
+    c.font = '900 ' + fs + 'px ' + FONT;
+    var tw = c.measureText(text).width;
+    var w = Math.ceil(tw + padX * 2);
+    var px = opt.align === 'center' ? Math.round(x - w / 2) : (opt.align === 'right' ? Math.round(x - w) : Math.round(x));
+    rr(c, px, y, w, h, opt.r != null ? opt.r : h / 2);
+    c.fillStyle = opt.bg || 'rgba(4,12,26,.9)'; c.fill();
+    c.strokeStyle = opt.border || 'rgba(255,220,130,.9)'; c.lineWidth = opt.lw || 2.2; c.stroke();
+    c.fillStyle = opt.color || '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(text, px + w / 2, y + h / 2 + Math.max(1, fs * 0.05));
+    c.restore();
+    return { x: px, y: y, w: w, h: h };
+  }
+  function drawFitText(c, text, cx, y, maxW, fs, minFs, weight, color, align) {
+    var f = fs;
+    c.save();
+    c.textAlign = align || 'center'; c.textBaseline = 'middle';
+    do {
+      c.font = (weight || '900') + ' ' + f + 'px ' + FONT;
+      if (c.measureText(text).width <= maxW || f <= minFs) break;
+      f -= 1;
+    } while (f > minFs);
+    c.fillStyle = color || '#fff';
+    c.fillText(text, cx, y);
+    c.restore();
+    return f;
+  }
+
+  function multItems() {
+    var x2 = [];
+    if (S.go[0] > 0) x2.push('나 ' + S.go[0] + '고');
+    if (S.go[1] > 0) x2.push('AI ' + S.go[1] + '고');
+    if (S.shake > 0) x2.push('흔들기 ×' + Math.pow(2, S.shake));
+    if (S.carryMult > 1) x2.push('나가리 ×' + S.carryMult);
+    return x2;
+  }
+
+  /* 와이드: 오른쪽 위 '판 배수' 대형 칩 */
+  function drawMultChip(c) {
+    var x = CW - 20 - 236, y = 12, w = 236, h = 54;
+    rr(c, x, y, w, h, 13);
+    c.fillStyle = 'rgba(4,12,26,.9)'; c.fill();
+    c.strokeStyle = 'rgba(255,150,170,.8)'; c.lineWidth = 2.2; c.stroke();
+    c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.fillStyle = '#dbe6ff'; c.font = '900 15.5px ' + FONT;
+    c.fillText('🔥 판 배수', x + 15, y + 18);
+    var items = multItems();
+    var txt = items.length ? items.join(' · ') : '없음';
+    drawFitText(c, txt, x + w / 2, y + 39, w - 24, 20, 11, '900', items.length ? '#ffd166' : '#9fb0da', 'center');
+  }
+
+  /* 세로형: 하단 판 배수 · 남은 패 박스 (와이드에서는 오른쪽 스코어보드가 담당) */
+  function drawBottomStrip(c) {
+    var y = 852, h = 70;
+    rr(c, 8, y, 340, h, 13);
+    c.fillStyle = 'rgba(4,12,26,.88)'; c.fill();
+    c.strokeStyle = 'rgba(255,150,170,.75)'; c.lineWidth = 2; c.stroke();
+    c.textAlign = 'left'; c.textBaseline = 'middle';
+    c.fillStyle = '#dbe6ff'; c.font = '900 15px ' + FONT;
+    c.fillText('🔥 판 배수', 22, y + 17);
+    var items = multItems();
+    if (!items.length) {
+      c.fillStyle = '#9fb0da'; c.font = '900 18px ' + FONT;
+      c.fillText('없음', 22, y + 46);
+    } else if (items.length === 1) {
+      drawFitText(c, items[0], 22, y + 46, 340 - 32, 20, 12, '900', '#ffd166', 'left');
+    } else {
+      drawFitText(c, items[0], 22, y + 38, 340 - 32, 16, 11, '900', '#ffd166', 'left');
+      drawFitText(c, items.slice(1).join(' · '), 22, y + 57, 340 - 32, 15, 10, '900', '#ffd166', 'left');
+    }
+    rr(c, 412, y, 340, h, 13);
+    c.fillStyle = 'rgba(4,12,26,.88)'; c.fill();
+    c.strokeStyle = 'rgba(255,220,130,.75)'; c.lineWidth = 2; c.stroke();
+    var left = S.hands[0].length + S.hands[1].length + S.deck.length;
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = '#bfd0f5'; c.font = '800 ' + Math.round(h * 0.26) + 'px ' + FONT;
-    c.fillText(lbl, x + w / 2, y + h * 0.30);
-    c.fillStyle = '#ffe27a'; c.font = '900 ' + Math.round(h * 0.40) + 'px ' + FONT;
-    c.fillText(val, x + w / 2, y + h * 0.68);
+    c.fillStyle = '#ffe27a'; c.font = '900 18px ' + FONT;
+    c.fillText('남은 패 ' + left + ' · ' + S.round + '판', 412 + 170, y + 26);
+    c.fillStyle = '#cfdcff'; c.font = '800 14px ' + FONT;
+    c.fillText('🎴 동구 맞고 · 신맞고 스타일', 412 + 170, y + 51);
   }
 
   function drawTakenRow(c, p, y) {
-    var list = S.taken[p].slice().sort(cmpTaken);
-    var total = list.length ? (list.length - 1) * TAKEN_STEP + TAKEN_W : 0;
-    var x0 = (CW - total) / 2;
+    var g = takenRowGeom(p);
+    var list = g.list;
+    var lh = WIDE ? 36 : 28, lfs = WIDE ? 19 : 14.5;
+    drawPill(c, p === 1 ? '🤖 AI 먹은 패' : '🙋 내 먹은 패', WIDE ? 20 : 10, y + Math.round((TAKEN_H - lh) / 2), lh, lfs,
+      { align: 'left', color: p === 1 ? '#dbe9ff' : '#ffe9f0', border: p === 1 ? 'rgba(150,200,255,.85)' : 'rgba(255,190,120,.9)' });
     if (!list.length) {
-      c.fillStyle = 'rgba(255,255,255,.28)'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '700 13px ' + FONT;
+      c.fillStyle = 'rgba(255,255,255,' + (WIDE ? '0.5' : '0.42') + ')';
+      c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = (WIDE ? '800 20px ' : '800 14px ') + FONT;
       c.fillText(p === 0 ? '내가 먹은 패가 여기에 모입니다' : 'AI가 먹은 패가 여기에 모입니다', CW / 2, y + TAKEN_H / 2);
       return;
     }
     for (var i = 0; i < list.length; i++) {
       if (isFlying(list[i].id)) continue;
-      drawCard(c, x0 + i * TAKEN_STEP, y, TAKEN_W, TAKEN_H, list[i], { noShadow: i > 0 });
+      drawCard(c, g.x0 + i * g.step, y, TAKEN_W, TAKEN_H, list[i], { noShadow: i > 0 });
     }
   }
 
@@ -2876,7 +3059,7 @@
     c.clearRect(0, 0, CW, CH);
 
     /* 펠트 테이블 */
-    var bg = c.createRadialGradient(CW * 0.5, CH * 0.42, 60, CW * 0.5, CH * 0.5, 620);
+    var bg = c.createRadialGradient(CW * 0.5, CH * 0.42, 60, CW * 0.5, CH * 0.5, Math.max(CW, CH) * 0.82);
     bg.addColorStop(0, '#2f9a67'); bg.addColorStop(0.55, '#1a6e4b'); bg.addColorStop(1, '#0a3427');
     c.fillStyle = bg; c.fillRect(0, 0, CW, CH);
     c.save();
@@ -2891,36 +3074,31 @@
     c.strokeStyle = 'rgba(255,255,255,.10)'; c.lineWidth = 1;
     rr(c, 18, 18, CW - 36, CH - 36, 16); c.stroke();
 
-    /* AI 손패(뒷면) */
+    /* AI 손패(뒷면) + 라벨 알약 */
     var nAi = S.hands[1].length;
-    var backsW = nAi ? 40 + (nAi - 1) * 22 : 40;
+    var backsW = nAi ? AI_BACK_W + (nAi - 1) * AI_BACK_STEP : AI_BACK_W;
     var bx0 = (CW - backsW) / 2;
-    for (var ai = 0; ai < nAi; ai++) drawCardBack(c, bx0 + ai * 22, 6, 40, 54);
+    for (var ai = 0; ai < nAi; ai++) drawCardBack(c, bx0 + ai * AI_BACK_STEP, AI_BACK_Y, AI_BACK_W, AI_BACK_H);
     if (!nAi) {
-      c.fillStyle = 'rgba(255,255,255,.3)'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '700 13px ' + FONT; c.fillText('AI 손패 없음', CW / 2, 34);
+      c.fillStyle = 'rgba(255,255,255,.55)'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '900 ' + (WIDE ? 20 : 15) + 'px ' + FONT;
+      c.fillText('AI 손패 없음', CW / 2, AI_BACK_Y + AI_BACK_H / 2);
     }
-    c.fillStyle = 'rgba(255,255,255,.6)'; c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.font = '800 13px ' + FONT;
-    c.fillText('🤖 AI 손패 · ' + nAi + '장', 16, 20);
+    drawPill(c, '🤖 AI 손패 · ' + nAi + '장', WIDE ? 20 : 10, WIDE ? 16 : 7, WIDE ? 36 : 30, WIDE ? 20 : 15.5,
+      { align: 'left', color: '#f2f7ff', border: 'rgba(255,220,130,.78)' });
 
-    /* AI 점수 칩 + 선 표시 */
-    var aiChipLbl = '🤖 AI' + (S.starter === 1 ? ' · 선' : '');
-    drawChip(c, CW - 148, 8, 132, 50, aiChipLbl, liveScore(1) + '점', 'rgba(140,190,255,.6)');
+    if (WIDE) drawMultChip(c);
 
-    /* AI 먹은 패 */
+    /* AI 먹은 패 (왼쪽 라벨 알약 포함) */
     drawTakenRow(c, 1, AI_TAKEN_Y);
 
-    /* 바닥 패 (가운데 덱 주위 좌우로 깔림) — 라벨은 덱 위 중앙에 */
-    rr(c, CW / 2 - 64, 164, 128, 26, 13);
-    c.fillStyle = 'rgba(8,18,36,.72)'; c.fill();
-    c.strokeStyle = 'rgba(255,220,130,.5)'; c.lineWidth = 1.5; c.stroke();
-    c.fillStyle = '#ffe27a'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = '800 13px ' + FONT;
+    /* 바닥 패 라벨 알약 (가운데 덱 위) */
     var flyingFieldN = 0;
     for (var fq = 0; fq < S.field.length; fq++) if (isFlying(S.field[fq].id)) flyingFieldN++;
     var shownFieldN = S.field.length - flyingFieldN;
-    c.fillText('바닥 패 · ' + shownFieldN + '장', CW / 2, 177.5);
+    drawPill(c, '바닥 패 · ' + shownFieldN + '장', CW / 2, WIDE ? 200 : 158, WIDE ? 36 : 34, WIDE ? 21 : 17,
+      { align: 'center', color: '#ffe27a', border: 'rgba(255,220,130,.85)' });
+
     var fr = fieldRects();
     for (var fi = 0; fi < fr.length; fi++) {
       var r = fr[fi];
@@ -2935,17 +3113,21 @@
       } else {
         drawCard(c, r.x, r.y, r.w, r.h, r.card, {});
       }
-      /* 같은 달 2장↑ / 뻑 표시 */
+      /* 같은 달 2장↑ / 뻑 표시 — 카드 크기에 비례한 굵은 배지 */
       var sameCnt = 0;
       for (var q = 0; q < S.field.length; q++) if (S.field[q].m === r.card.m) sameCnt++;
       if (sameCnt >= 2 && (fi === 0 || S.field[fi - 1].m !== r.card.m)) {
         var label = sameCnt >= 3 ? '뻑' : sameCnt + '장';
-        rr(c, r.x + 4, r.y + r.h - 24, 36, 19, 9);
-        c.fillStyle = sameCnt >= 3 ? '#b91c34' : 'rgba(10,20,40,.88)'; c.fill();
-        c.strokeStyle = 'rgba(255,226,122,.75)'; c.lineWidth = 1.2; c.stroke();
+        var bh = Math.max(18, Math.round(r.h * 0.155));
+        var bw = Math.round(Math.max(bh * 1.85, r.w * 0.5));
+        var bfs = Math.max(11, Math.round(bh * 0.74));
+        var bx = Math.round(r.x + (r.w - bw) / 2), by = Math.round(r.y + r.h - bh - Math.max(3, r.h * 0.03));
+        rr(c, bx, by, bw, bh, Math.round(bh / 2));
+        c.fillStyle = sameCnt >= 3 ? '#c2183a' : 'rgba(5,12,28,.95)'; c.fill();
+        c.strokeStyle = 'rgba(255,226,122,.95)'; c.lineWidth = 2; c.stroke();
         c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.font = '900 11.5px ' + FONT;
-        c.fillText(label, r.x + 22, r.y + r.h - 14);
+        c.font = '900 ' + bfs + 'px ' + FONT;
+        c.fillText(label, bx + bw / 2, by + bh / 2 + 1);
       }
     }
 
@@ -2970,45 +3152,46 @@
     drawCardBack(c, dkX + 6, dkY - 5, DECK_W, DECK_H);
     drawCardBack(c, dkX + 3, dkY - 2.5, DECK_W, DECK_H);
     drawCardBack(c, dkX, dkY, DECK_W, DECK_H);
-    rr(c, CW / 2 - 36, dkY + DECK_H - 3, 72, 24, 12);
-    c.fillStyle = 'rgba(8,18,36,.86)'; c.fill();
-    c.strokeStyle = 'rgba(255,220,130,.55)'; c.lineWidth = 1.5; c.stroke();
-    c.fillStyle = '#ffe27a'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = '900 14px ' + FONT;
-    c.fillText('덱 ' + S.deck.length, CW / 2, dkY + DECK_H + 9);
+    drawPill(c, '덱 ' + S.deck.length, CW / 2, dkY + DECK_H - (WIDE ? 6 : 3), WIDE ? 34 : 26, WIDE ? 20 : 15,
+      { align: 'center', color: '#ffe27a', border: 'rgba(255,220,130,.85)' });
     if (S.phase === 'player' && !S.busy && !S.over) {
       var pulse = 0.35 + 0.35 * Math.sin(t / 300);
       c.save(); c.globalAlpha = pulse; rr(c, dkX - 6, dkY - 6, DECK_W + 12, DECK_H + 12, 12);
       c.strokeStyle = '#ffe27a'; c.lineWidth = 3; c.stroke(); c.restore();
     }
 
-    /* 차례 안내 */
+    /* 차례 안내 — 큰 알약 + 굵은 흰 글씨 */
     var hintText = '';
-    var narrow = shownFieldN > 12;
+    var narrow = !WIDE && shownFieldN > 8;
     if (S.phase === 'player' && S.busy) hintText = narrow ? '🎴 패 내는 중…' : '🎴 패를 내는 중…';
     else if (S.phase === 'player') hintText = narrow ? '👉 내 차례 — 손패 탭' : '👉 내 차례 — 손패를 탭하세요';
     else if (S.phase === 'ai') hintText = narrow ? '🤖 AI 생각 중…' : '🤖 AI가 생각 중…';
     else if (S.phase === 'go') hintText = narrow ? '🔥 고 / 스톱' : '🔥 고 또는 스톱을 고르세요!';
     else if (S.phase === 'shake') hintText = narrow ? '🫨 흔들기 선택' : '🫨 흔들기 / 그냥 내기 선택';
     else if (S.phase === 'over') hintText = narrow ? '판 끝' : '판이 끝났습니다';
-    var hintW = narrow ? 152 : (shownFieldN > 8 ? 212 : 250);
-    rr(c, CW / 2 - hintW / 2, 446, hintW, 32, 16);
-    c.fillStyle = 'rgba(6,16,30,.72)'; c.fill();
-    c.strokeStyle = 'rgba(255,220,130,.4)'; c.lineWidth = 1.5; c.stroke();
-    c.fillStyle = '#eaf3ff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = (narrow ? '800 11.5px ' : (shownFieldN > 8 ? '800 12.5px ' : '800 14px ')) + FONT;
-    c.fillText(hintText, CW / 2, 462.5);
+    var hintFs = WIDE ? 25 : (narrow ? 15.5 : 17);
+    var hintH = WIDE ? 44 : 36;
+    var hintY = WIDE ? 150 : 446;
+    var hotHint = S.phase === 'go' || S.phase === 'shake';
+    c.save();
+    c.font = '900 ' + hintFs + 'px ' + FONT;
+    var htw = c.measureText(hintText).width;
+    var hpad = WIDE ? hintFs * 1.7 : (narrow ? hintFs * 1.3 : hintFs * 1.5);
+    var hw = Math.min(CW - 40, Math.ceil(htw + hpad));
+    rr(c, CW / 2 - hw / 2, hintY, hw, hintH, hintH / 2);
+    c.fillStyle = hotHint ? 'rgba(70,20,8,.94)' : 'rgba(4,12,26,.9)'; c.fill();
+    c.strokeStyle = hotHint ? 'rgba(255,196,96,1)' : 'rgba(255,220,130,.9)'; c.lineWidth = 2.6; c.stroke();
+    c.fillStyle = hotHint ? '#fff3b0' : '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(hintText, CW / 2, hintY + hintH / 2 + Math.max(1, hintFs * 0.05));
+    c.restore();
 
-    /* 내 먹은 패 */
+    /* 내 먹은 패 (왼쪽 라벨 알약 포함) */
     drawTakenRow(c, 0, PLAYER_TAKEN_Y);
-    c.fillStyle = 'rgba(255,255,255,.55)'; c.textAlign = 'left'; c.textBaseline = 'middle';
-    c.font = '800 12px ' + FONT;
-    c.fillText('🙋 내 먹은 패', 16, PLAYER_TAKEN_Y + TAKEN_H + 8);
 
     /* 내 손패 */
     if (S.phase === 'player' && S.hands[0].length) {
-      rr(c, 104, HAND_Y0 - 14, CW - 208, 292, 18);
-      c.fillStyle = 'rgba(255,255,255,.05)'; c.fill();
+      rr(c, HAND_BOX_X, HAND_BOX_Y, HAND_BOX_W, HAND_BOX_H, 18);
+      c.fillStyle = 'rgba(255,255,255,.055)'; c.fill();
     }
     var hr = handRects();
     for (var hi = 0; hi < hr.length; hi++) {
@@ -3017,25 +3200,8 @@
       drawCard(c, hrect.x, hrect.y, hrect.w, hrect.h, hrect.card, {});
     }
 
-    /* 하단 스트립: 내 점수 칩 · 배수 · 선 */
-    var myLbl = '🙋 나' + (S.starter === 0 ? ' · 선' : '');
-    drawChip(c, 10, 858, 160, 64, myLbl, liveScore(0) + '점', 'rgba(255,226,122,.7)');
-    /* 배수 칩 */
-    var x2 = [];
-    if (S.go[0] > 0) x2.push('나 ' + S.go[0] + '고');
-    if (S.go[1] > 0) x2.push('AI ' + S.go[1] + '고');
-    if (S.shake > 0) x2.push('흔들기·폭탄 ×' + Math.pow(2, S.shake));
-    if (S.carryMult > 1) x2.push('나가리 ×' + S.carryMult);
-    rr(c, 560, 858, 190, 64, 12); c.fillStyle = 'rgba(8,18,36,.66)'; c.fill();
-    c.strokeStyle = 'rgba(255,140,160,.4)'; c.lineWidth = 1.5; c.stroke();
-    c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillStyle = '#c3d2f5'; c.font = '800 12px ' + FONT;
-    c.fillText('판 배수', 655, 872);
-    c.fillStyle = x2.length ? '#ffb3c2' : '#8fa0cc'; c.font = '900 13px ' + FONT;
-    c.fillText(x2.length ? x2.join(' · ') : '없음', 655, 896);
-    c.fillText('남은 패 ' + (S.hands[0].length + S.hands[1].length + S.deck.length) + ' · ' + S.round + '판', 655, 915);
-    c.fillStyle = 'rgba(255,255,255,.5)'; c.textAlign = 'center'; c.font = '700 12px ' + FONT;
-    c.fillText('동구 맞고 · 신맞고 스타일', CW / 2, 912);
+    /* 하단 스트립 (세로형 한정): 판 배수 · 남은 패 박스 */
+    if (!WIDE) drawBottomStrip(c);
 
     /* 충돌 충격 링 · 날아가는 패 (가장 위) */
     for (var ri = 0; ri < ANIM.rings.length; ri++) {
@@ -3061,6 +3227,29 @@
 
   /* ── DOM 업데이트 ──────────────────────────────────────────────── */
   function setText(id, txt) { var el = $(id); if (el) el.textContent = txt; }
+  var sbCache = {};
+
+  /* 오른쪽(모바일은 위) 대형 스코어보드 — 값이 바뀔 때만 DOM을 건드린다 */
+  function syncScoreboard() {
+    if (destroyed) return;
+    var my = liveScore(0) + '점', ai = liveScore(1) + '점';
+    var money = Arcade.fmtNumber(S.rec.money);
+    var best = S.rec.best ? S.rec.best + '점' : '-';
+    var left = S.hands[0].length + S.hands[1].length + S.deck.length;
+    var round = S.round;
+    if (sbCache.score !== my) { setText('mg-score', my); sbCache.score = my; }
+    if (sbCache.ai !== ai) { setText('mg-aiscore', ai); sbCache.ai = ai; }
+    if (sbCache.money !== money) { setText('mg-money', money); sbCache.money = money; }
+    if (sbCache.best !== best) { setText('mg-best', best); sbCache.best = best; }
+    if (sbCache.left !== left) { setText('mg-left', String(left)); sbCache.left = left; }
+    if (sbCache.round !== round) { setText('mg-round', String(round)); sbCache.round = round; }
+    var myTag = $('mg-mytag'), aiTag = $('mg-aitag');
+    if (myTag) { var md = S.starter === 0 ? '' : 'none'; if (myTag.style.display !== md) myTag.style.display = md; }
+    if (aiTag) { var ad = S.starter === 1 ? '' : 'none'; if (aiTag.style.display !== ad) aiTag.style.display = ad; }
+    var meCard = $('mg-sb-me'), aiCard = $('mg-sb-ai');
+    if (meCard) meCard.classList.toggle('is-turn', S.phase === 'player' || S.phase === 'go' || S.phase === 'shake');
+    if (aiCard) aiCard.classList.toggle('is-turn', S.phase === 'ai');
+  }
 
   function updateDiffInfo() {
     var d = DIFFS[S.difficulty] || DIFFS.mid;
@@ -3069,10 +3258,7 @@
 
   function updateAll() {
     if (destroyed) return;
-    setText('mg-score', liveScore(0) + '점');
-    setText('mg-aiscore', liveScore(1) + '점');
-    setText('mg-money', Arcade.fmtNumber(S.rec.money));
-    setText('mg-best', S.rec.best ? S.rec.best + '점' : '-');
+    syncScoreboard();
     updateDiffInfo();
     var box = $('mg-scorebox');
     if (box) {
@@ -3122,12 +3308,6 @@
               '<h1>🎴 동구 맞고</h1>' +
               '<p class="sub">한게임 신맞고 스타일 정통 2인 맞고 — 쪽·따닥·뻑·폭탄·흔들기·고/스톱!</p>' +
             '</div>' +
-            '<div class="hud">' +
-              '<div class="pill hot"><span class="lbl">내 점수</span><span class="val" id="mg-score">0점</span></div>' +
-              '<div class="pill"><span class="lbl">AI 점수</span><span class="val" id="mg-aiscore">0점</span></div>' +
-              '<div class="pill"><span class="lbl">보유 머니</span><span class="val" id="mg-money">100,000</span></div>' +
-              '<div class="pill"><span class="lbl">최고</span><span class="val" id="mg-best">-</span></div>' +
-            '</div>' +
           '</div>' +
           '<div class="mg-root">' +
             '<div class="mg-stage-wrap">' +
@@ -3164,6 +3344,23 @@
                 '</div>' +
               '</div>' +
             '</div>' +
+            '<div class="mg-side">' +
+            '<div class="mg-scoreboard" id="mg-scoreboard" aria-label="점수판">' +
+              '<div class="mg-sb-card mg-sb-me" id="mg-sb-me">' +
+                '<div class="mg-sb-head"><span>🙋 내 점수</span><span class="mg-sb-tag" id="mg-mytag" style="display:none">선</span></div>' +
+                '<div class="mg-sb-val" id="mg-score">0점</div>' +
+              '</div>' +
+              '<div class="mg-sb-card mg-sb-ai" id="mg-sb-ai">' +
+                '<div class="mg-sb-head"><span>🤖 AI 점수</span><span class="mg-sb-tag" id="mg-aitag" style="display:none">선</span></div>' +
+                '<div class="mg-sb-val" id="mg-aiscore">0점</div>' +
+              '</div>' +
+              '<div class="mg-sb-card mg-sb-money">' +
+                '<div class="mg-sb-head"><span>💰 보유 머니</span></div>' +
+                '<div class="mg-sb-val" id="mg-money">100,000</div>' +
+                '<div class="mg-sb-sub">최고 <b id="mg-best">-</b></div>' +
+              '</div>' +
+              '<div class="mg-sb-meta"><span>남은 패 <b id="mg-left">36</b></span><span><b id="mg-round">1</b>판</span></div>' +
+            '</div>' +
             '<div class="mg-controls">' +
               '<div class="mg-group">' +
                 '<span class="mg-lbl">AI 난이도</span>' +
@@ -3178,20 +3375,21 @@
                 '<span class="mg-lbl">현재 족보</span>' +
                 '<div class="mg-scorebox" id="mg-scorebox">-</div>' +
               '</div>' +
-              '<div class="mg-group">' +
-                '<span class="mg-lbl">규칙 요약</span>' +
+              '<details class="mg-rule-details">' +
+                '<summary>📖 규칙 요약</summary>' +
                 '<div class="mg-rule">' +
                   '<b>7점</b>부터 <b>고/스톱</b> · 고마다 +1점, <b>3고부터 ×2</b> (4고 ×4)<br>' +
                   '<b>쪽·따닥·쓸·폭탄</b> → 상대 피 1장 · <b>자뻑</b> → 2장<br>' +
                   '<b>광박</b>(상대 광 0) · <b>피박</b>(상대 피 7장 이하) · <b>고박</b> · <b>멍따</b>(열끗 7장~) ×2<br>' +
                   '점수: 3광 3점(비광 2)·4광 4·5광 15 · 고도리 5 · 홍/청/초단 3 · 열끗·띠 5장~ 1점씩 · 피 10장~ 1점씩(쌍피 2장)' +
                 '</div>' +
-              '</div>' +
+              '</details>' +
               '<div class="mg-actions">' +
                 '<button class="btn" type="button" id="mg-new">🔄 새 판</button>' +
               '</div>' +
             '</div>' +
-            '<p class="mg-hint">손패를 <b>탭</b>하면 바로 냅니다. 같은 달 3장이면 <b>흔들기</b>를 묻고, 바닥에 4번째 패가 있으면 <b>💣 폭탄</b>! 7점을 넘으면 <b>고/스톱</b>을 고르세요. <span class="kbd">Esc</span> 일시정지.</p>' +
+            '</div>' +
+            '<p class="mg-hint">손패를 <b>탭</b>하면 바로 냅니다 · 같은 달 3장은 <b>흔들기</b> · 4번째 패가 있으면 <b>💣 폭탄</b>! · 7점부터 <b>고/스톱</b> · <span class="kbd">Esc</span> 일시정지</p>' +
           '</div>' +
         '</div>';
 
@@ -3200,6 +3398,16 @@
       ac = new AbortController();
       destroyed = false;
       S.destroyed = false;
+      sbCache = {};
+
+      /* 데스크톱(≥860px)은 가로 와이드 보드(1120×720), 좁은 화면은 세로형(760×940) */
+      wideMq = window.matchMedia ? window.matchMedia('(min-width: 860px)') : null;
+      applyLayout(!!(wideMq && wideMq.matches));
+      if (wideMq) {
+        var onWideChange = function () { if (!destroyed) applyLayout(!!wideMq.matches); };
+        if (wideMq.addEventListener) wideMq.addEventListener('change', onWideChange, { signal: ac.signal });
+        else if (wideMq.addListener) wideMq.addListener(onWideChange);
+      }
 
       var diffWrap = root.querySelector('#mg-diff');
       if (diffWrap) diffWrap.addEventListener('click', function (e) {
@@ -3265,6 +3473,7 @@
         if (destroyed) return;
         settleDueFlights(nowMs());
         draw();
+        syncScoreboard();
         rafId = requestAnimationFrame(loop);
       }
       rafId = requestAnimationFrame(loop);
@@ -3276,7 +3485,7 @@
           clearTimers();
           try { ac.abort(); } catch (e) {}
           if (Arcade.setEscGuard) Arcade.setEscGuard(null);
-          canvas = null; ctx = null;
+          canvas = null; ctx = null; wideMq = null;
         }
       };
     }
@@ -3355,7 +3564,25 @@
         };
       },
       setInstant: function (v) { ANIM.instant = (v !== false); resetAnims(); return ANIM.instant; },
-      info: function () { return { cw: CW, ch: CH, handW: HAND_W, handH: HAND_H, handY0: HAND_Y0, handRowH: HAND_ROW_H }; }
+      info: function () {
+        return {
+          cw: CW, ch: CH, wide: WIDE, handW: HAND_W, handH: HAND_H, handY0: HAND_Y0, handRowH: HAND_ROW_H, handPerRow: HAND_PER_ROW,
+          takenW: TAKEN_W, takenH: TAKEN_H, takenStep: TAKEN_STEP, aiTakenY: AI_TAKEN_Y, playerTakenY: PLAYER_TAKEN_Y,
+          deckW: DECK_W, deckH: DECK_H, deckX: DECK_X, deckY: DECK_Y, fieldCY: FIELD_CY,
+          viewed: { x0: 0, y0: 0 }
+        };
+      },
+      takenRects: function (p) {
+        var g = takenRowGeom(p);
+        var y = p === 1 ? AI_TAKEN_Y : PLAYER_TAKEN_Y;
+        return g.list.map(function (c, i) { return { id: c.id, x: g.x0 + i * g.step, y: y, w: TAKEN_W, h: TAKEN_H }; });
+      },
+      textW: function (text, fs) {
+        var cv = document.createElement('canvas');
+        var g = cv.getContext('2d');
+        g.font = '900 ' + fs + 'px ' + FONT;
+        return Math.ceil(g.measureText(text).width);
+      }
     };
   }
 })();
