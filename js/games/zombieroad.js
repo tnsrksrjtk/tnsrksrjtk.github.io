@@ -71,6 +71,12 @@
       '.zr-ov-card .ov-actions .btn{min-height:40px;font-size:12px;padding:6px 10px;flex:1 1 auto}',
       '.zr-ov-card .new-record{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:#ffd23d;color:#3a1a04;font-size:11.5px;font-weight:900}',
       '.zr-panel{width:100%;max-width:960px;display:flex;flex-direction:column;gap:5px}',
+      '.zr-panel.is-shopmode{border:2px solid #ffd23d !important;border-radius:12px;background:rgba(9,15,45,.72);padding:6px;box-shadow:0 0 0 2px rgba(255,210,61,.55),0 0 22px rgba(255,190,40,.55),inset 0 1px 0 rgba(255,255,255,.16) !important;animation:zrShopGlow .85s ease-in-out infinite alternate}',
+      '@keyframes zrShopGlow{from{box-shadow:0 0 0 2px rgba(255,210,61,.5),0 0 12px rgba(255,190,40,.35),inset 0 1px 0 rgba(255,255,255,.16)}to{box-shadow:0 0 0 3px rgba(255,232,130,.95),0 0 30px rgba(255,200,50,.72),inset 0 1px 0 rgba(255,255,255,.2)}}',
+      '.zr-shopbanner{display:none;flex-direction:column;align-items:center;justify-content:center;gap:1px;text-align:center;padding:5px 6px;border-radius:9px;font-size:10.5px;font-weight:900;line-height:1.3;color:#2a1502;background:linear-gradient(180deg,#fff3a8 0%,#ffd23d 55%,#ffab1f 100%);border:2px solid #fff8d0;box-shadow:0 2px 0 #8a4a00;letter-spacing:.01em}',
+      '.zr-shopbanner small{font-size:8.5px;font-weight:800;color:#5a3404;line-height:1.3}',
+      '.zr-panel.is-shopmode .zr-shopbanner{display:flex}',
+      '.zr-panel.is-shopmode .zr-go{background:linear-gradient(180deg,#b6ffd6 0%,#38e58f 55%,#12a05e 100%) !important;border-color:#e2ffe9 !important;color:#032615 !important}',
       '.zr-toprow{display:flex;gap:4px;align-items:center}',
       '.zr-stages{display:flex;gap:3px;flex:1 1 auto;min-width:0}',
       '.zr-stagebtn{flex:1 1 0;min-width:0;min-height:30px;border-radius:8px;font-size:9.5px;font-weight:900;padding:2px 1px;line-height:1.12;cursor:pointer;',
@@ -82,8 +88,8 @@
       '.zr-go{width:100%;min-height:36px;font-size:13.5px;font-weight:900;border-radius:10px;padding:4px 8px}',
       '.zr-restartbtn{width:100%;min-height:28px;font-size:10px;font-weight:900;border-radius:8px;padding:3px 8px;background:rgba(255,60,90,.16);border:1.5px solid rgba(255,120,140,.55);color:#ffc2cc;box-shadow:none;cursor:pointer}',
       '.zr-restartbtn[hidden]{display:none}',
-      '.zr-tabs{display:flex;gap:4px}',
-      '.zr-tab{flex:1 1 0;min-height:32px;border-radius:9px;border:2px solid #253066;background:#eef1ff;color:#25306a;font-weight:900;font-size:11px;padding:2px 2px;cursor:pointer;box-shadow:0 2px 0 #10174d;white-space:nowrap}',
+      '.zr-tabs{display:flex;gap:3px}',
+      '.zr-tab{flex:1 1 0;min-width:0;min-height:32px;border-radius:9px;border:2px solid #253066;background:#eef1ff;color:#25306a;font-weight:900;font-size:10px;padding:2px 1px;cursor:pointer;box-shadow:0 2px 0 #10174d;white-space:nowrap;letter-spacing:-.02em}',
       '.zr-tab.is-active{background:linear-gradient(180deg,#9df3c0 0%,#27c47a 60%,#128f57 100%);color:#04200f;border-color:#d8ffe8;box-shadow:0 2px 0 #075632}',
       '.zr-tabbody{display:flex;flex-direction:column;gap:5px;background:rgba(9,15,45,.6);border:2px solid rgba(140,170,255,.3);border-radius:10px;padding:6px 6px;',
       '  box-shadow:inset 0 1px 0 rgba(160,200,255,.14)}',
@@ -128,6 +134,26 @@
       '.zr-buy:active{transform:translateY(2px);box-shadow:0 1px 0 #8a4a00}',
       '.zr-buy:disabled{filter:grayscale(.8);opacity:.55;cursor:not-allowed;box-shadow:0 2px 0 #333}',
       '.zr-buy.on{background:linear-gradient(180deg,#a6ffd0 0%,#2fe08e 55%,#129a5c 100%);border-color:#d8ffe8;color:#032615;box-shadow:0 2px 0 #075632}',
+      '.zr-itemwrap{display:flex;flex-direction:column;gap:3px}',
+      '.zr-cardbtn{display:block;width:100%;flex:1 1 auto;min-width:0;text-align:left;background:transparent;border:0;padding:0;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+      '.zr-cardbtn:active{filter:brightness(1.18)}',
+      '.zr-part{position:relative}',
+      '.zr-part.is-view,.zr-wpn.is-view,.zr-car.is-view{border-color:#ffd66b;box-shadow:0 0 0 1px rgba(255,214,107,.45) inset}',
+      '.zr-detail{display:flex;flex-direction:column;gap:4px;padding:6px 7px;border-radius:9px;background:linear-gradient(180deg,rgba(255,214,107,.16),rgba(255,214,107,.06));border:1.5px solid #ffd66b;box-shadow:0 0 12px rgba(255,200,61,.18)}',
+      '.zr-dhead{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:10.5px;font-weight:900;color:#ffe27a}',
+      '.zr-dhead small{font-size:8.5px;color:#d6dfff;font-weight:800}',
+      '.zr-dclose{flex:0 0 auto;width:22px;height:22px;border-radius:7px;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;font-size:10px;font-weight:900;cursor:pointer;line-height:1;padding:0}',
+      '.zr-ddesc{margin:0;font-size:8.8px;color:#c9d4f5;line-height:1.4;word-break:keep-all}',
+      '.zr-drows{display:flex;flex-direction:column;gap:2px}',
+      '.zr-drow{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:8.8px;font-weight:800;color:#b9c6ee;padding:1px 4px;border-radius:5px;background:rgba(0,0,0,.22)}',
+      '.zr-drow b{font-family:var(--mono);font-weight:900;color:#eef3ff;white-space:nowrap}',
+      '.zr-drow b i{font-style:normal;color:#8dffb8}',
+      '.zr-drow b em{font-style:normal;color:#ffd66b}',
+      '.zr-dfoot{display:flex;align-items:center;gap:4px;flex-wrap:wrap}',
+      '.zr-dfoot .zr-buy{flex:1 1 auto;min-height:32px;font-size:10px}',
+      '.zr-short{width:100%;font-size:9px;font-weight:900;color:#ffe27a;background:rgba(255,120,40,.16);border:1px dashed rgba(255,190,90,.6);border-radius:6px;padding:3px 5px;line-height:1.35;text-align:center}',
+      '.zr-dnote{font-size:9px;font-weight:800;color:#ffb3bf}',
+      '.zr-tabtip{margin:0;font-size:8.5px;color:#ffd66b;text-align:center;font-weight:800;line-height:1.35}',
       '.zr-paints{display:flex;gap:13px 3px;flex-wrap:wrap}',
       '.zr-paint{width:31px;height:24px;border-radius:7px;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0;position:relative;box-shadow:0 2px 0 rgba(0,0,0,.4)}',
       '.zr-paint.is-active{border-color:#ffd66b;box-shadow:0 0 0 2px rgba(255,214,107,.55),0 2px 0 rgba(0,0,0,.4)}',
@@ -168,6 +194,9 @@
       '  .zr-ov-card .ov-actions .btn{min-height:34px;font-size:10.5px;padding:4px 7px}',
       '  .zr-ov-card .new-record{margin-bottom:4px;font-size:10px}',
       '  .zr-hint{font-size:10px}',
+      '  .zr-tab{font-size:11px;padding:2px 2px}',
+      '  .zr-shopbanner{font-size:12px;padding:6px 8px}',
+      '  .zr-shopbanner small{font-size:9.5px}',
       '  .zr-wxbadge{font-size:9.5px;padding:1px 7px;top:5px}',
       '  .zr-wxbtn{font-size:9px;min-height:28px;min-width:40px}',
       '}',
@@ -521,14 +550,15 @@
   }
 
   /* ── 현재 차량 + 부품 + 무기 실효 능력치 ────────────────────────── */
-  function getStats() {
-    var v = VEHICLES[save.car] || VEHICLES.moto;
-    var p = save.parts;
+  function getStats(sv) {
+    sv = sv || save;
+    var v = VEHICLES[sv.car] || VEHICLES.moto;
+    var p = sv.parts;
     var eng = p.engine || 0, wh = p.wheels || 0, bo = p.boost || 0, ar = p.armor || 0;
-    var ap = save.armorParts || { front: 0, side: 0, rear: 0 };
+    var ap = sv.armorParts || { front: 0, side: 0, rear: 0 };
     var af = ap.front || 0, asd = ap.side || 0, arr = ap.rear || 0;
-    var wdef = (save.weapon && save.weapons[save.weapon] && save.weapons[save.weapon].owned) ? WEAPONS[save.weapon] : null;
-    var wlvl = wdef ? save.weapons[save.weapon].lvl : 0;
+    var wdef = (sv.weapon && sv.weapons[sv.weapon] && sv.weapons[sv.weapon].owned) ? WEAPONS[sv.weapon] : null;
+    var wlvl = wdef ? sv.weapons[sv.weapon].lvl : 0;
     return {
       v: v,
       maxSpeed: v.maxSpeed * (1 + 0.08 * eng),
@@ -550,7 +580,7 @@
       rearTaken: 1 - 0.15 * arr,
       weapon: wdef,
       weaponLvl: wlvl,
-      weaponAmmo: wdef ? weaponAmmoMax(save.weapon, wlvl) : 0,
+      weaponAmmo: wdef ? weaponAmmoMax(sv.weapon, wlvl) : 0,
       weaponDmgMul: wdef ? (1 + 0.5 * (wlvl - 1)) : 1,
       weaponRateMul: wdef ? (1 + 0.3 * (wlvl - 1)) : 1
     };
@@ -1046,7 +1076,7 @@
     pickups: [], cam: { x: 0, y: 0, shake: 0, zoom: 1 },
     time: 0, lastTs: 0, rafId: 0,
     bannerTimer: 0, resetArmAt: 0, hudT: 0,
-    activeTab: 'garage', turretAng: 0, aimWorld: 0, fireFlash: 0, flameOn: false, spawnBanner: 0,
+    activeTab: 'garage', turretAng: 0, aimWorld: 0, fireFlash: 0, flameOn: false, spawnBanner: 0, shopView: null,
     bossRef: null, showBossBar: false,
     weatherId: 'day', obstacles: [], lightFlash: 0, lightT: 2.5, beatBest: false, ammoEmptyShown: false
   };
@@ -1091,7 +1121,7 @@
                 '<h3>🧟 동구 좀비 로드</h3>' +
                 '<p class="zr-ovsub" id="zr-ovsub">스테이지 1 · 안전지대까지 <b>1,500m</b></p>' +
                 '<div class="zr-ovcar" id="zr-ovcar">🏍️ 오토바이 · 빨강 · 무기 없음</div>' +
-                '<p class="zr-ovtip">오른쪽 <b>차고·튜닝·무기</b>에서 업그레이드한 뒤 <b>▶ 출발!</b>을 누르세요.<br>PC: <span class="kbd">→</span> 가속 · <span class="kbd">←</span> 브레이크/공중자세 · <span class="kbd">Space</span> 부스터 점프 · <span class="kbd">F</span> 사격 · <span class="kbd">G</span> 상점</p>' +
+                '<p class="zr-ovtip">오른쪽 <b>차고·부품·장갑·무기</b>에서 업그레이드한 뒤 <b>▶ 출발!</b>을 누르세요.<br>PC: <span class="kbd">→</span> 가속 · <span class="kbd">←</span> 브레이크/공중자세 · <span class="kbd">Space</span> 부스터 점프 · <span class="kbd">F</span> 사격 · <span class="kbd">G</span> 상점·일시정지</p>' +
                 '<button class="btn primary zr-bigbtn" id="zr-startgo" type="button">▶ 출발!</button>' +
               '</div>' +
             '</div>' +
@@ -1120,11 +1150,13 @@
               '<div class="zr-stages" id="zr-stages"></div>' +
               '<span class="zr-wallet" id="zr-wallet">🪙 0</span>' +
             '</div>' +
+            '<div class="zr-shopbanner" id="zr-shopbanner"><b>🏪 상점 모드 (일시정지 중) — ▶ 계속 출발!</b><small>카드를 눌러 스펙·다음 레벨을 구경하고 업그레이드 · G를 다시 누르면 이어서 주행!</small></div>' +
             '<button class="btn primary zr-go" id="zr-go" type="button">▶ 출발!</button>' +
             '<button class="btn zr-restartbtn" id="zr-restart" type="button" hidden>🔄 처음부터 다시</button>' +
             '<div class="zr-tabs" id="zr-tabs">' +
               '<button type="button" class="zr-tab is-active" data-tab="garage">🚗 차고</button>' +
-              '<button type="button" class="zr-tab" data-tab="tune">🔧 튜닝</button>' +
+              '<button type="button" class="zr-tab" data-tab="parts">🔧 부품</button>' +
+              '<button type="button" class="zr-tab" data-tab="armor">🛡️ 장갑</button>' +
               '<button type="button" class="zr-tab" data-tab="weapon">🔫 무기</button>' +
             '</div>' +
             '<div class="zr-tabbody" id="zr-tabbody"></div>' +
@@ -1169,6 +1201,8 @@
     els.tabbody = root.querySelector('#zr-tabbody');
     els.hint = root.querySelector('#zr-hint');
     els.panel = root.querySelector('#zr-panel');
+    els.shopbanner = root.querySelector('#zr-shopbanner');
+    els.shopLabel = root.querySelector('#zr-shopbtn .zr-tl');
     els.dist = root.querySelector('#zr-dist');
     els.fuel = root.querySelector('#zr-fuel');
     els.hp = root.querySelector('#zr-hp');
@@ -1202,23 +1236,159 @@
     return '<div class="zr-stat"><span>' + label + '<b>' + text + '</b></span><div class="zr-bar ' + (cls || '') + '"><i style="width:' + pct + '%"></i></div></div>';
   }
 
+  /* ── 상점 미리보기(쇼핑) 상세 카드 ─────────────────────────────── */
+  function statsFor(over) {
+    var weapons = save.weapons;
+    var weapon = save.weapon;
+    if (over && over.weaponId) {
+      weapons = Object.assign({}, save.weapons);
+      weapons[over.weaponId] = Object.assign({}, save.weapons[over.weaponId], { owned: true, lvl: over.weaponLvl || 1 });
+      weapon = over.weaponId;
+    }
+    var sv = {
+      car: (over && over.car) || save.car,
+      parts: Object.assign({}, save.parts, (over && over.parts) || {}),
+      armorParts: Object.assign({}, save.armorParts || { front: 0, side: 0, rear: 0 }, (over && over.armorParts) || {}),
+      weapon: weapon,
+      weapons: weapons
+    };
+    return getStats(sv);
+  }
+  function coinsNeed(cost) { return Math.max(0, Math.round(cost || 0) - save.coins); }
+  function shortText(cost) { return '🪙 ' + fmtNum(coinsNeed(cost)) + ' 코인이 더 필요해요 (주행해서 모으기!)'; }
+  function shortNoteHtml(cost) {
+    if (coinsNeed(cost) <= 0) return '';
+    return '<div class="zr-short">' + shortText(cost) + '</div>';
+  }
+  function dRow(label, cur, nxt) {
+    var v = (nxt == null || nxt === cur) ? ('<b>' + cur + '</b>') : ('<b><em>' + cur + '</em> → <i>' + nxt + '</i></b>');
+    return '<div class="zr-drow"><span>' + label + '</span>' + v + '</div>';
+  }
+
+  function carDetailHtml(id) {
+    var v = VEHICLES[id];
+    var owned = save.owned.indexOf(id) >= 0, sel = save.car === id;
+    var fam = null, idx = -1;
+    for (var f = 0; f < FAMILIES.length; f++) { var ii = FAMILIES[f].ids.indexOf(id); if (ii >= 0) { fam = FAMILIES[f]; idx = ii; break; } }
+    var unlocked = idx <= 0 || (fam && save.owned.indexOf(fam.ids[idx - 1]) >= 0);
+    var cur = getStats(), nxt = statsFor({ car: id });
+    var rows = dRow('최고속도', Math.round(cur.maxSpeed / 10) + 'km/h', Math.round(nxt.maxSpeed / 10) + 'km/h') +
+      dRow('등판 가속', Math.round(cur.accel), Math.round(nxt.accel)) +
+      dRow('접지력', cur.grip.toFixed(2), nxt.grip.toFixed(2)) +
+      dRow('내구도', cur.hpMax, nxt.hpMax) +
+      dRow('연료량', Math.round(cur.fuelMax), Math.round(nxt.fuelMax)) +
+      dRow('돌파력', Math.round(cur.hitPower), Math.round(nxt.hitPower));
+    var foot;
+    if (sel) foot = '<button type="button" class="zr-buy on" disabled>선택 중 ✓</button>';
+    else if (owned) foot = '<button type="button" class="zr-buy" data-action="selcar" data-id="' + id + '">이 차량으로 장착 (무료)</button>';
+    else if (!unlocked) foot = '<span class="zr-dnote">🔒 이전 차량을 먼저 해금하면 열려요</span>';
+    else foot = '<button type="button" class="zr-buy" data-action="buycar" data-id="' + id + '">🪙 ' + fmtNum(v.cost) + ' 해금·장착</button>' + shortNoteHtml(v.cost);
+    return '<div class="zr-detail" data-detail="car:' + id + '">' +
+      '<div class="zr-dhead"><span>' + v.emoji + ' ' + v.name + ' 상세 스펙</span><small>' + (owned ? (sel ? '선택 중' : '보유') : (unlocked ? '🪙 ' + fmtNum(v.cost) : '🔒 잠김')) + '</small><button type="button" class="zr-dclose" data-action="closeView" aria-label="닫기">✕</button></div>' +
+      '<p class="zr-ddesc">' + v.tag + ' · 지금 타는 차량 대비(현재 부품·장갑 적용)</p>' +
+      '<div class="zr-drows">' + rows + '</div>' +
+      '<div class="zr-dfoot">' + foot + '</div>' +
+    '</div>';
+  }
+
+  function partDetailHtml(p) {
+    var lvl = save.parts[p.id] || 0;
+    var maxed = lvl >= PART_MAX;
+    var cost = maxed ? 0 : PART_COSTS[lvl];
+    var cur = getStats();
+    var ov = {}; ov[p.id] = maxed ? lvl : lvl + 1;
+    var nxt = maxed ? cur : statsFor({ parts: ov });
+    var rows;
+    if (p.id === 'engine') rows = dRow('최고속도', Math.round(cur.maxSpeed / 10) + 'km/h', Math.round(nxt.maxSpeed / 10) + 'km/h') + dRow('등판 가속', Math.round(cur.accel), Math.round(nxt.accel)) + dRow('돌파력', Math.round(cur.hitPower), Math.round(nxt.hitPower));
+    else if (p.id === 'wheels') rows = dRow('접지력', cur.grip.toFixed(2), nxt.grip.toFixed(2)) + dRow('충격 피해 경감', Math.round((1 - cur.impactTaken) * 100) + '%', Math.round((1 - nxt.impactTaken) * 100) + '%') + dRow('서스펜션', cur.susp.toFixed(2), nxt.susp.toFixed(2));
+    else if (p.id === 'boost') rows = dRow('니트로 용량', Math.round(cur.boostMax), Math.round(nxt.boostMax)) + dRow('점프 추진력', Math.round(cur.boostAccel), Math.round(nxt.boostAccel));
+    else rows = dRow('내구도', cur.hpMax, nxt.hpMax) + dRow('연료량', Math.round(cur.fuelMax), Math.round(nxt.fuelMax)) + dRow('충돌 피해 경감', Math.round((1 - cur.dmgTaken) * 100) + '%', Math.round((1 - nxt.dmgTaken) * 100) + '%');
+    var foot = maxed ? '<button type="button" class="zr-buy on" disabled>MAX 달성 ✓</button>' :
+      '<button type="button" class="zr-buy" data-action="buyPart" data-id="' + p.id + '">Lv.' + (lvl + 1) + ' 강화 · 🪙 ' + fmtNum(cost) + '</button>' + shortNoteHtml(cost);
+    return '<div class="zr-detail" data-detail="part:' + p.id + '">' +
+      '<div class="zr-dhead"><span>' + p.icon + ' ' + p.name + ' Lv.' + lvl + ' 상세</span><small>' + (maxed ? 'MAX' : '다음 → Lv.' + (lvl + 1)) + '</small><button type="button" class="zr-dclose" data-action="closeView" aria-label="닫기">✕</button></div>' +
+      '<p class="zr-ddesc">' + p.desc + '</p>' +
+      '<div class="zr-drows">' + rows + '</div>' +
+      '<div class="zr-dfoot">' + foot + '</div>' +
+    '</div>';
+  }
+
+  function armorDetailHtml(p) {
+    var ap = save.armorParts || { front: 0, side: 0, rear: 0 };
+    var lvl = ap[p.id] || 0;
+    var maxed = lvl >= PART_MAX;
+    var cost = maxed ? 0 : ARMOR_COSTS[lvl];
+    var cur = getStats();
+    var ov = {}; ov[p.id] = maxed ? lvl : lvl + 1;
+    var nxt = maxed ? cur : statsFor({ armorParts: ov });
+    var curDur = cur.armorMax[p.id], nxtDur = nxt.armorMax[p.id];
+    var rows = dRow('장갑 내구도', curDur ? curDur : '미장착', nxtDur) +
+      dRow('충돌 피해', '-' + Math.round((1 - cur[p.id + 'Taken']) * 100) + '%', '-' + Math.round((1 - nxt[p.id + 'Taken']) * 100) + '%');
+    if (p.id === 'front') rows += dRow('돌파력', Math.round(cur.hitPower), Math.round(nxt.hitPower));
+    var foot = maxed ? '<button type="button" class="zr-buy on" disabled>MAX 달성 ✓</button>' :
+      '<button type="button" class="zr-buy" data-action="buyArmor" data-id="' + p.id + '">Lv.' + (lvl + 1) + ' 장착 · 🪙 ' + fmtNum(cost) + '</button>' + shortNoteHtml(cost);
+    return '<div class="zr-detail" data-detail="armor:' + p.id + '">' +
+      '<div class="zr-dhead"><span>' + p.icon + ' ' + p.name + ' Lv.' + lvl + ' 상세</span><small>' + (maxed ? 'MAX' : '다음 → Lv.' + (lvl + 1)) + '</small><button type="button" class="zr-dclose" data-action="closeView" aria-label="닫기">✕</button></div>' +
+      '<p class="zr-ddesc">' + p.desc + ' · 모든 차량 공용</p>' +
+      '<div class="zr-drows">' + rows + '</div>' +
+      '<div class="zr-dfoot">' + foot + '</div>' +
+    '</div>';
+  }
+
+  function weaponDetailHtml(wid) {
+    var w = WEAPONS[wid], ws = save.weapons[wid];
+    var owned = ws.owned, eq = save.weapon === wid && owned;
+    var lvl = owned ? ws.lvl : 0;
+    var maxed = owned && lvl >= WEAPON_MAX;
+    var curLvl = owned ? lvl : 1;
+    var nxtLvl = owned ? Math.min(WEAPON_MAX, lvl + 1) : 1;
+    function spec(l) {
+      var dm = w.dmg * (1 + 0.5 * (l - 1)), rm = w.rate * (1 + 0.3 * (l - 1));
+      return { dmg: w.kind === 'flame' ? (Math.round(dm) + '/s') : String(Math.round(dm)), rate: w.rate > 0 ? rm.toFixed(1) + '/s' : '지속', ammo: weaponAmmoMax(wid, l) + '발' };
+    }
+    var a = spec(curLvl), b = spec(nxtLvl);
+    var rows;
+    if (!owned) rows = dRow('Lv.1 피해', a.dmg) + dRow('Lv.1 연사', a.rate) + dRow('Lv.1 탄약', a.ammo);
+    else if (!maxed) rows = dRow('피해', a.dmg, b.dmg) + dRow('연사', a.rate, b.rate) + dRow('탄약', a.ammo, b.ammo);
+    else rows = dRow('피해 (MAX)', a.dmg) + dRow('연사', a.rate) + dRow('탄약', a.ammo);
+    var foot = '';
+    if (!owned) {
+      foot = '<button type="button" class="zr-buy" data-action="buyWeapon" data-id="' + wid + '">🪙 ' + fmtNum(w.cost) + ' 해금·장착</button>' + shortNoteHtml(w.cost);
+    } else {
+      if (!eq) foot += '<button type="button" class="zr-buy" data-action="eqWeapon" data-id="' + wid + '">장착</button>';
+      else foot += '<button type="button" class="zr-buy on" disabled>장착 중 ✓</button>';
+      if (maxed) foot += '<button type="button" class="zr-buy on" disabled>MAX 강화 완료</button>';
+      else {
+        var uc = weaponUpgradeCost(wid, lvl + 1);
+        foot += '<button type="button" class="zr-buy" data-action="upWeapon" data-id="' + wid + '">Lv.' + (lvl + 1) + ' 강화 · 🪙 ' + fmtNum(uc) + '</button>' + shortNoteHtml(uc);
+      }
+    }
+    return '<div class="zr-detail" data-detail="weapon:' + wid + '">' +
+      '<div class="zr-dhead"><span>' + w.icon + ' ' + w.name + (owned ? ' Lv.' + lvl : '') + ' 상세</span><small>' + (owned ? (eq ? '장착 중' : '보유') : '미보유 · Lv.1') + '</small><button type="button" class="zr-dclose" data-action="closeView" aria-label="닫기">✕</button></div>' +
+      '<p class="zr-ddesc">' + w.desc + ' · ' + w.stat + '</p>' +
+      '<div class="zr-drows">' + rows + '</div>' +
+      '<div class="zr-dfoot">' + foot + '</div>' +
+    '</div>';
+  }
+
   function carRowHtml(carId, fam, idx) {
     var v = VEHICLES[carId];
     var owned = save.owned.indexOf(carId) >= 0;
     var sel = save.car === carId;
     var prev = idx > 0 ? fam.ids[idx - 1] : null;
     var prevOwned = !prev || save.owned.indexOf(prev) >= 0;
-    var cls = 'zr-car' + (sel ? ' is-sel' : '') + (owned ? ' is-owned' : '') + (!owned ? ' is-locked' : '') + (!owned && prevOwned ? ' is-next' : '');
+    var viewing = S.shopView && S.shopView.kind === 'car' && S.shopView.id === carId;
+    var cls = 'zr-car' + (sel ? ' is-sel' : '') + (owned ? ' is-owned' : '') + (!owned ? ' is-locked' : '') + (!owned && prevOwned ? ' is-next' : '') + (viewing ? ' is-view' : '');
     var tag, action;
-    if (sel) { tag = '선택 중'; action = ''; }
+    if (sel) { tag = '선택 중'; action = 'viewCar'; }
     else if (owned) { tag = '보유'; action = 'selcar'; }
-    else if (!prevOwned) { tag = '🔒 이전 차량 먼저'; action = ''; }
-    else { tag = '🪙 ' + fmtNum(v.cost); action = 'buycar'; }
-    return '<button type="button" class="' + cls + '" data-action="' + action + '" data-id="' + carId + '"' + (action ? '' : ' disabled') + '>' +
+    else if (!prevOwned) { tag = '🔒 이전 차량 먼저'; action = 'viewCar'; }
+    else { tag = '🪙 ' + fmtNum(v.cost); action = 'viewCar'; }
+    return '<button type="button" class="' + cls + '" data-action="' + action + '" data-id="' + carId + '">' +
       '<span class="zr-ce">' + v.emoji + '</span>' +
       '<span class="zr-ci"><b>' + v.name + '</b><small>' + v.tag + '</small></span>' +
       '<span class="zr-ct">' + tag + '</span>' +
-    '</button>';
+    '</button>' + (viewing ? carDetailHtml(carId) : '');
   }
 
   function renderGarageTab() {
@@ -1247,36 +1417,6 @@
     });
     html += '</div>' +
       '<button type="button" class="zr-toggle' + (save.bgm ? ' on' : '') + '" data-action="toggleBgm">🎵 배경음악(BGM): ' + (save.bgm ? 'ON' : 'OFF') + '</button></div>';
-    return html;
-  }
-
-  function renderTuneTab() {
-    var html = '<div class="zr-sect"><div class="zr-secttitle"><span>🔧 부품 업그레이드</span><small>최대 5단계 · 모든 차량 공용</small></div>';
-    PARTS.forEach(function (p) {
-      var lvl = save.parts[p.id] || 0;
-      var pips = '';
-      for (var i = 0; i < PART_MAX; i++) pips += '<i class="' + (i < lvl ? 'on' : '') + '"></i>';
-      var cost = lvl < PART_MAX ? PART_COSTS[lvl] : 0;
-      var btn = lvl >= PART_MAX ? '<button type="button" class="zr-buy on" disabled>MAX</button>' :
-        '<button type="button" class="zr-buy" data-action="buyPart" data-id="' + p.id + '"' + (save.coins < cost ? ' disabled' : '') + '>🪙 ' + fmtNum(cost) + '<br>강화</button>';
-      html += '<div class="zr-part"><span class="zr-pi">' + p.icon + '</span>' +
-        '<span class="zr-pm"><b>' + p.name + ' <span style="color:#ffe27a">Lv.' + lvl + '</span></b><small>' + p.desc + '</small><div class="zr-pips">' + pips + '</div></span>' +
-        btn + '</div>';
-    });
-    html += '</div>';
-    html += '<div class="zr-sect zr-armor-sect"><div class="zr-secttitle"><span>🛡️ 장갑 3부위 업그레이드</span><small>앞·옆·뒤 · 모든 차량 공용 · 충돌 시 내구도 소모</small></div>';
-    ARMOR_PARTS.forEach(function (p) {
-      var lvl = (save.armorParts && save.armorParts[p.id]) || 0;
-      var pips = '';
-      for (var i = 0; i < PART_MAX; i++) pips += '<i class="' + (i < lvl ? 'on' : '') + '"></i>';
-      var cost = lvl < PART_MAX ? ARMOR_COSTS[lvl] : 0;
-      var btn = lvl >= PART_MAX ? '<button type="button" class="zr-buy on" disabled>MAX</button>' :
-        '<button type="button" class="zr-buy" data-action="buyArmor" data-id="' + p.id + '"' + (save.coins < cost ? ' disabled' : '') + '>🪙 ' + fmtNum(cost) + '<br>장착</button>';
-      html += '<div class="zr-part"><span class="zr-pi">' + p.icon + '</span>' +
-        '<span class="zr-pm"><b>' + p.name + ' <span style="color:#ffe27a">Lv.' + lvl + '</span></b><small>' + p.desc + '</small><div class="zr-pips">' + pips + '</div></span>' +
-        btn + '</div>';
-    });
-    html += '</div>';
     html += '<div class="zr-sect"><div class="zr-secttitle"><span>🎨 차량 도색</span><small>' + PAINTS[save.paint].name + '</small></div><div class="zr-paints">';
     PAINT_ORDER.forEach(function (pid) {
       var p = PAINTS[pid], bg;
@@ -1290,28 +1430,69 @@
     return html;
   }
 
+  function renderPartsTab() {
+    var html = '<p class="zr-tabtip">👆 부품 카드를 누르면 상세 스펙과 다음 레벨 효과를 미리 볼 수 있어요 (코인 부족해도 OK!)</p>';
+    html += '<div class="zr-sect"><div class="zr-secttitle"><span>🔧 부품 업그레이드</span><small>최대 5단계 · 모든 차량 공용</small></div>';
+    PARTS.forEach(function (p) {
+      var lvl = save.parts[p.id] || 0;
+      var viewing = S.shopView && S.shopView.kind === 'part' && S.shopView.id === p.id;
+      var pips = '';
+      for (var i = 0; i < PART_MAX; i++) pips += '<i class="' + (i < lvl ? 'on' : '') + '"></i>';
+      var cost = lvl < PART_MAX ? PART_COSTS[lvl] : 0;
+      var btn = lvl >= PART_MAX ? '<button type="button" class="zr-buy on" disabled>MAX</button>' :
+        '<button type="button" class="zr-buy" data-action="buyPart" data-id="' + p.id + '">🪙 ' + fmtNum(cost) + '<br>강화</button>';
+      html += '<div class="zr-itemwrap"><div class="zr-part' + (viewing ? ' is-view' : '') + '"><span class="zr-pi">' + p.icon + '</span>' +
+        '<button type="button" class="zr-pm zr-cardbtn" data-action="viewPart" data-id="' + p.id + '" title="상세 스펙 보기"><b>' + p.name + ' <span style="color:#ffe27a">Lv.' + lvl + '</span></b><small>' + p.desc + '</small><div class="zr-pips">' + pips + '</div></button>' +
+        btn + '</div>' + (viewing ? partDetailHtml(p) : '') + '</div>';
+    });
+    html += '</div>';
+    return html;
+  }
+
+  function renderArmorTab() {
+    var html = '<p class="zr-tabtip">👆 장갑 카드를 누르면 부위별 상세 스펙과 다음 레벨 효과를 미리 볼 수 있어요!</p>';
+    html += '<div class="zr-sect zr-armor-sect"><div class="zr-secttitle"><span>🛡️ 장갑 3부위 업그레이드</span><small>앞·옆·뒤 · 모든 차량 공용</small></div>';
+    ARMOR_PARTS.forEach(function (p) {
+      var lvl = (save.armorParts && save.armorParts[p.id]) || 0;
+      var viewing = S.shopView && S.shopView.kind === 'armor' && S.shopView.id === p.id;
+      var pips = '';
+      for (var i = 0; i < PART_MAX; i++) pips += '<i class="' + (i < lvl ? 'on' : '') + '"></i>';
+      var cost = lvl < PART_MAX ? ARMOR_COSTS[lvl] : 0;
+      var btn = lvl >= PART_MAX ? '<button type="button" class="zr-buy on" disabled>MAX</button>' :
+        '<button type="button" class="zr-buy" data-action="buyArmor" data-id="' + p.id + '">🪙 ' + fmtNum(cost) + '<br>장착</button>';
+      html += '<div class="zr-itemwrap"><div class="zr-part' + (viewing ? ' is-view' : '') + '"><span class="zr-pi">' + p.icon + '</span>' +
+        '<button type="button" class="zr-pm zr-cardbtn" data-action="viewArmor" data-id="' + p.id + '" title="상세 스펙 보기"><b>' + p.name + ' <span style="color:#ffe27a">Lv.' + lvl + '</span></b><small>' + p.desc + '</small><div class="zr-pips">' + pips + '</div></button>' +
+        btn + '</div>' + (viewing ? armorDetailHtml(p) : '') + '</div>';
+    });
+    html += '</div>';
+    html += '<p class="zr-hint">장갑은 부딪힌 방향(앞·옆·뒤)의 피해를 먼저 막아주고, 내구도가 다 닳으면 파손됩니다. 부품 탭의 <b>장갑/연료탱크</b>는 차체 내구도·연료량을 올려요!</p>';
+    return html;
+  }
+
   function renderWeaponTab() {
-    var html = '<div class="zr-sect"><div class="zr-secttitle"><span>🔫 무기 장착 · 강화</span><small>한 번에 1종 장착</small></div>';
+    var html = '<p class="zr-tabtip">👆 무기 카드를 누르면 피해·연사·탄약 스펙과 다음 레벨 효과를 비교해 볼 수 있어요!</p>';
+    html += '<div class="zr-sect"><div class="zr-secttitle"><span>🔫 무기 장착 · 강화</span><small>한 번에 1종 장착</small></div>';
     html += '<button type="button" class="zr-toggle' + (save.autoFire ? ' on' : '') + '" data-action="toggleAuto">🎯 자동 사격: ' + (save.autoFire ? 'ON (가까운 좀비를 자동 조준)' : 'OFF (F / FIRE 버튼으로 수동 사격)') + '</button>';
     WEAPON_ORDER.forEach(function (wid) {
       var w = WEAPONS[wid], ws = save.weapons[wid];
       var eq = save.weapon === wid && ws.owned;
+      var viewing = S.shopView && S.shopView.kind === 'weapon' && S.shopView.id === wid;
       var pips = '';
       for (var i = 0; i < WEAPON_MAX; i++) pips += '<i class="' + (ws.owned && i < ws.lvl ? 'on' : '') + '"></i>';
       var btns = '';
       if (!ws.owned) {
-        btns += '<button type="button" class="zr-buy" data-action="buyWeapon" data-id="' + wid + '"' + (save.coins < w.cost ? ' disabled' : '') + '>🪙 ' + fmtNum(w.cost) + '<br>해금</button>';
+        btns += '<button type="button" class="zr-buy" data-action="buyWeapon" data-id="' + wid + '">🪙 ' + fmtNum(w.cost) + '<br>해금</button>';
       } else {
         if (eq) btns += '<button type="button" class="zr-buy on" disabled>장착 중 ✓</button>';
         else btns += '<button type="button" class="zr-buy" data-action="eqWeapon" data-id="' + wid + '">장착</button>';
         if (ws.lvl < WEAPON_MAX) {
           var uc = weaponUpgradeCost(wid, ws.lvl + 1);
-          btns += '<button type="button" class="zr-buy" data-action="upWeapon" data-id="' + wid + '"' + (save.coins < uc ? ' disabled' : '') + '>Lv' + (ws.lvl + 1) + ' 🪙 ' + fmtNum(uc) + '</button>';
+          btns += '<button type="button" class="zr-buy" data-action="upWeapon" data-id="' + wid + '">Lv' + (ws.lvl + 1) + ' 🪙 ' + fmtNum(uc) + '</button>';
         }
       }
-      html += '<div class="zr-wpn' + (eq ? ' is-eq' : '') + '"><span class="zr-wi">' + w.icon + '</span>' +
-        '<span class="zr-wm"><b>' + w.name + (ws.owned ? ' <span style="color:#ffe27a">Lv.' + ws.lvl + '</span>' : '') + '</b><small>' + w.desc + '<br>' + w.stat + '<br>🔫 탄약 ' + weaponAmmoMax(wid, ws.owned ? ws.lvl : 1) + (ws.owned && ws.lvl < WEAPON_MAX ? ' → Lv' + (ws.lvl + 1) + ' ' + weaponAmmoMax(wid, ws.lvl + 1) + ' (사격 시 소모, 소진 후 직접 충돌 시 차체 손상)' : ' (Lv1 기준 · 소진 후 직접 충돌 시 차체 손상)') + '</small><div class="zr-pips">' + pips + '</div></span>' +
-        '<span class="zr-wbtns">' + btns + '</span></div>';
+      html += '<div class="zr-itemwrap"><div class="zr-wpn' + (eq ? ' is-eq' : '') + (viewing ? ' is-view' : '') + '"><span class="zr-wi">' + w.icon + '</span>' +
+        '<button type="button" class="zr-wm zr-cardbtn" data-action="viewWeapon" data-id="' + wid + '" title="상세 스펙 보기"><b>' + w.name + (ws.owned ? ' <span style="color:#ffe27a">Lv.' + ws.lvl + '</span>' : '') + '</b><small>' + w.desc + '<br>' + w.stat + '<br>🔫 탄약 ' + weaponAmmoMax(wid, ws.owned ? ws.lvl : 1) + (ws.owned && ws.lvl < WEAPON_MAX ? ' → Lv' + (ws.lvl + 1) + ' ' + weaponAmmoMax(wid, ws.lvl + 1) : ' (Lv1 기준 · 소진 후 직접 충돌 시 차체 손상)') + '</small><div class="zr-pips">' + pips + '</div></button>' +
+        '<span class="zr-wbtns">' + btns + '</span></div>' + (viewing ? weaponDetailHtml(wid) : '') + '</div>';
     });
     html += '</div>';
     return html;
@@ -1319,6 +1500,8 @@
 
   function renderPanel() {
     if (!els.stages) return;
+    if (S.activeTab === 'tune') S.activeTab = 'parts';
+    if (S.activeTab !== 'garage' && S.activeTab !== 'parts' && S.activeTab !== 'armor' && S.activeTab !== 'weapon') S.activeTab = 'garage';
     S.stats = getStats();
     els.stages.innerHTML = STAGES.map(stageBtnHtml).join('');
     els.wallet.textContent = '🪙 ' + fmtNum(save.coins);
@@ -1326,12 +1509,24 @@
       b.classList.toggle('is-active', b.getAttribute('data-tab') === S.activeTab);
     });
     if (S.activeTab === 'garage') els.tabbody.innerHTML = renderGarageTab();
-    else if (S.activeTab === 'tune') els.tabbody.innerHTML = renderTuneTab();
+    else if (S.activeTab === 'parts') els.tabbody.innerHTML = renderPartsTab();
+    else if (S.activeTab === 'armor') els.tabbody.innerHTML = renderArmorTab();
     else els.tabbody.innerHTML = renderWeaponTab();
-    els.panel.classList.remove('is-running');
     var driving = S.mode === 'running';
+    var shopMode = driving && S.shopPaused;
+    els.panel.classList.toggle('is-shopmode', shopMode);
+    els.panel.classList.remove('is-running');
     els.go.textContent = driving ? (S.shopPaused ? '▶ 계속 출발!' : '🏪 상점 열기 · 일시정지') : '▶ 출발!';
+    if (els.shopLabel) els.shopLabel.textContent = shopMode ? '▶ 계속 출발' : '🏪 상점';
     if (els.restart) els.restart.hidden = !driving;
+    if (els.shopbanner) els.shopbanner.setAttribute('aria-hidden', shopMode ? 'false' : 'true');
+    var hints = {
+      garage: '차량 카드를 눌러 상세 스펙을 비교하세요 — 코인이 모자라도 구경·쇼핑 OK!',
+      parts: '부품은 모든 차량 공용 · Lv마다 효과가 쌓여요. 코인이 모자라도 눌러서 구경 OK!',
+      armor: '앞·옆·뒤 장갑은 부딪힌 방향 피해를 먼저 막아줘요. 코인이 모자라도 구경 OK!',
+      weapon: '무기는 한 번에 1종 장착 · Lv마다 피해 +50%·연사 +30%! 코인이 모자라도 구경 OK!'
+    };
+    if (els.hint) els.hint.innerHTML = hints[S.activeTab] || hints.garage;
     renderStartInfo();
     updateWeatherBadge();
   }
@@ -1591,7 +1786,8 @@
     els.result.classList.remove('show');
     els.start.classList.add('show');
     resetIdleCar();
-    S.activeTab = save.coins > 0 ? 'tune' : 'garage';
+    S.shopView = null;
+    S.activeTab = save.coins > 0 ? 'parts' : 'garage';
     renderPanel();
     updateHud();
     if (window.matchMedia && window.matchMedia('(max-width: 859px)').matches && els.panel && els.panel.scrollIntoView) {
@@ -1599,7 +1795,7 @@
     }
   }
 
-  /* ── 상점(차고·튜닝·무기) 언제든 열기 ───────────────────────────── */
+  /* ── 상점(차고·부품·장갑·무기) 언제든 열기 ───────────────────────────── */
   function scrollPanelIntoView() {
     if (window.matchMedia && window.matchMedia('(max-width: 859px)').matches && els.panel && els.panel.scrollIntoView) {
       try { els.panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
@@ -1627,20 +1823,33 @@
 
   function openShop(tab) {
     if (!S.mounted) return;
+    var changed = tab && tab !== S.activeTab;
+    if (tab) S.activeTab = tab === 'tune' ? 'parts' : tab;
     if (S.mode === 'running') {
       pauseDrivingForShop();
-      if (tab) S.activeTab = tab;
+      if (changed) S.shopView = null;
       SND.play('click');
       renderPanel(); updateHud();
-      showBanner('🏪 상점 열림 — 강화 후 ▶ 계속 출발!', 'good', 1500);
+      showBanner('🏪 상점 열림 — 일시정지 중! 강화 후 ▶ 계속 출발!', 'good', 1500);
       scrollPanelIntoView();
       return;
     }
-    if (tab) S.activeTab = tab;
+    if (changed) S.shopView = null;
     SND.play('click');
     renderPanel();
     showBanner('🏪 상점', 'good', 700);
     scrollPanelIntoView();
+  }
+
+  /* G 키·🏪 상점 버튼 토글: 달리는 중이면 즉시 일시정지 + 상점 열기, 상점 중이면 이어서 출발 */
+  function toggleShop(tab) {
+    if (!S.mounted) return;
+    if (S.mode === 'running') {
+      if (S.shopPaused && !tab) { resumeRun(); return; }
+      openShop(tab);
+      return;
+    }
+    openShop(tab);
   }
 
   function resumeRun() {
@@ -1680,17 +1889,36 @@
     /* 주행 중에도 상점 버튼은 항상 작동한다: 주행을 잠시 멈추고 모은 코인을 정산한 뒤 구매 */
     if (S.mode === 'running' && !S.shopPaused) pauseDrivingForShop();
     var st = getStats();
+    /* 상점 구경(쇼핑): 카드를 누르면 상세 스펙·다음 레벨 효과를 열고 닫는다 (코인 유무 무관) */
+    if (action === 'viewCar' || action === 'viewPart' || action === 'viewArmor' || action === 'viewWeapon') {
+      var vk = action === 'viewCar' ? 'car' : action === 'viewPart' ? 'part' : action === 'viewArmor' ? 'armor' : 'weapon';
+      if (S.shopView && S.shopView.kind === vk && S.shopView.id === id) S.shopView = null;
+      else S.shopView = { kind: vk, id: id };
+      SND.play('click');
+      renderPanel();
+      if (S.shopView) {
+        try {
+          var dEl = els.tabbody.querySelector('.zr-detail');
+          if (dEl && dEl.scrollIntoView) dEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        } catch (err) {}
+      }
+      return;
+    }
+    if (action === 'closeView') {
+      S.shopView = null; SND.play('click'); renderPanel(); return;
+    }
     if (action === 'buycar') {
       var v = VEHICLES[id];
       if (!v || save.owned.indexOf(id) >= 0) return;
       var fam = null, idx = -1;
       for (var f = 0; f < FAMILIES.length; f++) { var ii = FAMILIES[f].ids.indexOf(id); if (ii >= 0) { fam = FAMILIES[f]; idx = ii; break; } }
       if (!fam) return;
-      if (idx > 0 && save.owned.indexOf(fam.ids[idx - 1]) < 0) { showBanner('이전 차량을 먼저 해금하세요!', 'bad', 1300); return; }
-      if (save.coins < v.cost) { SND.play('wrong'); showBanner('코인이 부족합니다!', 'bad', 1200); return; }
+      if (idx > 0 && save.owned.indexOf(fam.ids[idx - 1]) < 0) { S.shopView = { kind: 'car', id: id }; renderPanel(); showBanner('이전 차량을 먼저 해금하세요!', 'bad', 1300); return; }
+      if (save.coins < v.cost) { S.shopView = { kind: 'car', id: id }; SND.play('wrong'); renderPanel(); showBanner(shortText(v.cost), 'bad', 2000); return; }
       save.coins -= v.cost;
       save.owned.push(id);
       save.car = id;
+      S.shopView = { kind: 'car', id: id };
       saveGame();
       SND.play('upgrade');
       showBanner('🎉 ' + v.name + ' 해금!', 'good', 1500);
@@ -1701,7 +1929,7 @@
     }
     if (action === 'selcar') {
       if (!VEHICLES[id] || save.owned.indexOf(id) < 0) return;
-      save.car = id; saveGame(); SND.play('select');
+      save.car = id; S.shopView = { kind: 'car', id: id }; saveGame(); SND.play('select');
       if (S.mode === 'garage') resetIdleCar();
       else if (S.mode === 'running') reseatCarForLoadout();
       renderPanel(); updateHud();
@@ -1714,9 +1942,10 @@
       var lvl = save.parts[id] || 0;
       if (lvl >= PART_MAX) return;
       var cost = PART_COSTS[lvl];
-      if (save.coins < cost) { SND.play('wrong'); showBanner('코인이 부족합니다!', 'bad', 1200); return; }
+      if (save.coins < cost) { S.shopView = { kind: 'part', id: id }; SND.play('wrong'); renderPanel(); showBanner(shortText(cost), 'bad', 2000); return; }
       save.coins -= cost;
       save.parts[id] = lvl + 1;
+      S.shopView = { kind: 'part', id: id };
       saveGame();
       SND.play('upgrade');
       showBanner(part.icon + ' ' + part.name + ' Lv.' + (lvl + 1) + ' 강화!', 'good', 1400);
@@ -1738,19 +1967,20 @@
       var alvl = save.armorParts[id] || 0;
       if (alvl >= PART_MAX) return;
       var acost = ARMOR_COSTS[alvl];
-      if (save.coins < acost) { SND.play('wrong'); showBanner('코인이 부족합니다!', 'bad', 1200); return; }
+      if (save.coins < acost) { S.shopView = { kind: 'armor', id: id }; SND.play('wrong'); renderPanel(); showBanner(shortText(acost), 'bad', 2000); return; }
       save.coins -= acost;
       save.armorParts[id] = alvl + 1;
+      S.shopView = { kind: 'armor', id: id };
       saveGame();
       SND.play('upgrade');
       showBanner('🛡️ ' + apart.name + ' Lv.' + (alvl + 1) + ' 장착!', 'good', 1400);
       if (S.mode === 'garage') resetIdleCar();
-      else if (S.mode === 'running' && S.car) {
+      else if (S.car) {
         var nst = getStats(); S.stats = nst;
         S.car.armorLv[id] = nst.armor[id];
         S.car.armorMax[id] = nst.armorMax[id];
         S.car.armorDur[id] = nst.armorMax[id];
-        S.car.hp = Math.min(S.car.hp, nst.hpMax);
+        if (S.mode === 'running') S.car.hp = Math.min(S.car.hp, nst.hpMax);
       }
       renderPanel(); updateHud();
       return;
@@ -1777,10 +2007,11 @@
       var w = WEAPONS[id]; if (!w) return;
       var ws = save.weapons[id];
       if (ws.owned) return;
-      if (save.coins < w.cost) { SND.play('wrong'); showBanner('코인이 부족합니다!', 'bad', 1200); return; }
+      if (save.coins < w.cost) { S.shopView = { kind: 'weapon', id: id }; SND.play('wrong'); renderPanel(); showBanner(shortText(w.cost), 'bad', 2000); return; }
       save.coins -= w.cost;
       ws.owned = true; ws.lvl = 1;
       save.weapon = id;
+      S.shopView = { kind: 'weapon', id: id };
       saveGame(); SND.play('upgrade');
       syncCarWeapon();
       showBanner('🔫 ' + w.name + ' 장착!', 'good', 1500);
@@ -1789,7 +2020,7 @@
     }
     if (action === 'eqWeapon') {
       if (!WEAPONS[id] || !save.weapons[id].owned) return;
-      save.weapon = id; saveGame(); SND.play('select');
+      save.weapon = id; S.shopView = { kind: 'weapon', id: id }; saveGame(); SND.play('select');
       syncCarWeapon();
       renderPanel(); updateHud();
       return;
@@ -1799,9 +2030,10 @@
       var ww2 = save.weapons[id];
       if (!ww2.owned || ww2.lvl >= WEAPON_MAX) return;
       var uc = weaponUpgradeCost(id, ww2.lvl + 1);
-      if (save.coins < uc) { SND.play('wrong'); showBanner('코인이 부족합니다!', 'bad', 1200); return; }
+      if (save.coins < uc) { S.shopView = { kind: 'weapon', id: id }; SND.play('wrong'); renderPanel(); showBanner(shortText(uc), 'bad', 2000); return; }
       save.coins -= uc;
       ww2.lvl++;
+      S.shopView = { kind: 'weapon', id: id };
       saveGame(); SND.play('upgrade');
       syncCarWeapon();
       showBanner(ww.icon + ' ' + ww.name + ' Lv.' + ww2.lvl + ' 강화! (탄약 ' + weaponAmmoMax(id, ww2.lvl) + ')', 'good', 1400);
@@ -1824,6 +2056,7 @@
       showBanner('새 게임으로 초기화했습니다', 'good', 1600);
       ST = buildStageData(1);
       S.shopPaused = false;
+      S.shopView = null;
       resetIdleCar();
       renderPanel(); updateHud();
       return;
@@ -4294,6 +4527,14 @@
       vg.addColorStop(1, 'rgba(255,30,50,' + (c.hurtFlash * 0.42).toFixed(2) + ')');
       ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
     }
+    /* 상점 모드(일시정지) 배지 — 캔버스에서도 한눈에 */
+    if (S.mode === 'running' && S.shopPaused) {
+      var pbw = 392, pbh = 46, pbx = W / 2 - pbw / 2, pby = H - 128;
+      ctx.fillStyle = 'rgba(8,10,28,.82)'; rr(ctx, pbx, pby, pbw, pbh, 12); ctx.fill();
+      ctx.strokeStyle = '#ffd23d'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.fillStyle = '#ffe27a'; ctx.font = '900 17px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('⏸ 🏪 상점 모드 (일시정지 중) — G: 계속 출발!', W / 2, pby + pbh / 2 + 1);
+    }
     ctx.restore();
   }
 
@@ -4797,7 +5038,7 @@
       else if (c === 'ArrowLeft' || c === 'KeyA') { keys.brake = true; e.preventDefault(); }
       else if (c === 'Space' || c === 'ShiftLeft' || c === 'ShiftRight') { keys.boost = true; e.preventDefault(); }
       else if (c === 'KeyF') { keys.fire = true; e.preventDefault(); }
-      else if (c === 'KeyG') { if (!e.repeat) openShop(); e.preventDefault(); }
+      else if (c === 'KeyG' || e.key === 'ㅎ' || e.key === 'g' || e.key === 'G') { if (!e.repeat) toggleShop(); e.preventDefault(); }
     }, sig);
     window.addEventListener('keyup', function (e) {
       var c = e.code;
@@ -4835,7 +5076,7 @@
 
     if (els.shopbtn) {
       els.shopbtn.addEventListener('contextmenu', function (e) { e.preventDefault(); }, sig);
-      els.shopbtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openShop(); }, sig);
+      els.shopbtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); toggleShop(); }, sig);
     }
 
     els.startgo.addEventListener('click', function () { startRun(); }, sig);
@@ -4873,10 +5114,12 @@
       var btn = e.target && e.target.closest ? e.target.closest('.zr-tab') : null;
       if (!btn) return;
       var tab = btn.getAttribute('data-tab') || 'garage';
+      if (tab !== S.activeTab) S.shopView = null;
       if (S.mode === 'running') { openShop(tab); return; }
       S.activeTab = tab;
       SND.play('click');
       renderPanel();
+      try { if (els.panel) els.panel.scrollTop = 0; } catch (err) {}
     }, sig);
 
     els.tabbody.addEventListener('click', function (e) {
@@ -4904,7 +5147,7 @@
     buildDom(root);
     S.mounted = true; S.destroyed = false; S.lastTs = 0; S.time = 0;
     S.activeTab = 'garage'; S.resetArmAt = 0;
-    S.shopPaused = false;
+    S.shopPaused = false; S.shopView = null;
     save = loadSave();
     ST = buildStageData(save.stage);
     resetIdleCar();
@@ -4923,7 +5166,9 @@
         var c = S.car, st = S.stats || getStats();
         var wx = curWeather();
         return {
-          mode: S.mode, shopPaused: !!S.shopPaused, stage: save.stage, save: JSON.parse(JSON.stringify(save)),
+          mode: S.mode, shopPaused: !!S.shopPaused, activeTab: S.activeTab, shopView: S.shopView ? { kind: S.shopView.kind, id: S.shopView.id } : null,
+          panelShopMode: !!(els.panel && els.panel.classList.contains('is-shopmode')), shopBannerShown: !!(els.shopbanner && getComputedStyle(els.shopbanner).display !== 'none'), goText: els.go ? els.go.textContent : '', shopLabel: els.shopLabel ? els.shopLabel.textContent : '',
+          stage: save.stage, save: JSON.parse(JSON.stringify(save)),
           car: c ? { x: c.x, y: c.y, vx: c.vx, vy: c.vy, ang: c.ang, av: c.av, fuel: c.fuel, hp: c.hp, boost: c.boost, onGround: c.onGround, airTime: c.airTime, stuckT: c.stuckT, boosting: c.boosting, layer: c.curLayer || 0, ammo: c.ammo, ammoMax: c.ammoMax,
             armorDur: c.armorDur ? Object.assign({}, c.armorDur) : null, armorLv: c.armorLv ? Object.assign({}, c.armorLv) : null, bodyHits: c.bodyHits || 0 } : null,
           stats: { maxSpeed: st.maxSpeed, accel: st.accel, grip: st.grip, hpMax: st.hpMax, fuelMax: st.fuelMax, boostMax: st.boostMax, hitPower: st.hitPower, weapon: st.weapon ? st.weapon.id : null, weaponLvl: st.weaponLvl, weaponAmmo: st.weaponAmmo, armor: st.armor, armorMax: st.armorMax, frontTaken: st.frontTaken, sideTaken: st.sideTaken, rearTaken: st.rearTaken, v: st.v.id, len: st.v.len },
@@ -5005,7 +5250,7 @@
       setBoost: function (frac) { S.car.boost = clamp(frac, 0, 1); },
       spawnZombie: function (type, dx, hp, layer) { var z = makeZombieOne(type || 'walker', S.car.x + (dx || 300), layer); if (hp) { z.hp = hp; z.maxHp = hp; } S.zombies.push(z); return z.id; },
       killAll: function () { for (var i = 0; i < S.zombies.length; i++) S.zombies[i].alive = false; },
-      openTab: function (tab) { S.activeTab = tab; renderPanel(); },
+      openTab: function (tab) { S.activeTab = tab === 'tune' ? 'parts' : tab; S.shopView = null; renderPanel(); },
       setLoadout: function (o) {
         o = o || {};
         if (o.owned) save.owned = o.owned.slice();
