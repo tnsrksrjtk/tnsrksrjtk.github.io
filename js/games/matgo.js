@@ -896,7 +896,7 @@
   function tourBestLabel() {
     var tb = (S.rec && S.rec.tourBest) || 0;
     if (S.rec && S.rec.tourChamp > 0) return '우승';
-    if (tb <= 0) return '-';
+    if (tb <= 0) return TOUR_NAMES[0];
     return TOUR_NAMES[Math.min(tb, TOUR_NAMES.length - 1)];
   }
   function startTourRound(idx) {
