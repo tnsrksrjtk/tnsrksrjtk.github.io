@@ -21,6 +21,25 @@
   var AI_PJIT = [3.5, 2.6, 1.8, 1.1];     // 파워 미세 흔들림(%p)
   var AI_AJIT = [2.2, 1.7, 1.2, 0.7];     // 각도 미세 흔들림(°)
   var AI_ELEV_MIN = 15, AI_ELEV_MAX = 80; // AI 정면 포격 고각 범위(지면 기준 15°~80°)
+  /* 2026-12-20: AI 난이도(초급·중급·고급) — 단계(0:1:1 → 1:2:2 → 2:3:3 → 3:4:4 결승)별 조준 오차.
+     err: 조준점 흔들림(px) · wild: 크게 빗나가는 '삑사리' 확률(오차 ×2) · ajit: 각도 흔들림(°) · pjit: 파워 흔들림(%p)
+     windKnow: AI가 바람을 읽는 정확도(1=정확, 0.18=거의 못 읽음) · windNoise: 바람 눈금 오차(±)
+     refine: false면 1차 격자 탐색만 하고 정밀 보정을 생략해 사람처럼 성기게 조준한다
+     고급(hard)은 기존 난이도 그대로(정확한 바람 계산 + 좁은 오차), 중급·초급은 라운드가 올라가도 충분히 빗나가게 잡았다 */
+  var AI_DIFF_ORDER = ['easy', 'normal', 'hard'];
+  var AI_DIFFS = {
+    easy:   { key: 'easy', name: '초급', icon: '🐣', tag: '입문', desc: '많이 빗나가고 바람도 잘 못 읽어요',
+              err: [640, 620, 600, 580], wild: [0.50, 0.48, 0.45, 0.40],
+              ajit: [5.2, 4.8, 4.4, 4.0], pjit: [7.2, 6.4, 5.6, 4.8],
+              windKnow: 0.18, windNoise: 3.0, refine: false },
+    normal: { key: 'normal', name: '중급', icon: '🎯', tag: '기본', desc: '적당히 맞추고 바람·장거리에서 자주 빗나가요',
+              err: [280, 290, 300, 310], wild: [0.28, 0.26, 0.23, 0.20],
+              ajit: [3.3, 2.8, 2.3, 1.8], pjit: [4.8, 4.1, 3.4, 2.7],
+              windKnow: 0.50, windNoise: 1.6, refine: true },
+    hard:   { key: 'hard', name: '고급', icon: '🔥', tag: '고수', desc: '바람까지 정확히 계산하는 강한 상대',
+              err: AI_ERR, wild: AI_WILD, ajit: AI_AJIT, pjit: AI_PJIT,
+              windKnow: 1.0, windNoise: 0, refine: true }
+  };
   var CHARGE_RATE = 92;
   var BASE_ANGLE_SPEED = 52;
 
@@ -28,6 +47,7 @@
   var UP_KEY = 'fortress_up';
   var SAVE_KEY = 'fortress_save';
   var TOUR_KEY = 'fortress_tour';
+  var DIFF_KEY = 'fortress_ai_diff';
 
   /* ── 탱크 6종 ─────────────────────────────────────── */
   var TANK_ORDER = ['cannon', 'missile', 'multi', 'laser', 'super', 'rock'];
@@ -141,6 +161,11 @@
     return { active: !!t.active && round <= 3, round: round };
   }
   function writeTour() { Arcade.storage.set(TOUR_KEY, G.tour); }
+  function loadDiff() {
+    var d = Arcade.storage.get(DIFF_KEY, null);
+    return (typeof d === 'string' && AI_DIFFS[d]) ? d : 'normal';
+  }
+  function writeDiff() { Arcade.storage.set(DIFF_KEY, G.aiDiff); }
 
   /* ── 전용 스타일 주입 ─────────────────────────────── */
   function injectStyle() {
@@ -192,6 +217,27 @@
       '.ft-aiteam{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px;padding:7px 9px;border-radius:12px;background:rgba(255,90,90,.12);border:1.5px dashed rgba(255,140,140,.45);font-size:11.5px;color:#ffd6d6;font-weight:800}',
       '.ft-aiteam span.ai-item{display:inline-flex;align-items:center;gap:3px;background:rgba(0,0,0,.25);border-radius:999px;padding:2px 7px 2px 2px}',
       '.ft-aiteam svg{width:24px;height:24px}',
+      '.ft-aiteam .ft-diffchip{display:inline-flex;align-items:center;gap:2px;background:#ffd166;color:#3a2000;border-radius:999px;padding:2px 8px;font-weight:900;font-size:11px}',
+      /* ── AI 난이도 (초급·중급·고급) ── */
+      '.ft-diff{margin-top:10px;padding:8px 9px 9px;border-radius:13px;background:rgba(255,255,255,.07);border:1.5px solid rgba(160,190,255,.3)}',
+      '.ft-diff-head{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}',
+      '.ft-diff-head b{font-size:12.5px;color:#ffe27a;font-weight:900}',
+      '.ft-diff-head span{font-size:11px;color:#cfdcff;font-weight:800;line-height:1.35}',
+      '.ft-diff-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}',
+      '.ft-diffbtn{display:flex;align-items:center;justify-content:center;gap:5px;min-height:50px;padding:4px 5px;border-radius:12px;border:2px solid #10174d;background:linear-gradient(180deg,#ffffff,#d8e6ff);color:#16224a;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 3px 0 rgba(6,12,40,.6);font-family:inherit;line-height:1.1}',
+      '.ft-diffbtn .ico{font-size:19px;line-height:1}',
+      '.ft-diffbtn .txt{display:flex;flex-direction:column;align-items:flex-start}',
+      '.ft-diffbtn b{font-weight:900;letter-spacing:-.02em}',
+      '.ft-diffbtn small{font-size:9.5px;font-weight:800;color:#4a5a8a}',
+      '.ft-diffbtn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(6,12,40,.6)}',
+      '.ft-diffbtn.sel{outline:2.5px solid #fff;outline-offset:1px}',
+      '.ft-diffbtn.sel small{color:inherit;opacity:.8}',
+      '.ft-diffbtn.sel[data-diff="easy"]{background:linear-gradient(180deg,#e8ffd9 0%,#8fe36f 100%);border-color:#0f5a1a;box-shadow:0 3px 0 #0d4a18}',
+      '.ft-diffbtn.sel[data-diff="normal"]{background:linear-gradient(180deg,#e0f2ff 0%,#6fb8ff 100%);border-color:#0d3f7a;box-shadow:0 3px 0 #0a2c58}',
+      '.ft-diffbtn.sel[data-diff="hard"]{background:linear-gradient(180deg,#ffe2d6 0%,#ff8a6a 100%);border-color:#7a1c00;box-shadow:0 3px 0 #5a1200}',
+      '.ft-lobby-diffnote{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:10px 0 0;font-size:11.5px;color:#cfdcff;font-weight:800}',
+      '.ft-lobby-diffnote b{color:#ffe27a;background:rgba(0,0,0,.28);border:1px solid rgba(255,209,102,.45);border-radius:999px;padding:2px 8px;font-size:11.5px}',
+      '.ft-lobby-diffnote small{font-size:10.5px;color:#a9bdf0;font-weight:700}',
       '.ft-setup-btns{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}',
       '.ft-setup-btns .btn{flex:1 1 auto;min-height:46px;font-size:14px;font-weight:900;border-radius:12px}',
       '.ft-setup-btns .btn.primary{flex:2 1 180px;font-size:16px}',
@@ -303,6 +349,10 @@
       /* ── 모바일 ── */
       '@media (max-width:680px){',
       '  .ft-lobby,.ft-setup,.ft-shop{padding:11px 10px 12px;border-radius:15px}',
+      '  .ft-diff{padding:7px 7px 8px}',
+      '  .ft-diffbtn{min-height:44px;font-size:12.5px;gap:3px}',
+      '  .ft-diffbtn .ico{font-size:16px}',
+      '  .ft-diff-head span{font-size:10px}',
       '  .ft-lobby-grid{gap:7px}',
       '  .ft-bigbtn{padding:10px 12px;font-size:15px}',
       '  .ft-roster{grid-template-columns:repeat(3,1fr)}',
@@ -535,7 +585,7 @@
     destroyed: true, rafId: 0, lastTs: 0, time: 0,
     view: 'lobby',
     save: null, up: null, tour: null,
-    setup: null, lastSetup: null,
+    setup: null, lastSetup: null, aiDiff: 'normal', diff: 'normal',
     mode: 'free', round: 0, size: 1, mapKey: 'hill', map: null,
     mask: null, terrainCanvas: null, terrainCtx: null,
     tanks: [], order: [], orderIdx: -1, current: null,
@@ -790,7 +840,8 @@
 
   function startBattle(opts) {
     G.mode = opts.mode; G.round = opts.round || 0; G.size = opts.size;
-    G.lastSetup = { mode: G.mode, round: G.round, size: G.size, playerTypes: opts.playerTypes.slice(), aiTypes: opts.aiTypes.slice() };
+    G.diff = (typeof opts.diff === 'string' && AI_DIFFS[opts.diff]) ? opts.diff : (AI_DIFFS[G.aiDiff] ? G.aiDiff : 'normal');
+    G.lastSetup = { mode: G.mode, round: G.round, size: G.size, diff: G.diff, playerTypes: opts.playerTypes.slice(), aiTypes: opts.aiTypes.slice() };
     G.mapKey = opts.mode === 'tour' ? TOUR_ROUNDS[G.round].map : MAP_KEYS[Math.floor(Math.random() * MAP_KEYS.length)];
     buildMap(G.mapKey);
     G.tanks = []; G.order = [];
@@ -992,7 +1043,8 @@
 
   /* ── AI 조준 ──────────────────────────────────────── */
   /* 실제 포탄(updateProjectiles)과 똑같은 서브스텝(3px 이하)·중력·바람·유도·충돌 판정으로 탄착점 예측 */
-  function simulateShot(shooter, angleDeg, power, spec) {
+  function simulateShot(shooter, angleDeg, power, spec, windOpt) {
+    var wind = (typeof windOpt === 'number') ? windOpt : G.wind;
     var ang = angleDeg * Math.PI / 180;
     var speed = launchSpeed(power, spec.speed || 1);
     var md = muzzleDistOf(shooter);
@@ -1029,7 +1081,7 @@
             }
           }
         }
-        vx += WIND_ACC * G.wind * h;
+        vx += WIND_ACC * wind * h;
         vy += GRAVITY * gs * h;
         x += vx * h; y += vy * h;
         if (x < -120 || x > W + 120 || y > H + 40) return { x: x, y: Math.min(y, H + 30), hit: 'out' };
@@ -1076,11 +1128,17 @@
     var weapon = 'basic';
     if (tank.ammo.special > 0 && Math.random() < 0.32) weapon = 'special';
     var spec = weapon === 'special' ? def.special : def.basic;
-    /* 라운드(팀 규모)별 조준 오차 — 1라운드일수록 크게 빗나가고 결승일수록 정교하다 */
+    /* 단계(팀 규모)별 조준 오차를 난이도(초급·중급·고급) 프로필에서 가져온다 */
+    var diff = AI_DIFFS[G.diff] || AI_DIFFS.normal;
     var tier = aiTier();
-    var errPx = AI_ERR[tier];
-    if (Math.random() < AI_WILD[tier]) errPx *= 2.0;
+    var errPx = diff.err[tier];
+    if (Math.random() < diff.wild[tier]) errPx *= 2.0;
     var aim = { x: target.x + (Math.random() * 2 - 1) * errPx, y: target.y + (Math.random() * 2 - 1) * errPx * 0.4 };
+    /* AI가 읽은 바람: 고급은 정확히, 중급·초급은 바람 눈금을 잘못 읽어 그만큼 빗나간다 */
+    var estWind = G.wind;
+    if (diff.windKnow < 1 || diff.windNoise > 0) {
+      estWind = Math.round(G.wind * diff.windKnow + (Math.random() * 2 - 1) * diff.windNoise);
+    }
     /* 목표(플레이어) 쪽을 바라보는 정면 포격만 허용: 뒤를 보는(거꾸로) 각도·직선 각도 금지 */
     var toRight = target.x >= tank.x;
     var aLo = toRight ? AI_ELEV_MIN : (180 - AI_ELEV_MAX);   // 왼쪽 목표: 100°~165°
@@ -1095,30 +1153,31 @@
     for (var ei = 0; ei < elevs.length; ei++) {
       var a = toRight ? elevs[ei] : (180 - elevs[ei]);
       for (var p = 25; p <= 100; p += 5) {
-        var r1 = simulateShot(tank, a, p, spec);
+        var r1 = simulateShot(tank, a, p, spec, estWind);
         var sc = shotScore(r1, aim, blast);
         if (sc < bestScore) { bestScore = sc; best = { angle: a, power: p }; }
       }
     }
-    if (best) {
+    if (best && diff.refine) {
       var a0 = best.angle, p0 = best.power;
       for (var a2 = Math.max(aLo, a0 - 3); a2 <= Math.min(aHi, a0 + 3); a2 += 1) {
         for (var p2 = Math.max(20, p0 - 5); p2 <= Math.min(100, p0 + 5); p2 += 1.25) {
-          var r2 = simulateShot(tank, a2, p2, spec);
+          var r2 = simulateShot(tank, a2, p2, spec, estWind);
           var sc2 = shotScore(r2, aim, blast);
           if (sc2 < bestScore) { bestScore = sc2; best = { angle: a2, power: p2 }; }
         }
       }
     }
     if (!best) best = { angle: (aLo + aHi) / 2, power: 60 };
-    /* 사람 같은 미세 흔들림: 각도·파워 노이즈 (라운드가 높을수록 작아짐) — 반드시 정면 각도 범위 안으로 클램프 */
-    var jAng = (Math.random() * 2 - 1) * AI_AJIT[tier];
-    var jPow = (Math.random() * 2 - 1) * AI_PJIT[tier];
+    /* 사람 같은 미세 흔들림: 각도·파워 노이즈 (라운드가 높을수록·고급일수록 작아짐) — 반드시 정면 각도 범위 안으로 클램프 */
+    var jAng = (Math.random() * 2 - 1) * diff.ajit[tier];
+    var jPow = (Math.random() * 2 - 1) * diff.pjit[tier];
     var fAng = Math.max(aLo, Math.min(aHi, best.angle + jAng));
     var fPow = Math.max(8, Math.min(100, best.power + jPow));
     G.ai = {
       tank: tank, angle: Math.round(fAng * 10) / 10, power: Math.round(fPow),
-      weapon: weapon, stage: 'think', timer: 0, curPower: 0, target: target
+      weapon: weapon, stage: 'think', timer: 0, curPower: 0, target: target,
+      diff: diff.key, estWind: estWind
     };
   }
   function updateAI(dt) {
@@ -2503,7 +2562,10 @@
     var txt = '로비';
     if (G.view === 'setup' && G.setup) txt = G.setup.mode === 'tour' ? (TOUR_ROUNDS[G.setup.round].name + ' ' + G.setup.size + ':' + G.setup.size) : ('자유 ' + G.setup.size + ':' + G.setup.size);
     else if (G.view === 'shop') txt = '창고';
-    else if (G.view === 'battle') txt = G.mode === 'tour' ? (TOUR_ROUNDS[G.round].name + ' ' + G.size + ':' + G.size) : ('자유 ' + G.size + ':' + G.size);
+    else if (G.view === 'battle') {
+      var bd = AI_DIFFS[G.diff] || AI_DIFFS.normal;
+      txt = (G.mode === 'tour' ? (TOUR_ROUNDS[G.round].name + ' ' + G.size + ':' + G.size) : ('자유 ' + G.size + ':' + G.size)) + ' · ' + bd.name;
+    }
     u.stage.textContent = txt;
   }
 
@@ -2537,6 +2599,10 @@
       ros += '<div class="ft-roster-item">' + tankIconSVG(k, { size: 44 }) + '<div><b>' + d.name + '</b><small>' + (d.role || '') + '</small></div></div>';
     }
     u.roster.innerHTML = ros;
+    if (u.lobbyDiff) {
+      var ld = AI_DIFFS[G.aiDiff] || AI_DIFFS.normal;
+      u.lobbyDiff.textContent = ld.icon + ' ' + ld.name;
+    }
     u.freeSizes.hidden = true;
     hideResult();
   }
@@ -2559,7 +2625,7 @@
     }
     var types = [];
     for (var i = 0; i < size; i++) types.push(TANK_ORDER[i % TANK_ORDER.length]);
-    G.setup = { mode: mode, round: round || 0, size: size, types: types, aiTypes: randomAiTeam(size) };
+    G.setup = { mode: mode, round: round || 0, size: size, types: types, aiTypes: randomAiTeam(size), diff: (AI_DIFFS[G.aiDiff] ? G.aiDiff : 'normal') };
     hideResult();
     clearKeys();
     showView('setup');
@@ -2568,15 +2634,16 @@
   function renderSetup() {
     var s = G.setup; if (!s) return;
     var u = G.ui;
+    var diff = AI_DIFFS[s.diff] || AI_DIFFS.normal;
     var title, sub;
     if (s.mode === 'tour') {
       var rd = TOUR_ROUNDS[s.round];
       title = '🏆 ' + rd.name + ' · ' + s.size + ':' + s.size;
       sub = '전장: ' + MAPS[rd.map].name + ' · 승리 보상 ' + rd.reward + '코인 · 우승까지 ' + (4 - s.round) + '경기! 내 탱크 ' + s.size + '대를 직접 조종합니다.';
-      if (s.round === 3) sub = '🏆 결승전 · ' + MAPS[rd.map].name + ' · 승리 보상 ' + rd.reward + '코인 + 우승 트로피! 최강의 AI 4대와 싸웁니다.';
+      if (s.round === 3) sub = '🏆 결승전 · ' + MAPS[rd.map].name + ' · 승리 보상 ' + rd.reward + '코인 + 우승 트로피! AI 난이도 ' + diff.icon + ' ' + diff.name + '의 4대와 싸웁니다.';
     } else {
       title = '🎯 자유 대전 · ' + s.size + ':' + s.size;
-      sub = '내 탱크 ' + s.size + '대와 AI ' + s.size + '대의 대전! 내 탱크 종류를 골라 보세요.';
+      sub = '내 탱크 ' + s.size + '대와 AI ' + s.size + '대의 대전! 내 탱크 종류와 AI 난이도를 골라 보세요.';
     }
     u.setupTitle.textContent = title;
     u.setupSub.textContent = sub;
@@ -2592,7 +2659,17 @@
         '</div>';
     }
     u.slots.innerHTML = html;
-    var ai = '<b>🤖 상대 AI 팀:</b>';
+    var dh = '<div class="ft-diff-head"><b>🤖 AI 난이도</b><span>' + diff.icon + ' ' + diff.name + ' — ' + diff.desc + '</span></div>' +
+      '<div class="ft-diff-btns" role="group" aria-label="AI 난이도 선택">';
+    for (var di = 0; di < AI_DIFF_ORDER.length; di++) {
+      var dk = AI_DIFF_ORDER[di], dd = AI_DIFFS[dk];
+      var on = (diff.key === dk);
+      dh += '<button type="button" class="ft-diffbtn' + (on ? ' sel' : '') + '" data-diff="' + dk + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<span class="ico">' + dd.icon + '</span><span class="txt"><b>' + dd.name + '</b><small>' + dd.tag + '</small></span></button>';
+    }
+    dh += '</div>';
+    if (u.diff) u.diff.innerHTML = dh;
+    var ai = '<b>🤖 상대 AI 팀</b><span class="ft-diffchip">' + diff.icon + ' ' + diff.name + '</span>';
     for (var k = 0; k < s.aiTypes.length; k++) {
       ai += '<span class="ai-item">' + tankIconSVG(s.aiTypes[k], { size: 24, tired: true }) + TANK_TYPES[s.aiTypes[k]].name + '</span>';
     }
@@ -2660,7 +2737,8 @@
     var t = G.current; if (!t) return;
     var me = t.team === 0;
     u.turnIco.innerHTML = tankIconSVG(t.type, { size: 30 });
-    u.turnName.textContent = me ? '🟢 내 차례 — 직접 조종!' : '🔴 AI 차례';
+    var tdiff = AI_DIFFS[G.diff] || AI_DIFFS.normal;
+    u.turnName.textContent = me ? '🟢 내 차례 — 직접 조종!' : ('🔴 AI 차례 · ' + tdiff.icon + ' ' + tdiff.name);
     if (u.turnBadge) u.turnBadge.classList.toggle('ai', !me);
     u.turnSub.textContent = t.name + ' ' + (t.idx + 1) + '번 · 체력 ' + Math.max(0, t.hp) + '/' + t.maxHp;
     if (u.turnHpFill) u.turnHpFill.style.width = Math.max(0, Math.min(100, Math.round(t.hp / t.maxHp * 100))) + '%';
@@ -2679,7 +2757,8 @@
     if (G.battlePhase === 'aim' && t) {
       txt = '🎯 ' + t.name + ' ' + (t.idx + 1) + '번 차례 — 이동·포각 조절 후 발사(또는 Space)를 길게 눌러 파워를 모으세요!';
     } else if (G.battlePhase === 'ai') {
-      txt = (G.ai && G.ai.stage === 'think') ? '🤖 AI가 바람과 지형을 계산 중…' : '🤖 AI가 포를 조준하고 있어요…';
+      var sdiff = AI_DIFFS[G.diff] || AI_DIFFS.normal;
+      txt = (G.ai && G.ai.stage === 'think') ? ('🤖 AI(' + sdiff.name + ')가 바람과 지형을 계산 중…') : ('🤖 AI(' + sdiff.name + ')가 포를 조준하고 있어요…');
     } else if (G.battlePhase === 'flying') {
       txt = '💥 포탄이 날아가는 중…';
     } else if (G.battlePhase === 'resolving') {
@@ -2814,6 +2893,7 @@
     G.save = loadSave();
     G.up = loadUp();
     G.tour = loadTour();
+    G.aiDiff = loadDiff(); G.diff = G.aiDiff;
     G.tanks = []; G.order = []; G.orderIdx = -1; G.current = null;
     G.projectiles = []; G.explosions = []; G.particles = []; G.floats = [];
     G.battlePhase = 'none'; G.wind = 0; G.charge = 0; G.charging = false; G.time = 0;
@@ -2853,12 +2933,14 @@
               '<button type="button" class="ft-bigbtn shop" id="ft-btn-shop">🔧 업그레이드 창고<small>코인으로 공격력 · 폭발 · 장갑 · 이동 · 특수탄 강화!</small></button>' +
             '</div>' +
             '<div class="ft-roster" id="ft-roster"></div>' +
+            '<p class="ft-lobby-diffnote">🤖 AI 난이도: <b id="ft-lobby-diff">🎯 중급</b><small>팀 설정 화면에서 초급 · 중급 · 고급 선택</small></p>' +
             '<p class="ft-lobby-note"><b>조작:</b> 내 차례 탱크는 <b>←→</b> 이동 · <b>↑↓</b> 포각 · <b>1~6</b> 무기 선택 · <b>Space</b> 길게 눌러 파워를 모았다가 놓으면 발사! 턴마다 바람이 바뀌고, 포탄에 맞은 지형은 둥글게 파여 탱크가 바닥 아래로 떨어지면(<b>번지</b>) 즉시 탈락합니다.</p>' +
           '</div>' +
           /* 팀 설정 */
           '<div class="ft-view ft-setup" id="ft-setup" hidden>' +
             '<div class="ft-setup-head"><h2 id="ft-setup-title"></h2><p id="ft-setup-sub"></p></div>' +
             '<div class="ft-slots" id="ft-slots"></div>' +
+            '<div class="ft-diff" id="ft-diff"></div>' +
             '<div class="ft-aiteam" id="ft-aiteam"></div>' +
             '<div class="ft-setup-btns">' +
               '<button type="button" class="btn" id="ft-btn-auto">🎲 자동 편성</button>' +
@@ -2951,7 +3033,7 @@
       lobby: $('ft-lobby'), setup: $('ft-setup'), shop: $('ft-shop'), battle: $('ft-battle'),
       tourBtn: $('ft-btn-tour'), freeBtn: $('ft-btn-free'), freeSizes: $('ft-free-sizes'), shopBtn: $('ft-btn-shop'),
       roster: $('ft-roster'),
-      setupTitle: $('ft-setup-title'), setupSub: $('ft-setup-sub'), slots: $('ft-slots'), aiteam: $('ft-aiteam'),
+      setupTitle: $('ft-setup-title'), setupSub: $('ft-setup-sub'), slots: $('ft-slots'), diff: $('ft-diff'), aiteam: $('ft-aiteam'), lobbyDiff: $('ft-lobby-diff'),
       autoBtn: $('ft-btn-auto'), startBtn: $('ft-btn-start'), setupBack: $('ft-btn-setup-back'),
       shopCoins: $('ft-shop-coins'), upList: $('ft-up-list'), shopBack: $('ft-btn-shop-back'),
       result: $('ft-result'), resTitle: $('ft-res-title'), resSub: $('ft-res-sub'), resCoins: $('ft-res-coins'), resActions: $('ft-res-actions'),
@@ -3007,6 +3089,15 @@
       SND.play('click');
       renderSetup();
     });
+    if (u.diff) u.diff.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('[data-diff]') : null;
+      if (!b) return;
+      var k = b.getAttribute('data-diff');
+      var s = G.setup; if (!s || !AI_DIFFS[k]) return;
+      s.diff = k; G.aiDiff = k; writeDiff();
+      SND.play('click');
+      renderSetup();
+    });
     u.upList.addEventListener('click', function (e) {
       var b = e.target && e.target.closest ? e.target.closest('[data-buy]') : null;
       if (!b) return;
@@ -3038,7 +3129,7 @@
         if (info.mode === 'tour') openSetup('tour', info.round || 0, info.size || 1);
         else {
           var ls = G.lastSetup || { size: 1, playerTypes: ['cannon'] };
-          startBattle({ mode: 'free', round: 0, size: ls.size, playerTypes: ls.playerTypes.slice(), aiTypes: randomAiTeam(ls.size) });
+          startBattle({ mode: 'free', round: 0, size: ls.size, playerTypes: ls.playerTypes.slice(), aiTypes: randomAiTeam(ls.size), diff: ls.diff || G.aiDiff });
         }
       } else {
         showView('lobby');
@@ -3131,7 +3222,7 @@
     G: G,
     state: function () {
       return {
-        view: G.view, phase: G.battlePhase, mode: G.mode, round: G.round, size: G.size, mapKey: G.mapKey,
+        view: G.view, phase: G.battlePhase, mode: G.mode, round: G.round, size: G.size, mapKey: G.mapKey, diff: G.diff, aiDiff: G.aiDiff,
         wind: G.wind, turnTeam: G.current ? G.current.team : -1, turnIdx: G.current ? G.current.idx : -1,
         turnType: G.current ? G.current.type : '', angle: G.current ? G.current.angle : 0,
         charge: G.charge, charging: G.charging, weapon: G.selectedWeapon, lastPower: G.lastPower,
@@ -3145,8 +3236,18 @@
         projectiles: G.projectiles.length,
         order: G.order.map(function (t) { return t.id; }),
         result: G.resultInfo ? Object.assign({}, G.resultInfo) : null,
-        setup: G.setup ? { mode: G.setup.mode, round: G.setup.round, size: G.setup.size, types: G.setup.types.slice(), aiTypes: G.setup.aiTypes.slice() } : null
+        setup: G.setup ? { mode: G.setup.mode, round: G.setup.round, size: G.setup.size, diff: G.setup.diff, types: G.setup.types.slice(), aiTypes: G.setup.aiTypes.slice() } : null
       };
+    },
+    setDiff: function (k) {
+      if (!AI_DIFFS[k]) return false;
+      G.aiDiff = k;
+      if (G.setup) G.setup.diff = k;
+      writeDiff();
+      if (G.view === 'lobby') renderLobby();
+      if (G.view === 'setup') renderSetup();
+      if (G.view === 'battle') { G.diff = k; updateTurnUI(); updateStatus(); updateStagePill(); }
+      return true;
     },
     addCoins: function (n) { G.save.coins += n; writeSave(); refreshCoins(); },
     setCoins: function (n) { G.save.coins = Math.max(0, n); writeSave(); refreshCoins(); },
