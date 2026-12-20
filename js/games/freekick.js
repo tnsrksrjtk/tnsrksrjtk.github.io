@@ -1,4 +1,4 @@
-/* 동구 아케이드 — 게임 22: 동구 프리킥 커브슛 (2026-12-20 개편 · 커브 축소 · 공수 교대(프리킥↔골키퍼) · 5골 선취 · 64강 토너먼트) */
+/* 동구 아케이드 — 게임 22: 동구 프리킥 커브슛 (2026-12-20 개편 · 골키퍼 디테일 자세·SAVE/GOAL 연출 · 거리별 프리킥 위치와 커브 · 5골 선취 · 64강 토너먼트) */
 (function () {
   'use strict';
 
@@ -15,8 +15,9 @@
   var CROSS_H = 116;                      // 크로스바 높이(px)
   var BALL_R = 14;
   var G_GRAV = 2600;                      // 중력(px/s²)
-  var CURVE_K = 900;                      // 좌우 커브(마그누스) 가속도 계수(1600 → 900, 기존의 약 56% — 실제 프리킥처럼 완만하게 감기는 커브)
-  var CURVE_REF_DIST = 414;               // 커브 가속도 기준 거리(스테이지1) — 거리가 멀어져도 휘어짐 폭이 일정하도록 보정
+  var CURVE_K = 900;                      // 좌우 커브(마그누스) 가속도 계수 — 거리와 무관하게 일정 → 가까울수록 덜 휘고(비행시간²) 멀수록 크게 휘어든다
+  var PX_PER_M = 12.7;                    // 월드 1m = 12.7px (프리킥 거리 19m·25m·31m 계산 기준)
+  var DIST_MIN = 17, DIST_MAX = 34;       // 자유 연습 프리킥 거리 범위(m) — 아크 부근 근거리 ~ 30m대 원거리
   var WIND_UNIT = 24;                     // 바람 1칸당 가속도(px/s²)
   var MAX_PULL = 200;                     // 슬링샷 최대 당김 거리(px)
   var WALL_H = 66;                        // 수비벽 기본 키(px)
@@ -30,6 +31,10 @@
   var GK_READY = 1.0;                     // 골키퍼 차례: AI가 차기 전 준비 시간(초)
   var GK_RUN_CONTACT = 0.32;              // AI 도움닫기 시작 → 임팩트까지(초)
   var GK_DIVE_DUR = 0.42;                 // 골키퍼 다이빙 동작 시간(초)
+  var GK_DIVE_TRAVEL = 78;                // 골키퍼 다이빙 시 몸 중심 좌우 이동량(월드 px, 글러브 닿는 범위와 화면 이동이 정확히 일치)
+  var GK_SCALE = 1.9;                     // 골키퍼 시점(내 수비) 골키퍼 몸집 배율
+  var GK_SAVE_RES = 2.35;                 // 선방(SAVE) 후 착지·세리머니 연출 시간(초)
+  var GK_GOAL_RES = 2.7;                  // 실점(GOAL) 후 헛손질·미끄러짐·좌절 연출 시간(초)
   var GKK_SPEED = 330;                    // 플레이어 골키퍼 좌우 이동 속도(월드 px/s)
   var GKK_MIN = GOAL_X0 + 24, GKK_MAX = GOAL_X1 - 24;
   var H_LO = 2, H_HI = CROSS_H - 8;       // 조준 목표 높이(골대 하단=땅볼 ~ 크로스바 아래)
@@ -55,32 +60,32 @@
     { key: 'r64', name: '64강', opp: '할배 풋살단', tag: '주말 리그',
       desc: '느긋한 수비벽 2명 · 골키퍼 반응 느림 · 직선슛 위주',
       pal: { light: '#ffd0b8', main: '#ff8a5c', dark: '#b9401c', trim: '#fff1e6', shorts: '#2b2440', sock: '#ffb38f', num: '#ffffff' },
-      cfg: { dist: 414, wallN: 2, jump: false, react: 0.30, kSpeed: 115, kRead: 0.10, windMax: 0,
+      cfg: { dLo: 17, dHi: 24, wallN: 2, jump: false, react: 0.30, kSpeed: 115, kRead: 0.10, windMax: 0,
              noise: 74, hNoise: 34, pLo: 48, pHi: 68, curve: 0.28, curveChance: 0.22, lobChance: 0.12, corner: 0.30 } },
     { key: 'r32', name: '32강', opp: '효성동 유나이티드', tag: '동네 강호',
       desc: '수비벽 3명 · 골키퍼 조금 빠름 · 가끔 감아차기',
       pal: { light: '#fff0a8', main: '#ffc82e', dark: '#b57a00', trim: '#fff7d6', shorts: '#3a2a12', sock: '#ffe27a', num: '#3a2600' },
-      cfg: { dist: 422, wallN: 3, jump: false, react: 0.27, kSpeed: 135, kRead: 0.24, windMax: 1,
+      cfg: { dLo: 18, dHi: 25, wallN: 3, jump: false, react: 0.27, kSpeed: 135, kRead: 0.24, windMax: 1,
              noise: 60, hNoise: 30, pLo: 54, pHi: 76, curve: 0.42, curveChance: 0.36, lobChance: 0.20, corner: 0.45 } },
     { key: 'r16', name: '16강', opp: '계양 파이터스', tag: '시 리그',
       desc: '점프 수비벽 3명 · 골키퍼 빠름 · 커브·로빙 시작',
       pal: { light: '#a8f5c9', main: '#35d07f', dark: '#0f8a4c', trim: '#e9fff2', shorts: '#16283c', sock: '#7ff0b0', num: '#ffffff' },
-      cfg: { dist: 430, wallN: 3, jump: true, react: 0.24, kSpeed: 155, kRead: 0.40, windMax: 2,
+      cfg: { dLo: 19, dHi: 27, wallN: 3, jump: true, react: 0.24, kSpeed: 155, kRead: 0.40, windMax: 2,
              noise: 50, hNoise: 25, pLo: 60, pHi: 82, curve: 0.55, curveChance: 0.48, lobChance: 0.28, corner: 0.58 } },
     { key: 'r8', name: '8강', opp: '인천 웨이브', tag: '인천 3부',
       desc: '점프 수비벽 4명 · 민첩한 골키퍼 · 날카로운 감아차기',
       pal: { light: '#b8ecff', main: '#2fb5f5', dark: '#0b62a8', trim: '#eaf9ff', shorts: '#102448', sock: '#8fe0ff', num: '#ffffff' },
-      cfg: { dist: 440, wallN: 4, jump: true, react: 0.21, kSpeed: 178, kRead: 0.56, windMax: 3,
+      cfg: { dLo: 21, dHi: 29, wallN: 4, jump: true, react: 0.21, kSpeed: 178, kRead: 0.56, windMax: 3,
              noise: 40, hNoise: 20, pLo: 66, pHi: 88, curve: 0.68, curveChance: 0.58, lobChance: 0.34, corner: 0.70 } },
     { key: 'r4', name: '4강', opp: '청라 FC', tag: '준프로',
       desc: '수비벽 4명(점프) · 빠른 골키퍼 · 강력한 커브슛',
       pal: { light: '#d9c6ff', main: '#8f63ff', dark: '#4a26a8', trim: '#f1eaff', shorts: '#1d1840', sock: '#c7b0ff', num: '#ffffff' },
-      cfg: { dist: 452, wallN: 4, jump: true, react: 0.18, kSpeed: 202, kRead: 0.72, windMax: 4,
+      cfg: { dLo: 23, dHi: 31, wallN: 4, jump: true, react: 0.18, kSpeed: 202, kRead: 0.72, windMax: 4,
              noise: 31, hNoise: 15, pLo: 72, pHi: 94, curve: 0.82, curveChance: 0.68, lobChance: 0.40, corner: 0.80 } },
     { key: 'final', name: '결승', opp: '국가대표 챔피언', tag: '챔피언',
       desc: '점프 수비벽 5명 · 초고속 골키퍼 · 완벽에 가까운 킥 정교함',
       pal: { light: '#ffb3c0', main: '#ff4566', dark: '#a8102f', trim: '#fff0f2', shorts: '#261228', sock: '#ff8aa0', num: '#ffffff' },
-      cfg: { dist: 464, wallN: 5, jump: true, react: 0.15, kSpeed: 228, kRead: 0.88, windMax: 5,
+      cfg: { dLo: 25, dHi: 34, wallN: 5, jump: true, react: 0.15, kSpeed: 228, kRead: 0.88, windMax: 5,
              noise: 24, hNoise: 11, pLo: 80, pHi: 100, curve: 0.95, curveChance: 0.78, lobChance: 0.45, corner: 0.90 } }
   ];
   var PLAYER_KEEPER_PAL = { light: '#e2ff63', main: '#a9ef38', dark: '#63c81f', sleeve: '#b6f43b', trim: '#f6f9ff', shorts: '#122052', sock: '#e7ff55', num: '#122052' };
@@ -380,8 +385,8 @@
         best: (storedBest === null || storedBest === undefined) ? 0 : Number(storedBest) || 0,
         bestBefore: 0, wins: storedWins,
         over: false, modal: false,
-        spot: { x: GOAL_CX, y: GOAL_Y + ROUNDS[0].cfg.dist },
-        cam: { x: GOAL_CX, k: CAM.span / DIST_BASE, tan: 0 },
+        spot: { x: GOAL_CX, y: GOAL_Y + DIST_BASE },
+        cam: { x: GOAL_CX, k: CAM.span / DIST_BASE, tan: 0, zGoal: CAM.zGoal },
         aimAngle: -Math.PI / 2,
         elev: ELEV_DEFAULT,
         power: AIM_PREVIEW_POWER,
@@ -400,7 +405,9 @@
         netShake: 0, shake: 0,
         kick: null, mood: null, windup: 0,
         aiPlan: null, aiKick: null, gkk: null, gkReadyT: 0,
-        gkKeyL: false, gkKeyR: false, gkTouchMove: 0, gkMove: 0, gkHover: false
+        gkKeyL: false, gkKeyR: false, gkTouchMove: 0, gkMove: 0, gkHover: false,
+        gkFx: null,            // 골키퍼 턴 결과 배지·임팩트 연출 { type:'save'|'goal'|'miss', t, sub, x, y }
+        rings: [], sparks: []  // 임팩트 링·스파크(화면 좌표)
       };
       S.bestBefore = S.best;
       var press = null;        // 1단계: 캔버스를 누른 손가락/마우스 추적
@@ -414,9 +421,15 @@
          깊이(z)는 골라인 470 → 공 위치 130 → 카메라 뒤로 갈수록 작아진다. */
       function camSetup() {
         var gap = Math.max(1, S.spot.y - GOAL_Y);
-        S.cam.k = CAM.span / gap;
+        // 카메라 화각은 고정 — 프리킥이 가까우면 골대가 크게, 멀면 작게 보여 실제 거리감이 느껴진다
+        S.cam.k = CAM.span / DIST_BASE;
         S.cam.x = S.spot.x;
-        S.cam.tan = (GOAL_CX - S.spot.x) / CAM.zGoal;
+        S.cam.zGoal = CAM.zSpot + gap * S.cam.k;
+        S.cam.tan = (GOAL_CX - S.spot.x) / S.cam.zGoal;
+      }
+      /* 화면에서 골대 문(조준 가능 영역)의 아래 끝 — 거리에 따라 골대 위치가 달라지므로 매 프레임 계산 */
+      function aimZoneY() {
+        return Math.max(AIM_ZONE_Y, proj(GOAL_CX, GOAL_Y, 0).y + 20);
       }
       function zAt(gy) {
         var z;
@@ -711,148 +724,518 @@
         c.beginPath(); c.moveTo(fl.x - 1.5, flt.y + 10); c.lineTo(fl.x - 1.5, fl.y - 14); c.moveTo(fr.x - 1.5, frt.y + 10); c.lineTo(fr.x - 1.5, fr.y - 14); c.stroke();
       }
 
-      /* ── 그리기: 골키퍼(작고 아담한 비율 · 준비/다이빙/선방 자세 · 라운드별 상대 유니폼 색) ── */
-      function drawKeeperArm(c, sx, sy, a, e, side, save, pal) {
-        var a2 = a + e;
-        var ex = sx + Math.sin(a) * 16, ey = sy + Math.cos(a) * 16;
-        var wx = ex + Math.sin(a2) * 15, wy = ey + Math.cos(a2) * 15;
-        c.lineCap = 'round';
-        c.strokeStyle = pal.sleeve; c.lineWidth = 9;
-        c.beginPath(); c.moveTo(sx, sy); c.lineTo(sx + Math.sin(a) * 8, sy + Math.cos(a) * 8); c.stroke();
-        c.strokeStyle = '#f0c39a'; c.lineWidth = 6.2;
-        c.beginPath(); c.moveTo(sx + Math.sin(a) * 8, sy + Math.cos(a) * 8); c.lineTo(ex, ey); c.lineTo(wx, wy); c.stroke();
-        // 글러브
-        if (save > 0.02) {
-          c.save();
-          c.globalAlpha = Math.min(1, save * 1.2);
-          c.fillStyle = 'rgba(125,243,255,.35)';
-          c.beginPath(); c.arc(wx, wy, 11 + (1 - save) * 8, 0, Math.PI * 2); c.fill();
-          c.restore();
-        }
-        c.fillStyle = '#f7faff'; c.strokeStyle = '#2f6fe0'; c.lineWidth = 1.8;
-        c.beginPath(); c.arc(wx, wy, 6.6, 0, Math.PI * 2); c.fill(); c.stroke();
-        c.fillStyle = '#2f6fe0';
-        c.beginPath(); c.arc(wx + Math.sin(a2) * 1.4, wy + Math.cos(a2) * 1.4, 2.6, 0, Math.PI * 2); c.fill();
+      /* ── 그리기: 골키퍼(관절·글러브·표정 디테일 · 준비/다이빙/선방 세리머니/실점 좌절 자세) ──
+         모든 포즈는 무릎·팔꿈치·글러브 위치를 계산하는 공용 함수(keeperJoints)로 그려서,
+         내가 골키퍼일 때의 선방 판정 범위(gkReachShapes)도 화면에 그려진 글러브·몸통과
+         똑같은 위치를 쓴다 → 글러브가 공에 정확히 닿는 순간 선방! */
+      function legIK(hx, hy, fx, fy, bendDir, l1, l2) {
+        var dx = fx - hx, dy = fy - hy, d = Math.sqrt(dx * dx + dy * dy) || 0.001;
+        d = Math.min(d, l1 + l2 - 0.05); d = Math.max(d, Math.abs(l1 - l2) + 0.05);
+        var a = (l1 * l1 - l2 * l2 + d * d) / (2 * d);
+        var h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+        var mx = hx + dx * a / d, my = hy + dy * a / d;
+        var px = -dy / d * bendDir, py = dx / d * bendDir;
+        return { x: mx + px * h, y: my + py * h };
       }
-      function drawKeeperFigure(c, k) {
-        var pal = k.pal || PLAYER_KEEPER_PAL;
-        var lean = k.leanAmt, dive = Math.abs(lean), save = k.saveAnim;
+      function kpArmJ(sx, sy, arm, T) {
+        var a1 = arm.s, a2 = a1 + arm.e;
+        var ex = sx + Math.sin(a1) * 16, ey = sy + Math.cos(a1) * 16;
+        var wx = ex + Math.sin(a2) * 15, wy = ey + Math.cos(a2) * 15;
+        var gx0 = wx + Math.sin(a2) * 4.2, gy0 = wy + Math.cos(a2) * 4.2;
+        return { s: T(sx, sy), e: T(ex, ey), w: T(wx, wy), g: T(gx0, gy0), a2: a2, fist: !!arm.fist };
+      }
+      function keeperJoints(pose) {
+        var hipY = pose.hipY;
+        var tl = pose.torsoLean || 0, cl = Math.cos(tl), sl = Math.sin(tl);
+        function T(x, y) { return { x: x * cl - y * sl, y: hipY + x * sl + y * cl }; }
+        var armL = kpArmJ(-15, -31, pose.armL, T);
+        var armR = kpArmJ(15, -31, pose.armR, T);
+        var cr = pose.crouch || 0, spread = pose.spread || 0;
+        var fxL = -(13 + cr * 5 + spread * 12), fxR = (13 + cr * 5 + spread * 12);
+        var fyL = 0, fyR = 0;
+        if (pose.footL) { fxL = pose.footL[0]; fyL = pose.footL[1]; }
+        if (pose.footR) { fxR = pose.footR[0]; fyR = pose.footR[1]; }
+        var hipL = { x: -7, y: hipY + 1 }, hipR = { x: 7, y: hipY + 1 };
+        var knL = pose.kneel ? { x: -12, y: -5 } : legIK(hipL.x, hipL.y, fxL, fyL, 1, 25, 26);
+        var knR = pose.kneel ? { x: 12, y: -5 } : legIK(hipR.x, hipR.y, fxR, fyR, -1, 25, 26);
+        return {
+          hipY: hipY, hipL: hipL, hipR: hipR, knL: knL, knR: knR,
+          footL: { x: fxL, y: fyL }, footR: { x: fxR, y: fyR },
+          armL: armL, armR: armR, head: T(0, -47), chest: T(0, -19),
+          shoulderL: T(-15, -31), shoulderR: T(15, -31)
+        };
+      }
+      /* ── 골키퍼 포즈 ─────────────────────────────────────────── */
+      function kpReady(t, lean) {
+        var br = Math.sin(t * 3.1);
+        lean = lean || 0;
+        var crouch = 0.72 + br * 0.05;
+        return {
+          hipY: -50 + crouch * 9, crouch: crouch, spread: 0.25 + Math.abs(lean) * 0.25,
+          torsoLean: 0.09 + lean * 0.16, headTilt: 0.02 - lean * 0.05, expr: 'ready',
+          armL: { s: -0.82 + br * 0.045 - lean * 0.12, e: -0.55, fist: false },
+          armR: { s: 0.82 - br * 0.045 - lean * 0.12, e: 0.55, fist: false }
+        };
+      }
+      function kpDive(dir, high, ep) {
+        var s = dir || 1;
+        if (dir === 0) {
+          if (high) return { hipY: -50, crouch: 0.1, spread: 0.35, torsoLean: 0.02, headTilt: -0.08, expr: 'strain',
+            armL: { s: -2.72, e: -0.16, fist: false }, armR: { s: 2.72, e: 0.16, fist: false } };
+          return { hipY: -41, crouch: 0.9, spread: 0.5, torsoLean: 0.12, headTilt: 0.05, expr: 'strain',
+            armL: { s: -1.05, e: -0.2, fist: false }, armR: { s: 1.05, e: 0.2, fist: false } };
+        }
+        if (high) {
+          var leadH = { s: s * 2.60, e: s * 0.18, fist: false };
+          var trailH = { s: -s * 2.82, e: -s * 0.12, fist: false };
+          return { hipY: -50, crouch: 0.1, spread: 0.35, torsoLean: 0.04, headTilt: -0.10, expr: 'strain',
+            armL: s > 0 ? trailH : leadH, armR: s > 0 ? leadH : trailH };
+        }
+        var leadL = { s: s * 1.92, e: s * 0.16, fist: false };
+        var trailL = { s: -s * 2.78, e: -s * 0.14, fist: false };
+        return { hipY: -50, crouch: 0.12, spread: 0.65, torsoLean: 0.06, headTilt: 0.04, expr: 'strain',
+          armL: s > 0 ? trailL : leadL, armR: s > 0 ? leadL : trailL };
+      }
+      function kpDiveWhiff(dir, high, t) {
+        var s = dir || 1, fl = Math.sin(t * 26) * 0.16;
+        if (dir === 0) {
+          return { hipY: -47, crouch: 0.3, spread: 0.5, torsoLean: 0.12, headTilt: 0.1, expr: 'strain',
+            armL: { s: -2.5 + fl, e: -0.5, fist: false }, armR: { s: 2.5 - fl, e: 0.5, fist: false } };
+        }
+        var lead = { s: s * (2.3 + fl), e: s * 0.3, fist: false };
+        var trail = { s: -s * 2.5 - s * fl * 0.5, e: -s * 0.2, fist: false };
+        return { hipY: -48, crouch: 0.2, spread: 0.75, torsoLean: 0.05, headTilt: 0.12, expr: 'strain',
+          armL: s > 0 ? trail : lead, armR: s > 0 ? lead : trail };
+      }
+      function kpCelebrate(t) {
+        var pump = Math.sin(t * 11), br = Math.sin(t * 8);
+        return {
+          hipY: -50 + 0.26 * 9, crouch: 0.26, spread: 0.3,
+          torsoLean: -0.07 + 0.03 * br, headTilt: -0.10, expr: 'happy',
+          armL: { s: -2.35 - 0.12 * pump, e: -0.30 - 0.10 * pump, fist: true },
+          armR: { s: 2.52 + 0.10 * pump, e: 0.80 + 0.14 * pump, fist: true }
+        };
+      }
+      function kpDejected(t) {
+        if (t < 0.55) {
+          // 무릎 꿇고 한 손을 잔디에 짚으며 고개 숙임
+          var k = easeOut(clamp(t / 0.25, 0, 1));
+          return {
+            hipY: -22, kneel: true, crouch: 0, spread: 0, torsoLean: 0.62, headTilt: 0.52, expr: 'sad',
+            armL: { s: lerp(-1.0, -1.15, k), e: -0.5, fist: true },
+            armR: { s: lerp(0.8, 0.52, k), e: 0.06, fist: true }
+          };
+        }
+        // 이어서 두 손으로 머리를 감싸 쥐고 흐느낌
+        var h = easeOut(clamp((t - 0.55) / 0.32, 0, 1));
+        var sob = Math.sin(t * 6.5) * h;
+        return {
+          hipY: -22 - 4 * h, kneel: true, crouch: 0, spread: 0,
+          torsoLean: lerp(0.62, 0.30, h) + sob * 0.014, headTilt: 0.55 + 0.035 * sob, expr: 'sad',
+          armL: { s: lerp(-1.15, -2.86, h), e: lerp(-0.5, -1.25, h), fist: true },
+          armR: { s: lerp(0.52, 2.86, h), e: lerp(0.06, 1.25, h), fist: true }
+        };
+      }
+      function kpRelief(t) {
+        return {
+          hipY: -50 + 0.35 * 9, crouch: 0.35, spread: 0.3, torsoLean: 0.03, headTilt: 0.02, expr: 'relief',
+          armL: { s: -0.5, e: -0.35, fist: false }, armR: { s: 0.5, e: 0.35, fist: false }
+        };
+      }
+      /* ── 골키퍼 그림 부품 ───────────────────────────────────── */
+      function drawKeeperLegFK(c, hip, knee, foot, pal, kneel, side) {
         c.lineCap = 'round'; c.lineJoin = 'round';
-        // 다리(살짝 굽힌 준비 자세)
-        c.strokeStyle = pal.shorts; c.lineWidth = 8.5;
-        c.beginPath(); c.moveTo(-6, -45); c.lineTo(-9.5, -23); c.moveTo(6, -45); c.lineTo(9.5, -23); c.stroke();
-        c.strokeStyle = pal.sock; c.lineWidth = 6.8;
-        c.beginPath(); c.moveTo(-9.5, -24); c.lineTo(-10.5, -6); c.moveTo(9.5, -24); c.lineTo(10.5, -6); c.stroke();
-        c.strokeStyle = '#1c2258'; c.lineWidth = 6.9;
-        c.beginPath(); c.moveTo(-9.9, -15); c.lineTo(-10.1, -12); c.moveTo(9.9, -15); c.lineTo(10.1, -12); c.stroke();
+        // 허벅지: 반바지 → 피부
+        var mx = lerp(hip.x, knee.x, 0.58), my = lerp(hip.y, knee.y, 0.58);
+        c.strokeStyle = pal.shorts; c.lineWidth = 12.5;
+        c.beginPath(); c.moveTo(hip.x, hip.y); c.lineTo(mx, my); c.stroke();
+        c.strokeStyle = '#e6b184'; c.lineWidth = 10.2;
+        c.beginPath(); c.moveTo(lerp(hip.x, knee.x, 0.52), lerp(hip.y, knee.y, 0.52)); c.lineTo(knee.x, knee.y); c.stroke();
+        // 정강이·양말·축구화
+        if (kneel) {
+          // 무릎 꿇음: 정강이는 뒤로 접혀 축구화만 옆에 보인다
+          c.fillStyle = pal.sock; c.beginPath(); c.ellipse(knee.x + side * 7, knee.y - 2.5, 8.5, 4.6, side * 0.18, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#151a3a';
+          rr(c, knee.x + side * 10 - 6, knee.y - 5, 14, 7.5, 3.4); c.fill();
+          c.fillStyle = '#ffd23d'; c.fillRect(knee.x + side * 10 - 3, knee.y - 0.6, 6, 1.6);
+          return;
+        }
+        var sx = lerp(knee.x, foot.x, 0.38), sy = lerp(knee.y, foot.y, 0.38);
+        c.strokeStyle = '#e6b184'; c.lineWidth = 8.4;
+        c.beginPath(); c.moveTo(knee.x, knee.y); c.lineTo(foot.x, foot.y); c.stroke();
+        c.strokeStyle = pal.sock; c.lineWidth = 8.8;
+        c.beginPath(); c.moveTo(sx, sy); c.lineTo(foot.x, foot.y); c.stroke();
+        // 양말 줄무늬
+        c.strokeStyle = pal.trim; c.lineWidth = 9.2;
+        c.beginPath();
+        c.moveTo(lerp(sx, foot.x, 0.16), lerp(sy, foot.y, 0.16)); c.lineTo(lerp(sx, foot.x, 0.30), lerp(sy, foot.y, 0.30));
+        c.stroke();
+        // 무릎 보호대(디테일)
+        c.fillStyle = 'rgba(18,32,82,.30)';
+        c.beginPath(); c.arc(knee.x, knee.y, 4.4, 0, Math.PI * 2); c.fill();
         // 축구화
-        c.fillStyle = '#111633';
-        rr(c, -17, -7, 13, 8, 3.5); c.fill(); rr(c, 4, -7, 13, 8, 3.5); c.fill();
-        c.fillStyle = '#ffd23d'; c.fillRect(-15, -1.5, 9, 2); c.fillRect(6, -1.5, 9, 2);
+        c.save();
+        c.translate(foot.x, foot.y);
+        c.rotate(clamp((foot.x - hip.x) * 0.03, -0.5, 0.5));
+        c.fillStyle = '#151a3a'; rr(c, side > 0 ? -5 : -12, -3.4, 17, 9, 4.2); c.fill();
+        c.fillStyle = '#ffd23d'; c.fillRect(side > 0 ? -1 : -9, 1.6, 9, 1.8);
+        c.fillStyle = 'rgba(255,255,255,.85)'; c.fillRect(side > 0 ? 2 : -7, -2, 4.5, 1.6);
+        c.restore();
+      }
+      function drawKeeperGlove(c, gx, gy, a2, pal, fist) {
+        c.save();
+        c.translate(gx, gy);
+        c.rotate(Math.PI - a2);          // 글러브 앞쪽(손끝)이 팔 방향을 향하도록
+        c.lineCap = 'round';
+        // 손목 밴드(유니폼 컬러)
+        c.strokeStyle = pal.main; c.lineWidth = 6.6;
+        c.beginPath(); c.moveTo(0, 8.5); c.lineTo(0, 11.5); c.stroke();
+        c.strokeStyle = pal.trim; c.lineWidth = 2.2;
+        c.beginPath(); c.moveTo(-3.2, 9.2); c.lineTo(3.2, 9.2); c.stroke();
+        if (fist) {
+          // 불끈 쥔 주먹
+          c.fillStyle = '#f8fbff'; c.strokeStyle = '#2f6fe0'; c.lineWidth = 1.7;
+          c.beginPath(); c.arc(0, -2, 7.8, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.strokeStyle = 'rgba(47,111,224,.7)'; c.lineWidth = 1.3;
+          c.beginPath(); c.arc(0, -2, 5.0, -1.2, 1.2); c.stroke();
+          c.fillStyle = pal.main;
+          c.beginPath(); c.arc(0, -1.6, 2.9, 0, Math.PI * 2); c.fill();
+        } else {
+          // 펼친 글러브: 손가락 4개 + 엄지 + 손바닥 패치
+          c.fillStyle = '#f8fbff'; c.strokeStyle = '#2f6fe0'; c.lineWidth = 1.5;
+          for (var i = 0; i < 4; i++) {
+            var fx = -6.3 + i * 4.2;
+            var fl = (i === 1 || i === 2) ? 1.5 : 0;
+            c.beginPath(); c.moveTo(fx, -8.6); c.lineTo(fx, -14.6 - fl);
+            c.strokeStyle = '#f8fbff'; c.lineWidth = 4.6; c.stroke();
+            c.strokeStyle = '#2f6fe0'; c.lineWidth = 1.15; c.stroke();
+          }
+          c.beginPath(); c.moveTo(7.6, -1.2); c.lineTo(11.8, -4.6);
+          c.strokeStyle = '#f8fbff'; c.lineWidth = 4.8; c.stroke();
+          c.strokeStyle = '#2f6fe0'; c.lineWidth = 1.15; c.stroke();
+          c.fillStyle = '#f8fbff'; c.strokeStyle = '#2f6fe0'; c.lineWidth = 1.7;
+          c.beginPath(); c.ellipse(0, -3, 8.4, 8.2, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+          c.fillStyle = pal.main; c.globalAlpha = 0.85;
+          c.beginPath(); c.ellipse(0, -2.4, 4.5, 4.3, 0, 0, Math.PI * 2); c.fill();
+          c.globalAlpha = 1;
+        }
+        c.restore();
+      }
+      function drawKeeperArmFK(c, aw, pal) {
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        // 소매(팀 컬러) → 끝단 트림
+        var ux = lerp(aw.s.x, aw.e.x, 0.55), uy = lerp(aw.s.y, aw.e.y, 0.55);
+        c.strokeStyle = pal.main; c.lineWidth = 10.2;
+        c.beginPath(); c.moveTo(aw.s.x, aw.s.y); c.lineTo(ux, uy); c.stroke();
+        c.strokeStyle = pal.trim; c.lineWidth = 10.6;
+        var tx = lerp(aw.s.x, aw.e.x, 0.47), ty = lerp(aw.s.y, aw.e.y, 0.47);
+        c.beginPath(); c.moveTo(tx, ty); c.lineTo(lerp(tx, aw.e.x, 0.24), lerp(ty, aw.e.y, 0.24)); c.stroke();
+        // 팔(피부)
+        c.strokeStyle = '#e9b88d'; c.lineWidth = 8.2;
+        c.beginPath(); c.moveTo(ux, uy); c.lineTo(aw.e.x, aw.e.y); c.lineTo(aw.w.x, aw.w.y); c.stroke();
+        // 팔꿈치 보호대
+        c.fillStyle = 'rgba(18,32,82,.32)';
+        c.beginPath(); c.arc(aw.e.x, aw.e.y, 4.3, 0, Math.PI * 2); c.fill();
+        drawKeeperGlove(c, aw.g.x, aw.g.y, aw.a2, pal, aw.fist);
+      }
+      function drawKeeperHead(c, head, pose, pal) {
+        c.save();
+        c.translate(head.x, head.y);
+        c.rotate(pose.headTilt || 0);
+        // 목
+        c.fillStyle = '#e2ad82'; rr(c, -4.6, 7.5, 9.2, 11, 3.2); c.fill();
+        // 귀
+        c.fillStyle = '#e9b88d';
+        c.beginPath(); c.arc(-10.6, 0.5, 3.2, 0, Math.PI * 2); c.arc(10.6, 0.5, 3.2, 0, Math.PI * 2); c.fill();
+        // 얼굴
+        c.fillStyle = '#f0c39a'; c.beginPath(); c.arc(0, 0, 10.6, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = 'rgba(70,45,30,.35)'; c.lineWidth = 1; c.stroke();
+        // 머리카락(스포츠컷)
+        c.fillStyle = '#2a2036';
+        c.beginPath(); c.arc(0, -1.2, 10.9, Math.PI * 0.98, Math.PI * 2.02);
+        c.quadraticCurveTo(5, -9.5, -2, -7.5); c.quadraticCurveTo(-7, -7.6, -10.6, -1.8); c.closePath(); c.fill();
+        c.fillStyle = '#231a2e';
+        c.beginPath(); c.ellipse(-9.7, -2.4, 2.1, 4.2, 0.24, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(9.7, -2.4, 2.1, 4.2, -0.24, 0, Math.PI * 2); c.fill();
+        // 표정
+        var ex = pose.expr || 'ready';
+        c.strokeStyle = '#1a1c3a'; c.fillStyle = '#1a1c3a'; c.lineWidth = 1.2; c.lineCap = 'round';
+        if (ex === 'happy') {
+          c.beginPath(); c.arc(-4.2, -0.4, 2.5, Math.PI * 1.10, Math.PI * 1.90); c.stroke();
+          c.beginPath(); c.arc(4.2, -0.4, 2.5, Math.PI * 1.10, Math.PI * 1.90); c.stroke();
+          c.fillStyle = '#7a2430';
+          c.beginPath(); c.moveTo(-4.6, 2.8); c.quadraticCurveTo(0, 8.6, 4.6, 2.8); c.closePath(); c.fill();
+          c.fillStyle = '#ffffff'; c.fillRect(-3.2, 3.3, 6.4, 1.5);
+        } else if (ex === 'sad') {
+          c.beginPath(); c.moveTo(-6.6, -3.6); c.lineTo(-2.0, -2.2); c.moveTo(6.6, -3.6); c.lineTo(2.0, -2.2); c.stroke();
+          c.beginPath(); c.moveTo(-5.8, 0); c.lineTo(-2.2, 0.6); c.moveTo(5.8, 0); c.lineTo(2.2, 0.6); c.stroke();
+          c.beginPath(); c.moveTo(-3.6, 5.2); c.quadraticCurveTo(0, 2.8, 3.6, 5.2); c.stroke();
+          c.fillStyle = '#8fd8ff';
+          c.beginPath(); c.moveTo(8.4, -5.4); c.quadraticCurveTo(10.6, -2.4, 8.4, -1.2); c.quadraticCurveTo(6.2, -2.4, 8.4, -5.4); c.fill();
+        } else if (ex === 'strain') {
+          c.fillStyle = '#ffffff';
+          c.beginPath(); c.ellipse(-4.2, -0.6, 2.7, 2.3, 0, 0, Math.PI * 2); c.ellipse(4.2, -0.6, 2.7, 2.3, 0, 0, Math.PI * 2); c.fill();
+          c.fillStyle = '#1a1c3a';
+          c.beginPath(); c.arc(-3.8, -0.4, 1.25, 0, Math.PI * 2); c.arc(4.6, -0.4, 1.25, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.moveTo(-7.0, -4.8); c.lineTo(-1.8, -3.3); c.moveTo(7.0, -4.8); c.lineTo(1.8, -3.3); c.stroke();
+          c.fillStyle = '#7a2430';
+          c.beginPath(); c.ellipse(0, 4.7, 3.5, 2.9, 0, 0, Math.PI * 2); c.fill();
+        } else if (ex === 'relief') {
+          c.beginPath(); c.moveTo(-6.2, -0.5); c.lineTo(-2.4, -0.5); c.moveTo(6.2, -0.5); c.lineTo(2.4, -0.5); c.stroke();
+          c.beginPath(); c.moveTo(-3.0, 4.2); c.quadraticCurveTo(0, 6.4, 3.0, 4.2); c.stroke();
+        } else {
+          c.beginPath(); c.arc(-4.2, -0.3, 1.5, 0, Math.PI * 2); c.arc(4.2, -0.3, 1.5, 0, Math.PI * 2); c.fill();
+          c.beginPath(); c.moveTo(-6.8, -3.9); c.lineTo(-1.8, -2.8); c.moveTo(6.8, -3.9); c.lineTo(1.8, -2.8); c.stroke();
+          c.beginPath(); c.moveTo(-2.6, 4.4); c.lineTo(2.6, 4.4); c.stroke();
+        }
+        c.restore();
+      }
+      function drawKeeperFigure(c, pose, pal) {
+        var J = keeperJoints(pose);
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        // 다리
+        drawKeeperLegFK(c, J.hipL, J.knL, J.footL, pal, pose.kneel, -1);
+        drawKeeperLegFK(c, J.hipR, J.knR, J.footR, pal, pose.kneel, 1);
+        // 상체(허리 기준 회전)
+        c.save();
+        c.translate(0, J.hipY);
+        c.rotate(pose.torsoLean || 0);
         // 반바지
-        c.fillStyle = pal.shorts; rr(c, -13.5, -52, 27, 17, 6); c.fill();
-        c.fillStyle = pal.trim; c.fillRect(-13.5, -51, 3, 14); c.fillRect(10.5, -51, 3, 14); c.fill();
-        // 팔 자세(높은 다이빙이면 양손을 위로 뻗는다)
-        var aL, eL, aR, eR;
-        if (save > 0.02) { aL = -2.35; eL = -0.15; aR = 2.35; eR = 0.15; }
-        else if (k.highDive) { aL = -2.25; eL = -0.15; aR = 2.25; eR = 0.15; }
-        else if (lean < -0.12) { aL = -1.15 - dive * 1.25; eL = -0.12; aR = 0.95 + dive * 0.15; eR = 0.45; }
-        else if (lean > 0.12) { aR = 1.15 + dive * 1.25; eR = 0.12; aL = -0.95 - dive * 0.15; eL = -0.45; }
-        else { aL = -1.05; eL = -0.4; aR = 1.05; eR = 0.4; }
-        drawKeeperArm(c, -14, -83, aL, eL, -1, save, pal);
-        drawKeeperArm(c, 14, -83, aR, eR, 1, save, pal);
-        // 상의(상대 팀 컬러)
-        var jg = c.createLinearGradient(0, -92, 0, -48);
-        jg.addColorStop(0, pal.light); jg.addColorStop(0.55, pal.main); jg.addColorStop(1, pal.dark);
+        c.fillStyle = pal.shorts; rr(c, -15.5, -6, 31, 20, 7); c.fill();
+        c.strokeStyle = 'rgba(8,14,40,.5)'; c.lineWidth = 1.3; c.stroke();
+        c.fillStyle = pal.trim; rr(c, -15.5, -5, 3.4, 16, 1.6); c.fill(); rr(c, 12.1, -5, 3.4, 16, 1.6); c.fill();
+        // 상의(팀 컬러)
+        var jg = c.createLinearGradient(0, -37, 0, 4);
+        jg.addColorStop(0, pal.light); jg.addColorStop(0.52, pal.main); jg.addColorStop(1, pal.dark);
         c.fillStyle = jg;
         c.beginPath();
-        c.moveTo(-12, -48); c.lineTo(-16, -80); c.quadraticCurveTo(-16, -90, -8, -91);
-        c.lineTo(8, -91); c.quadraticCurveTo(16, -90, 16, -80); c.lineTo(12, -48);
-        c.quadraticCurveTo(0, -45, -12, -48); c.closePath(); c.fill();
-        c.strokeStyle = 'rgba(16,24,70,.55)'; c.lineWidth = 1.6; c.stroke();
-        // 목 깃
-        c.fillStyle = pal.shorts; c.beginPath(); c.ellipse(0, -90, 6.5, 2.6, 0, 0, Math.PI * 2); c.fill();
+        c.moveTo(-13, 3); c.lineTo(-16.6, -20);
+        c.quadraticCurveTo(-17.6, -30, -10, -33);
+        c.quadraticCurveTo(-6.5, -34, -5, -37);
+        c.lineTo(5, -37);
+        c.quadraticCurveTo(6.5, -34, 10, -33);
+        c.quadraticCurveTo(17.6, -30, 16.6, -20);
+        c.lineTo(13, 3);
+        c.quadraticCurveTo(0, 7.5, -13, 3);
+        c.closePath(); c.fill();
+        c.strokeStyle = 'rgba(16,24,70,.55)'; c.lineWidth = 1.5; c.stroke();
         // 옆 라인
-        c.strokeStyle = 'rgba(18,32,82,.45)'; c.lineWidth = 1.6;
-        c.beginPath(); c.moveTo(-12.5, -52); c.lineTo(-14.5, -82); c.moveTo(12.5, -52); c.lineTo(14.5, -82); c.stroke();
+        c.strokeStyle = pal.trim; c.lineWidth = 2.2;
+        c.beginPath(); c.moveTo(-14.9, 1); c.lineTo(-15.8, -22); c.moveTo(14.9, 1); c.lineTo(15.8, -22); c.stroke();
+        // 가슴 지그재그 무늬
+        c.strokeStyle = 'rgba(255,255,255,.32)'; c.lineWidth = 2.4;
+        c.beginPath(); c.moveTo(-11, -23); c.lineTo(0, -13.5); c.lineTo(11, -23); c.stroke();
+        // V넥 깃
+        c.fillStyle = pal.shorts;
+        c.beginPath(); c.moveTo(-6, -37); c.lineTo(0, -28); c.lineTo(6, -37); c.closePath(); c.fill();
+        c.strokeStyle = pal.trim; c.lineWidth = 1.9;
+        c.beginPath(); c.moveTo(-7, -36); c.lineTo(0, -26.5); c.lineTo(7, -36); c.stroke();
         // 등번호 1
-        c.fillStyle = pal.num || '#122052'; c.font = '900 17px ' + FONT;
+        c.fillStyle = pal.num || '#122052'; c.font = '900 18px ' + FONT;
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillText('1', 0, -67);
+        c.fillText('1', 0, -14);
+        c.restore();
+        // 팔(몸통 앞에 그린다)
+        drawKeeperArmFK(c, J.armL, pal);
+        drawKeeperArmFK(c, J.armR, pal);
         // 머리
-        c.fillStyle = '#f0c39a'; rr(c, -4, -97, 8, 8, 3); c.fill();
-        c.beginPath(); c.arc(0, -104, 8.8, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = 'rgba(60,40,30,.35)'; c.lineWidth = 1; c.stroke();
-        // 머리카락
-        c.fillStyle = '#2a2138';
-        c.beginPath(); c.arc(0, -105.5, 9, Math.PI * 1.02, Math.PI * 1.98); c.quadraticCurveTo(4, -109, -9, -103); c.closePath(); c.fill();
-        // 눈썹·눈·입
-        c.fillStyle = '#1a1c3a';
-        c.beginPath(); c.arc(-3.2, -103.5, 1.3, 0, Math.PI * 2); c.arc(3.2, -103.5, 1.3, 0, Math.PI * 2); c.fill();
-        c.strokeStyle = '#1a1c3a'; c.lineWidth = 1.1;
-        c.beginPath(); c.moveTo(-5.2, -106.2); c.lineTo(-1.8, -105.5); c.moveTo(5.2, -106.2); c.lineTo(1.8, -105.5); c.stroke();
-        c.beginPath(); c.moveTo(-1.8, -99.5); c.lineTo(1.8, -99.5); c.stroke();
-        // 선방 이펙트
-        if (save > 0.02) {
-          c.save();
-          c.strokeStyle = 'rgba(125,243,255,' + Math.min(1, save).toFixed(2) + ')';
-          c.lineWidth = 3.4; c.lineCap = 'round';
-          for (var i = 0; i < 6; i++) {
-            var a = i * Math.PI / 3 + 0.3;
-            var r0 = 30 + (1 - save) * 16, r1 = r0 + 12;
-            c.beginPath(); c.moveTo(Math.cos(a) * r0, -62 + Math.sin(a) * r0);
-            c.lineTo(Math.cos(a) * r1, -62 + Math.sin(a) * r1); c.stroke();
+        drawKeeperHead(c, J.head, pose, pal);
+        return J;
+      }
+      /* ── 골키퍼 시점(내 수비) 포즈 상태 ─────────────────────────
+         outcome(선방/실점/빗나감)과 resT(결과 후 경과 시간)에 따라
+         다이빙 → 착지 → 세리머니(SAVE) 또는 헛손질 → 미끄러짐 → 좌절(GOAL)로 이어진다. */
+      function gkFigureState(g) {
+        var st = { x: g.x, rot: 0, lift: 0, pose: null, ks: GK_SCALE, stage: 'ready' };
+        var t = S.time, d = g.dir || 0;
+        function travel(ep) { return d * GK_DIVE_TRAVEL * ep; }
+        var diveLift = function () { return d === 0 ? (g.high ? 68 : 0) : (g.high ? 80 : 18); };
+        var diveRot = function () { return d === 0 ? 0 : d * (g.high ? 0.56 : 0.98); };
+        if (g.outcome) {
+          var rt = g.resT;
+          if (g.outcome === 'save' || g.outcome === 'catch') {
+            var ep = easeOut(clamp(g.t / g.dur, 0, 1));
+            st.x = clamp(g.x + travel(ep), GOAL_X0 - 12, GOAL_X1 + 12);
+            if (rt < 0.30) {
+              var land = easeOut(clamp(rt / 0.30, 0, 1));
+              st.rot = diveRot() * (1 - land);
+              st.lift = diveLift() * ep * (1 - land);
+              st.pose = kpDive(d, g.high, ep);
+              st.stage = 'land';
+            } else {
+              var ct = rt - 0.30;
+              st.pose = kpCelebrate(ct);
+              st.lift = Math.abs(Math.sin(ct * 8)) * 6;
+              st.stage = 'celebrate';
+            }
+            return st;
           }
-          c.restore();
+          if (g.outcome === 'goal') {
+            st.x = clamp(g.x + travel(1), GOAL_X0 - 12, GOAL_X1 + 12);
+            if (rt < 0.42) {
+              var sl = easeInOut(clamp(rt / 0.42, 0, 1));
+              st.rot = diveRot() + (d === 0 ? 0 : d * 0.44 * sl);
+              st.lift = diveLift() * (1 - sl);
+              st.pose = kpDiveWhiff(d, g.high, rt);
+              st.stage = 'whiff';
+            } else if (rt < 0.95) {
+              var k2 = easeInOut(clamp((rt - 0.42) / 0.53, 0, 1));
+              st.rot = (diveRot() + (d === 0 ? 0 : d * 0.44)) * (1 - k2);
+              st.lift = 0;
+              st.pose = k2 < 0.55 ? kpDiveWhiff(d, g.high, rt) : kpDejected(0);
+              st.stage = 'fall';
+            } else {
+              st.pose = kpDejected(rt - 0.95);
+              st.stage = 'dejected';
+            }
+            return st;
+          }
+          // 위기 모면(빗나감·골대 강타): 착지 후 안도
+          var ep3 = easeOut(clamp(g.t / g.dur, 0, 1));
+          st.x = clamp(g.x + travel(ep3), GOAL_X0 - 12, GOAL_X1 + 12);
+          var land3 = easeOut(clamp(rt / 0.32, 0, 1));
+          st.rot = diveRot() * (1 - land3);
+          st.lift = diveLift() * ep3 * (1 - land3);
+          if (rt < 0.32) st.pose = (d || g.high) ? kpDive(d, g.high, ep3) : kpReady(t, 0);
+          else st.pose = kpRelief(rt - 0.32);
+          st.stage = 'miss';
+          return st;
         }
+        if (g.diving) {
+          var epd = easeOut(clamp(g.t / g.dur, 0, 1));
+          st.x = clamp(g.x + travel(epd), GOAL_X0 - 12, GOAL_X1 + 12);
+          st.rot = diveRot() * epd;
+          st.lift = diveLift() * epd;
+          st.pose = kpDive(d, g.high, epd);
+          st.stage = 'dive';
+          return st;
+        }
+        st.pose = kpReady(t, g.move || 0);
+        return st;
+      }
+      /* 피겨 로컬 좌표 → 골문 평면 월드 좌표(gx, 높이 h) — 화면에 그려진 그대로의 픽셀 기준 */
+      function gkLocalToWorld(st, pt) {
+        var c = Math.cos(st.rot), s = Math.sin(st.rot);
+        var rx = pt.x * c - pt.y * s, ry = pt.x * s + pt.y * c;
+        var p0 = projGK(st.x, GOAL_Y + 7, 0);
+        var sx = p0.x + rx * st.ks, sy = p0.y - st.lift + ry * st.ks;
+        var g0 = projGK(480, GOAL_Y, 0);
+        return { x: 480 + (sx - W / 2) / (GKCAM.focal / GKCAM.back), h: (g0.y - sy) / (GKCAM.focal / GKCAM.back) };
+      }
+      function gkLocalToScreen(st, pt) {
+        var c = Math.cos(st.rot), s = Math.sin(st.rot);
+        var rx = pt.x * c - pt.y * s, ry = pt.x * s + pt.y * c;
+        var p0 = projGK(st.x, GOAL_Y + 7, 0);
+        return { x: p0.x + rx * st.ks, y: p0.y - st.lift + ry * st.ks };
+      }
+      /* 선방 판정 범위 — 화면에 그린 글러브·팔·몸통·머리·다리 원들과 100% 같은 좌표 */
+      function gkReachShapes(g) {
+        var st = gkFigureState(g);
+        var J = keeperJoints(st.pose);
+        var out = [];
+        function add(pt, r, kind, side) { var w = gkLocalToWorld(st, pt); out.push({ x: w.x, y: w.h, r: r, kind: kind, side: side || 0 }); }
+        add(J.armL.g, 23, 'glove', -1); add(J.armR.g, 23, 'glove', 1);
+        add(J.armL.w, 13, 'arm', -1); add(J.armR.w, 13, 'arm', 1);
+        add(J.armL.e, 13, 'arm', -1); add(J.armR.e, 13, 'arm', 1);
+        add(J.chest, 21, 'body', 0);
+        add({ x: 0, y: J.hipY - 4 }, 18, 'body', 0);
+        add(J.head, 19, 'body', 0);
+        add(J.knL, 14, 'leg', -1); add(J.knR, 14, 'leg', 1);
+        // 다이빙 중 몸이 날아간 궤적(출발 자리 ~ 몸통)을 쓸어 마는 휩쓸기 범위:
+        // 몸과 출발 자리 사이에 빈 공간이 생기지 않아 몸을 날린 폭 전체를 자연스럽게 막는다.
+        if (g.diving) {
+          var travel = st.x - g.x;
+          if (Math.abs(travel) > 6) {
+            var torso = gkLocalToWorld(st, J.chest);
+            for (var bi = 1; bi <= 2; bi++) {
+              var f = bi * 0.34;
+              out.push({ x: g.x + (torso.x - g.x) * f, y: 50 + (torso.h - 50) * f, r: 25, kind: 'body', side: 0 });
+            }
+            out.push({ x: g.x + travel * 0.34, y: 20, r: 23, kind: 'leg', side: 0 });
+          }
+        }
+        return out;
+      }
+      /* 아래 호환용: 기존 gkReach() 자리 — 골키퍼 판정 원 목록 반환 */
+      function gkReach() {
+        var g = S.gkk;
+        if (!g) return { shapes: [{ x: GOAL_CX, y: 50, r: 60, kind: 'body' }] };
+        return { shapes: gkReachShapes(g) };
       }
       function drawKeeper(c) {
         var k = S.keeper;
         var p = proj(k.x, GOAL_Y + 7, 0);
-        var ks = KEEPER_SCALE * (p.s / 1.296);
+        var ks = KEEPER_SCALE * 1.13 * (p.s / 1.296);
+        var pose, rot = 0, lift = 0;
+        if (k.mood === 'save') {
+          pose = kpCelebrate(k.moodT + 0.45);
+          lift = Math.abs(Math.sin(k.moodT * 8)) * 4;
+        } else if (k.mood === 'conceded') {
+          pose = kpDejected(0.62 + Math.min(1.5, k.moodT));
+        } else {
+          pose = kpReady(S.time, k.leanAmt || 0);
+          rot = (k.leanAmt || 0) * 0.26;
+        }
         c.save();
         c.fillStyle = 'rgba(0,0,0,.34)';
-        c.beginPath(); c.ellipse(p.x, p.y + 2, 27, 6.6, 0, 0, Math.PI * 2); c.fill();
-        c.translate(p.x, p.y);
-        c.translate(0, -Math.min(12, Math.abs(k.leanAmt) * 10));
-        c.rotate(k.leanAmt * 0.62);
+        c.beginPath(); c.ellipse(p.x, p.y + 2, 26, 6.4, 0, 0, Math.PI * 2); c.fill();
+        c.translate(p.x, p.y - lift);
+        c.rotate(rot);
         c.scale(ks, ks);
-        drawKeeperFigure(c, k);
+        drawKeeperFigure(c, pose, k.pal);
         c.restore();
       }
-      /* 골키퍼 시점(내 수비): 골문 정면에서 크게 보이는 내 골키퍼 — 좌우 이동·다이빙 회전 */
+      /* 골키퍼 시점(내 수비): 골문 정면에서 크게 보이는 내 골키퍼 — 좌우 이동·다이빙·세리머니·좌절 */
       function drawGKeeper(c) {
         var g = S.gkk;
         if (!g) return;
-        var ep = g.diving ? easeOut(clamp(g.t / g.dur, 0, 1)) : 0;
-        var offW = g.diving ? (g.dir || 0) * 104 * ep : 0;      // 판정 범위(gkReach)와 똑같은 월드 이동량
-        var p = projGK(g.x + offW, GOAL_Y + 7, 0);
+        var st = gkFigureState(g);
         var p0 = projGK(g.x, GOAL_Y + 7, 0);
-        var ks = 1.72 * (p.s / 2.55);
+        var p = projGK(st.x, GOAL_Y + 7, 0);
+        var ks = GK_SCALE;
         c.save();
-        // 그림자: 다이빙하면 몸이 뜨므로 원래 자리에 약해지며 남는다
-        c.fillStyle = 'rgba(0,0,0,' + (0.36 - 0.14 * ep).toFixed(2) + ')';
-        c.beginPath(); c.ellipse(p0.x, p0.y + 3, 52 - 10 * ep, 12 - 2 * ep, 0, 0, Math.PI * 2); c.fill();
-        c.translate(p.x, p.y);
-        if (g.diving) {
-          c.translate(0, -(g.high ? 44 : 16) * ep);
-          c.rotate(((g.dir || 0) * 1.05 + (g.high ? 0 : (g.dir || 0) * 0.16)) * ep);
-        } else {
-          // 준비 자세: 살짝 웅크리며 좌우로 몸을 기울인다
-          var idle = Math.sin(S.time * 3.2) * 0.05 + g.move * 0.10;
-          c.translate(0, -Math.abs(g.move) * 4);
-          c.rotate(idle);
-        }
+        var lifted = st.lift > 3;
+        c.fillStyle = 'rgba(0,0,0,' + (0.36 - (lifted ? 0.16 : 0)).toFixed(2) + ')';
+        c.beginPath(); c.ellipse(p0.x, p0.y + 3, 52 - (lifted ? 10 : 0), 12 - (lifted ? 2 : 0), 0, 0, Math.PI * 2); c.fill();
+        c.translate(p.x, p.y - st.lift);
+        c.rotate(st.rot);
         c.scale(ks, ks);
-        drawKeeperFigure(c, { leanAmt: g.diving ? (g.dir || 0) : 0, saveAnim: g.saveAnim, highDive: g.diving && g.high, pal: PLAYER_KEEPER_PAL });
+        var J = drawKeeperFigure(c, st.pose, PLAYER_KEEPER_PAL);
         c.restore();
-        // 잡기(캐치)한 공이 글러브에 붙어 있다
+        // 글러브 실제 화면 위치 저장(잡은 공 표시·임팩트 연출용)
+        g.gloves = { L: gkLocalToScreen(st, J.armL.g), R: gkLocalToScreen(st, J.armR.g), Lpos: gkLocalToWorld(st, J.armL.g), Rpos: gkLocalToWorld(st, J.armR.g) };
+        // 잡기(캐치)한 공은 글러브에 붙어 있다
         if (S.ball.caught) {
-          var bs = gkBallScreen(S.ball);
-          drawSoccerBall(c, bs.x, bs.y, Math.max(16, bs.R * 0.72), S.ball.q);
+          var hand = g.catchHand < 0 ? g.gloves.L : g.gloves.R;
+          drawSoccerBall(c, hand.x, hand.y - 2, 25, S.ball.q);
         }
+        // 글러브에 공이 닿는 순간의 번쩍임(선방 직후)
+        if (S.gkFx && S.gkFx.type === 'save' && S.gkFx.t < 0.24) drawGkFlash(c, S.gkFx);
       }
-
+      /* 선방 순간 글러브 임팩트 번쩍임(별 모양 광선 + 흰 섬광) */
+      function drawGkFlash(c, fx) {
+        var k = 1 - fx.t / 0.24;
+        var r = 26 + (1 - k) * 80;
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        c.strokeStyle = 'rgba(190,248,255,' + (0.85 * k).toFixed(2) + ')';
+        c.lineWidth = 4.2 * k + 1.2; c.lineCap = 'round';
+        for (var i = 0; i < 10; i++) {
+          var a = i * Math.PI / 5 + 0.3;
+          var r0 = r * 0.34, r1 = r * (i % 2 ? 0.82 : 1.05);
+          c.beginPath();
+          c.moveTo(fx.x + Math.cos(a) * r0, fx.y + Math.sin(a) * r0);
+          c.lineTo(fx.x + Math.cos(a) * r1, fx.y + Math.sin(a) * r1);
+          c.stroke();
+        }
+        var gr = c.createRadialGradient(fx.x, fx.y, 2, fx.x, fx.y, r * 0.8);
+        gr.addColorStop(0, 'rgba(255,255,255,' + (0.8 * k).toFixed(2) + ')');
+        gr.addColorStop(0.45, 'rgba(125,243,255,' + (0.45 * k).toFixed(2) + ')');
+        gr.addColorStop(1, 'rgba(125,243,255,0)');
+        c.fillStyle = gr;
+        c.beginPath(); c.arc(fx.x, fx.y, r * 0.8, 0, Math.PI * 2); c.fill();
+        c.restore();
+      }
       /* ── 그리기: 수비벽(등번호·팔·점프 자세) ── */
       function wallJumpOffset(t) {
         var w = S.wall;
@@ -1230,19 +1613,33 @@
         var bs = gkBallScreen(b);
         drawSoccerBall(c, bs.x, bs.y, bs.R, b.q);
       }
-      /* 골키퍼 시점 안내 칩(좌상단) · 상단 중앙 스코어보드 */
+      /* 프리킥 거리·각도·커브 칩(좌상단) */
+      function spotChipText() {
+        var dm = spotDistM();
+        return '📍 ' + dm + 'm · ' + spotAngleName(S.spot.x) + ' · ' + spotZoneName(dm) + ' · ' + (dm <= 21 ? '커브 약함' : (dm <= 28 ? '커브 보통' : '커브 강함'));
+      }
       function drawGKChip(c) {
-        if (S.phase !== 'gk_ready' && S.phase !== 'gk_run' && S.phase !== 'gk_flight') return;
-        var label = S.phase === 'gk_flight' ? '🧤 막아라! 탭/클릭 = 다이빙' : '🛡️ 골키퍼 차례! ↑/Space·탭 = 다이빙';
-        c.save();
-        c.font = '900 12px ' + FONT;
-        var w = c.measureText(label).width + 26;
+        var showPhase = (S.phase === 'gk_ready' || S.phase === 'gk_run' || S.phase === 'gk_flight');
         var x = 12, y = 12, h = 30;
+        c.save();
+        c.font = '900 12.5px ' + FONT;
+        var distLabel = spotChipText();
+        var wd = c.measureText(distLabel).width + 26;
         c.fillStyle = 'rgba(8,14,44,.84)';
-        rr(c, x, y, w, h, 15); c.fill();
-        c.strokeStyle = 'rgba(255,214,110,.85)'; c.lineWidth = 1.6; c.stroke();
-        c.fillStyle = '#ffe9a8'; c.textAlign = 'left'; c.textBaseline = 'middle';
-        c.fillText(label, x + 13, y + h / 2 + 1);
+        rr(c, x, y, wd, h, 15); c.fill();
+        c.strokeStyle = 'rgba(125,243,255,.75)'; c.lineWidth = 1.6; c.stroke();
+        c.fillStyle = '#a8f4ff'; c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.fillText(distLabel, x + 13, y + h / 2 + 1);
+        if (showPhase) {
+          var label = S.phase === 'gk_flight' ? '🧤 막아라! 탭/클릭 = 다이빙' : '🛡️ 골키퍼 차례! ↑/Space·탭 = 다이빙';
+          var w = c.measureText(label).width + 26;
+          var y2 = y + h + 6;
+          c.fillStyle = 'rgba(8,14,44,.84)';
+          rr(c, x, y2, w, h, 15); c.fill();
+          c.strokeStyle = 'rgba(255,214,110,.85)'; c.lineWidth = 1.6; c.stroke();
+          c.fillStyle = '#ffe9a8';
+          c.fillText(label, x + 13, y2 + h / 2 + 1);
+        }
         c.restore();
       }
       function drawScoreChip(c) {
@@ -1678,10 +2075,11 @@
         t = t * t * (3 - 2 * t);
         return GROUND_PEAK + (top - GROUND_PEAK) * t;
       }
-      /* 좌우 커브(마그누스) 가속도 — 스테이지 거리에 맞춰 보정해 멀어져도 휘어짐 폭이 일정하다 */
+      /* 좌우 커브(마그누스) 가속도 — 거리 보정을 없애 같은 스핀에도
+         짧은 거리는 비행시간이 짧아 덜 휘고, 먼 거리는 비행시간이 길어 크게 휘어든다.
+         (횡이동은 비행시간²에 비례 → 휘는 각도가 거리에 비례해 커진다) */
       function curveAccel() {
-        var f = CURVE_REF_DIST / Math.max(1, S.spot.y - GOAL_Y);
-        return CURVE_K * f * f;
+        return CURVE_K;
       }
       /* 슛 발사 파라미터 — 골라인에서 목표 높이(hT)에 정확히 닿도록 vz를 풀고,
          장거리·저파워에서 궤적이 화면 위로 너무 솟으면 중력을 살짝 낮춰 최고점을 상한 아래로 묶는다.
@@ -1821,17 +2219,27 @@
 
       /* ── 그리기: 1단계 안내 칩(좌상단) · 2단계 왕복 파워 게이지(상단 중앙) · 바람 칩(우상단) ── */
       function drawStepChip(c) {
-        if (S.over || S.phase !== 'aim') return;
-        var label = '① 골대 위 목표를 클릭(탭)!';
+        if (S.over || S.modal) return;
+        var distLabel = spotChipText();
         c.save();
         c.font = '900 12.5px ' + FONT;
-        var w = c.measureText(label).width + 28;
         var x = 16, y = 14, h = 30;
-        c.fillStyle = 'rgba(8,14,44,.82)';
-        rr(c, x, y, w, h, 15); c.fill();
-        c.strokeStyle = 'rgba(125,243,255,.85)'; c.lineWidth = 1.6; c.stroke();
-        c.fillStyle = '#a8f4ff'; c.textAlign = 'left'; c.textBaseline = 'middle';
-        c.fillText(label, x + 14, y + h / 2 + 1);
+        var wd = c.measureText(distLabel).width + 28;
+        c.fillStyle = 'rgba(8,14,44,.84)';
+        rr(c, x, y, wd, h, 15); c.fill();
+        c.strokeStyle = 'rgba(255,214,110,.85)'; c.lineWidth = 1.6; c.stroke();
+        c.fillStyle = '#ffe9a8'; c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.fillText(distLabel, x + 14, y + h / 2 + 1);
+        if (S.phase === 'aim') {
+          var label = '① 골대 위 목표를 클릭(탭)!';
+          var w = c.measureText(label).width + 28;
+          var y2 = y + h + 6;
+          c.fillStyle = 'rgba(8,14,44,.82)';
+          rr(c, x, y2, w, h, 15); c.fill();
+          c.strokeStyle = 'rgba(125,243,255,.85)'; c.lineWidth = 1.6; c.stroke();
+          c.fillStyle = '#a8f4ff';
+          c.fillText(label, x + 14, y2 + h / 2 + 1);
+        }
         c.restore();
       }
       /* 월척낚시식 왕복 파워 바 — 바늘이 약하게(0%)↔강하게(100%)를 부드럽게 오간다.
@@ -1950,8 +2358,147 @@
       function addPop(x, y, text, color) {
         S.pops.push({ x: x, y: y, text: text, color: color || '#ffe27a', life: 1.15, max: 1.15 });
       }
+      /* 임팩트 링·스파크(선방 순간 글러브가 공에 닿는 효과) */
+      function addRing(x, y, r0, r1, life, color, lw) {
+        S.rings.push({ x: x, y: y, r0: r0, r1: r1, t: 0, life: life, color: color || '#9fe8ff', lw: lw || 4 });
+      }
+      function spawnSparks(x, y, n, cols) {
+        for (var i = 0; i < n; i++) {
+          var a = Math.random() * Math.PI * 2, sp = 160 + Math.random() * 400;
+          S.sparks.push({
+            x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 40,
+            life: 0.34 + Math.random() * 0.36, size: 2.4 + Math.random() * 3.4,
+            color: cols[Math.floor(Math.random() * cols.length)]
+          });
+        }
+      }
+      /* 큰 결과 배지
+         SAVE!(시원한 파랑) ↔ GOAL!(빨강, 흔들림)로 한눈에 구분 */
+      function drawBigBadge(c, main, sub, t, style, opt) {
+        opt = opt || {};
+        var pal = style === 'goal'
+          ? { a: '#fff1cf', b: '#ff4d6a', c: '#ff9a3d', glow: 'rgba(255,80,100,.95)', line: '#3b0512', sub: '#ffd6dc' }
+          : style === 'out'
+            ? { a: '#f0fff5', b: '#56e39f', c: '#1fb26f', glow: 'rgba(90,230,160,.9)', line: '#04331f', sub: '#d8ffe8' }
+            : { a: '#f4feff', b: '#4ad4ff', c: '#2f8dff', glow: 'rgba(90,220,255,.95)', line: '#062b52', sub: '#c9f6ff' };
+        var pop = (1 + 0.6 * Math.exp(-t * 7.5) * Math.cos(t * 15)) * (opt.scale || 1);
+        var sc = Math.max(0.35, pop);
+        var shakeX = 0, rot = 0;
+        if (style === 'goal') {
+          shakeX = Math.sin(t * 46) * 4 * Math.exp(-t * 4);
+          rot = Math.sin(t * 40) * 0.02 * Math.exp(-t * 4);
+        }
+        c.save();
+        c.translate(W / 2 + shakeX, opt.y !== undefined ? opt.y : 150);
+        c.rotate(rot);
+        c.scale(sc, sc);
+        // 방사형 빛줄기
+        c.save();
+        c.globalCompositeOperation = 'lighter';
+        var rays = 12, rmax = 92 + 12 * Math.sin(t * 9);
+        for (var i = 0; i < rays; i++) {
+          var a = i * Math.PI * 2 / rays + t * 0.7;
+          c.strokeStyle = pal.glow; c.globalAlpha = 0.10 + 0.08 * (i % 2);
+          c.lineWidth = i % 2 ? 10 : 18; c.lineCap = 'round';
+          c.beginPath(); c.moveTo(Math.cos(a) * 24, Math.sin(a) * 24 * 0.55);
+          c.lineTo(Math.cos(a) * rmax, Math.sin(a) * rmax * 0.55); c.stroke();
+        }
+        c.restore();
+        // 메인 텍스트
+        c.font = '900 70px ' + FONT;
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+        c.save();
+        c.shadowColor = pal.glow; c.shadowBlur = 26;
+        c.lineWidth = 13; c.strokeStyle = pal.line;
+        c.strokeText(main, 0, 0);
+        c.restore();
+        var grad = c.createLinearGradient(0, -36, 0, 36);
+        grad.addColorStop(0, '#ffffff'); grad.addColorStop(0.42, pal.a);
+        grad.addColorStop(0.6, pal.b); grad.addColorStop(1, pal.c);
+        c.fillStyle = grad;
+        c.fillText(main, 0, 0);
+        c.lineWidth = 2.2; c.strokeStyle = 'rgba(255,255,255,.8)';
+        c.strokeText(main, 0, 0);
+        // 서브 배지
+        if (sub) {
+          c.font = '900 17px ' + FONT;
+          var sw = c.measureText(sub).width + 32;
+          var sy = 52;
+          c.fillStyle = 'rgba(6,10,32,.88)';
+          rr(c, -sw / 2, sy - 15, sw, 30, 15); c.fill();
+          c.strokeStyle = pal.b; c.lineWidth = 2; c.stroke();
+          c.fillStyle = pal.sub; c.fillText(sub, 0, sy + 1);
+        }
+        c.restore();
+      }
+      /* 골키퍼 시점: 골망 출렁임(골문 안쪽 그물줄 물결 + 충격 링) — 공 위에 겹쳐 그린다 */
+      function drawGKNetOverlay(c) {
+        var hit = S.gkFx && S.gkFx.net;
+        var amp = S.netShake;
+        if (!hit && amp <= 0.01) return;
+        var gy = GOAL_Y;
+        var fl = projGK(GOAL_X0, gy, 0), fr = projGK(GOAL_X1, gy, 0);
+        var tl = projGK(GOAL_X0, gy, CROSS_H), tr = projGK(GOAL_X1, gy, CROSS_H);
+        var t = S.time;
+        c.save();
+        c.beginPath(); c.rect(tl.x, tl.y, tr.x - tl.x, fl.y - tl.y); c.clip();
+        c.strokeStyle = 'rgba(255,255,255,' + (0.18 + 0.32 * amp).toFixed(2) + ')';
+        c.lineWidth = 1.4;
+        var hx = hit ? hit.x : (tl.x + tr.x) / 2, hy = hit ? hit.y : (tl.y + fl.y) / 2;
+        var gx, k2;
+        for (gx = GOAL_X0; gx <= GOAL_X1 + 1; gx += 25) {
+          var a = projGK(gx, gy, 0), b = projGK(gx, gy, CROSS_H);
+          var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          var dx = mx - hx, dy = my - hy, dd = Math.sqrt(dx * dx + dy * dy) || 1;
+          var wave = Math.sin(t * 24 + gx * 0.09) * amp * 9 * Math.max(0, 1 - dd / 260);
+          var push = amp * 26 * Math.max(0, 1 - dd / 300);
+          c.beginPath();
+          c.moveTo(a.x, a.y);
+          c.quadraticCurveTo(mx + dx / dd * (wave + push), my + dy / dd * (wave + push), b.x, b.y);
+          c.stroke();
+        }
+        for (k2 = 0; k2 <= 6; k2++) {
+          var h = CROSS_H * k2 / 6;
+          var a2 = projGK(GOAL_X0, gy, h), b2 = projGK(GOAL_X1, gy, h);
+          var mx2 = (a2.x + b2.x) / 2, my2 = (a2.y + b2.y) / 2;
+          var dx2 = mx2 - hx, dy2 = my2 - hy, dd2 = Math.sqrt(dx2 * dx2 + dy2 * dy2) || 1;
+          var wave2 = Math.sin(t * 22 + k2 * 1.3) * amp * 8 * Math.max(0, 1 - dd2 / 260);
+          var push2 = amp * 26 * Math.max(0, 1 - dd2 / 300);
+          c.beginPath();
+          c.moveTo(a2.x, a2.y);
+          c.quadraticCurveTo(mx2 + dx2 / dd2 * push2, my2 + dy2 / dd2 * (wave2 + push2), b2.x, b2.y);
+          c.stroke();
+        }
+        if (hit) {
+          var k3 = clamp(S.gkFx.t / 0.55, 0, 1);
+          if (k3 < 1) {
+            c.strokeStyle = 'rgba(255,255,255,' + (0.55 * (1 - k3)).toFixed(2) + ')';
+            c.lineWidth = 3 * (1 - k3) + 0.6;
+            c.beginPath(); c.ellipse(hx, hy, 24 + 90 * k3, 18 + 62 * k3, 0, 0, Math.PI * 2); c.stroke();
+          }
+        }
+        c.restore();
+      }
       function drawFx(c) {
         var i, p;
+        for (i = 0; i < S.rings.length; i++) {
+          var rg = S.rings[i];
+          var kr = rg.t / rg.life;
+          if (kr >= 1) continue;
+          c.save();
+          c.globalAlpha = Math.max(0, 1 - kr);
+          c.strokeStyle = rg.color; c.lineWidth = rg.lw * (1 - kr * 0.7);
+          c.beginPath(); c.arc(rg.x, rg.y, rg.r0 + (rg.r1 - rg.r0) * easeOut(kr), 0, Math.PI * 2); c.stroke();
+          c.restore();
+        }
+        for (i = 0; i < S.sparks.length; i++) {
+          p = S.sparks[i];
+          c.save();
+          c.globalAlpha = clamp(p.life * 2.4, 0, 1);
+          c.fillStyle = p.color;
+          c.beginPath(); c.arc(p.x, p.y, p.size * 0.5, 0, Math.PI * 2); c.fill();
+          c.restore();
+        }
         for (i = 0; i < S.spray.length; i++) {
           p = S.spray[i];
           c.globalAlpha = Math.min(1, p.life * 2.2);
@@ -1993,6 +2540,15 @@
         drawBallOnPitch(c);
         drawKicker(c);
         drawFx(c);
+        // 공격 결과 배지 — 내가 넣으면 GOAL!(빨강), 상대 골키퍼가 막으면 SAVE!(파랑)
+        if (S.mood && S.phase === 'result') {
+          if (S.mood.type === 'goal') {
+            var topG = S.lastGain && S.lastGain.top;
+            drawBigBadge(c, 'GOAL!', topG ? '🔥 탑 코너 골!' : '골!', S.mood.t, 'goal', { y: 88, scale: 0.78 });
+          } else if (S.lastOutcome === 'saved' && S.mood.t < 1.5) {
+            drawBigBadge(c, 'SAVE!', '상대 골키퍼 선방!', S.mood.t, 'save', { y: 88, scale: 0.78 });
+          }
+        }
         if (!S.modal && S.phase !== 'over') {
           drawStepChip(c);
           drawPowerGauge(c);
@@ -2005,14 +2561,21 @@
         c.drawImage(bgGKCanvas, 0, 0);
         drawAIKickerFront(c);
         drawGKGoalFrame(c);
-        drawGKeeper(c);
         drawGKTrail(c);
+        drawGKeeper(c);
         drawGKBall(c);
+        if (S.gkFx && S.gkFx.type === 'goal') drawGKNetOverlay(c);
         drawFx(c);
         if (!S.modal && S.phase !== 'over') {
           drawGKChip(c);
           drawScoreChip(c);
           drawWindChip(c);
+        }
+        // 결과 배지 — 선방은 SAVE!(파랑), 실점은 GOAL!(빨강 흔들림), 위기 모면은 OUT!
+        if (S.gkFx && S.phase === 'result') {
+          if (S.gkFx.type === 'save' && S.gkFx.t < 2.0) drawBigBadge(c, 'SAVE!', S.gkFx.sub, S.gkFx.t, 'save');
+          else if (S.gkFx.type === 'goal') drawBigBadge(c, 'GOAL!', S.gkFx.sub, S.gkFx.t, 'goal');
+          else if (S.gkFx.type === 'miss' && S.gkFx.t < 1.5) drawBigBadge(c, 'OUT!', S.gkFx.sub, S.gkFx.t, 'out');
         }
       }
       function draw() {
@@ -2092,18 +2655,18 @@
       }
       function updateRuleUi() {
         if (S.mode === 'practice') {
-          ruleEl.innerHTML = '🎯 <b>자유 연습</b> · 승부 없이 프리킥(공격)과 골키퍼(수비)를 번갈아 연습합니다' + (S.wind.lvl > 0 ? ' · 바람 ' + S.wind.lvl + '칸' : '');
+          ruleEl.innerHTML = '🎯 <b>자유 연습</b> · ' + spotAngleName(S.spot.x) + ' ' + spotDistM() + 'm (' + spotZoneName(spotDistM()) + ') · 승부 없이 프리킥(공격)과 골키퍼(수비)를 번갈아 연습합니다' + (S.wind.lvl > 0 ? ' · 바람 ' + S.wind.lvl + '칸' : '');
           return;
         }
         var R = ROUNDS[S.round], cfg = S.cfg;
         if (S.turn === 'defense') {
-          ruleEl.innerHTML = '🛡️ <b>' + R.name + ' 골키퍼 차례</b> · 상대 키커 <b>' + R.opp + '</b> · ←→/A D 이동 · ↑/Space·탭 다이빙' + (S.wind.lvl > 0 ? ' · 바람 ' + S.wind.lvl + '칸' : '');
+          ruleEl.innerHTML = '🛡️ <b>' + R.name + ' 골키퍼 차례</b> · 상대 키커 <b>' + R.opp + '</b> · ' + spotAngleName(S.spot.x) + ' ' + spotDistM() + 'm (' + spotZoneName(spotDistM()) + ') · ←→/A D 이동 · ↑/Space·탭 다이빙' + (S.wind.lvl > 0 ? ' · 바람 ' + S.wind.lvl + '칸' : '');
           return;
         }
-        var distM = Math.round((cfg.dist) / 12.7);
-        var spotName = S.spot.x < GOAL_CX - 30 ? '왼쪽 각도' : (S.spot.x > GOAL_CX + 30 ? '오른쪽 각도' : '정면');
+        var distM = spotDistM();
+        var spotName = spotAngleName(S.spot.x);
         var wallTxt = '수비벽 ' + cfg.wallN + '명' + (cfg.jump ? '(점프)' : '');
-        ruleEl.innerHTML = '⚽ <b>' + R.name + '</b> 공격 · 상대 <b>' + R.opp + '</b> · ' + spotName + ' 약 ' + distM + 'm · ' + wallTxt +
+        ruleEl.innerHTML = '⚽ <b>' + R.name + '</b> 공격 · 상대 <b>' + R.opp + '</b> · ' + spotName + ' ' + distM + 'm (' + spotZoneName(distM) + ') · ' + wallTxt +
           ' · 골키퍼 <b>' + keeperSpeedText(cfg.react) + '</b>';
       }
       function updateHud() {
@@ -2169,13 +2732,29 @@
         S.trail = [];
       }
       /* ── 라운드·턴 준비 ──────────────────────────────────────── */
-      function playerSpotX() { return [480, 436, 524, 452, 508, 480][S.round]; }
-      function aiSpotX() { return [480, 524, 436, 508, 452, 480][S.round]; }
+      /* ── 프리킥 위치 선택: 라운드·킥마다 거리(근거리 아크 부근 ~ 원거리 30m대)와 좌·중·우 각도를 바꾼다 ── */
+      function pickFreeKickSpot() {
+        var c = (S.mode === 'practice') ? { dLo: DIST_MIN, dHi: DIST_MAX } : ROUNDS[S.round].cfg;
+        var distM = c.dLo + Math.random() * (c.dHi - c.dLo);
+        var dist = distM * PX_PER_M;
+        var off = 0;
+        if (Math.random() > 0.22) {                 // 78% 확률로 좌·우 측면 각도
+          var ang = 0.15 + Math.random() * 0.27;    // 약 9°~24°
+          if (Math.random() < 0.5) ang = -ang;
+          off = Math.tan(ang) * dist;
+        }
+        return { x: GOAL_CX + off, y: GOAL_Y + dist };
+      }
+      function spotDist() { return Math.max(1, S.spot.y - GOAL_Y); }
+      function spotDistM() { return Math.round(spotDist() / PX_PER_M); }
+      function spotAngleName(x) { return x < GOAL_CX - 26 ? '왼쪽 각도' : (x > GOAL_CX + 26 ? '오른쪽 각도' : '정면'); }
+      function spotZoneName(dm) { return dm <= 21 ? '근거리' : (dm <= 28 ? '중거리' : '원거리'); }
       function clearDynamics() {
         S.shotTime = 0; S.shotFlags = { wall: false, bounces: 0 };
         S.resultTimer = 0; S.pendingAction = null;
         S.lastGain = null; S.lastOutcome = null;
         S.netShake = 0; S.shake = 0; S.confetti = []; S.pops = []; S.spray = [];
+        S.rings = []; S.sparks = []; S.gkFx = null;
         S.kick = null; S.mood = null; S.windup = 0;
         S.ball.caught = false;
         resetBall();
@@ -2193,14 +2772,16 @@
         }
         updateRoundPanel(); updateWindUi(); updateHud();
       }
-      function setupAttackTurn() {
+      function setupAttackTurn(fixedSpot) {
         var cfg = S.cfg;
-        var bx = playerSpotX(), gy0 = GOAL_Y + cfg.dist;
+        var sp = fixedSpot || pickFreeKickSpot();
+        var bx = sp.x, gy0 = sp.y;
+        var dist = gy0 - GOAL_Y;
         S.spot = { x: bx, y: gy0 };
         var wallD = 108 + Math.min(20, S.round * 3 + (S.sudden ? 3 : 0));
-        var wallY = gy0 - wallD; var frac = wallD / cfg.dist; var wallCx = bx + (GOAL_CX - bx) * frac;
+        var wallY = gy0 - wallD; var frac = wallD / dist; var wallCx = bx + (GOAL_CX - bx) * frac;
         S.wall = { n: cfg.wallN, cx: wallCx, y: wallY, half: (cfg.wallN - 1) * 10 + 10, jump: cfg.jump, jumpH: 30 + S.round * 3, jumpStart: 0, jumpDur: 0.5 };
-        S.keeper = { x: GOAL_CX, target: GOAL_CX, react: cfg.react, speed: cfg.kSpeed, read: cfg.kRead, timer: 0, leanTarget: 0, leanAmt: 0, saveAnim: 0, pal: keeperPal(S.pal), highDive: false };
+        S.keeper = { x: GOAL_CX, target: GOAL_CX, react: cfg.react, speed: cfg.kSpeed, read: cfg.kRead, timer: 0, leanTarget: 0, leanAmt: 0, saveAnim: 0, pal: keeperPal(S.pal), highDive: false, mood: null, moodT: 0 };
         S.aiPlan = null; S.aiKick = null; S.gkk = null;
         clearDynamics();
         camSetup();
@@ -2209,15 +2790,17 @@
         S.elev = ELEV_DEFAULT;
         S.locked = false; S.powerT = 0; S.power = AIM_PREVIEW_POWER;
       }
-      function setupDefenseTurn() {
+      function setupDefenseTurn(fixedSpot) {
         var cfg = S.cfg;
-        var bx = aiSpotX(), gy0 = GOAL_Y + cfg.dist + 4;
+        var sp = fixedSpot || pickFreeKickSpot();
+        var bx = sp.x, gy0 = sp.y;
         S.spot = { x: bx, y: gy0 };
         S.wall = { n: 0, cx: GOAL_CX, y: gy0 - 108, half: 0, jump: false, jumpH: 0, jumpStart: 0, jumpDur: 0.5 };
         clearDynamics();
         camSetup();
         S.ball.gx = bx; S.ball.gy = gy0; S.ball.h = 0; S.ball.q = Q0.slice();
-        S.gkk = { x: GOAL_CX, face: 0, move: 0, diving: false, high: false, dir: 0, t: 0, dur: GK_DIVE_DUR, saveAnim: 0 };
+        S.gkk = { x: GOAL_CX, face: 0, move: 0, diving: false, high: false, dir: 0, t: 0, dur: GK_DIVE_DUR, saveAnim: 0,
+                  outcome: null, resT: 0, catchHand: 1, gloves: null };
         S.aiKick = { t: 0, contact: GK_RUN_CONTACT, launched: false };
         S.gkReadyT = 0; S.gkTouchMove = 0; S.gkKeyL = false; S.gkKeyR = false; S.gkMove = 0;
         S.aiPlan = planAIShot();
@@ -2344,7 +2927,7 @@
         S.trail = [];
         S.lastOutcome = null; S.lastGain = null;
         S.shotFlags = { wall: false, bounces: 0 };
-        S.keeper.timer = 0; S.keeper.target = GOAL_CX; S.keeper.leanTarget = 0; S.keeper.saveAnim = 0;
+        S.keeper.timer = 0; S.keeper.target = GOAL_CX; S.keeper.leanTarget = 0; S.keeper.saveAnim = 0; S.keeper.mood = null; S.keeper.moodT = 0;
         S.ball.caught = false;
         hideBanner();
         updateHud();
@@ -2432,13 +3015,14 @@
         S.phase = 'result'; S.resultTimer = top ? 2.1 : 1.9;
         S.pendingAction = 'afterAttack';
         S.mood = { type: 'goal', t: 0 };
+        S.keeper.mood = 'conceded'; S.keeper.moodT = 0;     // 상대 골키퍼 좌절 자세
         var b = S.ball;
         b.vx = gx < GOAL_CX ? -40 : 40; b.vy = 10; b.vz = Math.min(b.vz, -30);
         var gp = proj(gx, GOAL_Y, gh);
         spawnConfetti(gp.x, Math.max(46, gp.y));
         addPop(clamp(gp.x, 70, W - 70), Math.max(54, gp.y - 28), '+' + pts, top ? '#ffd24d' : '#a9ffdc');
         var lead = S.pScore + ' : ' + S.aScore;
-        showBanner((top ? '🔥 탑 코너 골! ' : '⚽ GOAL!! ') + lead, 'clear', 1400);
+        hideBanner();                                   // 큰 GOAL! 배지로 대신 표시
         SND.play('score');
         clearTimeout(cheerTimer);
         cheerTimer = setTimeout(function () { if (!destroyed) SND.play('fanfare'); }, 130);
@@ -2467,10 +3051,12 @@
           b.vy = Math.abs(b.vy) * 0.42 + 60;
           b.vx = (gx < S.keeper.x ? -1 : 1) * (120 + Math.random() * 60);
           b.vz = 150 + Math.random() * 60;
-          S.keeper.saveAnim = 1; S.shake = 5;
+          S.keeper.saveAnim = 1; S.keeper.mood = 'save'; S.keeper.moodT = 0; S.shake = 5;
           SND.play('cushion'); SND.play('hit');
           var sp = proj(gx, GOAL_Y, gh);
-          addPop(clamp(sp.x, 70, W - 70), Math.max(50, sp.y - 26), '선방!', '#9fe8ff');
+          addRing(clamp(sp.x, 40, W - 40), clamp(sp.y, 40, H - 40), 10, 74, 0.48, '#9fe8ff', 4.5);
+          spawnSparks(clamp(sp.x, 40, W - 40), clamp(sp.y, 40, H - 40), 14, ['#9fe8ff', '#ffffff', '#ffe27a']);
+          hideBanner();                                   // 큰 SAVE! 배지로 대신 표시
         } else if (kind === 'post' || kind === 'bar') {
           if (kind === 'post') {
             var px = extra || (gx < GOAL_CX ? GOAL_X0 : GOAL_X1);
@@ -2491,13 +3077,28 @@
           b.vy = Math.abs(b.vy) * 0.4; b.vx *= 0.8;
           SND.play('cushion');
         }
-        showBanner(msg, 'boss', 1050);
+        if (kind !== 'saved') showBanner(msg, 'boss', 1050);
         updateHud();
       }
 
       function stepFreeBall(dt) {
         var b = S.ball;
         if (b.caught) { spinBallVisual(b, dt * 0.3); return; }
+        // 골키퍼 시점 실점: 공이 골망 안쪽으로 들어가 그물에 걸려 감기며 멈춘다
+        if (S.turn === 'defense' && S.gkFx && S.gkFx.type === 'goal') {
+          b.vz -= G_GRAV * 0.26 * dt;
+          b.h += b.vz * dt;
+          if (b.h <= 6 && b.vz < 0) { b.h = 6; b.vz = -b.vz * 0.22; b.vx *= 0.82; b.vy *= 0.82; }
+          var damp = Math.pow(0.14, dt);
+          b.vx *= damp; b.vy *= damp;
+          b.gx += b.vx * dt; b.gy += b.vy * dt;
+          if (b.gy < GOAL_Y - 30) { b.gy = GOAL_Y - 30; b.vy = Math.abs(b.vy) * 0.12 + 10; }
+          if (b.gy > GOAL_Y - 6) { b.gy = GOAL_Y - 6; b.vy = -18; }
+          if (b.gx < GOAL_X0 + 16) { b.gx = GOAL_X0 + 16; b.vx = Math.abs(b.vx) * 0.35; }
+          if (b.gx > GOAL_X1 - 16) { b.gx = GOAL_X1 - 16; b.vx = -Math.abs(b.vx) * 0.35; }
+          spinBallVisual(b, dt * 0.6);
+          return;
+        }
         b.vz -= G_GRAV * 0.55 * dt;
         b.h += b.vz * dt;
         if (b.h <= 0 && b.vz < 0) {
@@ -2509,6 +3110,11 @@
         if (b.gy > H - 8) { b.gy = H - 8; b.vy = 0; b.vx *= 0.9; }
         if (b.gx < BALL_R) { b.gx = BALL_R; b.vx = -b.vx * 0.4; }
         if (b.gx > W - BALL_R) { b.gx = W - BALL_R; b.vx = -b.vx * 0.4; }
+        // 골키퍼 시점 선방(펀칭) 튕겨나가는 궤적 잔상
+        if (S.turn === 'defense' && S.phase === 'result') {
+          S.trail.push({ gx: b.gx, gy: b.gy, h: b.h, life: 1 });
+          if (S.trail.length > 50) S.trail.shift();
+        }
         spinBallVisual(b, dt);
       }
 
@@ -2741,10 +3347,13 @@
         var elev = clamp((th - H_LO + spinY * SPIN_H) / (H_HI - H_LO), 0.03, 1);
         var ang = clampAngle(Math.atan2(GOAL_Y - by, tx - bx));
         var sim = simulateShot(bx, by, ang, power, spinX, spinY, elev);
-        for (var it = 0; it < 5; it++) {
+        // 뉴턴 보정: 골라인 횡단 x의 각도 미분(dist / sin²(ang))로 나눠 넓은 각도에서도 발산하지 않게 수렴
+        for (var it = 0; it < 6; it++) {
           var err = tx - sim.cross.x;
           if (Math.abs(err) < 1.2) break;
-          ang = clampAngle(ang + err / Math.max(140, dist));
+          var sa = Math.sin(-ang);
+          var deriv = dist / Math.max(0.2, sa * sa);
+          ang = clampAngle(ang + err / deriv * 0.9);
           sim = simulateShot(bx, by, ang, power, spinX, spinY, elev);
         }
         return { bx: bx, by: by, ang: ang, power: power, spinX: spinX, spinY: spinY, elev: elev, sim: sim, T: sim.params.T };
@@ -2767,14 +3376,6 @@
         S.shake = Math.max(S.shake, 2.4);
         SND.play('shot');
         updateGkInfo();
-      }
-      function gkReach() {
-        var g = S.gkk;
-        if (!g || !g.diving) return { cx: g ? g.x : GOAL_CX, cy: 50, rx: 54, ry: 64, p: 0 };
-        var p = easeOut(clamp(g.t / g.dur, 0, 1));
-        var off = (g.dir || 0) * 104 * p;
-        if (g.high) return { cx: g.x + off, cy: 28 + 52 * p, rx: 58, ry: 56, p: p };
-        return { cx: g.x + off, cy: 26, rx: 66, ry: 50, p: p };
       }
       function gkDive(dir, high) {
         if (S.over || S.modal || S.turn !== 'defense' || !S.gkk) return;
@@ -2818,9 +3419,20 @@
         if (b.gy < GOAL_Y - 90 || b.gx < -40 || b.gx > W + 40) { judgeGK(b.gx, Math.max(0, b.h)); return; }
       }
       function judgeGK(gx, gh) {
-        var r = gkReach();
-        var dx = (gx - r.cx) / r.rx, dy = (gh - r.cy) / r.ry;
-        if (dx * dx + dy * dy <= 1) { onGKSave(gx, gh, dx * dx + dy * dy <= 0.31); return; }
+        // 선방 판정: 화면에 그려진 글러브·팔·몸통·머리·다리 원(월드 좌표) 안에 공이 들어오면 선방
+        var shapes = gkReachShapes(S.gkk);
+        var best = null, bestD = 9;
+        for (var i = 0; i < shapes.length; i++) {
+          var sh = shapes[i];
+          var dx = (gx - sh.x) / sh.r, dy = (gh - sh.y) / sh.r;
+          var d = dx * dx + dy * dy;
+          if (d <= 1 && d < bestD) { bestD = d; best = sh; }
+        }
+        if (best) {
+          var isCatch = best.kind === 'body' || (best.kind === 'glove' && bestD <= 0.40);
+          onGKSave(gx, gh, isCatch, best);
+          return;
+        }
         if (gx < GOAL_X0 - 8 || gx > GOAL_X1 + 8) { onGKMiss('wide', gx, gh); return; }
         if (Math.abs(gx - GOAL_X0) <= 6 || Math.abs(gx - GOAL_X1) <= 6) { onGKMiss('post', gx, gh, gx < GOAL_CX ? GOAL_X0 : GOAL_X1); return; }
         if (gh > CROSS_H) {
@@ -2831,50 +3443,63 @@
         if (gx <= GOAL_X0 + 6 || gx >= GOAL_X1 - 6) { onGKMiss('post', gx, gh, gx < GOAL_CX ? GOAL_X0 : GOAL_X1); return; }
         onGKGoal(gx, gh);
       }
-      function onGKSave(gx, gh, isCatch) {
+      function onGKSave(gx, gh, isCatch, hitShape) {
         var b = S.ball, g = S.gkk;
-        var r = gkReach();
+        var gg = projGK(gx, GOAL_Y, Math.max(0, gh));
+        var br0 = gkBallRadius(GKCAM.back);
+        var sx = gg.x, sy = gg.y - br0 * 0.85;
         b.gx = gx; b.gy = GOAL_Y + 2; b.h = Math.max(0, gh);
         g.saveAnim = 1;
-        var sp = projGK(gx, GOAL_Y, gh);
+        g.outcome = isCatch ? 'catch' : 'save';
+        g.resT = 0;
+        g.catchHand = hitShape && hitShape.side ? hitShape.side : (gx >= g.x + (g.dir || 0) * GK_DIVE_TRAVEL ? 1 : -1);
+        // 글러브가 공에 닿는 순간의 임팩트 링·스파크
+        addRing(sx, sy, 12, 86, 0.5, '#9fe8ff', 5);
+        addRing(sx, sy, 6, 48, 0.34, '#ffffff', 3.4);
+        spawnSparks(sx, sy, 22, ['#9fe8ff', '#e6fdff', '#ffffff', '#ffe27a']);
+        S.gkFx = { type: 'save', t: 0, sub: isCatch ? '완벽한 캐치!' : '쳐냈다!', x: sx, y: sy };
+        hideBanner();
         if (isCatch) {
           b.caught = true; b.vx = 0; b.vy = 0; b.vz = 0;
           S.lastOutcome = 'catch';
-          addPop(clamp(sp.x, 80, W - 80), Math.max(70, sp.y - 40), '캐치!!', '#9fe8ff');
-          showBanner('🧤 캐치!! 완벽한 선방! ' + S.pScore + ' : ' + S.aScore, 'clear', 1400);
           SND.play('cushion'); SND.play('select');
         } else {
-          b.vy = Math.abs(b.vy) * 0.36 + 70;
-          b.vx = (gx < r.cx ? -1 : 1) * (110 + Math.random() * 90);
-          b.vz = 130 + Math.random() * 80;
+          // 펀칭: 공이 글러브에 맞아 골문 밖으로 튕겨나가는 궤적을 보여준다
+          b.vy = Math.abs(b.vy) * 0.36 + 120;
+          b.vx = (gx < g.x + (g.dir || 0) * GK_DIVE_TRAVEL ? -1 : 1) * (150 + Math.random() * 100);
+          b.vz = 170 + Math.random() * 90;
+          S.trail = [{ gx: gx, gy: GOAL_Y, h: b.h, life: 1 }];
           S.lastOutcome = 'save';
-          addPop(clamp(sp.x, 80, W - 80), Math.max(70, sp.y - 40), '선방!!', '#9fe8ff');
-          showBanner('🛡️ 선방!! 쳐냈다! ' + S.pScore + ' : ' + S.aScore, 'clear', 1400);
           SND.play('cushion'); SND.play('hit');
         }
-        S.shake = 5;
-        S.phase = 'result'; S.resultTimer = 1.75; S.pendingAction = 'afterDefense';
+        S.shake = 6;
+        S.phase = 'result'; S.resultTimer = GK_SAVE_RES; S.pendingAction = 'afterDefense';
         updateHud(); updateRoundPanel();
       }
       function onGKGoal(gx, gh) {
+        var b = S.ball, g = S.gkk;
         S.aScore += 1;
         S.lastOutcome = 'conceded';
-        S.netShake = 1; S.shake = 8;
-        S.phase = 'result'; S.resultTimer = 1.9; S.pendingAction = 'afterDefense';
-        var b = S.ball;
-        b.gy = GOAL_Y - 2; b.vy = Math.min(b.vy, -60);
+        S.netShake = 1; S.shake = 10;
+        g.outcome = 'goal'; g.resT = 0; g.saveAnim = 0;
+        S.phase = 'result'; S.resultTimer = GK_GOAL_RES; S.pendingAction = 'afterDefense';
+        b.gy = GOAL_Y - 2; b.vy = Math.min(b.vy, -95); b.vz = Math.min(b.vz || 0, -20);
+        b.vx = (gx - GOAL_CX) * 0.35;
         var gp = projGK(gx, GOAL_Y, gh);
-        addPop(clamp(gp.x, 80, W - 80), Math.max(80, gp.y - 30), '실점…', '#ff9aa8');
-        showBanner('😖 실점… ' + S.pScore + ' : ' + S.aScore, 'boss', 1400);
+        var br0 = gkBallRadius(GKCAM.back);
+        var gxS = gp.x, gyS = gp.y - br0 * 0.85;
+        S.gkFx = { type: 'goal', t: 0, sub: '실점…', x: gxS, y: gyS, net: { x: gxS, y: gyS } };
+        hideBanner();
         SND.play('lose'); SND.play('cushion');
         updateHud(); updateRoundPanel();
       }
       function onGKMiss(kind, gx, gh, extra) {
-        var b = S.ball;
+        var b = S.ball, g = S.gkk;
         S.lastOutcome = 'ai_' + kind;
+        g.outcome = 'miss'; g.resT = 0;
         var msg = { wide: '😮‍💨 빗나갔다! 위기 모면!', over: '😮‍💨 크로스바 위로! 위기 모면!', post: '골대 강타! 위기 모면!', bar: '크로스바 강타! 위기 모면!' }[kind] || '위기 모면!';
         msg += ' ' + S.pScore + ' : ' + S.aScore;
-        S.phase = 'result'; S.resultTimer = 1.6; S.pendingAction = 'afterDefense';
+        S.phase = 'result'; S.resultTimer = 1.75; S.pendingAction = 'afterDefense';
         if (kind === 'post') {
           var px = extra || (gx < GOAL_CX ? GOAL_X0 : GOAL_X1);
           b.gx = px; b.gy = GOAL_Y + 2; b.vx = (gx < GOAL_CX ? 1 : -1) * Math.abs(b.vx) * 0.5;
@@ -2889,8 +3514,8 @@
           b.vy = Math.abs(b.vy) * 0.4; b.vx *= 0.8; SND.play('cushion');
         }
         var gp = projGK(gx, GOAL_Y, Math.min(gh, CROSS_H));
-        addPop(clamp(gp.x, 80, W - 80), Math.max(80, gp.y - 30), kind === 'post' ? '골대!' : (kind === 'bar' ? '크로스바!' : '아웃!'), '#d8ffe8');
-        showBanner(msg, 'clear', 1300);
+        S.gkFx = { type: 'miss', t: 0, sub: kind === 'post' ? '골대 강타!' : (kind === 'bar' ? '크로스바 강타!' : '빗나갔다!'), x: gp.x, y: gp.y };
+        hideBanner();
         updateHud(); updateRoundPanel();
       }
       function advanceGKStep() {
@@ -2907,7 +3532,7 @@
       /* 화면 커서 위치 → 골라인 평면(z=470) 위 목표점(gx, 높이 h)으로 역투영.
          좌우(X)는 조준 방향(aimAngle), 상하(Y)는 목표 높이(S.elev)로 함께 조준된다. */
       function aimAtPointer(p) {
-        var z = CAM.zGoal;
+        var z = S.cam.zGoal || CAM.zGoal;
         var gx = S.cam.x + z * S.cam.tan + (p.x - W / 2) * z / CAM.focal;
         var h = CAM.h - (p.y - CAM.horizon) * z / CAM.focal;
         gx = clamp(gx, GOAL_X0 - AIM_CLAMP, GOAL_X1 + AIM_CLAMP);
@@ -2942,7 +3567,7 @@
         // ① 위치 지정 — 누른 지점(골대 위)으로 바로 조준하고, 손을 떼면 '위치 지정 완료'
         press = { id: e.pointerId };
         try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-        if (p.y < AIM_ZONE_Y) aimAtPointer(p);
+        if (p.y < aimZoneY()) aimAtPointer(p);
         draw();
       }, { signal: ac.signal });
       canvas.addEventListener('pointermove', function (e) {
@@ -2961,10 +3586,10 @@
         var p = canvasPoint(e); if (!p) return;
         if (press && press.id === e.pointerId) {
           e.preventDefault();
-          if (p.y < AIM_ZONE_Y) { aimAtPointer(p); draw(); }
+          if (p.y < aimZoneY()) { aimAtPointer(p); draw(); }
         } else if (e.pointerType === 'mouse' && e.buttons === 0) {
           // 조준 중 마우스 이동: 골대 위 커서 위치가 곧 목표점(좌우 + 높이)
-          if (p.y < AIM_ZONE_Y) { aimAtPointer(p); draw(); }
+          if (p.y < aimZoneY()) { aimAtPointer(p); draw(); }
         }
       }, { signal: ac.signal });
       canvas.addEventListener('pointerup', function (e) {
@@ -3139,6 +3764,20 @@
           }
           if (gk.diving) gk.t += dt; else gk.t = 0;
           if (gk.saveAnim > 0) gk.saveAnim = Math.max(0, gk.saveAnim - dt * 1.25);
+          if (gk.outcome) {
+            gk.resT += dt;
+            // 착지·미끄러짐 잔디 파편
+            if (!gk.landFx && gk.resT > (gk.outcome === 'goal' ? 0.10 : 0.22)) {
+              gk.landFx = true;
+              var kfx = projGK(gk.x + (gk.dir || 0) * GK_DIVE_TRAVEL, GOAL_Y + 7, 0);
+              spawnSpray(clamp(kfx.x, 70, W - 70), kfx.y - 6, 12, (gk.dir || 0) * 120, -40);
+            }
+            if (gk.outcome === 'goal' && !gk.slideFx && gk.resT > 0.34) {
+              gk.slideFx = true;
+              var kfy = projGK(gk.x + (gk.dir || 0) * GK_DIVE_TRAVEL, GOAL_Y + 7, 0);
+              spawnSpray(clamp(kfy.x, 70, W - 70), kfy.y - 4, 16, -(gk.dir || 0) * 150, -70);
+            }
+          }
         }
         // 키커 동작 타이머 & 공 발사
         if (S.kick) {
@@ -3150,6 +3789,19 @@
           if (S.kick.t > 0.9) S.kick = null;
         }
         if (S.mood) S.mood.t += dt;
+        if (S.keeper.mood) S.keeper.moodT += dt;
+        if (S.gkFx) S.gkFx.t += dt;
+        // 임팩트 링·스파크
+        for (i = S.rings.length - 1; i >= 0; i--) {
+          S.rings[i].t += dt;
+          if (S.rings[i].t >= S.rings[i].life) S.rings.splice(i, 1);
+        }
+        for (i = S.sparks.length - 1; i >= 0; i--) {
+          var sks = S.sparks[i];
+          sks.vy += 620 * dt; sks.x += sks.vx * dt; sks.y += sks.vy * dt;
+          sks.vx *= Math.pow(0.18, dt); sks.life -= dt;
+          if (sks.life <= 0) S.sparks.splice(i, 1);
+        }
         // ② 왕복 파워 게이지: 약하게(0%) ↔ 강하게(100%) — 바늘 위치가 곧 그 순간의 힘(power)
         if (S.phase === 'power' && !S.over) {
           S.powerT += dt;
