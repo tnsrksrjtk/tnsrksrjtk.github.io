@@ -2562,8 +2562,11 @@
         drawAIKickerFront(c);
         drawGKGoalFrame(c);
         drawGKTrail(c);
+        // 공이 아직 키커 발밑(골키퍼보다 먼 거리)에 있으면 골키퍼 뒤에 그린다(키퍼 얼굴 앞에 공이 붙어 보이지 않게)
+        var ballBehind = !S.ball.caught && S.ball.gy > GOAL_Y + 8;
+        if (ballBehind) drawGKBall(c);
         drawGKeeper(c);
-        drawGKBall(c);
+        if (!ballBehind) drawGKBall(c);
         if (S.gkFx && S.gkFx.type === 'goal') drawGKNetOverlay(c);
         drawFx(c);
         if (!S.modal && S.phase !== 'over') {
