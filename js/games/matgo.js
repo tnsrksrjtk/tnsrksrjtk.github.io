@@ -18,6 +18,7 @@
       '.mg-stage-wrap{position:relative;width:100%;max-width:760px;aspect-ratio:760/940;border-radius:16px;overflow:hidden;',
       '  border:4px solid #0c2b22;box-shadow:0 0 0 2px rgba(255,215,120,.35),0 16px 34px rgba(0,0,0,.5);background:#0b2a20;touch-action:none}',
       '.mg-canvas{width:100%;height:100%;display:block;touch-action:none;cursor:pointer}',
+      '.mg-confetti{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:30}',
       '.mg-stage-wrap .mg-banner{top:24%;font-size:clamp(24px,4.8vw,48px);letter-spacing:.04em;',
       '  text-shadow:0 2px 0 rgba(6,20,14,.95),0 0 16px rgba(6,20,14,.9),0 0 26px rgba(255,220,90,.9)}',
       '.mg-banner.hot{color:#fff3a8;text-shadow:0 2px 0 rgba(60,20,0,.9),0 0 14px rgba(60,20,0,.9),0 0 26px rgba(255,150,30,.95)}',
@@ -81,6 +82,44 @@
       '.mg-diff .btn{flex:1 1 0;min-height:42px;font-size:13px}',
       '.mg-diff .mg-dif.is-active{background:linear-gradient(180deg,#ffe88f 0%,#ffc83d 48%,#ff9f1c 100%);border-color:#fff0c0;color:#1c1226}',
       '.mg-diffinfo{font-size:11.5px;color:#b9c6ee}',
+      '.mg-diff .mg-mode-btn.is-active{background:linear-gradient(180deg,#ffe88f 0%,#ffc83d 48%,#ff9f1c 100%);border-color:#fff0c0;color:#1c1226}',
+      /* ── 토너먼트 패널 · 딴돈 게이지 ── */
+      '.mg-tour{display:none;flex-direction:column;gap:5px;padding:7px 9px 8px;border-radius:11px;background:linear-gradient(180deg,rgba(24,44,112,.84),rgba(9,15,45,.72));border:1.5px solid rgba(255,214,107,.55);color:#fff;width:100%;box-sizing:border-box}',
+      '.mg-root.mode-tour .mg-tour{display:flex}',
+      '.mg-root.mode-tour .mg-free-only{display:none !important}',
+      '.mg-root:not(.mode-tour) .mg-tour-only{display:none !important}',
+      '.mg-root.mode-tour .mg-diffgroup{display:none}',
+      '.mg-root.mode-tour .mg-sb-val{font-size:clamp(17px,4.9vw,24px)}',
+      '.mg-sb-card > .mg-free-only,.mg-sb-card > .mg-tour-only{width:100%;display:flex;flex-direction:column;align-items:center;min-width:0}',
+      '.mg-tour-top{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;white-space:nowrap;overflow:hidden;min-width:0}',
+      '.mg-tour-round{font-size:13px;font-weight:900;color:#ffe27a;letter-spacing:-.01em;flex:0 0 auto}',
+      '.mg-tour-opp{font-size:12px;font-weight:800;color:#eaf0ff;overflow:hidden;text-overflow:ellipsis;min-width:0}',
+      '.mg-tour-tag{font-size:10.5px;font-weight:900;padding:1px 5px;border-radius:6px;background:#ffcf3d;color:#3a2200;flex:0 0 auto}',
+      '.mg-tour-point{margin-left:auto;font-size:11px;font-weight:800;color:#a8ffd8;flex:0 0 auto}',
+      '.mg-tour-point b{color:#fff3b0}',
+      '.mg-tour-ladder{display:flex;align-items:center;gap:2px;font-size:10px;font-weight:900;color:#8ea2d8}',
+      '.mg-tour-ladder span{flex:1 1 0;text-align:center;padding:2px 0;border-radius:6px;background:rgba(255,255,255,.07);border:1px solid rgba(140,170,255,.22);white-space:nowrap}',
+      '.mg-tour-ladder span.done{background:rgba(52,245,165,.18);border-color:rgba(52,245,165,.55);color:#b8ffe2}',
+      '.mg-tour-ladder span.now{background:linear-gradient(180deg,#ffe88f,#ff9f1c);border-color:#fff0c0;color:#1c1226;box-shadow:0 0 8px rgba(255,200,61,.6)}',
+      '.mg-tour-nums{display:grid;grid-template-columns:1fr 1fr;gap:4px}',
+      '.mg-tour-num{background:rgba(34,52,124,.55);border:1px solid rgba(140,170,255,.3);border-radius:8px;padding:3px 7px;display:flex;flex-direction:column;min-width:0}',
+      '.mg-tour-num em{font-style:normal;font-size:10px;font-weight:800;color:#c9d6f8;white-space:nowrap}',
+      '.mg-tour-num b{font-size:16px;font-weight:900;line-height:1.15;color:#ffe27a;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.mg-tour-num.opp b{color:#d3e4ff}',
+      '.mg-tour-goal{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:800;color:#dbe6ff;white-space:nowrap}',
+      '.mg-tour-goal b{color:#a8ffd8}',
+      '.mg-tour-new{flex:0 0 auto;min-height:28px !important;font-size:11px !important;padding:3px 8px !important}',
+      '.mg-gauge{height:9px;border-radius:999px;background:rgba(4,12,26,.7);border:1px solid rgba(140,170,255,.35);overflow:hidden;width:100%;box-sizing:border-box}',
+      '.mg-gauge i{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#34f5a5,#ffe27a 70%,#ff9f1c);transition:width .3s ease}',
+      '.mg-sb-gauge{height:8px;border-radius:999px;background:rgba(4,12,26,.7);border:1px solid rgba(140,240,192,.4);overflow:hidden;width:100%;margin:3px 0 2px;box-sizing:border-box}',
+      '.mg-sb-gauge i{display:block;height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#34f5a5,#ffe27a 70%,#ff9f1c);transition:width .3s ease}',
+      '.mg-sb-money.is-danger{border-color:#ff5c7a;box-shadow:0 0 0 2px rgba(255,92,122,.5),inset 0 1px 0 rgba(170,205,255,.28)}',
+      /* ── 우승 트로피 세리머니 ── */
+      '.mg-trophy{display:none;font-size:clamp(58px,13vw,104px);line-height:1;margin-top:-4px;filter:drop-shadow(0 0 18px rgba(255,200,61,.95));animation:mgTrophy 1.1s ease-in-out infinite alternate}',
+      '.mg-result.mg-champ .mg-trophy{display:block}',
+      '@keyframes mgTrophy{0%{transform:translateY(0) scale(1) rotate(-4deg)}100%{transform:translateY(-8px) scale(1.08) rotate(4deg)}}',
+      '.mg-result.mg-champ{border-color:#ffe27a !important;box-shadow:0 0 0 2px rgba(255,226,122,.6),0 0 44px rgba(255,190,50,.65),0 14px 40px rgba(0,0,0,.55) !important;background:radial-gradient(circle at 50% 16%, rgba(132,92,12,.96) 0%, rgba(24,18,52,.97) 64%) !important}',
+      '.mg-result.mg-champ h3{font-size:clamp(22px,4.6vw,34px) !important;color:#fff3b0 !important;text-shadow:0 0 14px rgba(255,190,60,.9) !important}',
       '.mg-scorebox{padding:8px 10px;border-radius:11px;background:rgba(9,15,45,.55);border:1.5px solid rgba(140,170,255,.3);',
       '  font-size:12px;color:#e6edff;line-height:1.55;word-break:keep-all}',
       '.mg-scorebox b{color:#ffe27a}',
@@ -107,6 +146,9 @@
       '  .mg-stage-wrap:not(.mg-wide) .mg-modal-card .mg-break{display:none}',
       '  .mg-stage-wrap:not(.mg-wide) .mg-modal-card .btn{min-height:32px;font-size:11.5px;padding:4px 8px}',
       '  .mg-diff .btn{min-height:44px}',
+      '  .mg-tour{padding:5px 7px 6px;gap:4px}',
+      '  .mg-tour-num b{font-size:14px}',
+      '  .mg-tour-ladder{font-size:9px}',
       '}',
       '@media (min-width:860px){',
       '  body.in-game #game-view:has(.mg-root) .mg-root{display:grid;grid-template-columns:minmax(0,1fr) clamp(232px,19vw,300px) !important;',
@@ -120,6 +162,8 @@
       '  body.in-game #game-view:has(.mg-root) .mg-sb-head{justify-content:flex-start;font-size:14.5px;gap:6px}',
       '  body.in-game #game-view:has(.mg-root) .mg-sb-val{font-size:clamp(34px,3.4vw,46px);line-height:1.02}',
       '  body.in-game #game-view:has(.mg-root) .mg-sb-money .mg-sb-val{font-size:clamp(26px,2.6vw,36px)}',
+      '  body.in-game #game-view:has(.mg-root.mode-tour) .mg-sb-val{font-size:clamp(28px,2.8vw,40px)}',
+      '  body.in-game #game-view:has(.mg-root.mode-tour) .mg-sb-card > .mg-free-only,body.in-game #game-view:has(.mg-root.mode-tour) .mg-sb-card > .mg-tour-only{align-items:flex-start}',
       '  body.in-game #game-view:has(.mg-root) .mg-sb-sub{font-size:13px}',
       '  body.in-game #game-view:has(.mg-root) .mg-sb-tag{font-size:11.5px;padding:1px 6px}',
       '  body.in-game #game-view:has(.mg-root) .mg-sb-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:4px 11px;border-radius:11px;',
@@ -148,6 +192,16 @@
   var CW = 760, CH = 940;
   var WIDE = false;                                            /* true = 와이드(가로) 레이아웃 */
   var START_MONEY = 100000, REFILL_MONEY = 50000, POINT_MONEY = 100;
+  /* ── 딴돈 기준 맞고 토너먼트: 64강 → 32강 → 16강 → 8강 → 4강 → 결승 ── */
+  var TOUR_NAMES = ['64강', '32강', '16강', '8강', '4강', '결승'];
+  var TOUR_ROUNDS = [
+    { name: '64강', opp: '효성동 아마추어', ai: 'easy', tag: '🌱 초급', point: 1000,  my: 12000,  oppMoney: 10000,  target: 8000 },
+    { name: '32강', opp: '계양 클럽 유망주', ai: 'mid',  tag: '🌿 중급', point: 2000,  my: 24000,  oppMoney: 20000,  target: 16000 },
+    { name: '16강', opp: '인천 실력자',     ai: 'mid',  tag: '🌿 중급', point: 5000,  my: 60000,  oppMoney: 50000,  target: 40000 },
+    { name: '8강',  opp: '전국 대회 상위권', ai: 'hard', tag: '🔥 고급', point: 10000, my: 120000, oppMoney: 100000, target: 80000 },
+    { name: '4강',  opp: '프로 화투 기사',  ai: 'hard', tag: '🔥 고급', point: 20000, my: 240000, oppMoney: 200000, target: 160000 },
+    { name: '결승', opp: '전설의 타짜',     ai: 'taja', tag: '👑 타짜', point: 50000, my: 600000, oppMoney: 500000, target: 400000 }
+  ];
   var FONT = '"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif';
 
   var DECK_W = 84, DECK_H = 118, DECK_X = 338, DECK_Y = 244;   /* 중앙 덱(뒤집힌 쌓인 패) — 바닥 패가 둘러싼다 */
@@ -192,6 +246,12 @@
       canvas.height = Math.round(CH * dpr);
       try { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); } catch (e) {}
     }
+    if (confCanvas && confCtx) {
+      var dpr2 = Math.max(1, Math.min(2, window.devicePixelRatio || 1));
+      confCanvas.width = Math.round(CW * dpr2);
+      confCanvas.height = Math.round(CH * dpr2);
+      try { confCtx.setTransform(dpr2, 0, 0, dpr2, 0, 0); } catch (e) {}
+    }
   }
 
   function fieldFallbackRect() {
@@ -219,7 +279,8 @@
   var DIFFS = {
     easy: { label: '초급', desc: '가끔 엉뚱한 패를 내는 초보 AI', noise: 170, shakeP: 0.15 },
     mid: { label: '중급', desc: '먹을 패를 차분히 고르는 중급 AI', noise: 55, shakeP: 0.45 },
-    hard: { label: '고급', desc: '족보·고/스톱까지 노리는 고급 AI', noise: 10, shakeP: 0.72 }
+    hard: { label: '고급', desc: '족보·고/스톱까지 노리는 고급 AI', noise: 10, shakeP: 0.72 },
+    taja: { label: '타짜', desc: '상대 패를 읽고 고/스톱까지 완벽하게 노리는 전설의 타짜 AI', noise: 4, shakeP: 0.9 }
   };
 
   /* ── 화투 48장 정의 ─────────────────────────────────────────────── */
@@ -338,15 +399,20 @@
     if (!rec || typeof rec !== 'object') rec = { money: START_MONEY, best: 0, w: 0, l: 0 };
     rec.money = Number(rec.money); if (!isFinite(rec.money) || rec.money < 0) rec.money = START_MONEY;
     rec.best = Number(rec.best) || 0; rec.w = Number(rec.w) || 0; rec.l = Number(rec.l) || 0;
+    rec.tourBest = Math.max(0, Math.min(TOUR_NAMES.length, Number(rec.tourBest) || 0));
+    rec.tourChamp = Math.max(0, Number(rec.tourChamp) || 0);
     return rec;
   }
   function saveRecord() {
-    try { Arcade.storage.set(BEST_KEY, { money: S.rec.money, best: S.rec.best, w: S.rec.w, l: S.rec.l }); } catch (e) {}
+    try { Arcade.storage.set(BEST_KEY, { money: S.rec.money, best: S.rec.best, w: S.rec.w, l: S.rec.l, tourBest: S.rec.tourBest || 0, tourChamp: S.rec.tourChamp || 0 }); } catch (e) {}
   }
 
   var S = {
     phase: 'idle',           /* idle | player | ai | go | shake | over */
     difficulty: 'mid',
+    mode: 'tour',            /* tour = 딴돈 기준 토너먼트 / free = 자유 대전 */
+    overAction: 'next',      /* next | tourNext | tourRetry | tourChamp */
+    tour: null,              /* { active, round, myMoney, oppStart, oppMoney, target } */
     deck: [], field: [], hands: [[], []], taken: [[], []],
     ppeok: {},               /* month -> player who made the 뻑 stack */
     go: [0, 0], goScore: [-1, -1],
@@ -358,7 +424,7 @@
     events: [],
     lastSettle: null, lastWinner: -1,
     nextStarter: 0, nextCarry: 1,
-    rec: { money: START_MONEY, best: 0, w: 0, l: 0 },
+    rec: { money: START_MONEY, best: 0, w: 0, l: 0, tourBest: 0, tourChamp: 0 },
     destroyed: false
   };
 
@@ -377,6 +443,7 @@
   }
   var ac = null;           /* AbortController */
   var canvas = null, ctx = null;
+  var confCanvas = null, confCtx = null;   /* 오버레이 위 색종이 캔버스 */
   var wideMq = null;       /* (min-width:860px) 레이아웃 전환 감지 */
 
   function later(fn, ms) {
@@ -396,14 +463,30 @@
     resetAnims();
   }
   /* ── 패 치는 모션 · 충돌 \"딱!\" 사운드 · 먹은 패 정리 연출 ─────────── */
-  var ANIM = { instant: TEST_HOOK, flights: [], bumps: [], rings: [], pending: null, hidden: {} };
+  var ANIM = { instant: TEST_HOOK, flights: [], bumps: [], rings: [], pending: null, hidden: {}, confetti: [], confettiT: 0 };
   var HITS = [];
   var FLY_HAND_MS = 380, FLY_DECK_MS = 360, FLY_TAKEN_MS = 230, TAKEN_STAGGER_MS = 72;
+  var CONF_COLORS = ['#ffe27a', '#ff9f1c', '#ff5c7a', '#34f5a5', '#6fcdf0', '#fff6c0', '#ffd66b'];
 
   function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
   function animInstant() { return ANIM.instant; }
   function resetAnims() {
     ANIM.flights.length = 0; ANIM.bumps.length = 0; ANIM.rings.length = 0; ANIM.pending = null; ANIM.hidden = {};
+    ANIM.confetti.length = 0; ANIM.confettiT = 0;
+  }
+  /* 우승 세리머니 — 펠트 위로 쏟아지는 색종이 */
+  function spawnConfetti(n) {
+    for (var i = 0; i < n; i++) {
+      ANIM.confetti.push({
+        x: Math.random() * CW, y: -20 - Math.random() * CH * 0.5,
+        vx: (Math.random() * 2 - 1) * 70, vy: 90 + Math.random() * 170,
+        w: 5 + Math.random() * 6, h: 8 + Math.random() * 8,
+        rot: Math.random() * Math.PI * 2, vr: (Math.random() * 2 - 1) * 7,
+        col: CONF_COLORS[Math.floor(Math.random() * CONF_COLORS.length)],
+        sway: 1.2 + Math.random() * 2, ph: Math.random() * Math.PI * 2, life: 0, max: 2.6 + Math.random() * 1.8
+      });
+    }
+    if (ANIM.confetti.length > 320) ANIM.confetti.splice(0, ANIM.confetti.length - 320);
   }
   function realLater(fn, ms) {
     var id = setTimeout(function () {
@@ -793,6 +876,57 @@
       shakeMult: shakeMult, meongtta: meongtta, meongMult: meongMult, park: park, parkMult: parkMult,
       carry: carry, subtotal: subtotal, finalScore: finalScore, mults: mults
     };
+  }
+
+  /* ── 토너먼트 진행 도우미 ──────────────────────────────────────── */
+  function tourCfg(idx) {
+    var r = idx == null ? (S.tour ? S.tour.round : 0) : idx;
+    r = Math.max(0, Math.min(TOUR_ROUNDS.length - 1, r));
+    return TOUR_ROUNDS[r];
+  }
+  function isTour() { return S.mode === 'tour' && !!S.tour && S.tour.active; }
+  function curAiKey() { return isTour() ? tourCfg().ai : S.difficulty; }
+  function curPointMoney() { return isTour() ? tourCfg().point : POINT_MONEY; }
+  function tourWon() { return S.tour ? (S.tour.oppStart - S.tour.oppMoney) : 0; }
+  function tourGaugePct() {
+    if (!S.tour) return 0;
+    var w = tourWon(), t = S.tour.target || 1;
+    return Math.max(0, Math.min(100, Math.round(w / t * 100)));
+  }
+  function tourBestLabel() {
+    var tb = (S.rec && S.rec.tourBest) || 0;
+    if (S.rec && S.rec.tourChamp > 0) return '우승';
+    if (tb <= 0) return '-';
+    return TOUR_NAMES[Math.min(tb, TOUR_NAMES.length - 1)];
+  }
+  function startTourRound(idx) {
+    var r = Math.max(0, Math.min(TOUR_ROUNDS.length - 1, idx));
+    var c = TOUR_ROUNDS[r];
+    S.mode = 'tour';
+    S.tour = { active: true, round: r, myMoney: c.my, oppStart: c.oppMoney, oppMoney: c.oppMoney, target: c.target };
+    S.overAction = 'next';
+    hideOverlay(); hideModals();
+    S.round = 0; S.carryMult = 1; S.starter = 0;
+    startRound(0);
+    showBanner('🏆 ' + c.name + ' · ' + c.opp + ' (' + c.tag + ')', 'hot');
+  }
+  function setMode(mode) {
+    if (mode !== 'tour' && mode !== 'free') return;
+    if (mode === S.mode && mode === 'tour' && S.tour && S.tour.active) return;
+    hideOverlay(); hideModals();
+    if (mode === 'tour') {
+      if (!S.tour || !S.tour.active) { startTourRound(0); updateAll(); return; }
+      S.mode = 'tour'; S.overAction = 'next';
+      S.round = 0; S.carryMult = 1; S.starter = 0;
+      startRound(0);
+      var c = tourCfg();
+      showBanner('🏆 ' + c.name + ' · ' + c.opp + ' (' + c.tag + ')', 'hot');
+    } else {
+      S.mode = 'free'; S.overAction = 'next';
+      S.round = 0; S.carryMult = 1; S.starter = 0;
+      startRound(0);
+    }
+    updateAll();
   }
 
   /* ── 플레이 코어 ───────────────────────────────────────────────── */
@@ -1326,7 +1460,7 @@
 
   function aiChoose() {
     var hand = S.hands[1], field = S.field;
-    var diff = DIFFS[S.difficulty] || DIFFS.mid;
+    var diff = DIFFS[curAiKey()] || DIFFS.mid;
     var best = null;
     /* 보너스피는 바로 먹는다(차례 유지) */
     for (var bi = 0; bi < hand.length; bi++) if (hand[bi].t === 'bonus') return { idx: bi, shake: false };
@@ -1391,7 +1525,7 @@
         if (S.field[j].m === c.m) { potential += cardWorth(c); break; }
       }
     }
-    var diff = S.difficulty;
+    var diff = curAiKey();
     if (diff === 'easy') {
       if (handN <= 2) return false;
       if (s <= 8) return Math.random() < 0.35;
@@ -1402,6 +1536,14 @@
       if (s >= 11) return false;
       if (s <= 8) return Math.random() < 0.65;
       if (s <= 10) return Math.random() < 0.4 || potential > 260;
+      return false;
+    }
+    if (diff === 'taja') {
+      if (handN <= 1) return false;
+      if (s >= 13) return false;
+      if (s <= 8) return true;
+      if (s <= 10) return potential > 130 || Math.random() < 0.72;
+      if (s <= 12) return potential > 260 && Math.random() < 0.6;
       return false;
     }
     if (handN <= 1) return false;
@@ -1467,6 +1609,7 @@
     clearTimers();
     if (starter != null) S.starter = starter;
     S.round += 1;
+    S.overAction = 'next';
     S.go = [0, 0]; S.goScore = [-1, -1];
     S.shake = 0; S.ppeok = {};
     S.taken = [[], []]; S.field = []; S.deck = []; S.hands = [[], []];
@@ -1500,18 +1643,20 @@
   function nagari() {
     S.phase = 'over'; S.over = true; S.busy = false;
     clearTimers();
+    S.overAction = 'next';
     S.carryMult = (S.carryMult || 1) * 2;
     S.nextStarter = S.starter;
     S.nextCarry = S.carryMult;
     addEvent('nagari', -1, S.carryMult);
-    var title = $('mg-ovtitle'), sc = $('mg-ovscore'), br = $('mg-ovbreak'), nr = $('mg-newrec'), nx = $('mg-next'), mm = $('mg-ovmoney');
+    var title = $('mg-ovtitle'), sc = $('mg-ovscore'), br = $('mg-ovbreak'), nr = $('mg-newrec'), nx = $('mg-next'), mm = $('mg-ovmoney'), rs = $('mg-restart');
     if (title) title.textContent = '🌫️ 나가리';
     if (sc) sc.textContent = '다음 판은 판돈 ×2!';
     if (br) br.innerHTML = '<span>서로 7점 미달</span><span class="x2">나가리 이월 ×' + S.carryMult + '</span>';
     if (mm) mm.textContent = '다음 판은 같은 선으로 시작합니다.';
     if (nr) nr.hidden = true;
     if (nx) nx.textContent = '다음 판 ▶';
-    var ov = $('mg-overlay'); if (ov) ov.classList.add('show');
+    if (rs) rs.hidden = true;
+    var ov = $('mg-overlay'); if (ov) { ov.classList.remove('mg-champ'); ov.classList.add('show'); }
     armGuard();
     updateAll();
     SND.play('alert');
@@ -1522,6 +1667,7 @@
     var info = computeSettleInfo(winner);
     S.phase = 'over'; S.over = true; S.busy = false;
     clearTimers();
+    if (isTour()) { stopRoundTour(winner, info); return; }
     var delta = info.finalScore * POINT_MONEY;
     var newRecord = false, refill = false;
     if (winner === 0) {
@@ -1538,9 +1684,10 @@
     S.lastWinner = winner;
     S.nextStarter = winner;
     S.nextCarry = 1;
+    S.overAction = 'next';
     addEvent('settle', winner, info.finalScore);
 
-    var title = $('mg-ovtitle'), sc = $('mg-ovscore'), br = $('mg-ovbreak'), nr = $('mg-newrec'), nx = $('mg-next'), mm = $('mg-ovmoney');
+    var title = $('mg-ovtitle'), sc = $('mg-ovscore'), br = $('mg-ovbreak'), nr = $('mg-newrec'), nx = $('mg-next'), mm = $('mg-ovmoney'), rs = $('mg-restart');
     if (title) title.textContent = winner === 0 ? '🏆 이겼다!' : '😢 졌다…';
     if (sc) sc.textContent = (winner === 0 ? '+' : 'AI ') + info.finalScore + '점';
     if (mm) {
@@ -1557,15 +1704,127 @@
     }
     if (nr) { nr.hidden = !newRecord; nr.textContent = '🏆 신기록! 최고 ' + info.finalScore + '점'; }
     if (nx) nx.textContent = '다음 판 ▶';
-    var ov = $('mg-overlay'); if (ov) ov.classList.add('show');
+    if (rs) rs.hidden = true;
+    var ov = $('mg-overlay'); if (ov) { ov.classList.remove('mg-champ'); ov.classList.add('show'); }
     armGuard();
     updateAll();
     SND.play(winner === 0 ? 'fanfare' : 'lose');
   }
 
+  /* ── 토너먼트 판 정산 (딴돈 기준) ───────────────────────────────
+     이긴 점수 × 점당 판돈만큼 상대 머니에서 빼고 내 머니로 옮긴다.
+     상대 머니 파산 또는 목표 딴돈 달성 → 라운드 승리(다음 강 진출)
+     내 머니 파산 → 토너먼트 탈락(현재 라운드 재도전 또는 64강부터 새 도전) */
+  function tourChipsHtml(info) {
+    var chips = [];
+    for (var i = 0; i < info.base.items.length; i++) chips.push('<span>' + info.base.items[i] + '</span>');
+    if (info.goBonus > 0) chips.push('<span class="go">고 ' + info.goBonus + '회 +' + info.goBonus + '점</span>');
+    for (var m = 0; m < info.mults.length; m++) chips.push('<span class="x2">' + info.mults[m].name + ' ×' + info.mults[m].mult + '</span>');
+    return chips.join('') || '<span>점수 없음</span>';
+  }
+
+  function stopRoundTour(winner, info) {
+    var T = S.tour, cfg = TOUR_ROUNDS[T.round];
+    var delta = info.finalScore * cfg.point;
+    var paid;
+    if (winner === 0) { paid = Math.min(delta, T.oppMoney); T.oppMoney -= paid; T.myMoney += paid; }
+    else { paid = Math.min(delta, T.myMoney); T.myMoney -= paid; T.oppMoney += paid; }
+    var won = tourWon();
+    var wonTxt = (won >= 0 ? '+' : '') + Arcade.fmtNumber(won);
+    var bankruptOpp = T.oppMoney <= 0;
+    var roundWon = winner === 0 && (bankruptOpp || won >= T.target);
+    var myBankrupt = winner === 1 && T.myMoney <= 0;
+    var isFinal = T.round >= TOUR_ROUNDS.length - 1;
+    var newRec = false;
+    if (roundWon && isFinal) {
+      S.rec.tourChamp = (S.rec.tourChamp || 0) + 1;
+      S.rec.tourBest = TOUR_NAMES.length;
+      newRec = true; saveRecord();
+    } else if (roundWon) {
+      if ((S.rec.tourBest || 0) < T.round + 1) { S.rec.tourBest = T.round + 1; newRec = true; }
+      saveRecord();
+    } else {
+      saveRecord();
+    }
+    S.lastSettle = { winner: winner, info: info, delta: paid, tour: true, won: won, roundWon: roundWon, myBankrupt: myBankrupt };
+    S.lastWinner = winner;
+    S.nextStarter = winner;
+    S.nextCarry = 1;
+    addEvent('settle', winner, info.finalScore);
+
+    var title = $('mg-ovtitle'), sc = $('mg-ovscore'), br = $('mg-ovbreak'), nr = $('mg-newrec'), nx = $('mg-next'), mm = $('mg-ovmoney'), rs = $('mg-restart');
+    var ov = $('mg-overlay');
+    if (br) br.innerHTML = tourChipsHtml(info);
+    if (rs) rs.hidden = true;
+    if (ov) ov.classList.remove('mg-champ');
+
+    if (roundWon && isFinal) {
+      /* 🏆 전국 맞고 챔피언 우승 세리머니 */
+      T.active = false;
+      S.overAction = 'tourChamp';
+      if (title) title.textContent = '🏆 전국 맞고 챔피언!';
+      if (sc) sc.textContent = '결승전 +' + info.finalScore + '점 · 딴돈 +' + Arcade.fmtNumber(won) + '냥';
+      if (mm) mm.textContent = '64강 → 32강 → 16강 → 8강 → 4강 → 결승 제패! ' + cfg.opp + ' 격파!';
+      if (nr) { nr.hidden = false; nr.textContent = '🏆 우승 ' + S.rec.tourChamp + '회 달성!' + (newRec ? ' 신기록!' : ''); }
+      if (nx) nx.textContent = '🔄 64강부터 다시 도전';
+      if (ov) ov.classList.add('show', 'mg-champ');
+      spawnConfetti(170);
+      SND.play('fanfare'); SND.play('boom');
+      realLater(function () { SND.play('evolve'); }, 420);
+      realLater(function () { spawnConfetti(80); SND.play('boom'); }, 900);
+      armGuard(); updateAll();
+      return;
+    }
+    if (roundWon) {
+      /* 라운드 승리 → 다음 강 진출 */
+      var next = TOUR_ROUNDS[T.round + 1];
+      S.overAction = 'tourNext';
+      if (title) title.textContent = '🏆 ' + cfg.name + ' 승리!';
+      if (sc) sc.textContent = '+' + info.finalScore + '점 · ' + (bankruptOpp ? '상대 파산!' : '목표 딴돈 달성!');
+      if (mm) mm.textContent = '딴돈 +' + Arcade.fmtNumber(won) + '냥 · 다음 상대 ' + next.name + ' ' + next.opp + ' (' + next.tag + ' · 판돈 ' + Arcade.fmtNumber(next.point) + '냥)';
+      if (nr) nr.hidden = true;
+      if (nx) nx.textContent = '▶ ' + next.name + ' 진출';
+      if (ov) ov.classList.add('show');
+      spawnConfetti(70);
+      SND.play('fanfare');
+      armGuard(); updateAll();
+      return;
+    }
+    if (myBankrupt) {
+      /* 💀 파산 → 토너먼트 탈락 */
+      T.active = false;
+      S.overAction = 'tourRetry';
+      if (title) title.textContent = '💀 파산! 토너먼트 탈락';
+      if (sc) sc.textContent = '-' + info.finalScore + '점 · 내 머니 0냥';
+      if (mm) mm.textContent = cfg.name + '에서 탈락… 최고 도달 ' + tourBestLabel() + ' · 딴돈 ' + wonTxt + '냥';
+      if (nr) nr.hidden = true;
+      if (nx) nx.textContent = '🔄 ' + cfg.name + ' 재도전';
+      if (rs) { rs.hidden = false; rs.textContent = '🏁 64강부터 새 도전'; }
+      if (ov) ov.classList.add('show');
+      SND.play('lose');
+      armGuard(); updateAll();
+      return;
+    }
+    /* 같은 라운드 계속 — 딴돈 게이지만 오르고 내려간다 */
+    S.overAction = 'next';
+    if (title) title.textContent = winner === 0 ? '🏆 이겼다!' : '😢 졌다…';
+    if (sc) sc.textContent = (winner === 0 ? '+' : '-') + info.finalScore + '점';
+    if (mm) mm.textContent = (winner === 0 ? '+' : '-') + Arcade.fmtNumber(paid) + '냥 · 딴돈 ' + wonTxt + ' / 목표 ' + Arcade.fmtNumber(T.target) + ' · 상대 머니 ' + Arcade.fmtNumber(T.oppMoney) + '냥';
+    if (nr) nr.hidden = true;
+    if (nx) nx.textContent = '다음 판 ▶';
+    if (ov) ov.classList.add('show');
+    SND.play(winner === 0 ? 'fanfare' : 'lose');
+    armGuard(); updateAll();
+  }
+
   function nextRound() {
     if (!S.over) return;
     hideOverlay(); hideModals();
+    var act = S.overAction || 'next';
+    S.overAction = 'next';
+    if (act === 'tourNext' && S.tour) { startTourRound(S.tour.round + 1); return; }
+    if (act === 'tourRetry' && S.tour) { startTourRound(S.tour.round); return; }
+    if (act === 'tourRestart' || act === 'tourChamp') { startTourRound(0); return; }
     S.starter = S.nextStarter;
     S.carryMult = S.nextCarry || 1;
     startRound(S.starter);
@@ -1614,7 +1873,7 @@
     var a = $('mg-gomodal'); if (a) a.classList.remove('show');
     var b = $('mg-shakemodal'); if (b) b.classList.remove('show');
   }
-  function hideOverlay() { var o = $('mg-overlay'); if (o) o.classList.remove('show'); }
+  function hideOverlay() { var o = $('mg-overlay'); if (o) { o.classList.remove('show'); o.classList.remove('mg-champ'); } }
 
   function showGoModal() {
     var b = computeScore(S.taken[0]);
@@ -1718,16 +1977,16 @@
     c.restore();
   }
 
-  /* ── 정통 화투장 도안 (빨간 테두리 · 흰 바탕 · 굵은 검정 먹선 · 원색 포인트 · 100×142 논리 좌표) ── */
+  /* ── 정통 화투장 도안 v2 (실제 화투 사진 대조 — 굵은 먹 덩어리 · 겹꽃잎 · 민화 디테일 · 100×142 논리 좌표) ── */
   var HW = {
-    frame: '#e24a35', frameD: '#b22c1b', ink: '#0c0c0c', ink2: '#1b1b1b',
+    frame: '#e2472f', frameD: '#a82a17', ink: '#0b0b0b', ink2: '#1c1c1c',
     white: '#ffffff', paper: '#fffdf6', cream: '#fff0b8',
-    red: '#e03a24', redD: '#a51f12', redL: '#f4684a',
-    fl: '#e8512a', flD: '#b02a14', flL: '#ff8e66',
-    yel: '#f7c531', yelD: '#cc8d10', org: '#ef8218',
-    blu: '#17a1da', bluD: '#0a739f', bluL: '#6fcdf0',
-    grn: '#35ad55', grnD: '#1c7438', grnL: '#86d45a', lime: '#d3e36a',
-    tan: '#e2a23c', brn: '#9c5a1c', gold: '#ffcf3d', goldD: '#d8960c'
+    red: '#e2361f', redD: '#9c1a0d', redL: '#f4684a',
+    fl: '#e94c2a', flD: '#a82510', flL: '#ff8f68',
+    yel: '#f7c531', yelD: '#cc8d10', org: '#ee7f20', gold: '#ffcf3d', goldD: '#d8960c',
+    blu: '#1b9ad6', bluD: '#0a6d99', bluL: '#6fcdf0',
+    grn: '#3cae52', grnD: '#1c7438', grnL: '#8ed45a', lime: '#cfe067', olive: '#aeb63c',
+    tan: '#e2a23c', brn: '#9c5a1c', gray: '#8f959a', skin: '#f3c9a2'
   };
 
   function hwLine(c, pts, w, col) {
@@ -1770,8 +2029,8 @@
       c.lineTo(last[0], last[1]);
     }
     c.save();
-    /* 밝은 윤곽 하이라이트 */
-    c.save(); c.translate(-1.3, -1.5); c.strokeStyle = 'rgba(190,200,170,.85)'; c.lineWidth = 2.2; c.lineJoin = 'round'; topEdge(); c.stroke(); c.restore();
+    /* 밝은 윤곽 하이라이트 (사진의 판화식 흰 여백) */
+    c.save(); c.translate(-1.2, -1.4); c.strokeStyle = 'rgba(226,230,220,.88)'; c.lineWidth = 2.1; c.lineJoin = 'round'; topEdge(); c.stroke(); c.restore();
     c.beginPath(); c.moveTo(pts[0][0], closeY); c.lineTo(pts[0][0], pts[0][1]);
     for (var j = 1; j < pts.length - 1; j++) {
       var mx2 = (pts[j][0] + pts[j + 1][0]) / 2, my2 = (pts[j][1] + pts[j + 1][1]) / 2;
@@ -1780,6 +2039,21 @@
     var last = pts[pts.length - 1];
     c.lineTo(last[0], last[1]); c.lineTo(last[0], closeY); c.closePath();
     c.fillStyle = HW.ink; c.fill();
+    c.restore();
+  }
+
+  /* 8월 공산 — 둥근 검은 산 언덕 */
+  function hwDome(c, topY, bottomY) {
+    bottomY = bottomY == null ? 137 : bottomY;
+    function path() {
+      c.beginPath(); c.moveTo(6, bottomY); c.lineTo(6, topY + 26);
+      c.bezierCurveTo(18, topY + 3, 34, topY - 4, 50, topY - 4);
+      c.bezierCurveTo(66, topY - 4, 82, topY + 3, 94, topY + 26);
+      c.lineTo(94, bottomY); c.closePath();
+    }
+    c.save();
+    c.save(); c.translate(-1.1, -1.3); c.fillStyle = 'rgba(226,230,220,.9)'; path(); c.fill(); c.restore();
+    path(); c.fillStyle = HW.ink; c.fill();
     c.restore();
   }
 
@@ -1797,6 +2071,24 @@
     c.restore();
   }
 
+  /* 갈라진 잎(사진의 새까만 도화잎·벚꽃잎) — 5갈래 뾰족잎 */
+  function hwLeafT(c, x, y, r, rot, col) {
+    c.save(); c.translate(x, y); c.rotate(rot || 0);
+    c.beginPath();
+    c.moveTo(0, r * 0.9);
+    c.quadraticCurveTo(-r * 0.34, r * 0.5, -r * 0.78, r * 0.36);
+    c.quadraticCurveTo(-r * 0.44, r * 0.08, -r * 0.98, -r * 0.22);
+    c.quadraticCurveTo(-r * 0.46, -r * 0.40, -r * 0.62, -r * 0.92);
+    c.quadraticCurveTo(-r * 0.16, -r * 0.60, 0, -r * 1.04);
+    c.quadraticCurveTo(r * 0.16, -r * 0.60, r * 0.62, -r * 0.92);
+    c.quadraticCurveTo(r * 0.46, -r * 0.40, r * 0.98, -r * 0.22);
+    c.quadraticCurveTo(r * 0.44, r * 0.08, r * 0.78, r * 0.36);
+    c.quadraticCurveTo(r * 0.34, r * 0.5, 0, r * 0.9);
+    c.closePath();
+    c.fillStyle = col || HW.ink; c.fill();
+    c.restore();
+  }
+
   /* 光 빨간 원 */
   function hwGwangMark(c, x, y, r) {
     c.save();
@@ -1809,7 +2101,7 @@
     c.restore();
   }
 
-  /* 전통 띠 — 굵은 검정 먹테 + 빨강/파랑 + 붓글씨(홍단/청단) */
+  /* 전통 띠 — 굵은 검은 먹테 + 빨강/파랑 + 붓글씨(홍단/청단) */
   function hwRibbonT(c, x0, y0, x1, y1, w, kind, bend) {
     var mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
     var dx = x1 - x0, dy = y1 - y0, len = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -1818,14 +2110,19 @@
     var col = kind === 'cheong' ? HW.blu : HW.red;
     function path() { c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(cx, cy, x1, y1); }
     c.save(); c.lineCap = 'butt'; c.lineJoin = 'round';
-    path(); c.strokeStyle = HW.ink; c.lineWidth = w + 3.6; c.stroke();
+    path(); c.strokeStyle = HW.ink; c.lineWidth = w + 3.4; c.stroke();
     path(); c.strokeStyle = col; c.lineWidth = w; c.stroke();
-    path(); c.strokeStyle = kind === 'cheong' ? 'rgba(255,255,255,.30)' : 'rgba(255,226,200,.32)'; c.lineWidth = w * 0.22; c.stroke();
+    /* 위쪽 접힌 띠면 — 밝은 띠 + 아래쪽 어두운 음영 */
+    path(); c.strokeStyle = 'rgba(255,255,255,.16)'; c.lineWidth = w * 0.5; c.stroke();
+    c.strokeStyle = kind === 'cheong' ? 'rgba(255,255,255,.34)' : 'rgba(255,226,200,.34)'; c.lineWidth = w * 0.16;
+    c.save(); c.translate(-nx * w * 0.26, -ny * w * 0.26); path(); c.stroke(); c.restore();
+    c.strokeStyle = kind === 'cheong' ? 'rgba(4,48,76,.5)' : 'rgba(96,14,6,.42)'; c.lineWidth = w * 0.16;
+    c.save(); c.translate(nx * w * 0.30, ny * w * 0.30); path(); c.stroke(); c.restore();
     /* 접힘 표시 두 줄 */
-    c.strokeStyle = kind === 'cheong' ? 'rgba(4,56,84,.5)' : 'rgba(110,18,8,.45)'; c.lineWidth = 1.5;
+    c.strokeStyle = kind === 'cheong' ? 'rgba(4,56,84,.55)' : 'rgba(110,18,8,.5)'; c.lineWidth = 1.4;
     var ang = Math.atan2(y1 - y0, x1 - x0);
     var ux = Math.cos(ang), uy = Math.sin(ang);
-    for (var f = 0.34; f <= 0.67; f += 0.33) {
+    for (var f = 0.30; f <= 0.72; f += 0.21) {
       var px = (1 - f) * (1 - f) * x0 + 2 * (1 - f) * f * cx + f * f * x1;
       var py = (1 - f) * (1 - f) * y0 + 2 * (1 - f) * f * cy + f * f * y1;
       c.beginPath(); c.moveTo(px - nx * w * 0.5, py - ny * w * 0.5); c.lineTo(px + nx * w * 0.5, py + ny * w * 0.5); c.stroke();
@@ -1836,10 +2133,10 @@
       var ca = Math.atan2(y1 - y0, x1 - x0) - Math.PI / 2;
       c.save();
       c.translate(mx + nx * (bend || 0) * 0.5, my + ny * (bend || 0) * 0.5); c.rotate(ca);
-      c.fillStyle = '#150b07'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.font = '900 ' + Math.round(w * 0.80) + 'px ' + FONT;
-      c.fillText(label[0], 0, -w * 0.56);
-      c.fillText(label[1], 0, w * 0.56);
+      c.fillStyle = '#140a06'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.font = '900 ' + Math.round(w * 0.82) + 'px ' + FONT;
+      c.fillText(label[0], 0, -w * 0.52);
+      c.fillText(label[1], 0, w * 0.52);
       c.restore();
     }
   }
@@ -1849,70 +2146,76 @@
     c.save();
     for (var i = 0; i < 5; i++) {
       var a = -Math.PI / 2 + i * Math.PI * 2 / 5;
-      c.beginPath(); c.arc(cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55, r * 0.52, 0, Math.PI * 2);
-      c.fillStyle = HW.fl; c.fill(); c.strokeStyle = HW.flD; c.lineWidth = Math.max(1, r * 0.13); c.stroke();
+      c.beginPath(); c.arc(cx + Math.cos(a) * r * 0.58, cy + Math.sin(a) * r * 0.58, r * 0.50, 0, Math.PI * 2);
+      c.fillStyle = HW.fl; c.fill(); c.strokeStyle = HW.flD; c.lineWidth = Math.max(1, r * 0.12); c.stroke();
     }
-    c.beginPath(); c.arc(cx, cy, r * 0.28, 0, Math.PI * 2); c.fillStyle = HW.yel; c.fill();
+    c.beginPath(); c.arc(cx, cy, r * 0.30, 0, Math.PI * 2); c.fillStyle = HW.yel; c.fill();
     c.strokeStyle = HW.flD; c.lineWidth = Math.max(0.8, r * 0.09); c.stroke();
-    c.beginPath(); c.arc(cx, cy, r * 0.10, 0, Math.PI * 2); c.fillStyle = HW.flD; c.fill();
+    c.beginPath(); c.arc(cx, cy, r * 0.11, 0, Math.PI * 2); c.fillStyle = HW.flD; c.fill();
     c.restore();
   }
 
-  /* 벚꽃 (3월) — 끝이 갈라진 5장 + 흰 테 + 노란 중심 */
+  /* 벚꽃 (3월) — 끝이 갈라진 5장 + 흰 동심원 + 진홍 테두리 */
   function hwSakuraT(c, cx, cy, r, rot, col) {
     c.save(); c.translate(cx, cy); c.rotate(rot || 0);
     for (var i = 0; i < 5; i++) {
       c.save(); c.rotate(i * Math.PI * 2 / 5);
       c.beginPath();
       c.moveTo(0, 0);
-      c.bezierCurveTo(-r * 0.46, -r * 0.2, -r * 0.5, -r * 0.62, -r * 0.15, -r * 0.88);
-      c.lineTo(0, -r * 0.62); c.lineTo(r * 0.15, -r * 0.88);
-      c.bezierCurveTo(r * 0.5, -r * 0.62, r * 0.46, -r * 0.2, 0, 0);
+      c.bezierCurveTo(-r * 0.52, -r * 0.18, -r * 0.56, -r * 0.66, -r * 0.20, -r * 0.92);
+      c.lineTo(-r * 0.02, -r * 0.64);
+      c.lineTo(r * 0.20, -r * 0.92);
+      c.bezierCurveTo(r * 0.56, -r * 0.66, r * 0.52, -r * 0.18, 0, 0);
       c.closePath();
-      c.fillStyle = col || HW.fl; c.fill(); c.strokeStyle = HW.flD; c.lineWidth = Math.max(1, r * 0.1); c.lineJoin = 'round'; c.stroke();
-      c.beginPath(); c.arc(0, -r * 0.34, r * 0.19, 0, Math.PI * 2); c.fillStyle = 'rgba(255,255,255,.62)'; c.fill();
+      c.fillStyle = col || HW.fl; c.fill();
+      c.strokeStyle = HW.flD; c.lineWidth = Math.max(1.1, r * 0.095); c.lineJoin = 'round'; c.stroke();
+      c.beginPath(); c.arc(0, -r * 0.44, r * 0.17, 0, Math.PI * 2); c.fillStyle = 'rgba(255,244,230,.88)'; c.fill();
       c.restore();
     }
-    c.beginPath(); c.arc(0, 0, r * 0.2, 0, Math.PI * 2); c.fillStyle = HW.yel; c.fill();
+    c.beginPath(); c.arc(0, 0, r * 0.30, 0, Math.PI * 2); c.fillStyle = HW.white; c.fill();
     c.strokeStyle = HW.flD; c.lineWidth = Math.max(0.9, r * 0.07); c.stroke();
+    c.beginPath(); c.arc(0, 0, r * 0.17, 0, Math.PI * 2); c.fillStyle = HW.fl; c.fill();
+    c.beginPath(); c.arc(0, 0, r * 0.08, 0, Math.PI * 2); c.fillStyle = HW.yel; c.fill();
     c.restore();
   }
 
-  /* 국화 (9월) — 가는 꽃잎 여러 겹 노랑~주황 */
+  /* 국화 (9월) — 붉은 기운 도는 주황 겹꽃잎 + 노란 중심 */
   function hwChrysT(c, cx, cy, r) {
-    var cols = [HW.org, HW.yel, '#ffd94a'];
+    var cols = ['#e2541f', '#f09a22', '#ffd84a'];
     for (var ring = 0; ring < 3; ring++) {
-      var n = ring === 0 ? 16 : ring === 1 ? 12 : 8;
-      var pl = r * (ring === 0 ? 1.0 : ring === 1 ? 0.76 : 0.5);
-      var pw = r * (ring === 0 ? 0.125 : ring === 1 ? 0.135 : 0.145);
+      var n = ring === 0 ? 18 : ring === 1 ? 13 : 8;
+      var pl = r * (ring === 0 ? 1.0 : ring === 1 ? 0.78 : 0.52);
+      var pw = r * (ring === 0 ? 0.115 : ring === 1 ? 0.125 : 0.135);
       for (var i = 0; i < n; i++) {
-        var a = i * Math.PI * 2 / n + ring * 0.26;
+        var a = i * Math.PI * 2 / n + ring * 0.27;
         c.save(); c.translate(cx, cy); c.rotate(a);
         c.beginPath(); c.ellipse(pl * 0.62, 0, pl * 0.46, pw, 0, 0, Math.PI * 2);
-        c.fillStyle = cols[ring]; c.fill(); c.strokeStyle = 'rgba(120,52,8,.85)'; c.lineWidth = Math.max(0.9, r * 0.04); c.stroke();
+        c.fillStyle = cols[ring]; c.fill(); c.strokeStyle = 'rgba(122,40,8,.9)'; c.lineWidth = Math.max(0.9, r * 0.045); c.stroke();
         c.restore();
       }
     }
     c.beginPath(); c.arc(cx, cy, r * 0.2, 0, Math.PI * 2); c.fillStyle = HW.yelD; c.fill();
+    c.strokeStyle = 'rgba(122,40,8,.85)'; c.lineWidth = Math.max(0.8, r * 0.04); c.stroke();
   }
 
-  /* 모란 (6월) — 겹겹이 붉은 꽃 */
+  /* 모란 (6월) — 겹겹이 붉은 꽃 + 노란 꽃심 */
   function hwPeonyT(c, cx, cy, r) {
-    var rings = [[10, 1.0, HW.flD], [8, 0.82, HW.fl], [6, 0.62, '#f26a45'], [4, 0.42, '#ff9a72']];
+    var rings = [[11, 1.0, HW.flD], [9, 0.84, HW.fl], [7, 0.64, '#f2643e'], [5, 0.44, '#ff9068']];
     for (var k = 0; k < rings.length; k++) {
       var n = rings[k][0], rr0 = r * rings[k][1], col = rings[k][2];
       for (var i = 0; i < n; i++) {
-        var a = i * Math.PI * 2 / n + k * 0.45;
+        var a = i * Math.PI * 2 / n + k * 0.42;
         c.save(); c.translate(cx, cy); c.rotate(a);
-        c.beginPath(); c.ellipse(rr0 * 0.62, 0, rr0 * 0.46, r * (0.36 - k * 0.05), 0, 0, Math.PI * 2);
-        c.fillStyle = col; c.fill(); c.strokeStyle = 'rgba(100,18,8,.9)'; c.lineWidth = Math.max(1, r * 0.045); c.stroke();
+        c.beginPath(); c.ellipse(rr0 * 0.60, 0, rr0 * 0.46, r * (0.34 - k * 0.045), 0, 0, Math.PI * 2);
+        c.fillStyle = col; c.fill(); c.strokeStyle = 'rgba(96,16,6,.9)'; c.lineWidth = Math.max(1, r * 0.045); c.stroke();
         c.restore();
       }
     }
-    c.beginPath(); c.arc(cx, cy, r * 0.14, 0, Math.PI * 2); c.fillStyle = HW.yel; c.fill();
+    c.beginPath(); c.arc(cx, cy, r * 0.15, 0, Math.PI * 2); c.fillStyle = HW.yel; c.fill();
+    c.strokeStyle = 'rgba(96,16,6,.85)'; c.lineWidth = Math.max(0.8, r * 0.04); c.stroke();
   }
 
-  /* 단풍잎 (10월) — 7갈래 */
+  /* 단풍잎 (10월) — 뾰족한 7갈래 별잎 + 검은 테두리 */
   function hwMapleT(c, cx, cy, r, rot, col) {
     c.save(); c.translate(cx, cy); c.rotate(rot || 0);
     var offs = [-115, -75, -37, 0, 37, 75, 115];
@@ -1935,7 +2238,7 @@
     }
     c.closePath();
     c.fillStyle = col; c.fill();
-    c.strokeStyle = col === HW.ink ? HW.ink : HW.flD; c.lineWidth = Math.max(1.3, r * 0.085); c.lineJoin = 'round'; c.stroke();
+    c.strokeStyle = col === HW.ink ? HW.ink : 'rgba(140,36,10,.95)'; c.lineWidth = Math.max(1.3, r * 0.09); c.lineJoin = 'round'; c.stroke();
     if (col !== HW.ink) {
       c.strokeStyle = 'rgba(100,18,8,.62)'; c.lineWidth = Math.max(0.9, r * 0.065); c.lineCap = 'round';
       for (var v = 0; v < 7; v++) { c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(pts[v].a) * pts[v].l * 0.78, Math.sin(pts[v].a) * pts[v].l * 0.78); c.stroke(); }
@@ -1945,31 +2248,56 @@
     c.restore();
   }
 
-  /* 오동잎 (11월) — 새까만 큰 잎 */
+  /* 5월 난초 — 사진 속 새까만 붓꽃(창포) 꽃송이: 위로 선 꽃잎 3장 + 처진 꽃잎 2장 + 연둣빛 꽃심 */
+  function hwIrisT(c, x, y, s, rot) {
+    c.save(); c.translate(x, y); c.rotate(rot || 0); c.scale(s, s);
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    function upright(dx, lean, len) {
+      c.save(); c.translate(dx, 0); c.rotate(lean);
+      c.beginPath(); c.moveTo(0, 2);
+      c.bezierCurveTo(-10, -len * 0.35, -7, -len * 0.8, 0, -len);
+      c.bezierCurveTo(7, -len * 0.8, 10, -len * 0.35, 0, 2);
+      c.closePath(); c.fillStyle = HW.ink; c.fill();
+      c.strokeStyle = 'rgba(238,240,230,.88)'; c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(0, -2); c.quadraticCurveTo(-2, -len * 0.5, 0, -len * 0.86); c.stroke();
+      c.restore();
+    }
+    upright(0, 0, 24); upright(-9, -0.42, 20); upright(9, 0.42, 20);
+    c.fillStyle = HW.ink;
+    c.save(); c.translate(-4, 2); c.rotate(0.95);
+    c.beginPath(); c.ellipse(0, 10, 5.2, 11, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgba(238,240,230,.75)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, 4); c.lineTo(0, 18); c.stroke(); c.restore();
+    c.save(); c.translate(4, 2); c.rotate(-0.95);
+    c.beginPath(); c.ellipse(0, 10, 5.2, 11, 0, 0, Math.PI * 2); c.fillStyle = HW.ink; c.fill();
+    c.strokeStyle = 'rgba(238,240,230,.75)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, 4); c.lineTo(0, 18); c.stroke(); c.restore();
+    c.beginPath(); c.arc(0, 0, 4.4, 0, Math.PI * 2); c.fillStyle = HW.lime; c.fill();
+    c.strokeStyle = HW.ink; c.lineWidth = 1.2; c.stroke();
+    c.beginPath(); c.arc(0, 0, 1.6, 0, Math.PI * 2); c.fillStyle = HW.ink; c.fill();
+    c.restore();
+  }
+
+  /* 오동잎 (11월) — 세 갈래로 갈라진 넓은 새까만 잎 */
   function hwPaulLeaf(c, x, y, len, wid, ang, fill) {
     c.save(); c.translate(x, y); c.rotate(ang);
     c.beginPath(); c.moveTo(0, 0);
-    c.bezierCurveTo(len * 0.08, -wid * 0.62, len * 0.42, -wid * 1.05, len * 0.78, -wid * 0.86);
-    c.quadraticCurveTo(len * 0.95, -wid * 0.55, len * 0.84, -wid * 0.28);
-    c.quadraticCurveTo(len * 1.08, 0, len * 0.84, wid * 0.28);
-    c.quadraticCurveTo(len * 0.95, wid * 0.55, len * 0.78, wid * 0.86);
-    c.bezierCurveTo(len * 0.42, wid * 1.05, len * 0.08, wid * 0.62, 0, 0);
+    c.bezierCurveTo(len * 0.06, -wid * 0.5, len * 0.34, -wid * 0.86, len * 0.62, -wid * 0.88);
+    c.quadraticCurveTo(len * 0.76, -wid * 0.86, len * 0.72, -wid * 0.60);
+    c.quadraticCurveTo(len * 0.60, -wid * 0.40, len * 0.76, -wid * 0.30);
+    c.quadraticCurveTo(len * 0.98, -wid * 0.24, len * 1.04, 0);
+    c.quadraticCurveTo(len * 0.98, wid * 0.24, len * 0.76, wid * 0.30);
+    c.quadraticCurveTo(len * 0.60, wid * 0.40, len * 0.72, wid * 0.60);
+    c.quadraticCurveTo(len * 0.76, wid * 0.86, len * 0.62, wid * 0.88);
+    c.bezierCurveTo(len * 0.34, wid * 0.86, len * 0.06, wid * 0.5, 0, 0);
     c.closePath();
     c.fillStyle = fill || HW.ink; c.fill();
     if (!fill || fill === HW.ink) {
-      c.strokeStyle = 'rgba(255,255,255,.30)'; c.lineWidth = Math.max(1.2, wid * 0.07); c.lineCap = 'round';
-      c.beginPath(); c.moveTo(len * 0.08, 0); c.quadraticCurveTo(len * 0.5, -wid * 0.06, len * 0.86, 0); c.stroke();
-      c.lineWidth = Math.max(1, wid * 0.055);
-      for (var vi = 0; vi < 3; vi++) {
-        var vx = len * (0.28 + vi * 0.18);
-        c.beginPath(); c.moveTo(vx, 0); c.quadraticCurveTo(vx + len * 0.08, -wid * 0.3, vx + len * 0.16, -wid * 0.56); c.stroke();
-        c.beginPath(); c.moveTo(vx, 0); c.quadraticCurveTo(vx + len * 0.08, wid * 0.3, vx + len * 0.16, wid * 0.56); c.stroke();
-      }
+      c.strokeStyle = 'rgba(240,242,232,.5)'; c.lineWidth = Math.max(1.1, wid * 0.05); c.lineCap = 'round';
+      c.beginPath(); c.moveTo(len * 0.08, 0); c.quadraticCurveTo(len * 0.5, -wid * 0.04, len * 0.94, 0); c.stroke();
     }
     c.restore();
   }
 
-  /* 오동 가지 — 검은 둥근 잎이 달린 가지 + 별 모양 잎 뭉치 */
+  /* 오동 가지 — 검은 잎이 달린 가지 + 별 모양 잎 뭉치 */
   function hwPaulSprig(c, x0, y0, x1, y1, bend, s) {
     s = s || 1;
     var mx = (x0 + x1) / 2 + (bend || 0), my = (y0 + y1) / 2;
@@ -1991,64 +2319,103 @@
     c.restore();
   }
 
-  /* 흑싸리 가지 (4월) — 검은 줄기에 검은 타원잎·둥근 열매 */
+  /* 흑싸리 가지 (4월) — 가는 회색 줄기에 위로 향한 새까만 타원잎 */
   function hwHeukStem(c, pts, s) {
     s = s || 1;
-    c.save(); c.strokeStyle = HW.ink; c.lineWidth = 1.8 * s; c.lineCap = 'round'; c.lineJoin = 'round';
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = '#7b8085'; c.lineWidth = 1.5 * s;
     c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
     for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
     c.stroke();
     for (var k = 1; k < pts.length; k++) {
       var p = pts[k], q = pts[k - 1];
-      var ang = Math.atan2(p[1] - q[1], p[0] - q[0]);
-      var L = Math.sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]));
-      var n = Math.max(1, Math.round(L / (10.5 * s)));
+      var dx = p[0] - q[0], dy = p[1] - q[1];
+      var L = Math.sqrt(dx * dx + dy * dy) || 1;
+      var ux = dx / L, uy = dy / L;
+      var phi = Math.atan2(ux, -uy);
+      var n = Math.max(1, Math.round(L / (6.6 * s)));
       for (var j = 0; j < n; j++) {
         var t = (j + 0.5) / n;
-        var px = q[0] + (p[0] - q[0]) * t, py = q[1] + (p[1] - q[1]) * t;
+        var px = q[0] + dx * t, py = q[1] + dy * t;
         var side = (j % 2) ? 1 : -1;
-        c.save(); c.translate(px, py); c.rotate(ang + side * 1.0);
-        c.beginPath(); c.ellipse(6 * s, 0, 5.8 * s, 3.4 * s, 0, 0, Math.PI * 2);
+        c.save(); c.translate(px + side * 2.6 * s, py); c.rotate(phi + side * 0.62);
+        c.beginPath(); c.ellipse(0, -5.6 * s, 2.7 * s, 4.5 * s, 0, 0, Math.PI * 2);
         c.fillStyle = HW.ink; c.fill(); c.restore();
       }
-      c.beginPath(); c.arc(p[0], p[1], 2.5 * s, 0, Math.PI * 2); c.fillStyle = HW.ink; c.fill();
-    }
-    c.restore();
-  }
-
-  /* 홍싸리 가지 (7월) — 붉은 잎과 검은 잎이 섞인 가는 가지 */
-  function hwRedClover(c, pts, s) {
-    s = s || 1;
-    c.save(); c.strokeStyle = '#3d2a20'; c.lineWidth = 1.5 * s; c.lineCap = 'round'; c.lineJoin = 'round';
-    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
-    for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
-    c.stroke();
-    for (var k = 1; k < pts.length; k++) {
-      var p = pts[k], q = pts[k - 1];
-      var ang = Math.atan2(p[1] - q[1], p[0] - q[0]);
-      var L = Math.sqrt((p[0] - q[0]) * (p[0] - q[0]) + (p[1] - q[1]) * (p[1] - q[1]));
-      var n = Math.max(1, Math.round(L / (9.5 * s)));
-      for (var j = 0; j < n; j++) {
-        var t = (j + 0.5) / n;
-        var px = q[0] + (p[0] - q[0]) * t, py = q[1] + (p[1] - q[1]) * t;
-        var side = (j % 2) ? 1 : -1;
-        var red = ((k + j) % 2) === 0;
-        c.save(); c.translate(px, py); c.rotate(ang + side * 0.95);
-        c.beginPath(); c.ellipse(5.2 * s, 0, 5.6 * s, 2.8 * s, 0, 0, Math.PI * 2);
-        c.fillStyle = red ? HW.fl : HW.ink; c.fill(); c.restore();
+      if (k === pts.length - 1) {
+        c.save(); c.translate(p[0], p[1]); c.rotate(phi);
+        c.beginPath(); c.ellipse(0, -4.2 * s, 2.7 * s, 4.4 * s, 0, 0, Math.PI * 2); c.fillStyle = HW.ink; c.fill(); c.restore();
       }
     }
     c.restore();
   }
 
+  /* 홍싸리 가지 (7월) — 가는 회색 줄기에 붉은 잎·검은 잎이 번갈아 */
+  function hwRedClover(c, pts, s) {
+    s = s || 1;
+    c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = '#8b9094'; c.lineWidth = 1.5 * s;
+    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+    c.stroke();
+    for (var k = 1; k < pts.length; k++) {
+      var p = pts[k], q = pts[k - 1];
+      var dx = p[0] - q[0], dy = p[1] - q[1];
+      var L = Math.sqrt(dx * dx + dy * dy) || 1;
+      var ux = dx / L, uy = dy / L;
+      var phi = Math.atan2(ux, -uy);
+      var n = Math.max(1, Math.round(L / (7.6 * s)));
+      for (var j = 0; j < n; j++) {
+        var t = (j + 0.5) / n;
+        var px = q[0] + dx * t, py = q[1] + dy * t;
+        var side = (j % 2) ? 1 : -1;
+        var red = ((k + j) % 2) === 0;
+        c.save(); c.translate(px + side * 2.2 * s, py); c.rotate(phi + side * 0.74);
+        c.beginPath(); c.ellipse(0, -5.6 * s, 2.9 * s, 5.0 * s, 0, 0, Math.PI * 2);
+        c.fillStyle = red ? HW.fl : HW.ink; c.fill(); c.restore();
+      }
+      if (k === pts.length - 1) {
+        c.save(); c.translate(p[0], p[1]); c.rotate(phi);
+        var red2 = (k % 2) === 0;
+        c.beginPath(); c.ellipse(0, -4.0 * s, 2.9 * s, 4.8 * s, 0, 0, Math.PI * 2);
+        c.fillStyle = red2 ? HW.fl : HW.ink; c.fill(); c.restore();
+      }
+    }
+    c.restore();
+  }
+
+  /* 모란·국화 곁의 노랗고 초록진 나비 (6월) */
   function hwButterflyT(c, x, y, s, rot) {
     c.save(); c.translate(x, y); c.rotate(rot || 0); c.scale(s, s);
-    c.fillStyle = HW.ink; c.strokeStyle = HW.ink; c.lineWidth = 1.5; c.lineJoin = 'round';
-    c.beginPath(); c.ellipse(-8, -7, 9.5, 6, -0.55, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.beginPath(); c.ellipse(8, -7, 9.5, 6, 0.55, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.beginPath(); c.ellipse(-7, 5, 6.4, 4.2, 0.4, 0, Math.PI * 2); c.fillStyle = HW.yel; c.fill(); c.stroke();
-    c.beginPath(); c.ellipse(7, 5, 6.4, 4.2, -0.4, 0, Math.PI * 2); c.fillStyle = HW.yel; c.fill(); c.stroke();
-    c.beginPath(); c.ellipse(0, 0, 2.2, 7, 0, 0, Math.PI * 2); c.fillStyle = HW.ink; c.fill();
+    c.lineJoin = 'round';
+    c.fillStyle = '#b9c244'; c.strokeStyle = HW.ink; c.lineWidth = 1.5;
+    c.beginPath(); c.ellipse(-7, -6, 8.5, 5.4, -0.5, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(7, -6, 8.5, 5.4, 0.5, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = '#e4d977';
+    c.beginPath(); c.ellipse(-6, 4.5, 5.6, 4.0, 0.4, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.beginPath(); c.ellipse(6, 4.5, 5.6, 4.0, -0.4, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = HW.ink;
+    c.beginPath(); c.arc(-8, -6.4, 1.5, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(8, -6.4, 1.5, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(-6, 4.6, 1.1, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(6, 4.6, 1.1, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(0, 0, 1.9, 6.4, 0, 0, Math.PI * 2); c.fillStyle = HW.ink; c.fill();
+    c.strokeStyle = HW.ink; c.lineWidth = 1;
+    c.beginPath(); c.moveTo(-1, -6); c.lineTo(-4, -10); c.moveTo(1, -6); c.lineTo(4, -10); c.stroke();
+    c.restore();
+  }
+
+  /* 4월 흑싸리·비 배경의 하얀 구름 문양 */
+  function hwCloudT(c, x, y, s) {
+    c.save(); c.translate(x, y); c.scale(s, s);
+    c.strokeStyle = '#9aa0a5'; c.lineWidth = 1.6; c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-16, 6); c.bezierCurveTo(-20, -2, -10, -6, -4, -2);
+    c.bezierCurveTo(0, -9, 12, -8, 12, -1);
+    c.bezierCurveTo(20, -3, 22, 6, 14, 8);
+    c.bezierCurveTo(8, 11, 2, 6, 6, 2);
+    c.bezierCurveTo(2, 0, -2, 4, 2, 7);
+    c.stroke();
     c.restore();
   }
 
@@ -2057,29 +2424,30 @@
     c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round';
     /* 다리 */
     c.strokeStyle = HW.ink; c.lineWidth = 2.2;
-    c.beginPath(); c.moveTo(-2, 18); c.lineTo(-4, 44); c.moveTo(6, 18); c.lineTo(8, 42); c.stroke();
-    c.beginPath(); c.moveTo(-4, 44); c.lineTo(-12, 46); c.moveTo(-4, 44); c.lineTo(-3, 48); c.moveTo(8, 42); c.lineTo(16, 44); c.moveTo(8, 42); c.lineTo(8, 46); c.stroke();
+    c.beginPath(); c.moveTo(-3, 16); c.lineTo(-5, 44); c.moveTo(6, 16); c.lineTo(8, 43); c.stroke();
+    c.beginPath(); c.moveTo(-5, 44); c.lineTo(-14, 46); c.moveTo(-5, 44); c.lineTo(-4, 49); c.moveTo(8, 43); c.lineTo(17, 45); c.moveTo(8, 43); c.lineTo(8, 48); c.stroke();
     /* 꼬리 검은 깃 */
     c.fillStyle = HW.ink;
-    c.beginPath(); c.moveTo(-12, 6); c.quadraticCurveTo(-26, 8, -34, 22); c.quadraticCurveTo(-20, 20, -8, 13); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(-10, 5); c.quadraticCurveTo(-26, 6, -36, 22); c.quadraticCurveTo(-22, 20, -9, 13); c.closePath(); c.fill();
+    c.beginPath(); c.moveTo(-8, 10); c.quadraticCurveTo(-22, 14, -30, 28); c.quadraticCurveTo(-18, 24, -6, 16); c.closePath(); c.fill();
     /* 몸통 흰색 */
     c.beginPath(); c.ellipse(0, 8, 20, 11.5, -0.14, 0, Math.PI * 2); c.fillStyle = HW.white; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.4; c.stroke();
     /* 검은 날개 (등) */
     c.save(); c.translate(-5, 0); c.rotate(-0.42);
-    c.beginPath(); c.ellipse(0, 0, 13, 7.5, 0, 0, Math.PI * 2); c.fillStyle = HW.ink; c.fill();
-    c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.2;
-    c.beginPath(); c.moveTo(-8, 1); c.lineTo(8, -1); c.moveTo(-6, 4); c.lineTo(6, 2); c.stroke();
+    c.beginPath(); c.ellipse(0, 0, 13.5, 7.6, 0, 0, Math.PI * 2); c.fillStyle = HW.ink; c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(-8, 1); c.lineTo(8, -1); c.moveTo(-6, 4); c.lineTo(6, 2); c.moveTo(-3, 6.5); c.lineTo(8, 4); c.stroke();
     c.restore();
     /* 흰 목 */
-    c.strokeStyle = HW.ink; c.lineWidth = 9.6; c.beginPath(); c.moveTo(10, 2); c.quadraticCurveTo(20, -10, 12, -30); c.stroke();
-    c.strokeStyle = HW.white; c.lineWidth = 5.4; c.beginPath(); c.moveTo(10, 2); c.quadraticCurveTo(20, -10, 12, -30); c.stroke();
+    c.strokeStyle = HW.ink; c.lineWidth = 10; c.beginPath(); c.moveTo(10, 2); c.quadraticCurveTo(21, -10, 12, -32); c.stroke();
+    c.strokeStyle = HW.white; c.lineWidth = 5.6; c.beginPath(); c.moveTo(10, 2); c.quadraticCurveTo(21, -10, 12, -32); c.stroke();
     /* 머리 */
-    c.beginPath(); c.arc(11, -34, 5.6, 0, Math.PI * 2); c.fillStyle = HW.white; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
+    c.beginPath(); c.arc(11, -35, 5.8, 0, Math.PI * 2); c.fillStyle = HW.white; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
     /* 붉은 정수리 */
-    c.beginPath(); c.arc(9, -40, 3.1, 0, Math.PI * 2); c.fillStyle = HW.red; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 1.1; c.stroke();
+    c.beginPath(); c.arc(9.5, -41, 3.3, 0, Math.PI * 2); c.fillStyle = HW.red; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 1.1; c.stroke();
     /* 부리·눈 */
-    c.beginPath(); c.moveTo(16, -35); c.lineTo(29, -32.5); c.lineTo(16, -30); c.closePath(); c.fillStyle = HW.ink; c.fill();
-    c.beginPath(); c.arc(13.5, -34.5, 1.1, 0, Math.PI * 2); c.fillStyle = HW.ink; c.fill();
+    c.beginPath(); c.moveTo(16, -36); c.lineTo(30, -33.5); c.lineTo(16, -31); c.closePath(); c.fillStyle = HW.ink; c.fill();
+    c.beginPath(); c.arc(13.5, -35.5, 1.15, 0, Math.PI * 2); c.fillStyle = HW.ink; c.fill();
     c.restore();
   }
 
@@ -2087,42 +2455,47 @@
     c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round';
     /* 꽁지 */
     c.fillStyle = HW.grnD; c.strokeStyle = HW.ink; c.lineWidth = 1.8;
-    c.beginPath(); c.moveTo(10, 4); c.lineTo(42, 24); c.lineTo(36, 30); c.lineTo(7, 12); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(10, 4); c.lineTo(44, 26); c.lineTo(38, 32); c.lineTo(6, 13); c.closePath(); c.fill(); c.stroke();
     /* 몸통 초록 */
     c.beginPath(); c.ellipse(0, 0, 20, 13, 0.42, 0, Math.PI * 2); c.fillStyle = HW.grn; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
     /* 노란 배 */
-    c.beginPath(); c.ellipse(-6, 8, 11, 6.5, 0.5, 0, Math.PI * 2); c.fillStyle = '#ffe14a'; c.fill();
-    /* 어두운 날개 */
-    c.beginPath(); c.ellipse(7, -4, 12, 5.4, 0.55, 0, Math.PI * 2); c.fillStyle = HW.grnD; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 1.8; c.stroke();
+    c.beginPath(); c.ellipse(-7, 8, 11.5, 6.8, 0.5, 0, Math.PI * 2); c.fillStyle = '#ffe14a'; c.fill();
+    /* 어두운 날개 + 노란 날개띠 */
+    c.beginPath(); c.ellipse(7, -4, 12.5, 5.6, 0.55, 0, Math.PI * 2); c.fillStyle = HW.grnD; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 1.8; c.stroke();
+    c.strokeStyle = '#ffe14a'; c.lineWidth = 2.4;
+    c.beginPath(); c.moveTo(0, -1); c.quadraticCurveTo(8, -4, 15, -9); c.stroke();
     /* 머리 */
     c.beginPath(); c.arc(-17, -14, 9.5, 0, Math.PI * 2); c.fillStyle = HW.grn; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
     /* 노란 얼굴 */
-    c.beginPath(); c.arc(-19, -12, 5.2, 0, Math.PI * 2); c.fillStyle = '#ffe14a'; c.fill();
+    c.beginPath(); c.arc(-19, -12, 5.6, 0, Math.PI * 2); c.fillStyle = '#ffe14a'; c.fill();
     /* 눈·부리 */
     c.beginPath(); c.arc(-21, -15.5, 1.9, 0, Math.PI * 2); c.fillStyle = HW.ink; c.fill();
-    c.beginPath(); c.moveTo(-8, -19); c.lineTo(4, -16.5); c.lineTo(-8, -13); c.closePath(); c.fillStyle = HW.ink; c.fill();
+    c.beginPath(); c.moveTo(-8, -19); c.lineTo(4, -17); c.lineTo(-8, -13); c.closePath(); c.fillStyle = HW.ink; c.fill();
     /* 다리 */
     c.strokeStyle = HW.ink; c.lineWidth = 1.8;
-    c.beginPath(); c.moveTo(-3, 11); c.lineTo(-4, 19); c.moveTo(4, 10); c.lineTo(4, 18); c.stroke();
+    c.beginPath(); c.moveTo(-3, 11); c.lineTo(-4, 20); c.moveTo(4, 10); c.lineTo(4, 19); c.stroke();
     c.restore();
   }
 
   function hwCuckooT(c, x, y, s) {
     c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round';
     /* 꽁지 */
-    c.fillStyle = '#b63a20'; c.strokeStyle = HW.ink; c.lineWidth = 1.8;
-    c.beginPath(); c.moveTo(-10, 8); c.lineTo(-38, 36); c.lineTo(-28, 40); c.lineTo(-2, 16); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#c0432a'; c.strokeStyle = HW.ink; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(-8, 8); c.lineTo(-36, 34); c.lineTo(-26, 38); c.lineTo(0, 16); c.closePath(); c.fill(); c.stroke();
     /* 몸통 노란 황록 */
-    c.beginPath(); c.ellipse(2, 2, 21, 12, -0.35, 0, Math.PI * 2); c.fillStyle = '#d2a824'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.4; c.stroke();
-    c.beginPath(); c.ellipse(6, 6, 12, 6, -0.35, 0, Math.PI * 2); c.fillStyle = '#f0d040'; c.fill();
+    c.beginPath(); c.ellipse(2, 2, 21, 12, -0.35, 0, Math.PI * 2); c.fillStyle = '#e8be2c'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.4; c.stroke();
+    c.beginPath(); c.ellipse(6, 6, 12, 6, -0.35, 0, Math.PI * 2); c.fillStyle = '#f6d84a'; c.fill();
+    /* 검은 깃 줄무늬 */
+    c.strokeStyle = 'rgba(20,12,6,.8)'; c.lineWidth = 1.6;
+    for (var i = -4; i <= 10; i += 5) { c.beginPath(); c.moveTo(i, -2); c.lineTo(i - 3, 6); c.stroke(); }
     /* 위로 든 붉은 날개 */
     c.beginPath(); c.moveTo(-14, -2); c.bezierCurveTo(-26, -20, -38, -30, -46, -34); c.bezierCurveTo(-34, -18, -26, -6, -16, 6); c.closePath();
-    c.fillStyle = '#c0432a'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
+    c.fillStyle = '#d24a2a'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
     /* 위로 든 황록 날개 */
     c.beginPath(); c.moveTo(2, -8); c.bezierCurveTo(8, -28, 22, -42, 38, -46); c.bezierCurveTo(30, -30, 22, -16, 14, -2); c.closePath();
-    c.fillStyle = '#c9aa2a'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
+    c.fillStyle = '#d8b83a'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
     /* 머리·부리·눈 */
-    c.beginPath(); c.arc(-17, 6, 8, 0, Math.PI * 2); c.fillStyle = '#d2a824'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
+    c.beginPath(); c.arc(-17, 6, 8, 0, Math.PI * 2); c.fillStyle = '#e8be2c'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
     c.beginPath(); c.moveTo(-24, 4); c.lineTo(-35, 6); c.lineTo(-24, 10); c.closePath(); c.fillStyle = HW.ink; c.fill();
     c.beginPath(); c.arc(-19, 4, 1.8, 0, Math.PI * 2); c.fillStyle = HW.ink; c.fill();
     c.restore();
@@ -2202,15 +2575,16 @@
     /* 깊게 갈라진 꽁지 */
     c.fillStyle = HW.ink;
     c.beginPath(); c.moveTo(-4, 4); c.lineTo(-36, 2); c.lineTo(-14, 12); c.lineTo(-34, 24); c.lineTo(-2, 12); c.closePath(); c.fill();
-    /* 날개 두 장 */
-    c.beginPath(); c.moveTo(2, -2); c.bezierCurveTo(-6, -22, 12, -34, 32, -32); c.bezierCurveTo(16, -20, 12, -8, 8, 0); c.closePath(); c.fill();
-    c.beginPath(); c.moveTo(2, 4); c.bezierCurveTo(-2, 22, 14, 32, 30, 30); c.bezierCurveTo(14, 20, 10, 8, 8, 2); c.closePath(); c.fill();
+    /* 날개 두 장 — 황록 날개 */
+    c.fillStyle = '#b6bd42'; c.strokeStyle = HW.ink; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(2, -2); c.bezierCurveTo(-6, -22, 12, -34, 32, -32); c.bezierCurveTo(16, -20, 12, -8, 8, 0); c.closePath(); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(2, 4); c.bezierCurveTo(-2, 22, 14, 32, 30, 30); c.bezierCurveTo(14, 20, 10, 8, 8, 2); c.closePath(); c.fill(); c.stroke();
     /* 붉은 몸통 */
-    c.beginPath(); c.ellipse(4, 3, 15, 6.6, -0.12, 0, Math.PI * 2); c.fillStyle = '#d8452a'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.ellipse(4, 3, 15, 6.6, -0.12, 0, Math.PI * 2); c.fillStyle = '#c8402a'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2; c.stroke();
     /* 노란 배 */
-    c.beginPath(); c.ellipse(6, 5.4, 9, 3, -0.12, 0, Math.PI * 2); c.fillStyle = '#f0c235'; c.fill();
+    c.beginPath(); c.ellipse(6, 5.4, 9, 3, -0.12, 0, Math.PI * 2); c.fillStyle = '#e8c23a'; c.fill();
     /* 머리 */
-    c.beginPath(); c.arc(18, -1, 5.2, 0, Math.PI * 2); c.fillStyle = '#d8452a'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 1.9; c.stroke();
+    c.beginPath(); c.arc(18, -1, 5.2, 0, Math.PI * 2); c.fillStyle = '#c8402a'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 1.9; c.stroke();
     c.fillStyle = HW.white; c.beginPath(); c.arc(20, -2, 1.2, 0, Math.PI * 2); c.fill();
     c.fillStyle = HW.yel; c.beginPath(); c.moveTo(23, -1); c.lineTo(31, 0); c.lineTo(23, 2); c.closePath(); c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 1.1; c.stroke();
     c.restore();
@@ -2258,7 +2632,7 @@
     c.restore();
   }
 
-  /* 12월 비광 — 빨간 옷 선비 + 초록 우산 */
+  /* 12월 비광 — 빨간 옷 선비 + 연둣빛 우산 */
   function hwRainPersonT(c, x, y, s) {
     c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = 'round'; c.lineCap = 'round';
     /* 다리·신발 */
@@ -2269,30 +2643,32 @@
     c.beginPath(); c.moveTo(-11, 0); c.lineTo(11, 0); c.lineTo(15, 30); c.lineTo(-15, 30); c.closePath();
     c.fillStyle = '#e03a24'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.4; c.stroke();
     c.strokeStyle = 'rgba(90,14,6,.6)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, 2); c.lineTo(0, 29); c.stroke();
+    c.strokeStyle = 'rgba(255,220,170,.45)'; c.lineWidth = 1.1;
+    c.beginPath(); c.moveTo(-8, 8); c.lineTo(-10, 26); c.moveTo(8, 8); c.lineTo(10, 26); c.stroke();
     /* 얼굴·갓 */
-    c.beginPath(); c.arc(0, -9, 7, 0, Math.PI * 2); c.fillStyle = '#f0c8a0'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.arc(0, -9, 7, 0, Math.PI * 2); c.fillStyle = HW.skin; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2; c.stroke();
     c.fillStyle = HW.ink;
     c.beginPath(); c.moveTo(-14, -14); c.lineTo(14, -14); c.lineTo(9, -18); c.lineTo(6, -26); c.lineTo(-6, -26); c.lineTo(-9, -18); c.closePath(); c.fill();
     c.fillStyle = HW.ink; c.beginPath(); c.arc(-2.5, -9, 1.1, 0, Math.PI * 2); c.fill(); c.beginPath(); c.arc(2.5, -9, 1.1, 0, Math.PI * 2); c.fill();
-    /* 초록 우산 */
+    /* 연둣빛 우산 */
     c.strokeStyle = HW.ink; c.lineWidth = 2.6; c.beginPath(); c.moveTo(14, 2); c.lineTo(18, -20); c.stroke();
     c.beginPath(); c.moveTo(18, -20); c.quadraticCurveTo(18, -38, 30, -38); c.quadraticCurveTo(42, -38, 42, -20);
     c.quadraticCurveTo(36, -25, 30, -20); c.quadraticCurveTo(24, -25, 18, -20); c.closePath();
-    c.fillStyle = '#2e9e52'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
+    c.fillStyle = '#63b85a'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
     c.strokeStyle = 'rgba(10,50,20,.55)'; c.lineWidth = 1.2;
     c.beginPath(); c.moveTo(30, -38); c.lineTo(24, -21); c.moveTo(30, -38); c.lineTo(30, -20); c.moveTo(30, -38); c.lineTo(36, -21); c.stroke();
     c.restore();
   }
 
-  /* 9월 국진 술잔 */
+  /* 9월 국진 술잔 — 기울어진 붉은 주발에 壽 */
   function hwCupT(c, x, y, s, rot) {
     c.save(); c.translate(x, y); c.rotate(rot || 0); c.scale(s, s);
-    c.fillStyle = HW.redD; c.strokeStyle = HW.ink; c.lineWidth = 2;
-    c.beginPath(); c.ellipse(0, 17, 17, 4.4, 0, 0, Math.PI * 2); c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(-14, -8); c.lineTo(14, -8); c.lineTo(10, 15); c.lineTo(-10, 15); c.closePath();
-    c.fillStyle = '#e03a24'; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
-    c.beginPath(); c.ellipse(0, -8, 14, 4, 0, 0, Math.PI * 2); c.fillStyle = HW.redD; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2; c.stroke();
-    c.fillStyle = '#1b0c08'; c.font = '900 14px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.beginPath(); c.moveTo(-15, -12); c.lineTo(15, -12); c.lineTo(11, 16); c.quadraticCurveTo(0, 20, -11, 16); c.closePath();
+    c.fillStyle = HW.red; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 2.2; c.stroke();
+    c.beginPath(); c.ellipse(0, -12, 15, 4.4, 0, 0, Math.PI * 2); c.fillStyle = HW.redD; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 1.8; c.stroke();
+    c.strokeStyle = 'rgba(255,224,190,.55)'; c.lineWidth = 1.3;
+    c.beginPath(); c.moveTo(-13, -5); c.lineTo(13, -5); c.stroke();
+    c.fillStyle = '#2a0c06'; c.font = '900 16px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.fillText('壽', 0, 4);
     c.restore();
   }
@@ -2306,124 +2682,154 @@
     c.restore();
   }
 
+  /* 카드별 바탕색 — 사진처럼 4월·8월·12월은 살짝 회색 빛 종이, 8광·비쌍피는 온통 붉은 바탕 */
+  function hwCardBg(card) {
+    if (card.id === '8g' || card.id === '12b') return HW.frame;
+    if (card.m === 4) return '#e7ebee';
+    if (card.m === 8) return '#f3f4f5';
+    if (card.m === 12) return '#eef1f4';
+    return HW.white;
+  }
+
   /* ── 12개월 정통 도안 ────────────────────────────────────────────── */
   function hwArt1(c, card) {
     if (card.t === 'gwang') {
-      /* 검은 소나무 덩어리(오른쪽) + 흰 학 + 光(아래 오른쪽) */
-      hwInkMass(c, [[50, 136], [56, 104], [62, 76], [70, 50], [80, 28], [93, 16]], 136);
-      hwLine(c, [[82, 136], [72, 100], [78, 62], [84, 34]], 5, HW.ink);
+      /* 검은 소나무 먹 덩어리(오른쪽·아래) + 흰 학 + 光(아래 오른쪽) */
+      hwInkMass(c, [[28, 136], [32, 112], [38, 88], [46, 62], [52, 36], [60, 10], [72, 7], [93, 7], [93, 24]], 136);
+      hwLine(c, [[46, 136], [52, 104], [60, 76], [68, 46], [76, 20]], 4.2, HW.ink);
       for (var i = 0; i < 5; i++) {
-        var px = 84 - i * 3, py = 40 + i * 18;
-        hwLine(c, [[px, py], [px - 12, py - 6]], 9, HW.ink);
-        hwLine(c, [[px, py], [px - 14, py + 2]], 8, HW.ink);
+        var px = 78 - i * 2.6, py = 26 + i * 20;
+        hwLine(c, [[px, py], [px - 13, py - 7], [px - 18, py - 4]], 7.5, HW.ink);
+        hwLine(c, [[px, py], [px - 15, py + 3]], 7, HW.ink);
       }
-      hwDotT(c, 72, 76, 2.2, HW.lime); hwDotT(c, 80, 40, 2.2, HW.lime); hwDotT(c, 62, 110, 2, HW.lime);
-      hwGwangMark(c, 78, 114, 11);
-      hwCraneT(c, 28, 72, 1.0);
+      hwDotT(c, 62, 34, 2.2, HW.lime); hwDotT(c, 54, 66, 2.2, HW.lime); hwDotT(c, 44, 104, 2, HW.lime); hwDotT(c, 80, 22, 2.2, HW.lime);
+      hwGwangMark(c, 76, 114, 11.5);
+      hwCraneT(c, 25, 76, 1.1);
     } else if (card.t === 'tti') {
-      /* 붉은 띠 + 검은 소나무 */
-      hwInkMass(c, [[7, 136], [7, 78], [14, 58], [24, 62], [34, 86], [42, 112], [50, 136]], 136);
-      hwLine(c, [[18, 60], [30, 48], [44, 44]], 7, HW.ink);
-      hwLine(c, [[30, 48], [36, 36]], 6, HW.ink);
-      hwLine(c, [[38, 78], [58, 70], [74, 74]], 6, HW.ink);
-      hwLine(c, [[62, 104], [82, 92]], 6, HW.ink);
-      hwDotT(c, 14, 56, 2.2, HW.lime); hwDotT(c, 44, 42, 2.2, HW.lime); hwDotT(c, 76, 72, 2.2, HW.lime);
-      hwRibbonT(c, 26, 16, 66, 122, 17, 'hong', -10);
+      /* 붉은 홍단 띠 + 검은 소나무 */
+      hwInkMass(c, [[7, 136], [7, 86], [12, 66], [20, 58], [30, 66], [38, 88], [44, 112], [50, 136]], 136);
+      hwInkMass(c, [[60, 136], [66, 112], [74, 96], [84, 92], [93, 98], [93, 136]], 136);
+      hwLine(c, [[20, 58], [28, 42], [40, 36], [52, 38]], 6.2, HW.ink);
+      hwLine(c, [[34, 46], [38, 30]], 5, HW.ink);
+      hwLine(c, [[72, 96], [80, 78], [92, 70]], 5.4, HW.ink);
+      hwDotT(c, 20, 56, 2.2, HW.lime); hwDotT(c, 40, 34, 2.2, HW.lime); hwDotT(c, 54, 38, 2, HW.lime); hwDotT(c, 86, 72, 2.2, HW.lime);
+      hwRibbonT(c, 34, 10, 58, 94, 15.5, 'hong', -7);
     } else {
       /* 검은 소나무 봉우리 두 개 (피) */
       if (card.id === '1p1') {
-        hwInkMass(c, [[7, 136], [7, 90], [18, 70], [30, 84], [48, 78], [64, 56], [78, 24], [93, 10]], 136);
-        hwDotT(c, 18, 68, 2.4, HW.lime); hwDotT(c, 48, 76, 2.4, HW.lime); hwDotT(c, 78, 22, 2.4, HW.lime); hwDotT(c, 66, 54, 2.2, HW.lime);
+        hwInkMass(c, [[7, 136], [7, 100], [11, 78], [19, 62], [27, 80], [34, 104], [39, 136]], 136);
+        hwInkMass(c, [[50, 136], [54, 104], [60, 70], [70, 36], [78, 14], [88, 7], [93, 7], [93, 30]], 136);
+        hwDotT(c, 19, 60, 2.3, HW.lime); hwDotT(c, 78, 13, 2.3, HW.lime); hwDotT(c, 69, 37, 2.2, HW.lime); hwDotT(c, 58, 74, 2.2, HW.lime);
       } else {
-        hwInkMass(c, [[7, 136], [7, 104], [14, 70], [24, 52], [34, 80], [50, 86], [60, 64], [72, 46], [84, 56], [93, 74]], 136);
-        hwDotT(c, 24, 50, 2.4, HW.lime); hwDotT(c, 60, 62, 2.4, HW.lime); hwDotT(c, 78, 48, 2.4, HW.lime); hwDotT(c, 14, 68, 2.2, HW.lime);
+        hwInkMass(c, [[7, 136], [7, 92], [11, 64], [19, 44], [27, 62], [33, 90], [38, 136]], 136);
+        hwInkMass(c, [[44, 136], [46, 104], [51, 84], [56, 92], [60, 112], [63, 136]], 136);
+        hwInkMass(c, [[68, 136], [70, 108], [76, 76], [84, 46], [90, 28], [93, 24], [93, 44]], 136);
+        hwDotT(c, 19, 42, 2.3, HW.lime); hwDotT(c, 52, 82, 2.2, HW.lime); hwDotT(c, 89, 27, 2.3, HW.lime); hwDotT(c, 76, 76, 2.1, HW.lime);
       }
     }
   }
 
   function hwArt2(c, card) {
     if (card.t === 'yeol') {
-      /* 붉은 모서리 띠 + 검은 가지 + 붉은 매화 + 초록 휘파람새 */
+      /* 위 모서리 붉은 테 + 검은 가지 + 붉은 매화 + 초록 휘파람새 */
       c.fillStyle = HW.red;
-      c.beginPath(); c.moveTo(52, 7); c.lineTo(93, 7); c.lineTo(93, 22); c.quadraticCurveTo(74, 26, 56, 16); c.closePath(); c.fill();
-      hwLine(c, [[7, 116], [24, 104], [40, 104], [56, 112], [74, 110], [93, 98]], 8, HW.ink);
-      hwLine(c, [[70, 96], [80, 114], [93, 124]], 6, HW.ink);
-      hwPlumT(c, 78, 36, 12); hwPlumT(c, 86, 62, 11); hwPlumT(c, 76, 110, 12); hwPlumT(c, 88, 128, 9); hwPlumT(c, 60, 126, 10);
-      hwWarblerT(c, 40, 66, 1.12);
+      c.beginPath(); c.moveTo(7, 7); c.lineTo(48, 7); c.quadraticCurveTo(38, 13, 26, 12); c.quadraticCurveTo(15, 13, 7, 18); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(62, 7); c.lineTo(93, 7); c.lineTo(93, 16); c.quadraticCurveTo(84, 10, 74, 10); c.quadraticCurveTo(67, 10, 62, 7); c.closePath(); c.fill();
+      hwLine(c, [[7, 104], [20, 96], [34, 88], [46, 86], [58, 92], [70, 100], [84, 102], [93, 98]], 7.2, HW.ink);
+      hwLine(c, [[70, 100], [78, 112], [86, 126]], 5.2, HW.ink);
+      hwLine(c, [[30, 92], [26, 72], [30, 56]], 3.4, HW.ink);
+      hwLeafT(c, 26, 78, 7, 2.5, HW.ink); hwLeafT(c, 80, 116, 7, 0.9, HW.ink); hwLeafT(c, 62, 84, 6, -0.6, HW.ink);
+      hwPlumT(c, 76, 30, 12.5); hwPlumT(c, 86, 56, 11); hwPlumT(c, 74, 116, 11.5); hwPlumT(c, 88, 86, 9.5);
+      hwPlumT(c, 16, 46, 8.5); hwPlumT(c, 54, 120, 10);
+      hwWarblerT(c, 38, 52, 1.14);
     } else if (card.t === 'tti') {
-      hwLine(c, [[7, 120], [22, 104], [36, 98]], 6, HW.ink);
-      hwLine(c, [[60, 118], [78, 98], [93, 88]], 6, HW.ink);
-      hwPlumT(c, 22, 26, 12); hwPlumT(c, 74, 30, 12); hwPlumT(c, 86, 74, 12); hwPlumT(c, 22, 118, 12); hwPlumT(c, 68, 122, 10);
-      hwDotT(c, 38, 46, 3, HW.fl, 1.4); hwDotT(c, 86, 104, 3, HW.fl, 1.4); hwDotT(c, 14, 86, 2.8, HW.fl, 1.4);
-      hwRibbonT(c, 48, 16, 60, 122, 17, 'hong', 8);
+      hwLine(c, [[7, 122], [20, 106], [34, 98], [48, 92]], 5.4, HW.ink);
+      hwLine(c, [[60, 118], [76, 102], [93, 92]], 5.4, HW.ink);
+      hwLine(c, [[70, 104], [74, 86]], 3.2, HW.ink);
+      hwLeafT(c, 22, 110, 7, 2.2, HW.ink); hwLeafT(c, 80, 106, 7, 0.8, HW.ink);
+      hwPlumT(c, 22, 26, 12); hwPlumT(c, 72, 30, 12.5); hwPlumT(c, 86, 72, 11); hwPlumT(c, 22, 120, 11); hwPlumT(c, 66, 122, 10.5);
+      hwDotT(c, 40, 44, 2.8, HW.red, 1.2); hwDotT(c, 84, 104, 2.8, HW.red, 1.2); hwDotT(c, 14, 86, 2.6, HW.red, 1.2);
+      hwRibbonT(c, 50, 12, 56, 108, 15.5, 'hong', 5);
     } else {
       if (card.id === '2p1') {
-        hwLine(c, [[7, 136], [20, 122], [40, 116], [58, 108], [74, 92], [86, 70]], 7, HW.ink);
-        hwLine(c, [[26, 102], [24, 76], [30, 54]], 4.4, HW.ink);
-        hwLine(c, [[58, 108], [52, 82], [54, 58]], 4.4, HW.ink);
-        hwPlumT(c, 30, 108, 13); hwPlumT(c, 50, 100, 12); hwPlumT(c, 68, 116, 12); hwPlumT(c, 46, 128, 10); hwPlumT(c, 84, 112, 10); hwPlumT(c, 68, 84, 9);
-        hwPlumT(c, 22, 84, 7); hwPlumT(c, 60, 70, 7); hwDotT(c, 30, 48, 3, HW.fl, 1.3); hwDotT(c, 54, 52, 3, HW.fl, 1.3);
+        hwInkMass(c, [[56, 136], [62, 120], [72, 112], [84, 112], [93, 116], [93, 136]], 136);
+        hwLine(c, [[64, 128], [50, 118], [38, 110], [26, 104]], 5.4, HW.ink);
+        hwLine(c, [[44, 100], [40, 76], [46, 54]], 3.6, HW.ink);
+        hwLine(c, [[62, 104], [58, 78], [64, 58]], 3.6, HW.ink);
+        hwPlumT(c, 30, 108, 13); hwPlumT(c, 50, 96, 12); hwPlumT(c, 70, 108, 12); hwPlumT(c, 44, 124, 11); hwPlumT(c, 84, 120, 10); hwPlumT(c, 64, 82, 9);
+        hwDotT(c, 46, 50, 3.4, HW.red, 1.3); hwDotT(c, 64, 54, 3.4, HW.red, 1.3); hwDotT(c, 30, 40, 2.4, HW.fl, 1.2);
       } else {
-        hwLine(c, [[24, 136], [28, 104], [36, 78], [42, 58]], 5, HW.ink);
-        hwLine(c, [[66, 136], [70, 106], [76, 80], [78, 56]], 5, HW.ink);
-        hwLine(c, [[36, 96], [54, 104], [72, 104]], 4.4, HW.ink);
-        hwPlumT(c, 26, 110, 12); hwPlumT(c, 42, 126, 11); hwPlumT(c, 62, 110, 13); hwPlumT(c, 80, 122, 11); hwPlumT(c, 84, 94, 9); hwPlumT(c, 46, 92, 8);
-        hwDotT(c, 42, 52, 3, HW.fl, 1.3); hwDotT(c, 78, 50, 3, HW.fl, 1.3);
+        hwLine(c, [[20, 136], [24, 108], [32, 84], [40, 62]], 5, HW.ink);
+        hwLine(c, [[64, 136], [68, 110], [74, 86], [80, 60]], 5, HW.ink);
+        hwLine(c, [[32, 96], [48, 102], [62, 102]], 3.8, HW.ink);
+        hwLeafT(c, 26, 112, 7, 2.4, HW.ink); hwLeafT(c, 76, 104, 7, 1.0, HW.ink);
+        hwPlumT(c, 24, 112, 12); hwPlumT(c, 42, 126, 11); hwPlumT(c, 62, 110, 13); hwPlumT(c, 82, 122, 11); hwPlumT(c, 86, 92, 9); hwPlumT(c, 50, 90, 8.5);
+        hwDotT(c, 40, 58, 3.2, HW.red, 1.3); hwDotT(c, 80, 56, 3.2, HW.red, 1.3); hwDotT(c, 66, 76, 2.2, HW.fl, 1.2);
       }
     }
   }
 
   function hwArt3(c, card) {
     if (card.t === 'gwang') {
-      /* 벚꽃 + 검은 장막 + 光(아래 왼쪽) */
-      hwLine(c, [[7, 58], [26, 48], [48, 58], [72, 48], [93, 58]], 5, HW.ink);
-      hwSakuraT(c, 26, 30, 13, 0.2); hwSakuraT(c, 48, 24, 12, 0.7); hwSakuraT(c, 72, 32, 13, 0.3);
-      hwSakuraT(c, 40, 52, 10, 0.5, '#f2744a'); hwSakuraT(c, 66, 56, 10, 0.1); hwSakuraT(c, 14, 56, 9, 0.8);
-      /* 장막: 초록 띠 + 검은 천 + 붉은 바닥 */
-      c.fillStyle = '#2e8a4e'; c.fillRect(7, 84, 86, 5);
-      c.fillStyle = HW.white; c.fillRect(7, 89, 86, 2.2);
-      c.fillStyle = HW.ink; c.fillRect(7, 91.2, 86, 22);
-      c.fillStyle = '#f2c62e';
-      for (var i = 0; i < 7; i++) c.fillRect(12 + i * 12, 91, 2, 10);
-      c.fillStyle = HW.red; c.fillRect(7, 113, 86, 22);
-      c.fillStyle = 'rgba(60,10,4,.45)'; c.fillRect(7, 113, 86, 2.4);
-      hwGwangMark(c, 26, 116, 11);
+      /* 위: 붉은 벚꽃 무리 + 검은 잎 / 가운데: 초록 장막 띠 + 술 / 아래: 검은 장막 + 붉은 바닥 + 光 */
+      hwLine(c, [[12, 34], [30, 26], [52, 30], [72, 24], [90, 30]], 3.2, HW.ink);
+      hwLeafT(c, 30, 44, 8.5, -0.4, HW.ink); hwLeafT(c, 62, 46, 8.5, 0.5, HW.ink); hwLeafT(c, 88, 30, 7.5, 1.1, HW.ink); hwLeafT(c, 12, 46, 7, 2.6, HW.ink);
+      hwSakuraT(c, 22, 20, 12, 0.2); hwSakuraT(c, 42, 15, 11, 0.6); hwSakuraT(c, 64, 22, 12, 0.3); hwSakuraT(c, 84, 20, 11, 0.8);
+      hwSakuraT(c, 34, 38, 10, 0.4); hwSakuraT(c, 56, 40, 10, 0.1); hwSakuraT(c, 78, 40, 10, 0.7);
+      hwSakuraT(c, 46, 31, 8, 0.9, HW.flL);
+      /* 초록 장막 띠 + 흰 점 + 술 */
+      c.fillStyle = '#1f7a45'; c.fillRect(7, 52, 86, 7.5);
+      c.fillStyle = HW.ink; c.fillRect(7, 59.5, 86, 44.5);
+      c.fillStyle = HW.white;
+      for (var t = 0; t < 7; t++) { c.beginPath(); c.arc(15 + t * 12.5, 55.7, 2.0, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = '#2f9657';
+      for (var t2 = 0; t2 < 6; t2++) {
+        c.fillRect(18.5 + t2 * 12.5, 59, 2.8, 7);
+        c.beginPath(); c.arc(19.9 + t2 * 12.5, 67.6, 2.3, 0, Math.PI * 2); c.fill();
+      }
+      /* 붉은 바닥 */
+      c.fillStyle = HW.red; c.fillRect(7, 104, 86, 31);
+      c.fillStyle = 'rgba(70,10,4,.5)'; c.fillRect(7, 104, 86, 2.2);
+      hwGwangMark(c, 24, 117, 11.5);
     } else if (card.t === 'tti') {
-      hwLine(c, [[7, 40], [22, 30], [36, 34]], 5, HW.ink);
-      hwLine(c, [[60, 122], [78, 110], [93, 112]], 5, HW.ink);
-      hwSakuraT(c, 22, 28, 11, 0.3); hwSakuraT(c, 80, 28, 12, 0.5); hwSakuraT(c, 86, 54, 11, 0.2);
-      hwSakuraT(c, 24, 78, 12, 0.6); hwSakuraT(c, 76, 86, 11, 0.4); hwSakuraT(c, 28, 114, 11, 0.1); hwSakuraT(c, 72, 116, 11, 0.7);
-      hwRibbonT(c, 54, 16, 44, 122, 17, 'hong', 6);
+      hwLine(c, [[8, 44], [22, 34], [36, 38]], 4.4, HW.ink);
+      hwLine(c, [[58, 122], [76, 110], [92, 112]], 4.4, HW.ink);
+      hwLeafT(c, 30, 26, 8, -0.5, HW.ink); hwLeafT(c, 78, 34, 8, 0.6, HW.ink); hwLeafT(c, 22, 92, 8, 2.4, HW.ink); hwLeafT(c, 80, 96, 8, 1.0, HW.ink);
+      hwSakuraT(c, 22, 28, 11, 0.3); hwSakuraT(c, 80, 28, 11.5, 0.5); hwSakuraT(c, 86, 54, 10.5, 0.2);
+      hwSakuraT(c, 24, 80, 11.5, 0.6); hwSakuraT(c, 76, 86, 10.5, 0.4); hwSakuraT(c, 28, 114, 11, 0.1); hwSakuraT(c, 72, 116, 11, 0.7);
+      hwRibbonT(c, 50, 12, 48, 110, 15.5, 'hong', 6);
     } else {
       if (card.id === '3p1') {
-        hwLine(c, [[7, 136], [22, 112], [40, 88], [58, 64], [78, 36]], 7, HW.ink);
-        hwLine(c, [[40, 88], [60, 92], [76, 100]], 4.4, HW.ink);
-        hwLine(c, [[58, 64], [48, 48]], 4, HW.ink);
-        hwSakuraT(c, 28, 28, 12, 0.3); hwSakuraT(c, 52, 42, 12, 0.8); hwSakuraT(c, 74, 64, 12, 0.2);
-        hwSakuraT(c, 46, 88, 12, 0.5, '#f2744a'); hwSakuraT(c, 26, 112, 12, 0.4); hwSakuraT(c, 72, 112, 11, 0.1); hwSakuraT(c, 86, 94, 9, 0.6);
+        hwInkMass(c, [[7, 136], [10, 106], [18, 86], [28, 74], [36, 84], [42, 104], [46, 136]], 136);
+        hwLine(c, [[30, 80], [46, 62], [62, 44], [80, 28]], 5.4, HW.ink);
+        hwLine(c, [[46, 62], [64, 72], [80, 80]], 3.4, HW.ink);
+        hwLeafT(c, 30, 58, 8, -0.6, HW.ink); hwLeafT(c, 68, 34, 8, 0.6, HW.ink); hwLeafT(c, 76, 94, 8, 1.2, HW.ink); hwLeafT(c, 16, 104, 7, 2.5, HW.ink);
+        hwSakuraT(c, 22, 26, 12, 0.3); hwSakuraT(c, 50, 36, 12, 0.8); hwSakuraT(c, 76, 60, 11.5, 0.2);
+        hwSakuraT(c, 42, 86, 11.5, 0.5, HW.flL); hwSakuraT(c, 68, 108, 11, 0.4); hwSakuraT(c, 84, 90, 9.5, 0.6);
       } else {
-        hwLine(c, [[22, 136], [18, 104], [24, 76], [34, 52]], 7, HW.ink);
-        hwLine(c, [[24, 76], [46, 70], [66, 76]], 4.4, HW.ink);
-        hwSakuraT(c, 36, 28, 12, 0.2); hwSakuraT(c, 66, 24, 12, 0.5); hwSakuraT(c, 82, 40, 12, 0.1);
-        hwSakuraT(c, 52, 58, 12, 0.9); hwSakuraT(c, 76, 74, 11, 0.3, '#f2744a'); hwSakuraT(c, 38, 92, 12, 0.6);
-        hwSakuraT(c, 64, 112, 12, 0.2); hwSakuraT(c, 86, 120, 10, 0.5); hwSakuraT(c, 16, 76, 9, 0.4);
+        hwInkMass(c, [[7, 136], [8, 90], [12, 56], [20, 30], [28, 14], [34, 24], [30, 52], [28, 88], [32, 118], [34, 136]], 136);
+        hwLine(c, [[28, 50], [46, 44], [62, 48]], 4.2, HW.ink);
+        hwLeafT(c, 44, 32, 8, -0.4, HW.ink); hwLeafT(c, 78, 56, 8, 0.7, HW.ink); hwLeafT(c, 40, 104, 7, 2.6, HW.ink);
+        hwSakuraT(c, 56, 24, 12, 0.2); hwSakuraT(c, 82, 34, 11.5, 0.5); hwSakuraT(c, 62, 62, 12, 0.9);
+        hwSakuraT(c, 82, 78, 11, 0.3, HW.flL); hwSakuraT(c, 56, 96, 11.5, 0.6); hwSakuraT(c, 76, 116, 11, 0.2); hwSakuraT(c, 50, 124, 9, 0.5);
       }
     }
   }
 
   function hwArt4(c, card) {
     if (card.t === 'yeol') {
-      /* 두견새 + 검은 흑싸리 가지 */
-      hwHeukStem(c, [[88, 136], [84, 104], [86, 76], [80, 46], [86, 20]], 1.05);
-      hwHeukStem(c, [[70, 136], [76, 112], [86, 96]], 0.95);
-      hwHeukStem(c, [[50, 20], [70, 24], [86, 18]], 0.9);
-      hwLine(c, [[14, 104], [22, 98], [26, 90], [22, 86], [16, 90], [18, 98], [28, 100]], 1.8, HW.ink);
-      hwCuckooT(c, 56, 68, 0.95);
+      /* 두견새(노란 뻐꾸기) + 검은 흑싸리 가지 */
+      hwHeukStem(c, [[90, 136], [86, 104], [88, 72], [82, 42], [88, 16]], 1.0);
+      hwHeukStem(c, [[64, 136], [70, 112], [84, 96]], 0.92);
+      hwHeukStem(c, [[36, 22], [58, 14], [80, 18]], 0.85);
+      hwHeukStem(c, [[16, 136], [22, 112], [32, 100]], 0.8);
+      hwCloudT(c, 18, 118, 0.9);
+      hwCuckooT(c, 50, 58, 1.06);
     } else if (card.t === 'tti') {
       hwHeukStem(c, [[16, 136], [14, 100], [18, 66], [14, 36]], 1.0);
       hwHeukStem(c, [[86, 136], [88, 100], [84, 64], [88, 34]], 1.0);
       hwHeukStem(c, [[50, 136], [52, 112], [46, 96]], 0.9);
-      hwRibbonT(c, 52, 18, 48, 122, 17, 'cho', 3);
+      hwRibbonT(c, 52, 18, 48, 120, 15.5, 'cho', 3);
     } else {
       if (card.id === '4p1') {
         hwHeukStem(c, [[50, 136], [34, 110], [26, 78], [28, 44], [22, 20]], 1.05);
@@ -2441,50 +2847,42 @@
     }
   }
 
-  function hwOrchidFlowerT(c, x, y, s, rot) {
-    c.save(); c.translate(x, y); c.rotate(rot || 0); c.scale(s, s);
-    c.fillStyle = HW.white; c.strokeStyle = HW.ink; c.lineWidth = 2;
-    for (var i = 0; i < 3; i++) {
-      c.save(); c.rotate(i * 2.094 - 0.5);
-      c.beginPath(); c.moveTo(0, 0); c.bezierCurveTo(-7, -12, -4, -24, 0, -26); c.bezierCurveTo(4, -24, 7, -12, 0, 0); c.closePath();
-      c.fill(); c.stroke(); c.restore();
-    }
-    c.fillStyle = HW.yel; c.beginPath(); c.arc(0, 0, 4.2, 0, Math.PI * 2); c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 1.4; c.stroke();
-    c.restore();
-  }
-
   function hwArt5(c, card) {
     if (card.t === 'yeol') {
-      /* 위 붉은 구름 + 검은 난초잎 + 흰난초 + 아래 노랑/파랑 다리 */
-      c.fillStyle = HW.fl;
-      c.beginPath(); c.moveTo(7, 7); c.lineTo(93, 7); c.lineTo(93, 20); c.quadraticCurveTo(86, 28, 78, 20); c.quadraticCurveTo(70, 30, 62, 20); c.quadraticCurveTo(52, 30, 42, 20); c.quadraticCurveTo(30, 28, 20, 18); c.quadraticCurveTo(12, 24, 7, 18); c.closePath(); c.fill();
-      hwBlade(c, 16, 136, 10, 60, 10, 6); hwBlade(c, 28, 136, 26, 48, 11, -5); hwBlade(c, 40, 136, 48, 44, 11, 8);
-      hwBlade(c, 50, 136, 62, 40, 10, -9); hwBlade(c, 62, 136, 78, 54, 11, 10); hwBlade(c, 74, 136, 90, 74, 10, 8);
-      hwBlade(c, 8, 120, 7, 84, 8, 3);
-      hwOrchidFlowerT(c, 44, 62, 1.08, 0.1); hwOrchidFlowerT(c, 62, 74, 0.95, -0.3);
+      /* 위 붉은 구름 + 검은 난초(붓꽃) 초 + 아래 노랑/파랑 다리 */
+      c.fillStyle = HW.red;
+      c.beginPath(); c.moveTo(7, 7); c.lineTo(93, 7); c.lineTo(93, 13);
+      c.quadraticCurveTo(84, 21, 74, 14); c.quadraticCurveTo(64, 22, 54, 14); c.quadraticCurveTo(42, 22, 32, 14); c.quadraticCurveTo(20, 21, 7, 13); c.closePath(); c.fill();
+      hwBlade(c, 14, 102, 10, 44, 8, 5); hwBlade(c, 24, 102, 22, 34, 9, -5); hwBlade(c, 34, 102, 36, 30, 9, 6);
+      hwBlade(c, 46, 102, 52, 28, 9, -7); hwBlade(c, 58, 102, 66, 34, 9, 7); hwBlade(c, 70, 102, 80, 46, 8, 6);
+      hwBlade(c, 80, 102, 90, 66, 7, 5);
+      hwIrisT(c, 36, 58, 1.0, -0.12); hwIrisT(c, 62, 70, 0.95, 0.14);
       /* 노란 다리 + 파란 물 */
-      c.fillStyle = HW.yel; c.fillRect(7, 108, 48, 28);
-      c.fillStyle = HW.blu; c.fillRect(55, 116, 38, 20);
-      c.fillStyle = HW.blu; c.fillRect(7, 124, 48, 12);
+      c.fillStyle = HW.blu; c.fillRect(60, 102, 33, 33);
+      c.fillStyle = '#f7cf3a'; c.fillRect(7, 100, 53, 35);
+      c.strokeStyle = HW.ink; c.lineWidth = 2; c.strokeRect(7, 100, 53, 35);
+      c.fillStyle = 'rgba(20,12,6,.35)'; c.fillRect(7, 100, 53, 3.2);
+      /* 다리 난간 기둥 */
       c.strokeStyle = HW.ink; c.lineWidth = 1.8;
-      c.strokeRect(7, 108, 48, 28); c.strokeRect(55, 116, 38, 20);
-      c.beginPath(); c.moveTo(7, 124); c.lineTo(93, 124); c.stroke();
-      for (var i = 0; i < 3; i++) { c.beginPath(); c.arc(18 + i * 14, 116, 3.4, 0, Math.PI * 2); c.fillStyle = HW.red; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 1.2; c.stroke(); }
-      hwBlade(c, 58, 112, 70, 96, 7, -4);
+      c.beginPath(); c.moveTo(20, 108); c.lineTo(20, 135); c.moveTo(36, 108); c.lineTo(36, 135); c.moveTo(52, 108); c.lineTo(52, 135); c.stroke();
+      /* 붉은 둥근 장식 */
+      for (var i = 0; i < 3; i++) { c.beginPath(); c.arc(13 + i * 16, 114, 3.6, 0, Math.PI * 2); c.fillStyle = HW.red; c.fill(); c.strokeStyle = HW.ink; c.lineWidth = 1.2; c.stroke(); }
+      c.fillStyle = HW.ink; c.fillRect(7, 124, 53, 2);
+      hwBlade(c, 30, 100, 26, 78, 7, -3); hwBlade(c, 52, 100, 62, 80, 7, 4);
     } else if (card.t === 'tti') {
       hwBlade(c, 16, 136, 8, 66, 9, 5); hwBlade(c, 26, 136, 16, 40, 9, -4); hwBlade(c, 14, 120, 20, 84, 7, 4);
       hwBlade(c, 80, 136, 90, 66, 9, -5); hwBlade(c, 70, 136, 82, 44, 9, 4); hwBlade(c, 86, 120, 80, 88, 7, -4);
-      hwOrchidFlowerT(c, 26, 106, 0.9, 0.3);
-      hwRibbonT(c, 24, 20, 76, 118, 17, 'cho', 10);
+      hwIrisT(c, 28, 108, 0.78, 0.2);
+      hwRibbonT(c, 28, 16, 70, 118, 15.5, 'cho', 10);
     } else {
       if (card.id === '5p1') {
         hwBlade(c, 20, 136, 12, 76, 10, 6); hwBlade(c, 32, 136, 26, 56, 11, -6); hwBlade(c, 44, 136, 46, 62, 10, 6);
         hwBlade(c, 58, 136, 66, 78, 10, -6); hwBlade(c, 74, 136, 86, 100, 9, 5); hwBlade(c, 86, 136, 92, 112, 8, 3);
-        hwOrchidFlowerT(c, 52, 94, 1.1, 0.15);
+        hwIrisT(c, 50, 96, 1.06, 0.12);
       } else {
         hwBlade(c, 14, 136, 10, 90, 9, 5); hwBlade(c, 26, 136, 18, 66, 10, -5); hwBlade(c, 38, 136, 34, 52, 11, 6);
         hwBlade(c, 54, 136, 58, 58, 11, -6); hwBlade(c, 68, 136, 76, 80, 10, 5); hwBlade(c, 82, 136, 90, 102, 9, 4);
-        hwOrchidFlowerT(c, 42, 90, 1.05, -0.2); hwOrchidFlowerT(c, 70, 58, 0.8, 0.3);
+        hwIrisT(c, 42, 94, 1.0, -0.18); hwIrisT(c, 70, 62, 0.74, 0.3);
       }
     }
   }
@@ -2492,32 +2890,30 @@
   function hwArt6(c, card) {
     if (card.t === 'yeol') {
       /* 모란 + 나비 두 마리 + 아래 붉은 띠 */
-      hwLine(c, [[56, 44], [68, 30], [80, 22]], 5, HW.ink);
-      hwLine(c, [[36, 64], [22, 74], [15, 88]], 5, HW.ink);
-      for (var i = 0; i < 5; i++) {
-        var a = -2.4 + i * 0.52;
-        hwOvalT(c, 40 + Math.cos(a) * 30, 48 + Math.sin(a) * 24, 11, 4.4, a, HW.ink, 0);
-      }
-      hwPeonyT(c, 46, 56, 27);
-      hwLine(c, [[46, 82], [46, 104], [42, 124]], 5, HW.ink);
+      hwLine(c, [[56, 44], [68, 30], [80, 22]], 4.6, HW.ink);
+      hwLine(c, [[36, 64], [22, 74], [15, 88]], 4.6, HW.ink);
+      hwLeafT(c, 26, 40, 10, 2.6, HW.ink); hwLeafT(c, 70, 52, 10, 0.8, HW.ink); hwLeafT(c, 44, 80, 10, 3.0, HW.ink); hwLeafT(c, 74, 78, 9, 0.4, HW.ink);
+      hwPeonyT(c, 46, 52, 27);
+      hwLine(c, [[46, 78], [46, 102], [42, 122]], 4.6, HW.ink);
       c.fillStyle = HW.red;
       c.beginPath(); c.moveTo(7, 135); c.lineTo(7, 124); c.quadraticCurveTo(20, 118, 32, 124); c.quadraticCurveTo(48, 118, 62, 124); c.quadraticCurveTo(78, 118, 93, 124); c.lineTo(93, 135); c.closePath(); c.fill();
-      hwButterflyT(c, 26, 104, 1.0, -0.2); hwButterflyT(c, 66, 108, 0.95, 0.25);
+      c.fillStyle = 'rgba(96,16,6,.35)';
+      c.beginPath(); c.moveTo(7, 135); c.lineTo(7, 131); c.quadraticCurveTo(20, 126, 32, 131); c.quadraticCurveTo(48, 126, 62, 131); c.quadraticCurveTo(78, 126, 93, 131); c.lineTo(93, 135); c.closePath(); c.fill();
+      hwButterflyT(c, 28, 102, 1.0, -0.2); hwButterflyT(c, 66, 106, 0.95, 0.25);
     } else if (card.t === 'tti') {
-      hwOvalT(c, 26, 34, 13, 5, -0.7, HW.ink, 0); hwOvalT(c, 40, 26, 12, 5, -0.2, HW.ink, 0);
-      hwOvalT(c, 70, 96, 13, 5, -0.3, HW.ink, 0); hwOvalT(c, 78, 112, 12, 5, 0.4, HW.ink, 0); hwOvalT(c, 86, 84, 11, 5, -0.8, HW.ink, 0);
-      hwPeonyT(c, 34, 88, 23);
-      hwPeonyT(c, 74, 116, 11);
-      hwRibbonT(c, 56, 16, 64, 122, 17, 'cheong', -6);
+      hwLeafT(c, 24, 28, 10, 2.4, HW.ink); hwLeafT(c, 46, 22, 9, -0.7, HW.ink); hwLeafT(c, 72, 92, 10, 0.9, HW.ink); hwLeafT(c, 86, 80, 9, 0.2, HW.ink); hwLeafT(c, 30, 104, 9, 2.8, HW.ink);
+      hwPeonyT(c, 32, 82, 24);
+      hwPeonyT(c, 74, 114, 11);
+      hwRibbonT(c, 54, 14, 62, 112, 15.5, 'cheong', -6);
     } else {
       if (card.id === '6p1') {
-        for (var k = 0; k < 6; k++) { var a2 = -2.5 + k * 0.5; hwOvalT(c, 48 + Math.cos(a2) * 30, 76 + Math.sin(a2) * 32, 12, 4.6, a2, HW.ink, 0); }
-        hwPeonyT(c, 50, 76, 28);
-        hwLine(c, [[50, 104], [48, 122]], 4, HW.ink);
+        hwLeafT(c, 22, 52, 11, 2.5, HW.ink); hwLeafT(c, 80, 48, 11, 0.7, HW.ink); hwLeafT(c, 24, 100, 10, 2.9, HW.ink); hwLeafT(c, 80, 98, 10, 0.4, HW.ink);
+        hwLeafT(c, 50, 24, 10, -0.2, HW.ink);
+        hwPeonyT(c, 50, 72, 28);
+        hwLine(c, [[50, 100], [48, 122]], 4, HW.ink);
       } else {
-        hwOvalT(c, 24, 40, 12, 4.6, -0.7, HW.ink, 0); hwOvalT(c, 70, 36, 12, 4.6, -0.2, HW.ink, 0);
-        hwOvalT(c, 22, 96, 12, 4.6, 0.5, HW.ink, 0); hwOvalT(c, 78, 102, 12, 4.6, -0.4, HW.ink, 0);
-        hwPeonyT(c, 38, 46, 20); hwPeonyT(c, 56, 102, 22);
+        hwLeafT(c, 24, 46, 10, 2.4, HW.ink); hwLeafT(c, 72, 34, 10, 0.8, HW.ink); hwLeafT(c, 22, 96, 10, 2.8, HW.ink); hwLeafT(c, 82, 100, 10, 0.4, HW.ink);
+        hwPeonyT(c, 38, 46, 20); hwPeonyT(c, 58, 98, 23);
         hwLine(c, [[38, 66], [44, 84]], 4, HW.ink);
       }
     }
@@ -2531,12 +2927,12 @@
       hwRedClover(c, [[50, 136], [66, 126], [80, 120]], 0.95);
       hwRedClover(c, [[20, 60], [38, 50], [54, 46]], 0.9);
       hwRedClover(c, [[80, 56], [64, 46], [50, 42]], 0.9);
-      hwBoarT(c, 48, 88, 1.08, false);
+      hwBoarT(c, 48, 90, 1.05, false);
     } else if (card.t === 'tti') {
       hwRedClover(c, [[16, 136], [14, 100], [18, 66], [14, 34]], 1.0);
       hwRedClover(c, [[86, 136], [88, 100], [84, 64], [88, 32]], 1.0);
       hwRedClover(c, [[54, 136], [58, 112], [52, 100]], 0.9);
-      hwRibbonT(c, 50, 18, 46, 122, 17, 'cho', 3);
+      hwRibbonT(c, 52, 18, 48, 120, 15.5, 'cho', 3);
     } else {
       if (card.id === '7p1') {
         hwRedClover(c, [[32, 136], [24, 102], [26, 68], [20, 32]], 1.05);
@@ -2555,109 +2951,106 @@
   function hwArt8(c, card) {
     if (card.t === 'gwang') {
       /* 빨간 바탕 + 흰 보름달 + 검은 산 + 光(아래 왼쪽) */
-      c.beginPath(); c.arc(50, 46, 27, 0, Math.PI * 2); c.fillStyle = HW.white; c.fill();
-      c.strokeStyle = 'rgba(120,40,26,.35)'; c.lineWidth = 1.6; c.beginPath(); c.arc(50, 46, 27, 0, Math.PI * 2); c.stroke();
-      hwInkMass(c, [[7, 136], [7, 98], [22, 92], [48, 94], [72, 98], [93, 92], [93, 136]], 136);
-      hwGwangMark(c, 24, 114, 11);
+      c.beginPath(); c.arc(50, 42, 27, 0, Math.PI * 2); c.fillStyle = HW.white; c.fill();
+      c.strokeStyle = 'rgba(120,40,26,.35)'; c.lineWidth = 1.6; c.beginPath(); c.arc(50, 42, 27, 0, Math.PI * 2); c.stroke();
+      hwDome(c, 72, 137);
+      hwGwangMark(c, 24, 114, 11.5);
     } else if (card.t === 'yeol') {
-      hwInkMass(c, [[7, 136], [7, 116], [28, 108], [54, 110], [78, 104], [93, 100], [93, 136]], 136);
-      hwGooseT(c, 52, 48, 1.08, -0.12, HW.yel);
-      hwGooseT(c, 70, 30, 1.0, -0.18, '#e03a24');
-      hwGooseT(c, 72, 66, 1.0, -0.1, HW.yel);
+      hwDome(c, 82, 137);
+      hwGooseT(c, 44, 44, 1.05, -0.14, HW.yel);
+      hwGooseT(c, 64, 26, 1.0, -0.2, '#d24a2a');
+      hwGooseT(c, 68, 58, 0.98, -0.1, '#d8b83a');
     } else {
-      if (card.id === '8p1') {
-        hwInkMass(c, [[7, 136], [7, 110], [30, 100], [58, 104], [84, 100], [93, 104], [93, 136]], 136);
-        hwDotT(c, 30, 90, 2, HW.lime); hwDotT(c, 62, 94, 2, HW.lime);
-      } else {
-        hwInkMass(c, [[7, 136], [7, 102], [24, 96], [52, 98], [78, 108], [93, 112], [93, 136]], 136);
-      }
+      hwDome(c, 66, 137);
     }
   }
 
   function hwArt9(c, card) {
     if (card.t === 'yeol') {
-      /* 국진: 국화 + 붉은 술잔 壽 + 파란 바닥 띠 */
-      hwOvalT(c, 30, 40, 15, 6, -0.6, HW.ink, 0); hwOvalT(c, 66, 44, 15, 6, -0.3, HW.ink, 0);
-      hwOvalT(c, 20, 74, 14, 6, -0.9, HW.ink, 0); hwOvalT(c, 72, 84, 14, 6, -0.2, HW.ink, 0);
-      hwChrysT(c, 34, 30, 15); hwChrysT(c, 66, 62, 17); hwChrysT(c, 26, 54, 10);
-      hwLine(c, [[66, 80], [72, 96], [68, 112]], 4, HW.ink);
-      c.fillStyle = HW.blu;
-      c.fillRect(7, 96, 86, 24);
-      c.fillStyle = HW.ink;
-      c.beginPath(); c.moveTo(7, 116); c.quadraticCurveTo(24, 106, 42, 114); c.quadraticCurveTo(60, 106, 78, 114); c.quadraticCurveTo(86, 112, 93, 114); c.lineTo(93, 135); c.lineTo(7, 135); c.closePath(); c.fill();
-      hwCupT(c, 60, 86, 1.05, 0.2);
+      /* 국진: 국화 + 붉은 술잔 壽 + 파란 바닥 띠 + 검은 잎 */
+      hwLeafT(c, 26, 40, 10, 2.4, HW.ink); hwLeafT(c, 78, 34, 10, 0.6, HW.ink); hwLeafT(c, 80, 86, 10, 0.9, HW.ink); hwLeafT(c, 22, 92, 9, 2.7, HW.ink);
+      hwChrysT(c, 56, 28, 15); hwChrysT(c, 30, 64, 12);
+      hwLine(c, [[56, 42], [52, 56], [46, 64]], 3.4, HW.ink);
+      /* 파란 바닥 띠 */
+      c.fillStyle = HW.blu; c.fillRect(7, 108, 86, 27);
+      c.fillStyle = 'rgba(6,40,66,.35)'; c.fillRect(7, 108, 86, 3);
+      /* 붉은 술잔 壽 */
+      hwCupT(c, 52, 84, 1.12, 0.32);
     } else if (card.t === 'tti') {
-      hwOvalT(c, 32, 22, 12, 5, -0.4, HW.ink, 0); hwOvalT(c, 70, 100, 13, 5.4, -0.2, HW.ink, 0); hwOvalT(c, 22, 112, 12, 5, 0.4, HW.ink, 0);
-      hwChrysT(c, 34, 24, 13); hwChrysT(c, 40, 108, 14);
-      hwLine(c, [[34, 36], [44, 56]], 4, HW.ink);
-      hwRibbonT(c, 58, 16, 62, 122, 17, 'cheong', -8);
+      hwLeafT(c, 30, 24, 10, 2.6, HW.ink); hwLeafT(c, 74, 30, 10, 0.7, HW.ink); hwLeafT(c, 76, 100, 10, 0.8, HW.ink); hwLeafT(c, 22, 108, 10, 2.7, HW.ink);
+      hwChrysT(c, 32, 24, 13); hwChrysT(c, 30, 88, 15);
+      hwLine(c, [[33, 36], [44, 56]], 4, HW.ink);
+      hwRibbonT(c, 56, 14, 60, 116, 15.5, 'cheong', -8);
     } else {
       if (card.id === '9p1') {
-        hwOvalT(c, 24, 44, 14, 5.4, -0.7, HW.ink, 0); hwOvalT(c, 70, 42, 14, 5.4, -0.2, HW.ink, 0);
-        hwOvalT(c, 20, 82, 13, 5, 0.3, HW.ink, 0); hwOvalT(c, 76, 84, 13, 5, -0.4, HW.ink, 0);
-        hwChrysT(c, 46, 58, 23); hwChrysT(c, 76, 108, 12);
-        hwLine(c, [[46, 82], [48, 104], [50, 126]], 5, HW.ink);
+        hwLeafT(c, 24, 40, 10, 2.4, HW.ink); hwLeafT(c, 76, 36, 10, 0.7, HW.ink); hwLeafT(c, 22, 84, 10, 2.8, HW.ink); hwLeafT(c, 78, 86, 10, 0.4, HW.ink);
+        hwLeafT(c, 50, 30, 9, -0.2, HW.ink);
+        hwChrysT(c, 46, 60, 23); hwChrysT(c, 76, 110, 12);
+        hwLine(c, [[46, 84], [48, 106], [50, 126]], 5, HW.ink);
       } else {
-        hwOvalT(c, 24, 26, 12, 5, -0.5, HW.ink, 0); hwOvalT(c, 72, 56, 13, 5, -0.2, HW.ink, 0);
-        hwOvalT(c, 22, 92, 13, 5.4, 0.4, HW.ink, 0); hwOvalT(c, 76, 108, 13, 5.4, -0.3, HW.ink, 0);
-        hwChrysT(c, 36, 36, 16); hwChrysT(c, 56, 78, 19);
-        hwLine(c, [[56, 98], [52, 118], [54, 130]], 5, HW.ink);
+        hwLeafT(c, 24, 26, 10, 2.5, HW.ink); hwLeafT(c, 72, 52, 10, 0.7, HW.ink); hwLeafT(c, 22, 94, 10, 2.8, HW.ink); hwLeafT(c, 78, 108, 10, 0.4, HW.ink);
+        hwLeafT(c, 52, 20, 8, -0.3, HW.ink);
+        hwChrysT(c, 36, 38, 16); hwChrysT(c, 58, 80, 19);
+        hwLine(c, [[58, 100], [54, 118], [56, 130]], 5, HW.ink);
       }
     }
   }
 
   function hwArt10(c, card) {
     if (card.t === 'yeol') {
-      /* 노란 사슴 + 붉은 단풍 + 검은 가지 */
-      hwLine(c, [[93, 16], [80, 30], [70, 48], [72, 70], [80, 96], [86, 124]], 7, HW.ink);
-      hwLine(c, [[80, 30], [86, 44]], 4.4, HW.ink);
-      hwMapleT(c, 66, 22, 14, 0.5, HW.fl); hwMapleT(c, 88, 36, 12, -0.4, HW.fl); hwMapleT(c, 84, 116, 13, 0.8, HW.fl);
-      hwMapleT(c, 26, 20, 11, 0.2, HW.org); hwMapleT(c, 44, 34, 9, -0.5, HW.org);
-      hwDeerT(c, 48, 94, 1.02);
+      /* 노란 사슴 + 붉은 단풍 + 검은 가지 + 초록 기둥 */
+      c.fillStyle = '#8fae3a'; c.fillRect(84, 30, 9, 106);
+      c.fillStyle = 'rgba(40,56,10,.45)'; c.fillRect(86, 30, 2.2, 106);
+      hwLine(c, [[84, 32], [76, 20], [64, 14]], 5, HW.ink);
+      hwLine(c, [[84, 54], [72, 46], [62, 44]], 4.4, HW.ink);
+      hwMapleT(c, 62, 24, 14, 0.4, HW.fl); hwMapleT(c, 86, 44, 12, -0.4, HW.fl); hwMapleT(c, 82, 116, 13, 0.8, HW.fl);
+      hwLeafT(c, 68, 36, 9, 1.2, HW.ink); hwLeafT(c, 78, 100, 8, 0.6, HW.ink);
+      hwMapleT(c, 24, 20, 11, 0.2, HW.org); hwMapleT(c, 44, 30, 9, -0.5, HW.org);
+      hwDeerT(c, 46, 92, 1.0);
     } else if (card.t === 'tti') {
-      hwOvalT(c, 68, 22, 13, 5, -0.5, HW.ink, 0); hwOvalT(c, 80, 42, 13, 5, 0.3, HW.ink, 0);
-      hwOvalT(c, 32, 104, 13, 5, -0.3, HW.ink, 0); hwOvalT(c, 84, 108, 12, 5, 0.5, HW.ink, 0);
-      hwMapleT(c, 66, 34, 16, 0.3, HW.fl); hwMapleT(c, 28, 86, 15, -0.4, HW.fl); hwMapleT(c, 66, 104, 13, 0.7, HW.org);
-      hwRibbonT(c, 48, 16, 56, 122, 17, 'cheong', 6);
+      hwLeafT(c, 30, 30, 10, 2.5, HW.ink); hwLeafT(c, 78, 40, 10, 0.7, HW.ink); hwLeafT(c, 26, 100, 10, 2.8, HW.ink); hwLeafT(c, 82, 104, 10, 0.4, HW.ink);
+      hwMapleT(c, 64, 36, 16, 0.3, HW.fl); hwMapleT(c, 28, 86, 15, -0.4, HW.fl); hwMapleT(c, 68, 106, 13, 0.7, HW.org);
+      hwRibbonT(c, 44, 14, 52, 116, 15.5, 'cheong', 6);
     } else {
       if (card.id === '10p1') {
-        hwLine(c, [[16, 136], [26, 108], [40, 84], [58, 60], [78, 36]], 5, HW.ink);
-        hwMapleT(c, 28, 32, 15, 0.3, HW.fl); hwMapleT(c, 70, 52, 12, -0.4, HW.fl);
-        hwMapleT(c, 46, 86, 15, 0.6, HW.ink); hwMapleT(c, 24, 110, 12, 0.2, HW.fl);
-        hwMapleT(c, 72, 110, 13, 0.8, HW.fl); hwMapleT(c, 80, 26, 9, 0.1, HW.lime);
+        hwLine(c, [[14, 136], [24, 108], [38, 84], [56, 60], [76, 36]], 5, HW.ink);
+        hwMapleT(c, 26, 30, 15, 0.3, HW.fl); hwMapleT(c, 70, 50, 12, -0.4, HW.fl);
+        hwMapleT(c, 46, 82, 17, 0.6, HW.ink); hwMapleT(c, 22, 108, 13, 0.2, HW.fl);
+        hwMapleT(c, 72, 112, 13, 0.8, HW.fl); hwMapleT(c, 80, 24, 9, 0.1, HW.lime);
       } else {
-        hwLine(c, [[86, 136], [72, 112], [58, 88], [40, 60], [24, 34]], 5, HW.ink);
-        hwMapleT(c, 66, 26, 13, 0.4, HW.fl); hwMapleT(c, 38, 54, 14, -0.2, HW.ink);
-        hwMapleT(c, 74, 66, 14, 0.5, HW.ink); hwMapleT(c, 28, 86, 12, 0.3, HW.lime);
-        hwMapleT(c, 56, 104, 14, -0.5, HW.fl); hwMapleT(c, 46, 128, 10, 0.4, HW.fl);
+        hwLine(c, [[88, 136], [74, 112], [60, 88], [42, 60], [24, 34]], 5, HW.ink);
+        hwMapleT(c, 64, 26, 14, 0.4, HW.fl); hwMapleT(c, 38, 52, 15, -0.2, HW.ink);
+        hwMapleT(c, 76, 64, 14, 0.5, HW.ink); hwMapleT(c, 28, 86, 12, 0.3, HW.lime);
+        hwMapleT(c, 58, 104, 14, -0.5, HW.fl); hwMapleT(c, 46, 128, 10, 0.4, HW.fl);
       }
     }
   }
 
   function hwArt11(c, card) {
     if (card.t === 'gwang') {
-      /* 검은 오동잎(위 오른쪽) + 봉황 + 光(아래 오른쪽) */
-      hwPaulLeaf(c, 42, 10, 56, 27, 0.72, HW.ink);
-      hwPaulLeaf(c, 88, 12, 54, 26, 2.42, HW.ink);
-      hwPaulLeaf(c, 93, 40, 32, 16, 2.9, HW.ink);
-      hwPhoenixT(c, 40, 48, 0.82);
-      /* 가운데 흰 여백의 오동 가지 + 파란 조각 */
-      hwPaulSprig(c, 30, 86, 62, 50, 6, 0.8);
-      c.fillStyle = HW.blu; c.fillRect(26, 74, 12, 9);
+      /* 봉황(위 왼쪽) + 검은 오동잎 + 파란 조각 + 아래 검은 먹 + 光(아래 오른쪽) */
+      hwPaulLeaf(c, 40, 8, 58, 28, 0.66, HW.ink);
+      hwPaulLeaf(c, 90, 10, 56, 27, 2.42, HW.ink);
+      hwPaulLeaf(c, 93, 40, 34, 17, 2.9, HW.ink);
+      hwPhoenixT(c, 34, 46, 0.9);
+      c.fillStyle = HW.blu; c.fillRect(24, 70, 13, 10);
+      hwPaulSprig(c, 42, 88, 66, 50, 6, 0.8);
       hwInkMass(c, [[7, 136], [7, 98], [20, 88], [38, 92], [60, 88], [80, 92], [93, 100], [93, 136]], 136);
-      hwGwangMark(c, 78, 113, 11);
+      hwGwangMark(c, 78, 113, 11.5);
     } else if (card.id === '11b') {
-      /* 오동 쌍피: 흰 위 + 검은 잎 + 붉은 바탕 */
-      hwPaulSprig(c, 30, 58, 64, 14, 8, 0.95);
-      hwPaulLeaf(c, 16, 62, 60, 30, 0.52, HW.ink);
+      /* 오동 쌍피: 흰 위 + 새까만 잎 + 붉은 바탕 */
+      hwPaulSprig(c, 34, 60, 66, 14, 8, 0.9);
+      hwPaulLeaf(c, 10, 64, 66, 32, 0.50, HW.ink);
       c.fillStyle = '#e8522b';
-      c.beginPath(); c.moveTo(7, 135); c.lineTo(7, 100); c.quadraticCurveTo(20, 88, 36, 96); c.quadraticCurveTo(52, 84, 68, 92); c.quadraticCurveTo(82, 84, 93, 92); c.lineTo(93, 135); c.closePath(); c.fill();
-      hwPaulLeaf(c, 12, 126, 44, 22, -0.5, HW.ink);
-      c.strokeStyle = 'rgba(120,26,8,.55)'; c.lineWidth = 2;
-      c.beginPath(); c.moveTo(7, 100); c.quadraticCurveTo(20, 88, 36, 96); c.quadraticCurveTo(52, 84, 68, 92); c.quadraticCurveTo(82, 84, 93, 92); c.stroke();
+      c.beginPath(); c.moveTo(7, 135); c.lineTo(7, 102); c.quadraticCurveTo(20, 92, 36, 98); c.quadraticCurveTo(52, 88, 68, 94); c.quadraticCurveTo(82, 88, 93, 94); c.lineTo(93, 135); c.closePath(); c.fill();
+      c.fillStyle = '#c33d1c';
+      c.beginPath(); c.moveTo(7, 135); c.lineTo(7, 127); c.quadraticCurveTo(20, 120, 36, 125); c.quadraticCurveTo(52, 118, 68, 122); c.quadraticCurveTo(82, 118, 93, 122); c.lineTo(93, 135); c.closePath(); c.fill();
+      hwPaulLeaf(c, 10, 124, 44, 22, -0.5, HW.ink);
+      c.strokeStyle = 'rgba(90,20,6,.6)'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(7, 102); c.quadraticCurveTo(20, 92, 36, 98); c.quadraticCurveTo(52, 88, 68, 94); c.quadraticCurveTo(82, 88, 93, 94); c.stroke();
     } else {
       if (card.id === '11p1') {
-        hwPaulLeaf(c, 12, 108, 72, 34, -0.95, HW.ink);
+        hwPaulLeaf(c, 12, 104, 72, 34, -0.95, HW.ink);
         hwPaulSprig(c, 60, 134, 78, 62, 6, 0.95);
         hwPaulLeaf(c, 10, 20, 26, 13, 0.55, HW.ink);
       } else {
@@ -2671,24 +3064,26 @@
 
   function hwArt12(c, card) {
     if (card.t === 'gwang') {
-      /* 비광: 검은 버들 위 + 선비·초록 우산 + 파란 물 + 노란 개구리 + 光(위 왼쪽) */
+      /* 비광: 검은 버들 위 + 선비·연둣빛 우산 + 파란 물 + 노란 개구리 + 光(위 왼쪽) */
       hwInkMass(c, [[46, 7], [58, 10], [70, 20], [82, 26], [93, 40], [93, 7]], 7);
       hwInkMass(c, [[7, 7], [7, 34], [16, 26], [26, 16], [34, 7]], 7);
       hwGwangMark(c, 32, 24, 10.5);
       hwRainT(c, [[64, 34, -6, 14], [78, 30, -6, 14], [86, 46, -6, 14], [14, 44, -5, 12], [26, 40, -5, 12], [88, 64, -6, 13]]);
       /* 파란 물길 */
       c.fillStyle = HW.blu;
-      c.beginPath(); c.moveTo(7, 114); c.quadraticCurveTo(20, 104, 34, 112); c.quadraticCurveTo(48, 120, 62, 112); c.quadraticCurveTo(78, 104, 93, 112); c.lineTo(93, 132); c.lineTo(7, 132); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(7, 116); c.quadraticCurveTo(20, 106, 34, 114); c.quadraticCurveTo(48, 122, 62, 114); c.quadraticCurveTo(78, 106, 93, 114); c.lineTo(93, 133); c.lineTo(7, 133); c.closePath(); c.fill();
       c.strokeStyle = HW.ink; c.lineWidth = 1.6; c.stroke();
-      hwRainPersonT(c, 44, 78, 0.95);
-      hwFrogT(c, 24, 122, 0.95);
+      c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(14, 120); c.quadraticCurveTo(24, 115, 34, 120); c.moveTo(56, 124); c.quadraticCurveTo(68, 119, 80, 124); c.stroke();
+      hwRainPersonT(c, 46, 76, 0.95);
+      hwFrogT(c, 22, 122, 0.95);
     } else if (card.t === 'yeol') {
       /* 제비 + 검은 버들 + 빗줄기 */
       hwInkMass(c, [[7, 7], [30, 7], [24, 22], [12, 34], [7, 40]], 7);
       hwInkMass(c, [[58, 7], [93, 7], [93, 44], [82, 30], [68, 16]], 7);
       hwRainT(c, [[60, 40, -6, 12], [78, 34, -6, 12], [86, 54, -6, 12], [16, 46, -5, 11], [30, 40, -5, 11], [84, 100, -6, 13], [22, 108, -5, 12]]);
       hwSwallowT(c, 46, 78, 1.35, -0.25);
-      hwLine(c, [[14, 92], [26, 86], [36, 90]], 3.4, HW.ink);
+      hwLine(c, [[14, 94], [26, 88], [36, 92]], 3.4, HW.ink);
     } else if (card.t === 'tti') {
       /* 비 띠 + 검은 버들잎 + 빗줄기 */
       hwInkMass(c, [[7, 100], [7, 40], [14, 56], [18, 84], [24, 110], [20, 136], [7, 136]], 136);
@@ -2696,20 +3091,18 @@
       hwBlade(c, 34, 136, 22, 70, 9, 5); hwBlade(c, 44, 136, 40, 76, 8, -4);
       hwBlade(c, 68, 136, 78, 72, 9, -5); hwBlade(c, 58, 136, 62, 80, 8, 4);
       hwRainT(c, [[30, 36, -5, 12], [42, 52, -5, 12], [70, 34, -5, 12], [58, 54, -5, 12], [50, 104, -5, 12]]);
-      hwRibbonT(c, 48, 20, 54, 124, 16, 'cho', 3);
+      hwRibbonT(c, 48, 18, 54, 120, 15, 'cho', 3);
     } else {
       /* 비 쌍피: 붉은 바탕 + 검은 우산/버들 + 빗줄기 */
-      c.fillStyle = '#b22c1b';
+      c.fillStyle = '#a52a18';
       for (var i = 0; i < 8; i++) { c.fillRect(7, 12 + i * 16, 86, 2.4); }
       c.fillStyle = HW.ink;
       c.beginPath(); c.moveTo(50, 24); c.quadraticCurveTo(18, 26, 14, 56); c.quadraticCurveTo(32, 50, 50, 50); c.quadraticCurveTo(68, 50, 86, 56); c.quadraticCurveTo(82, 26, 50, 24); c.closePath(); c.fill();
       c.fillRect(47, 46, 6, 70);
       c.beginPath(); c.moveTo(16, 116); c.quadraticCurveTo(40, 96, 70, 102); c.quadraticCurveTo(86, 104, 93, 118); c.lineTo(93, 135); c.lineTo(7, 135); c.lineTo(7, 126); c.closePath(); c.fill();
-      c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.6;
+      c.strokeStyle = 'rgba(255,235,200,.55)'; c.lineWidth = 1.6;
       c.beginPath(); c.arc(50, 38, 30, 3.5, 5.9); c.stroke();
       hwRainT(c, [[24, 62, -5, 11], [80, 66, -5, 11], [30, 86, -5, 11], [72, 84, -5, 11]]);
-      c.strokeStyle = 'rgba(255,220,180,.75)'; c.lineWidth = 1.4;
-      for (var j = 0; j < 4; j++) { c.beginPath(); c.moveTo(18 + j * 22, 10); c.lineTo(18 + j * 22, 16); c.stroke(); }
     }
   }
 
@@ -2859,8 +3252,7 @@
   /* ── 화투패 한 장 그리기 (도안은 카드별 2배 해상도 캐시 → 매 프레임 빠름) ── */
   var hwFaceCache = {};
   function hwRenderFace(c, card) {
-    var fullRed = (card.id === '8g' || card.id === '12b');
-    hwPicBegin(c, fullRed ? HW.frame : HW.white);
+    hwPicBegin(c, hwCardBg(card));
     hwArt(c, card);
     hwPicEnd(c);
     /* 모서리 배지 */
@@ -3313,6 +3705,33 @@
       c.restore();
     }
     for (var fli = 0; fli < ANIM.flights.length; fli++) drawFlightCard(c, ANIM.flights[fli], t);
+    /* 우승 세리머니 색종이 — 결과 오버레이 위 전용 캔버스에 그린다 */
+    if (confCtx) {
+      var cc = confCtx;
+      if (ANIM.confetti.length || ANIM.confettiDrawn) {
+        cc.clearRect(0, 0, CW, CH);
+        ANIM.confettiDrawn = ANIM.confetti.length > 0;
+      }
+      if (ANIM.confetti.length) {
+        var dtc = Math.min(0.05, Math.max(0.001, (t - (ANIM.confettiT || t)) / 1000));
+        ANIM.confettiT = t;
+        var conf = ANIM.confetti;
+        for (var ci = conf.length - 1; ci >= 0; ci--) {
+          var cf = conf[ci];
+          cf.life += dtc;
+          cf.x += (cf.vx + Math.sin(cf.ph + cf.life * 3) * 30 * cf.sway) * dtc;
+          cf.y += cf.vy * dtc;
+          cf.rot += cf.vr * dtc;
+          if (cf.life > cf.max || cf.y > CH + 20) { conf.splice(ci, 1); continue; }
+          cc.save();
+          cc.translate(cf.x, cf.y); cc.rotate(cf.rot);
+          cc.globalAlpha = cf.life > cf.max - 0.5 ? Math.max(0, (cf.max - cf.life) / 0.5) : 1;
+          cc.fillStyle = cf.col;
+          cc.fillRect(-cf.w / 2, -cf.h / 2, cf.w, cf.h * (0.55 + 0.45 * Math.abs(Math.cos(cf.life * 5 + cf.ph))));
+          cc.restore();
+        }
+      }
+    }
     if (ANIM.rings.length) {
       ANIM.rings = ANIM.rings.filter(function (g) { return t - g.t0 < g.dur; });
     }
@@ -3345,15 +3764,76 @@
     var meCard = $('mg-sb-me'), aiCard = $('mg-sb-ai');
     if (meCard) meCard.classList.toggle('is-turn', S.phase === 'player' || S.phase === 'go' || S.phase === 'shake');
     if (aiCard) aiCard.classList.toggle('is-turn', S.phase === 'ai');
+    syncTourUI(my, ai);
+  }
+
+  /* 토너먼트 스코어보드 · 현황 패널 — 내 머니 / 상대 머니 / 목표 딴돈 게이지 */
+  function syncTourUI(my, ai) {
+    if (!S.tour) return;
+    var sig = S.tour.round + '|' + S.tour.myMoney + '|' + S.tour.oppMoney + '|' + S.tour.target + '|' + (S.tour.active ? 1 : 0) + '|' + S.starter + '|' + S.phase + '|' + my + '|' + ai + '|' + (S.rec.tourBest || 0) + '|' + (S.rec.tourChamp || 0);
+    if (sbCache.tourSig === sig) return;
+    sbCache.tourSig = sig;
+    var cfg = tourCfg();
+    var myM = Arcade.fmtNumber(S.tour.myMoney), oppM = Arcade.fmtNumber(S.tour.oppMoney);
+    var won = tourWon();
+    var wonS = (won > 0 ? '+' : '') + Arcade.fmtNumber(won);
+    var tgt = Arcade.fmtNumber(S.tour.target), pt = Arcade.fmtNumber(cfg.point);
+    var pct = tourGaugePct() + '%';
+    var bestT = tourBestLabel();
+    function put(key, id, val) { if (sbCache[key] !== val) { setText(id, val); sbCache[key] = val; } }
+    put('tmy', 'mg-t-my', myM); put('tmy2', 'mg-sb-my', myM);
+    put('topp', 'mg-t-opp', oppM); put('topp2', 'mg-sb-opp', oppM);
+    put('twon', 'mg-t-won', wonS); put('twon2', 'mg-sb-won', wonS);
+    put('ttgt', 'mg-t-target', tgt); put('ttgt2', 'mg-sb-target', tgt);
+    put('tpt', 'mg-t-point', pt); put('tpt2', 'mg-sb-point', pt);
+    put('tsc', 'mg-sb-score', my); put('taisc', 'mg-sb-aiscore', ai);
+    put('tbest', 'mg-t-best', bestT);
+    put('trnd', 'mg-t-round', '🏆 ' + cfg.name);
+    put('toppn', 'mg-t-oppname', cfg.opp);
+    put('ttag', 'mg-t-tag', cfg.tag);
+    var tagDefs = [['mg-t-mytag', S.starter === 0], ['mg-t-aitag', S.starter === 1]];
+    for (var k = 0; k < tagDefs.length; k++) {
+      var te = $(tagDefs[k][0]);
+      if (te) { var td = tagDefs[k][1] ? '' : 'none'; if (te.style.display !== td) te.style.display = td; }
+    }
+    var g1 = $('mg-t-gauge'), g2 = $('mg-sb-gauge');
+    if (g1 && sbCache.tgw !== pct) { g1.style.width = pct; sbCache.tgw = pct; }
+    if (g2 && sbCache.tgw2 !== pct) { g2.style.width = pct; sbCache.tgw2 = pct; }
+    var ladder = $('mg-t-ladder');
+    var ladKey = S.tour.round + '|' + (S.tour.active ? 1 : 0) + '|' + (S.rec.tourChamp || 0);
+    if (ladder && sbCache.tlad !== ladKey) {
+      sbCache.tlad = ladKey;
+      Array.prototype.forEach.call(ladder.children, function (el) {
+        var r = Number(el.getAttribute('data-r'));
+        var done = r < S.tour.round || (!S.tour.active && r <= S.tour.round);
+        el.classList.toggle('done', done);
+        el.classList.toggle('now', S.tour.active && r === S.tour.round);
+      });
+    }
+    var moneyCard = $('mg-sb-money');
+    if (moneyCard) moneyCard.classList.toggle('is-danger', S.tour.active && S.tour.myMoney <= cfg.point * 2);
+  }
+
+  function updateModeUI() {
+    var rootEl = document.querySelector('.mg-root');
+    if (rootEl) rootEl.classList.toggle('mode-tour', S.mode === 'tour');
+    var wrap = $('mg-mode');
+    if (wrap) Array.prototype.forEach.call(wrap.querySelectorAll('.mg-mode-btn'), function (b) {
+      var on = b.getAttribute('data-mode') === S.mode;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    setText('mg-new', S.mode === 'tour' ? '🔄 이 판 다시' : '🔄 새 판');
   }
 
   function updateDiffInfo() {
-    var d = DIFFS[S.difficulty] || DIFFS.mid;
+    var d = DIFFS[curAiKey()] || DIFFS.mid;
     setText('mg-diffinfo', d.label + ' · ' + d.desc);
   }
 
   function updateAll() {
     if (destroyed) return;
+    updateModeUI();
     syncScoreboard();
     updateDiffInfo();
     var box = $('mg-scorebox');
@@ -3384,17 +3864,24 @@
     emoji: '🎴',
     theme: 'matgo',
     tags: ['화투', '고스톱', '보드'],
-    desc: '한게임 신맞고 스타일 정통 2인 맞고! 쪽·따닥·뻑·자뻑·쓸·폭탄·흔들기 연출과 7점 고/스톱, 광박·피박·고박·멍따 정산까지. 초급·중급·고급 AI와 화투 한 판!',
+    desc: '한게임 신맞고 스타일 정통 2인 맞고! 딴돈 기준 64강→32강→16강→8강→4강→결승 토너먼트(점당 1,000→50,000냥·초급→타짜 AI)와 자유 대전! 쪽·따닥·뻑·자뻑·쓸·폭탄·흔들기·고/스톱, 광박·피박·고박·멍따 정산까지.',
     bestKey: BEST_KEY,
     formatBest: function (v) {
-      if (!v) return '-';
+      if (v === null || v === undefined) return '-';
+      if (typeof v === 'object') {
+        if (v.tourChamp > 0) return '전국 챔피언' + (v.tourChamp > 1 ? ' ×' + v.tourChamp : '');
+        if (v.tourBest > 0) return '토너먼트 ' + TOUR_NAMES[Math.min(v.tourBest, TOUR_NAMES.length - 1)];
+        if (v.best > 0) return '최고 ' + Arcade.fmtNumber(v.best) + '점';
+        return '-';
+      }
       return '최고 ' + Arcade.fmtNumber(v) + '점';
     },
-    controls: '손패 카드 탭 → 내기 · 같은 달 3장은 흔들기 선택 · 7점부터 고/스톱 · Esc 일시정지',
+    controls: '손패 카드 탭 → 내기 · 같은 달 3장은 흔들기 선택 · 7점부터 고/스톱 · 🏆 토너먼트/🎴 자유 대전 전환 · Esc 일시정지',
     mount: function (root) {
       S.rec = loadRecord();
       S.events = [];
       S.difficulty = 'mid';
+      S.mode = 'tour'; S.tour = null; S.overAction = 'next';
       S.round = 0; S.carryMult = 1; S.starter = 0;
 
       root.innerHTML =
@@ -3402,7 +3889,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>🎴 동구 맞고</h1>' +
-              '<p class="sub">한게임 신맞고 스타일 정통 2인 맞고 — 쪽·따닥·뻑·폭탄·흔들기·고/스톱!</p>' +
+              '<p class="sub">한게임 신맞고 스타일 — 🏆 딴돈 기준 토너먼트(64강→결승)와 🎴 자유 대전!</p>' +
             '</div>' +
           '</div>' +
           '<div class="mg-root">' +
@@ -3410,12 +3897,13 @@
               '<canvas class="mg-canvas" id="mg-canvas" width="' + CW + '" height="' + CH + '" role="img" aria-label="동구 맞고 화투 게임판"></canvas>' +
               '<div class="ac-banner mg-banner" id="mg-banner" aria-live="polite"></div>' +
               '<div class="mg-result result-overlay" id="mg-overlay" role="dialog" aria-label="판 결과">' +
+                '<div class="mg-trophy" id="mg-trophy" aria-hidden="true">🏆</div>' +
                 '<h3 id="mg-ovtitle"></h3>' +
                 '<p class="mg-ovscore" id="mg-ovscore"></p>' +
                 '<div class="mg-break" id="mg-ovbreak"></div>' +
                 '<p class="mg-ovmoney" id="mg-ovmoney"></p>' +
                 '<div class="new-record" id="mg-newrec" hidden></div>' +
-                '<div class="ov-actions"><button class="btn primary" type="button" id="mg-next">다음 판 ▶</button></div>' +
+                '<div class="ov-actions"><button class="btn primary" type="button" id="mg-next">다음 판 ▶</button><button class="btn" type="button" id="mg-restart" hidden>🏁 64강부터</button></div>' +
               '</div>' +
               '<div class="mg-modal" id="mg-gomodal" role="dialog" aria-label="고 또는 스톱 선택">' +
                 '<div class="mg-modal-card">' +
@@ -3439,26 +3927,73 @@
                   '</div>' +
                 '</div>' +
               '</div>' +
+              '<canvas class="mg-confetti" id="mg-confetti" aria-hidden="true"></canvas>' +
             '</div>' +
             '<div class="mg-side">' +
             '<div class="mg-scoreboard" id="mg-scoreboard" aria-label="점수판">' +
               '<div class="mg-sb-card mg-sb-me" id="mg-sb-me">' +
-                '<div class="mg-sb-head"><span>🙋 내 점수</span><span class="mg-sb-tag" id="mg-mytag" style="display:none">선</span></div>' +
-                '<div class="mg-sb-val" id="mg-score">0점</div>' +
+                '<div class="mg-free-only">' +
+                  '<div class="mg-sb-head"><span>🙋 내 점수</span><span class="mg-sb-tag" id="mg-mytag" style="display:none">선</span></div>' +
+                  '<div class="mg-sb-val" id="mg-score">0점</div>' +
+                '</div>' +
+                '<div class="mg-tour-only">' +
+                  '<div class="mg-sb-head"><span>🙋 내 머니</span><span class="mg-sb-tag" id="mg-t-mytag" style="display:none">선</span></div>' +
+                  '<div class="mg-sb-val" id="mg-sb-my">12,000</div>' +
+                  '<div class="mg-sb-sub">이번 판 <b id="mg-sb-score">0점</b></div>' +
+                '</div>' +
               '</div>' +
               '<div class="mg-sb-card mg-sb-ai" id="mg-sb-ai">' +
-                '<div class="mg-sb-head"><span>🤖 AI 점수</span><span class="mg-sb-tag" id="mg-aitag" style="display:none">선</span></div>' +
-                '<div class="mg-sb-val" id="mg-aiscore">0점</div>' +
+                '<div class="mg-free-only">' +
+                  '<div class="mg-sb-head"><span>🤖 AI 점수</span><span class="mg-sb-tag" id="mg-aitag" style="display:none">선</span></div>' +
+                  '<div class="mg-sb-val" id="mg-aiscore">0점</div>' +
+                '</div>' +
+                '<div class="mg-tour-only">' +
+                  '<div class="mg-sb-head"><span>🤖 상대 머니</span><span class="mg-sb-tag" id="mg-t-aitag" style="display:none">선</span></div>' +
+                  '<div class="mg-sb-val" id="mg-sb-opp">10,000</div>' +
+                  '<div class="mg-sb-sub">이번 판 <b id="mg-sb-aiscore">0점</b></div>' +
+                '</div>' +
               '</div>' +
-              '<div class="mg-sb-card mg-sb-money">' +
-                '<div class="mg-sb-head"><span>💰 보유 머니</span></div>' +
-                '<div class="mg-sb-val" id="mg-money">100,000</div>' +
-                '<div class="mg-sb-sub">최고 <b id="mg-best">-</b></div>' +
+              '<div class="mg-sb-card mg-sb-money" id="mg-sb-money">' +
+                '<div class="mg-free-only">' +
+                  '<div class="mg-sb-head"><span>💰 보유 머니</span></div>' +
+                  '<div class="mg-sb-val" id="mg-money">100,000</div>' +
+                  '<div class="mg-sb-sub">최고 <b id="mg-best">-</b></div>' +
+                '</div>' +
+                '<div class="mg-tour-only">' +
+                  '<div class="mg-sb-head"><span>🎯 목표 딴돈</span></div>' +
+                  '<div class="mg-sb-val" id="mg-sb-won">0</div>' +
+                  '<div class="mg-sb-gauge"><i id="mg-sb-gauge"></i></div>' +
+                  '<div class="mg-sb-sub">목표 <b id="mg-sb-target">8,000</b> · 점당 <span id="mg-sb-point">1,000</span></div>' +
+                '</div>' +
               '</div>' +
               '<div class="mg-sb-meta"><span>남은 패 <b id="mg-left">36</b></span><span><b id="mg-round">1</b>판</span></div>' +
             '</div>' +
+            '<div class="mg-tour" id="mg-tour" aria-label="토너먼트 현황">' +
+              '<div class="mg-tour-top">' +
+                '<span class="mg-tour-round" id="mg-t-round">🏆 64강</span>' +
+                '<span class="mg-tour-opp" id="mg-t-oppname">효성동 아마추어</span>' +
+                '<span class="mg-tour-tag" id="mg-t-tag">🌱 초급</span>' +
+                '<span class="mg-tour-point">점당 <b id="mg-t-point">1,000</b>냥</span>' +
+              '</div>' +
+              '<div class="mg-tour-ladder" id="mg-t-ladder">' +
+                '<span data-r="0">64강</span><span data-r="1">32강</span><span data-r="2">16강</span><span data-r="3">8강</span><span data-r="4">4강</span><span data-r="5">결승</span>' +
+              '</div>' +
+              '<div class="mg-tour-nums">' +
+                '<div class="mg-tour-num"><em>🙋 내 머니</em><b id="mg-t-my">12,000</b></div>' +
+                '<div class="mg-tour-num opp"><em>🤖 상대 머니</em><b id="mg-t-opp">10,000</b></div>' +
+              '</div>' +
+              '<div class="mg-tour-goal"><span>딴돈 <b id="mg-t-won">0</b> / 목표 <b id="mg-t-target">8,000</b>냥 · 최고 <b id="mg-t-best">-</b></span><button class="btn mg-tour-new" type="button" id="mg-t-new">🏁 새 도전</button></div>' +
+              '<div class="mg-gauge"><i id="mg-t-gauge"></i></div>' +
+            '</div>' +
             '<div class="mg-controls">' +
               '<div class="mg-group">' +
+                '<span class="mg-lbl">게임 모드</span>' +
+                '<div class="mg-diff" id="mg-mode">' +
+                  '<button class="btn mg-mode-btn is-active" type="button" data-mode="tour">🏆 토너먼트</button>' +
+                  '<button class="btn mg-mode-btn" type="button" data-mode="free">🎴 자유 대전</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="mg-group mg-diffgroup">' +
                 '<span class="mg-lbl">AI 난이도</span>' +
                 '<div class="mg-diff" id="mg-diff">' +
                   '<button class="btn mg-dif" type="button" data-diff="easy">초급</button>' +
@@ -3474,6 +4009,7 @@
               '<details class="mg-rule-details">' +
                 '<summary>📖 규칙 요약</summary>' +
                 '<div class="mg-rule">' +
+                  '<b>토너먼트</b>: 64강→32강→16강→8강→4강→결승 · 점당 판돈 1,000→2,000→5,000→10,000→20,000→50,000냥 · 상대 머니를 다 따서 파산시키거나 <b>목표 딴돈</b>을 채우면 다음 강 진출 · 내 머니가 0이 되면 탈락(후 현재 라운드 재도전)<br>' +
                   '<b>7점</b>부터 <b>고/스톱</b> · 고마다 +1점, <b>3고부터 ×2</b> (4고 ×4)<br>' +
                   '<b>쪽·따닥·쓸·폭탄</b> → 상대 피 1장 · <b>자뻑</b> → 2장<br>' +
                   '<b>광박</b>(상대 광 0) · <b>피박</b>(상대 피 7장 이하) · <b>고박</b> · <b>멍따</b>(열끗 7장~) ×2<br>' +
@@ -3492,6 +4028,8 @@
 
       canvas = root.querySelector('#mg-canvas');
       ctx = canvas ? canvas.getContext('2d') : null;
+      confCanvas = root.querySelector('#mg-confetti');
+      confCtx = confCanvas ? confCanvas.getContext('2d') : null;
       ac = new AbortController();
       destroyed = false;
       S.destroyed = false;
@@ -3516,6 +4054,19 @@
         updateAll();
       }, { signal: ac.signal });
 
+      var modeWrap = root.querySelector('#mg-mode');
+      if (modeWrap) modeWrap.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('.mg-mode-btn') : null;
+        if (!btn) return;
+        var m = btn.getAttribute('data-mode') || 'tour';
+        if (btn.blur) btn.blur();
+        SND.play('click');
+        setMode(m);
+      }, { signal: ac.signal });
+      var tourNewBtn = root.querySelector('#mg-t-new');
+      if (tourNewBtn) tourNewBtn.addEventListener('click', function () { if (tourNewBtn.blur) tourNewBtn.blur(); SND.play('click'); startTourRound(0); }, { signal: ac.signal });
+      var restartBtn = root.querySelector('#mg-restart');
+      if (restartBtn) restartBtn.addEventListener('click', guarded(function () { if (restartBtn.blur) restartBtn.blur(); SND.play('click'); startTourRound(0); }), { signal: ac.signal });
       var newBtn = root.querySelector('#mg-new');
       if (newBtn) newBtn.addEventListener('click', function () { if (newBtn.blur) newBtn.blur(); SND.play('click'); newGame(); }, { signal: ac.signal });
       var nextBtn = root.querySelector('#mg-next');
@@ -3564,7 +4115,7 @@
 
       if (TEST_HOOK) exposeTestHook();
 
-      startRound(0);
+      startTourRound(0);
 
       function loop() {
         if (destroyed) return;
@@ -3583,6 +4134,7 @@
           try { ac.abort(); } catch (e) {}
           if (Arcade.setEscGuard) Arcade.setEscGuard(null);
           canvas = null; ctx = null; wideMq = null;
+          confCanvas = null; confCtx = null;
         }
       };
     }
@@ -3617,7 +4169,11 @@
       S.lastSettle = null;
       HITS.length = 0;
       resetAnims();
-      S.rec = patch.rec ? Object.assign({ money: START_MONEY, best: 0, w: 0, l: 0 }, patch.rec) : S.rec;
+      S.rec = patch.rec ? Object.assign({ money: START_MONEY, best: 0, w: 0, l: 0, tourBest: 0, tourChamp: 0 }, patch.rec) : S.rec;
+      S.mode = patch.mode || 'free';
+      if (patch.tour !== undefined) S.tour = patch.tour;
+      else if (S.mode === 'free') { /* 자유 대전 테스트에서는 토너먼트 상태를 얹지 않는다 */ }
+      S.overAction = patch.overAction || 'next';
       sortField();
       updateAll();
       return true;
@@ -3632,6 +4188,13 @@
       state: function () { return S; },
       freeze: function (v) { S.frozen = !!v; return S.frozen; },
       setup: resetState,
+      tourRounds: TOUR_ROUNDS,
+      tourNames: TOUR_NAMES,
+      startTourRound: startTourRound,
+      setMode: setMode,
+      tourCfg: tourCfg,
+      spawnConfetti: spawnConfetti,
+      confettiCount: function () { return ANIM.confetti.length; },
       play: function (p, idx, opts) { return playHand(p, idx, opts || {}); },
       click: function (idx) { onHandClick(idx); },
       decideGo: decideGo,
@@ -3649,6 +4212,7 @@
       handRects: handRects,
       fieldRects: fieldRects,
       draw: draw,
+      faceData: function (id) { return hwFace(cardFromSpec(id)).toDataURL('image/png'); },
       clacks: function () { return HITS.slice(); },
       anims: function () {
         var now = nowMs();
