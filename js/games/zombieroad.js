@@ -46,6 +46,38 @@
       '  border:2px solid #253066;background:#eef1ff;color:#1c2258;box-shadow:0 2px 0 #10174d;white-space:nowrap}',
       '.zr-stagebtn.is-active{background:linear-gradient(180deg,#ffe88f 0%,#ffb52e 55%,#ef8a12 100%);border-color:#fff0c0;color:#241302;box-shadow:0 2px 0 #8a4a00}',
       '.zr-stagebtn:disabled{opacity:.5;filter:grayscale(.6);cursor:not-allowed}',
+      '.zr-gprev{position:absolute;left:50%;top:44px;transform:translateX(-50%);z-index:10;pointer-events:none;display:inline-flex;align-items:center;gap:3px;',
+      '  padding:2px 10px;border-radius:999px;background:linear-gradient(180deg,#f0c6ff,#c79bff);border:1.5px solid #fff;color:#1a0838;',
+      '  font-size:10.5px;font-weight:900;white-space:nowrap;box-shadow:0 2px 0 #4a2a7a,0 0 14px rgba(200,150,255,.55)}',
+      '.zr-gprev[hidden]{display:none}',
+      /* ── 최종 탈출 엔딩 오버레이 ── */
+      '.zr-ending{position:absolute;inset:0;z-index:16;display:none;align-items:center;justify-content:center;padding:8px;overflow:auto;',
+      '  background:linear-gradient(180deg,rgba(6,10,32,.5) 0%,rgba(4,6,20,.78) 100%)}',
+      '.zr-ending.show{display:flex;animation:fadeIn .25s ease}',
+      '.zr-ending .zr-confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}',
+      '.zr-ending .zr-confetti i{position:absolute;top:-16px;left:var(--cx);border-radius:2px;background:var(--cc);opacity:.95;',
+      '  animation:zrConfettiFall var(--cd) linear var(--cdelay) infinite}',
+      '@keyframes zrConfettiFall{0%{transform:translate(0,-20px) rotate(0deg)}25%{transform:translate(16px,calc(var(--fall) * .28)) rotate(150deg)}',
+      '  50%{transform:translate(-14px,calc(var(--fall) * .55)) rotate(320deg)}75%{transform:translate(12px,calc(var(--fall) * .82)) rotate(480deg)}',
+      '  100%{transform:translate(-6px,var(--fall)) rotate(660deg)}}',
+      '.zr-ending-card{position:relative;z-index:1;pointer-events:auto;width:min(100%,540px);text-align:center;padding:12px 16px 12px;border-radius:18px;color:#fff;',
+      '  background:linear-gradient(180deg,rgba(26,34,74,.94) 0%,rgba(10,14,36,.96) 100%);border:2.5px solid #ffd66b;',
+      '  box-shadow:0 14px 34px rgba(0,0,0,.6),0 0 34px rgba(255,205,70,.35),inset 0 1px 0 rgba(255,255,255,.16)}',
+      '.zr-end-top{display:inline-block;margin:0 0 3px;padding:2px 10px;border-radius:999px;background:linear-gradient(180deg,#ffe88f,#ffb52e);color:#2a1502;font-size:10px;font-weight:900;letter-spacing:.04em}',
+      '.zr-end-heli{font-size:26px;line-height:1;margin:0 0 1px;animation:zrHeliBob 1.4s ease-in-out infinite}',
+      '@keyframes zrHeliBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}',
+      '.zr-ending-card h2{margin:0 0 4px;font-size:clamp(17px,2.4vw,22px);font-weight:900;line-height:1.22;color:#fff3b0;letter-spacing:-.02em;',
+      '  text-shadow:0 2px 0 rgba(0,0,0,.7),0 0 18px rgba(255,200,61,.55);word-break:keep-all}',
+      '.zr-end-msg{margin:0 0 8px;font-size:11.5px;line-height:1.45;color:#d5def7;word-break:keep-all}',
+      '.zr-end-msg b{color:#9dffc2}',
+      '.zr-end-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 7px}',
+      '.zr-end-grid div{display:flex;flex-direction:column;gap:1px;padding:5px 8px;border-radius:10px;text-align:center;background:rgba(255,255,255,.08);border:1px solid rgba(160,190,255,.3)}',
+      '.zr-end-grid span{font-size:9.5px;font-weight:800;color:#9fb0dd;letter-spacing:.02em}',
+      '.zr-end-grid b{font-family:var(--mono);font-size:15px;font-weight:900;color:#ffe27a;line-height:1.25;word-break:keep-all}',
+      '.zr-end-run{margin:0 0 8px;font-size:10.5px;font-weight:800;color:#b8ffe0;line-height:1.4}',
+      '.zr-end-run b{color:#ffe27a;font-family:var(--mono)}',
+      '.zr-end-actions{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}',
+      '.zr-endbtn{min-height:40px;font-size:12.5px;font-weight:900;padding:6px 10px;flex:1 1 180px;border-radius:11px}',
       '.zr-wallet{font-family:var(--mono);font-weight:900;font-size:12px;color:#3a1c04;background:linear-gradient(180deg,#ffe88f,#ffc83d);border:2px solid #fff0c0;',
       '  border-radius:999px;padding:3px 9px;white-space:nowrap;box-shadow:0 2px 0 #8a4a00;margin-left:auto}',
       '.zr-bottom{width:min(100%,var(--zr-vw));max-width:none;display:flex;align-items:stretch;gap:8px;padding:6px 8px;border-radius:14px;',
@@ -95,6 +127,10 @@
       '.zr-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 9px;padding:5px 7px;border-radius:8px;background:rgba(0,0,0,.22);border:1px solid rgba(140,170,255,.2)}',
       '.zr-gstats{grid-template-columns:repeat(3,minmax(0,1fr))}',
       '.zr-carlist,.zr-wlist{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 5px;scrollbar-width:thin;scroll-snap-type:x proximity}',
+      '.zr-thumb{display:block;width:100%;height:auto;aspect-ratio:224/104;border-radius:8px;background:radial-gradient(circle at 50% 42%, rgba(105,135,205,.26), rgba(8,12,30,.62));border:1px solid rgba(140,170,255,.24);box-shadow:inset 0 1px 0 rgba(255,255,255,.09)}',
+      '.zr-ce.has-thumb,.zr-tc-ic.has-thumb,.zr-wi.has-thumb{display:block;width:100%;font-size:0;line-height:0}',
+      '.zr-tc-ic.has-thumb{flex:0 0 100%;width:100%;margin-bottom:1px}',
+      '.zr-wi.has-thumb{margin-bottom:1px}',
       '.zr-car,.zr-wpn{flex:0 0 136px;scroll-snap-align:start;display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:6px 7px;border-radius:10px;cursor:pointer;',
       '  border:1.5px solid rgba(140,170,255,.26);background:rgba(255,255,255,.06);color:#eef3ff;font:inherit;-webkit-tap-highlight-color:transparent}',
       '.zr-car:active,.zr-wpn:active{filter:brightness(1.18)}',
@@ -120,7 +156,7 @@
       '.zr-tcard.is-next{border-color:rgba(255,214,107,.6);background:rgba(255,255,255,.08)}',
       '.zr-tcard.is-locked{opacity:.55}',
       '.zr-tcard.is-view{box-shadow:0 0 0 2px #ffd66b inset}',
-      '.zr-tcard-top{display:flex;align-items:center;gap:5px;width:100%;background:transparent;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}',
+      '.zr-tcard-top{display:flex;flex-wrap:wrap;align-items:center;gap:4px 5px;width:100%;background:transparent;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}',
       '.zr-tcard-top:active{filter:brightness(1.18)}',
       '.zr-tc-ic{font-size:20px;line-height:1;flex:0 0 auto}',
       '.zr-tc-tx{flex:1 1 auto;min-width:0;display:flex}',
@@ -222,13 +258,31 @@
       '  .zr-perf{width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px 8px;padding:1px 2px}',
       '  .zr-stat span{font-size:8px}',
       '  .zr-stat span b{font-size:8px}',
-      '  .zr-gtop{padding:5px 7px 12px;gap:4px}',
-      '  .zr-gtitle{font-size:11px}',
+      '  .zr-gtop{padding:4px 6px 11px;gap:3px 4px;flex-wrap:wrap;row-gap:4px}',
+      '  .zr-gtitle{font-size:10.5px;order:1}',
+      '  .zr-gday{order:1}',
       '  .zr-root.is-garage .zr-gcar{display:none}',
+      '  .zr-root.is-garage .zr-glast{display:none}',
+      '  .zr-glast{order:5;flex:1 0 100%;max-width:none;text-align:center}',
       '  .zr-root.is-garage.is-paused .zr-gpause{display:none}',
-      '  .zr-root.is-garage .zr-banner{top:27%;font-size:13px}',
-      '  .zr-stagebtn{font-size:8px;padding:2px 4px;min-height:24px}',
-      '  .zr-wallet{font-size:11px;padding:2px 7px}',
+      '  .zr-root.is-garage .zr-banner{top:37%;font-size:13px}',
+      '  .zr-stages{order:4;flex:1 0 100%;gap:4px;padding-top:1px}',
+      '  .zr-stagebtn{flex:1 1 0;font-size:8.5px;padding:2px 1px;min-height:27px;border-radius:7px}',
+      '  .zr-wallet{order:2;font-size:10.5px;padding:2px 6px}',
+      '  .zr-gprev{top:63px;font-size:9px;padding:1px 8px}',
+      '  .zr-ending{padding:3px}',
+      '  .zr-ending-card{width:100%;padding:4px 6px 4px;border-radius:12px;border-width:2px}',
+      '  .zr-end-top{font-size:8px;padding:1px 7px;margin-bottom:1px}',
+      '  .zr-end-heli{display:none}',
+      '  .zr-ending-card h2{font-size:13px;line-height:1.18;margin-bottom:2px}',
+      '  .zr-end-msg{font-size:8.5px;line-height:1.3;margin-bottom:3px}',
+      '  .zr-end-grid{gap:3px;margin-bottom:4px}',
+      '  .zr-end-grid div{padding:2px 4px;border-radius:7px}',
+      '  .zr-end-grid span{font-size:7.5px}',
+      '  .zr-end-grid b{font-size:11px}',
+      '  .zr-end-run{font-size:8px;margin-bottom:4px}',
+      '  .zr-end-actions{gap:4px}',
+      '  .zr-endbtn{min-height:30px;font-size:10px;padding:3px 5px;flex:1 1 120px;border-radius:8px}',
       '  .zr-gsheet{padding:6px 6px;gap:5px}',
       '  .zr-tabs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:stretch}',
       '  .zr-tabgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}',
@@ -304,7 +358,8 @@
     yellow: { name: '노랑',   main: '#f2bd2a', light: '#fff08a', dark: '#966408', rim: '#fff7c2' },
     black:  { name: '검정',   main: '#2c313d', light: '#77819a', dark: '#0c0f17', rim: '#8f9ab5' },
     camo:   { name: '군용카모', main: '#5d6d3b', light: '#93a761', dark: '#2d381d', rim: '#c9d69a' },
-    metal:  { name: '메탈릭', main: '#b7c2d1', light: '#ffffff', dark: '#586377', rim: '#eef6ff' }
+    metal:  { name: '메탈릭', main: '#b7c2d1', light: '#ffffff', dark: '#586377', rim: '#eef6ff' },
+    ghost:  { name: '실루엣', main: '#3a4761', light: '#55678a', dark: '#1c2538', rim: '#60718f' }
   };
   var PAINT_ORDER = ['red', 'blue', 'yellow', 'black', 'camo', 'metal'];
 
@@ -659,15 +714,22 @@
   var OBST_KINDS = {
     crate: { id: 'crate', name: '나무 상자', w: 48, h: 42, hp: 62, coins: 2 },
     wire:  { id: 'wire',  name: '철조망 바리케이드', w: 66, h: 36, hp: 52, coins: 1 },
-    drum:  { id: 'drum',  name: '드럼통', w: 32, h: 46, hp: 40, coins: 1 }
+    drum:  { id: 'drum',  name: '드럼통', w: 32, h: 46, hp: 40, coins: 1 },
+    /* 후반 스테이지용 중장갑 장애물: 돌파력(hitPower)이 받쳐줘야 단번에 부순다 */
+    wreck:     { id: 'wreck',     name: '폐차 더미',      w: 96, h: 66, hp: 300, coins: 4, hard: true, req: 150 },
+    barricade: { id: 'barricade', name: '높은 바리케이드', w: 96, h: 84, hp: 380, coins: 5, hard: true, req: 190 },
+    steel:     { id: 'steel',     name: '철골 장애물',     w: 82, h: 96, hp: 460, coins: 6, hard: true, req: 230 }
   };
 
-  /* ── 스테이지 3종 ───────────────────────────────────────────────── */
+  /* ── 스테이지 5종: 1~3 기본, 4 붉은 황무지 고속도로(5,500m), 5 최종 군사 대피소(7,500m) ── */
   var STAGES = [
-    { n: 1, goalM: 1500, seed: 2911, clearBonus: 100, wave: { runner: 0.16, brute: 0.0, alpha: 0 }, speedMul: 1.0, gap: [190, 240], rampRise: [56, 70], hill: [70, 110] },
-    { n: 2, goalM: 2500, seed: 2922, clearBonus: 200, wave: { runner: 0.24, brute: 0.09, alpha: 0 }, speedMul: 1.12, gap: [270, 330], rampRise: [70, 84], hill: [95, 140] },
-    { n: 3, goalM: 4000, seed: 2933, clearBonus: 350, wave: { runner: 0.30, brute: 0.15, alpha: 0 }, speedMul: 1.25, gap: [330, 410], rampRise: [84, 98], hill: [110, 165] }
+    { n: 1, goalM: 1500, seed: 2911, clearBonus: 100, wave: { runner: 0.16, brute: 0.0, alpha: 0 }, speedMul: 1.0, gap: [190, 240], rampRise: [56, 70], hill: [70, 110], climb: [112, 134], hpMul: 1.0, hordeBonus: 0, heavy: 0, name: '황폐한 도시 외곽', short: '도시 외곽' },
+    { n: 2, goalM: 2500, seed: 2922, clearBonus: 200, wave: { runner: 0.24, brute: 0.09, alpha: 0 }, speedMul: 1.12, gap: [270, 330], rampRise: [70, 84], hill: [95, 140], climb: [158, 180], hpMul: 1.0, hordeBonus: 0, heavy: 0.08, name: '무너진 고속도로', short: '고속도로' },
+    { n: 3, goalM: 4000, seed: 2933, clearBonus: 350, wave: { runner: 0.30, brute: 0.15, alpha: 0 }, speedMul: 1.25, gap: [330, 410], rampRise: [84, 98], hill: [110, 165], climb: [205, 227], hpMul: 1.0, hordeBonus: 1, heavy: 0.22, name: '봉쇄된 교외 도로', short: '교외 도로' },
+    { n: 4, goalM: 5500, seed: 2944, clearBonus: 650, wave: { runner: 0.30, brute: 0.24, alpha: 0.012 }, speedMul: 1.36, gap: [365, 440], rampRise: [90, 104], hill: [125, 185], climb: [236, 262], hpMul: 1.14, hordeBonus: 2, heavy: 0.52, name: '붉은 황무지 고속도로', short: '황무지 고속도로' },
+    { n: 5, goalM: 7500, seed: 2955, clearBonus: 1000, wave: { runner: 0.30, brute: 0.28, alpha: 0.022 }, speedMul: 1.46, gap: [405, 485], rampRise: [96, 110], hill: [140, 205], climb: [272, 300], hpMul: 1.16, hordeBonus: 1, heavy: 0.72, name: '최종 군사 대피소 탈출 기지', short: '탈출 기지', final: true }
   ];
+  function isFinalStage(n) { return !!(STAGES[n - 1] && STAGES[n - 1].final); }
 
   /* ── 저장 ───────────────────────────────────────────────────────── */
   var SAVE_KEY = 'zombieroad_save';
@@ -694,9 +756,11 @@
       autoFire: true,
       stage: 1,
       unlockedStage: 1,
-      stats: { 1: { best: 0, clears: 0 }, 2: { best: 0, clears: 0 }, 3: { best: 0, clears: 0 } },
+      stats: (function () { var o = {}; STAGES.forEach(function (st) { o[st.n] = { best: 0, clears: 0 }; }); return o; })(),
       runs: 0,
       day: 0,
+      totalKills: 0,
+      escapes: 0,
       weather: 'auto',
       bgm: true
     };
@@ -714,16 +778,18 @@
       d.unlockedStage = clamp(Math.floor(Number(s.unlockedStage) || 1), 1, STAGES.length);
       d.stage = clamp(Math.floor(Number(s.stage) || 1), 1, d.unlockedStage);
       if (s.stats && typeof s.stats === 'object') {
-        [1, 2, 3].forEach(function (k) {
-          var st0 = s.stats[k];
+        STAGES.forEach(function (stg) {
+          var st0 = s.stats[stg.n];
           if (st0) {
-            d.stats[k].best = Math.max(0, Math.floor(Number(st0.best) || 0));
-            d.stats[k].clears = Math.max(0, Math.floor(Number(st0.clears) || 0));
+            d.stats[stg.n].best = Math.max(0, Math.floor(Number(st0.best) || 0));
+            d.stats[stg.n].clears = Math.max(0, Math.floor(Number(st0.clears) || 0));
           }
         });
       }
       d.runs = Math.max(0, Math.floor(Number(s.runs) || 0));
       d.day = Math.max(0, Math.floor(Number(s.day) || 0));
+      d.totalKills = Math.max(0, Math.floor(Number(s.totalKills) || 0));
+      d.escapes = Math.max(0, Math.floor(Number(s.escapes) || 0));
       if (s.weather === 'auto' || WEATHERS[s.weather]) d.weather = s.weather;
       d.bgm = s.bgm !== false;
       d.autoFire = s.autoFire !== false;
@@ -787,16 +853,19 @@
     d.unlockedStage = clamp(Math.floor(Number(s.unlockedStage) || 1), 1, STAGES.length);
     d.stage = clamp(Math.floor(Number(s.stage) || 1), 1, d.unlockedStage);
     if (s.stats && typeof s.stats === 'object') {
-      [1, 2, 3].forEach(function (k) {
-        var st = s.stats[k];
+      /* v3 세이브에 없던 4·5 스테이지 기록도 자동 보완한다 (세이브 초기화 없음) */
+      STAGES.forEach(function (stg) {
+        var st = s.stats[stg.n];
         if (st) {
-          d.stats[k].best = Math.max(0, Math.floor(Number(st.best) || 0));
-          d.stats[k].clears = Math.max(0, Math.floor(Number(st.clears) || 0));
+          d.stats[stg.n].best = Math.max(0, Math.floor(Number(st.best) || 0));
+          d.stats[stg.n].clears = Math.max(0, Math.floor(Number(st.clears) || 0));
         }
       });
     }
     d.runs = Math.max(0, Math.floor(Number(s.runs) || 0));
     d.day = Math.max(0, Math.floor(Number(s.day) || 0));
+    d.totalKills = Math.max(0, Math.floor(Number(s.totalKills) || 0));
+    d.escapes = Math.max(0, Math.floor(Number(s.escapes) || 0));
     if (s.weather === 'auto' || WEATHERS[s.weather]) d.weather = s.weather;
     d.bgm = s.bgm !== false;
     d.saveVer = SAVE_VER;
@@ -809,7 +878,9 @@
   if (migratedSave) { migratedSave = false; saveGame(); }
 
   function bestOverall() {
-    return Math.max(save.stats[1].best || 0, save.stats[2].best || 0, save.stats[3].best || 0);
+    var b = 0;
+    STAGES.forEach(function (st) { var r = save.stats[st.n]; if (r && r.best > b) b = r.best; });
+    return b;
   }
   function recordBest(m) {
     var cur = 0;
@@ -947,14 +1018,16 @@
       for (var lx = tEnter + 130; lx < tFlatEnd - 30; lx += 200) z.lampXs.push(lx);
       blocks.push(z);
       /* 지하 좀비 · 장애물 · 코인 */
-      var nz = 3 + stageIdx + (rng() < 0.5 ? 1 : 0);
+      var nz = 3 + stageIdx + (rng() < 0.5 ? 1 : 0) + (stageIdx >= 4 ? 2 : 0);
       for (var i = 0; i < nz; i++) {
         var zx = clamp(lerp(z.gapX0 - 40, tFlatEnd - 90, (i + 0.55) / nz) + (rng() - 0.5) * 50, tEnter + 200, tFlatEnd - 110);
-        extraSpawns.push({ x: zx, layer: 1, type: rng() < 0.22 ? 'runner' : 'walker' });
+        var zt1 = rng() < 0.22 ? 'runner' : 'walker';
+        if (stageIdx >= 4 && rng() < 0.26) zt1 = 'brute';
+        extraSpawns.push({ x: zx, layer: 1, type: zt1 });
       }
-      obstacles.push({ x: lerp(z.gapX0, tFlatEnd, 0.40), layer: 1, kind: 'crate' });
-      obstacles.push({ x: lerp(z.gapX0, tFlatEnd, 0.70), layer: 1, kind: 'drum' });
-      obstacles.push({ x: lerp(z.gapX0, tFlatEnd, 0.90), layer: 1, kind: 'wire' });
+      obstacles.push({ x: lerp(z.gapX0, tFlatEnd, 0.40), layer: 1, kind: stageIdx >= 4 ? 'wreck' : 'crate' });
+      obstacles.push({ x: lerp(z.gapX0, tFlatEnd, 0.70), layer: 1, kind: stageIdx >= 4 ? 'barricade' : 'drum' });
+      obstacles.push({ x: lerp(z.gapX0, tFlatEnd, 0.90), layer: 1, kind: stageIdx >= 4 ? 'steel' : 'wire' });
       for (var ci = 0; ci < 7; ci++) {
         var cx = lerp(z.gapX0 + 30, tFlatEnd - 60, ci / 6);
         pickups.push({ x: cx, y: tFloor - 48 - Math.sin(ci * 1.3) * 7, kind: 'coin', val: 2, layer: 1, taken: false, ph: rng() * TAU });
@@ -989,16 +1062,16 @@
       var dz = stageIdx >= 2 ? 2 : 1;
       for (var k = 0; k < dz; k++) extraSpawns.push({ x: deckX0 + deckLen * (0.34 + 0.38 * k), layer: 2, type: k === 0 ? 'walker' : 'runner' });
       /* 아랫길: 좀비 무리 + 부서지는 바리케이드 */
-      var lowN = 6 + stageIdx * 2;
+      var lowN = 6 + stageIdx * 2 + (stageIdx >= 4 ? 3 : 0);
       for (var u = 0; u < lowN; u++) {
         var ux = deckX0 + 90 + (deckX1 - deckX0 - 180) * ((u + 0.5) / lowN) + (rng() - 0.5) * 50;
         extraSpawns.push({ x: ux, layer: 0, type: pickZType() });
       }
-      var obKinds = ['wire', 'crate', 'drum'];
-      var obCount = 3 + stageIdx;
+      var obKinds = stageIdx >= 3 ? ['wire', 'wreck', 'barricade', 'crate', 'steel', 'drum'] : ['wire', 'crate', 'drum'];
+      var obCount = 3 + stageIdx + (stageIdx >= 4 ? 2 : 0);
       for (var oi = 0; oi < obCount; oi++) {
         var ox = deckX0 + 180 + (deckX1 - deckX0 - 360) * (oi / Math.max(1, obCount - 1)) + (rng() - 0.5) * 50;
-        obstacles.push({ x: ox, layer: 0, kind: obKinds[oi % 3] });
+        obstacles.push({ x: ox, layer: 0, kind: obKinds[oi % obKinds.length] });
       }
       z.pillarXs = [deckX0 + 70, deckX0 + deckLen * 0.5, deckX1 - 70];
       decors.push({ x: z.rampX0 - 170, kind: 'overpasssign', s: 0 });
@@ -1023,7 +1096,11 @@
       ? ['hill', 'horde', 'underpass', 'hill', 'bumps', 'horde', 'climbD', 'overpass', 'horde', 'gapJ', 'hill', 'horde', 'gapB', 'horde']
       : (stageIdx === 2
         ? ['hill', 'horde', 'underpass', 'climbD', 'bumps', 'horde', 'overpass', 'gapB', 'hill', 'horde', 'gapJ', 'climbD', 'horde', 'underpass', 'overpass']
-        : ['hill', 'horde', 'underpass', 'climbD', 'overpass', 'gapB', 'bumps', 'horde', 'climbD', 'gapJ', 'hill', 'horde', 'overpass', 'underpass', 'bumps', 'horde', 'gapB']);
+        : (stageIdx === 3
+          ? ['hill', 'horde', 'underpass', 'climbD', 'overpass', 'gapB', 'bumps', 'horde', 'climbD', 'gapJ', 'hill', 'horde', 'overpass', 'underpass', 'bumps', 'horde', 'gapB']
+          : (stageIdx === 4
+            ? ['climbD', 'horde', 'underpass', 'gapB', 'overpass', 'hill', 'horde', 'climbD', 'gapJ', 'bumps', 'horde', 'overpass', 'underpass', 'gapB', 'climbD', 'horde', 'gapJ', 'hill']
+            : ['horde', 'climbD', 'gapB', 'overpass', 'underpass', 'hill', 'horde', 'gapJ', 'climbD', 'bumps', 'horde', 'overpass', 'gapB', 'underpass', 'climbD', 'horde', 'gapJ', 'hill'])));
     var patI = 0, guard = 0;
     while (x < margin && guard++ < 200) {
       var tok = pat[patI % pat.length]; patI++;
@@ -1034,13 +1111,13 @@
       } else if (tok === 'horde') {
         var hlen = 900 + rng() * 380;
         if (x + hlen > margin) break;
-        flat(hlen, { horde: 3 + bumpStage + Math.floor(rng() * 2) });
+        flat(hlen, { horde: 3 + bumpStage + Math.floor(rng() * 2) + (meta.hordeBonus || 0) });
       } else if (tok === 'bumps') {
         var bl = 660 + rng() * 280;
         if (x + bl > margin) break;
         bumps(bl, 15 + rng() * 10, 4 + Math.floor(rng() * 3));
       } else if (tok === 'climbD') {
-        var ch = (stageIdx === 1 ? 112 : stageIdx === 2 ? 158 : 205) + rng() * 22;
+        var ch = meta.climb ? r1(meta.climb[0], meta.climb[1]) : 205 + rng() * 22;
         var clen = 470 + rng() * 70, dlen = 420 + rng() * 120;
         if (x + clen + 420 + dlen > margin) break;
         climb(clen, ch);
@@ -1143,9 +1220,9 @@
     }
     for (var ex = 0; ex < extraSpawns.length; ex++) spawns.push(extraSpawns[ex]);
     /* 알파 보스 배치 */
-    var bossFracs = stageIdx === 1 ? [0.62] : (stageIdx === 2 ? [0.55, 0.85] : [0.45, 0.68, 0.88]);
-    for (var bi = 0; bi < bossFracs.length; bi++) {
-      var bx = START_X + bossFracs[bi] * meta.goalM * PPM;
+    var bossFracs = stageIdx === 1 ? [0.62] : (stageIdx === 2 ? [0.55, 0.85] : (stageIdx === 3 ? [0.45, 0.68, 0.88] : (stageIdx === 4 ? [0.24, 0.36, 0.47, 0.58, 0.69, 0.79, 0.88, 0.95] : [0.17, 0.33, 0.51, 0.69, 0.86])));
+    function placeAlpha(frac) {
+      var bx = START_X + frac * meta.goalM * PPM;
       var bestP = null, bestD = 1e9;
       for (var bj = 0; bj < parts.length; bj++) {
         var bp = parts[bj];
@@ -1153,9 +1230,14 @@
         var bc = (bp.x0 + bp.x1) / 2, bd = Math.abs(bc - bx);
         if (bd < bestD && (bp.x1 - bp.x0) > 420) { bestD = bd; bestP = bp; }
       }
-      if (bestP) {
-        spawns.push({ x: clamp(bx, bestP.x0 + 140, bestP.x1 - 140), type: 'alpha', layer: 0 });
-      }
+      if (bestP) spawns.push({ x: clamp(bx, bestP.x0 + 140, bestP.x1 - 140), type: 'alpha', layer: 0 });
+    }
+    for (var bi = 0; bi < bossFracs.length; bi++) placeAlpha(bossFracs[bi]);
+    /* ── 거대 알파 좀비 떼: 스테이지 4·5는 알파가 2~3마리씩 무리로 몰려온다 ── */
+    var alphaPacks = stageIdx === 4 ? [[0.30, 0.304], [0.53, 0.534], [0.74, 0.744]]
+      : (stageIdx === 5 ? [[0.24, 0.244, 0.248], [0.42, 0.424, 0.428], [0.60, 0.604, 0.608], [0.78, 0.784, 0.788]] : []);
+    for (var api = 0; api < alphaPacks.length; api++) {
+      for (var apj = 0; apj < alphaPacks[api].length; apj++) placeAlpha(alphaPacks[api][apj]);
     }
     spawns.sort(function (a, b) { return a.x - b.x; });
     zombieSpawns = spawns;
@@ -1165,11 +1247,17 @@
       var pp2 = parts[op];
       if (pp2.type !== 'flat' || pp2.opt.start || pp2.opt.safe || pp2.opt.landing || pp2.opt.underDeck || pp2.opt.nospawn) continue;
       if (pp2.x1 - pp2.x0 < 420 || pp2.x0 < START_X + 650 || pp2.x1 > goalX - 380) continue;
-      if (rng() < 0.68) {
+      var dense = 0.68 + (stageIdx >= 4 ? 0.14 : 0) + (stageIdx >= 5 ? 0.08 : 0);
+      if (rng() < dense) {
         var ox2 = pp2.x0 + 160 + rng() * (pp2.x1 - pp2.x0 - 320);
         var ok = ['crate', 'drum', 'wire'];
-        obstacles.push({ x: ox2, layer: 0, kind: ok[Math.floor(rng() * 3)] });
-        if (rng() < 0.45) obstacles.push({ x: ox2 + 74 + rng() * 60, layer: 0, kind: ok[Math.floor(rng() * 3)] });
+        var hk = ['wreck', 'barricade', 'steel'];
+        var hv = meta.heavy || 0;
+        var pickOb = function () { return (hv > 0 && rng() < hv) ? hk[Math.floor(rng() * hk.length)] : ok[Math.floor(rng() * 3)]; };
+        obstacles.push({ x: ox2, layer: 0, kind: pickOb() });
+        if (rng() < 0.45 + (stageIdx >= 4 ? 0.2 : 0)) obstacles.push({ x: ox2 + 74 + rng() * 60, layer: 0, kind: pickOb() });
+        if (stageIdx >= 5 && rng() < 0.24) obstacles.push({ x: ox2 + 150 + rng() * 50, layer: 0, kind: pickOb() });
+        if (stageIdx >= 4 && rng() < 0.35) obstacles.push({ x: ox2 - 70 - rng() * 50, layer: 0, kind: pickOb() });
       }
     }
 
@@ -1275,6 +1363,7 @@
 
   /* ── 현재 스테이지 지형 접근 (3층: 0 지상 · 1 지하통로 · 2 고가다리) ── */
   var ST = null;
+  var SAVE_OVERRIDE = null;   /* 정비소 미리보기·썸네일 렌더 중에만 쓰는 임시 세이브 뷰 */
   function groundAt(wx) {
     if (!ST) return 0;
     var f = clamp(wx / ST.step, 0, ST.n - 1.001);
@@ -1354,7 +1443,7 @@
     activeTab: 'garage', turretAng: 0, aimWorld: 0, fireFlash: 0, flameOn: false, spawnBanner: 0, shopView: null,
     bossRef: null, showBossBar: false,
     weatherId: 'day', obstacles: [], lightFlash: 0, lightT: 2.5, beatBest: false, ammoEmptyShown: false,
-    autoShopTimer: 0, lastRun: null
+    autoShopTimer: 0, lastRun: null, endingActive: false, endingPending: null, endDelay: 0, endFxT: 0
   };
 
   var keys = { gas: false, brake: false, boost: false, fire: false, jump: false };
@@ -1385,6 +1474,7 @@
             '<canvas class="zr-canvas" id="zr-canvas" width="960" height="540" role="img" aria-label="동구 좀비 로드 게임 화면"></canvas>' +
             '<div class="zr-banner" id="zr-banner" aria-live="polite"></div>' +
             '<div class="zr-wxbadge" id="zr-wx"><span id="zr-wx-i">☀️</span><b id="zr-wx-n">황폐한 낮</b></div>' +
+            '<div class="zr-gprev" id="zr-gprev" hidden>👀 미리보기 중 — 구매 전 외형 확인</div>' +
             '<div class="zr-gtop" id="zr-gtop">' +
               '<span class="zr-gtitle">🔧 동구 정비소</span>' +
               '<span class="zr-gday" id="zr-gday">📅 DAY 1</span>' +
@@ -1410,6 +1500,26 @@
                   '<button class="btn primary" id="zr-ragain" type="button">🔁 다시 도전</button>' +
                   '<button class="btn" id="zr-rnext" type="button" hidden>▶ 다음 스테이지</button>' +
                   '<button class="btn" id="zr-rgarage" type="button">🔧 정비소에서 업그레이드</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="zr-ending" id="zr-ending" role="dialog" aria-modal="true" aria-label="좀비 아포칼립스 생존 탈출 엔딩">' +
+              '<div class="zr-confetti" id="zr-confetti" aria-hidden="true"></div>' +
+              '<div class="zr-ending-card">' +
+                '<div class="zr-end-top">🏆 FINAL STAGE 5 CLEAR · 탈출 성공</div>' +
+                '<div class="zr-end-heli" aria-hidden="true">🚁</div>' +
+                '<h2>🚁 좀비 아포칼립스 생존 탈출 성공!!</h2>' +
+                '<p class="zr-end-msg">마지막 군사 대피소에서 <b>구조 헬기</b>에 올라탔습니다. 폐허가 된 세상을 등지고 새로운 삶을 향해 날아오릅니다!</p>' +
+                '<div class="zr-end-grid">' +
+                  '<div><span>📅 총 생존 일수</span><b id="zr-end-day">DAY 0</b></div>' +
+                  '<div><span>💀 총 처치 좀비</span><b id="zr-end-kills">0마리</b></div>' +
+                  '<div><span>🚗 최종 보유 차량</span><b id="zr-end-car">경차</b></div>' +
+                  '<div><span>🏁 최고 기록</span><b id="zr-end-best">0m</b></div>' +
+                '</div>' +
+                '<div class="zr-end-run" id="zr-end-run"></div>' +
+                '<div class="zr-end-actions">' +
+                  '<button type="button" class="btn primary zr-endbtn" id="zr-end-new">🔄 처음부터 새 도전</button>' +
+                  '<button type="button" class="btn zr-endbtn" id="zr-end-garage">🔧 정비소에서 자유 주행</button>' +
                 '</div>' +
               '</div>' +
             '</div>' +
@@ -1471,6 +1581,16 @@
     els.rcoins = root.querySelector('#zr-rcoins');
     els.rbonus = root.querySelector('#zr-rbonus');
     els.newrec = root.querySelector('#zr-newrec');
+    els.gprev = root.querySelector('#zr-gprev');
+    els.ending = root.querySelector('#zr-ending');
+    els.confetti = root.querySelector('#zr-confetti');
+    els.endDay = root.querySelector('#zr-end-day');
+    els.endKills = root.querySelector('#zr-end-kills');
+    els.endCar = root.querySelector('#zr-end-car');
+    els.endBest = root.querySelector('#zr-end-best');
+    els.endRun = root.querySelector('#zr-end-run');
+    els.endNew = root.querySelector('#zr-end-new');
+    els.endGarage = root.querySelector('#zr-end-garage');
     els.ragain = root.querySelector('#zr-ragain');
     els.rnext = root.querySelector('#zr-rnext');
     els.rgarage = root.querySelector('#zr-rgarage');
@@ -1508,10 +1628,13 @@
   function stageBtnHtml(st) {
     var unlocked = st.n <= save.unlockedStage;
     var active = st.n === save.stage;
-    var best = save.stats[st.n].best;
-    var label = unlocked ? ('스테이지 ' + st.n + '<br>' + fmtNum(st.goalM) + 'm') : ('🔒 스테이지 ' + st.n);
-    return '<button type="button" class="zr-stagebtn' + (active ? ' is-active' : '') + '" data-stage="' + st.n + '"' +
-      (unlocked ? '' : ' disabled') + ' title="' + (unlocked ? ('최고 ' + fmtNum(best) + 'm') : '이전 스테이지를 클리어하면 열립니다') + '">' + label + '</button>';
+    var rec = save.stats[st.n] || { best: 0, clears: 0 };
+    var best = rec.best || 0;
+    var cleared = (rec.clears || 0) > 0;
+    var label = unlocked ? ('스테이지 ' + st.n + '<br>' + fmtNum(st.goalM) + 'm' + (cleared ? ' ✓' : '') + (st.final ? ' 🚁' : '')) : ('🔒 스테이지 ' + st.n);
+    var tip = unlocked ? ((st.name ? st.name + ' · ' : '') + '최고 ' + fmtNum(best) + 'm' + (cleared ? ' · 클리어 ' + rec.clears + '회' : '')) : (st.name ? st.name + ' — ' : '') + '이전 스테이지를 클리어하면 열립니다';
+    return '<button type="button" class="zr-stagebtn' + (active ? ' is-active' : '') + (st.final ? ' is-final' : '') + '" data-stage="' + st.n + '"' +
+      (unlocked ? '' : ' disabled') + ' title="' + tip + '">' + label + '</button>';
   }
 
   function statBar(label, val, max, cls, text) {
@@ -1722,7 +1845,7 @@
     else if (!prevOwned) tag = '🔒 이전 차량 먼저';
     else tag = '🪙 ' + fmtNum(v.cost);
     return '<button type="button" class="' + cls + '" data-action="viewCar" data-id="' + carId + '">' +
-      '<span class="zr-ce">' + v.emoji + '</span>' +
+      '<span class="zr-ce has-thumb">' + thumbHtml('car', carId) + '</span>' +
       '<span class="zr-ci"><b>' + v.name + '</b></span>' +
       '<span class="zr-ct">' + tag + '</span>' +
     '</button>';
@@ -1792,7 +1915,7 @@
     }
     return '<div class="' + cls + '" data-id="' + p.id + '" data-tier="' + t + '" data-kind="' + kind + '">' +
       '<button type="button" class="zr-tcard-top" data-action="' + (isArmor ? 'viewArmor' : 'viewPart') + '" data-id="' + p.id + '" data-tier="' + t + '" title="상세 스펙 보기">' +
-        '<span class="zr-tc-ic">' + T.icon + '</span>' +
+        '<span class="zr-tc-ic has-thumb">' + thumbHtml(isArmor ? 'armor' : 'part', p.id, t) + '</span>' +
         '<span class="zr-tc-tx"><b>' + T.name + '</b></span>' +
         '<span class="zr-tc-lv">Lv.' + t + '</span>' +
       '</button>' +
@@ -1841,7 +1964,7 @@
     var pips = '';
     for (var i = 0; i < WEAPON_MAX; i++) pips += '<i class="' + (owned && i < ws.lvl ? 'on' : '') + '"></i>';
     return '<button type="button" class="' + cls + '" data-action="viewWeapon" data-id="' + wid + '">' +
-      '<span class="zr-wi">' + w.icon + '</span>' +
+      '<span class="zr-wi has-thumb">' + thumbHtml('weapon', wid) + '</span>' +
       '<span class="zr-wm"><b>' + w.name + '</b></span>' +
       '<span class="zr-ct">' + tag + '</span>' +
       '<div class="zr-pips">' + pips + '</div>' +
@@ -1910,16 +2033,19 @@
       weapon: '🔫 무기 · 한 번에 1종 장착 · 카드를 누르면 스펙 비교'
     };
     if (els.hint) els.hint.innerHTML = hints[S.activeTab] || hints.garage;
+    var pvNow = previewSave();
+    if (els.gprev) els.gprev.hidden = !pvNow;
     renderPerf();
     updateWeatherBadge();
+    paintThumbs();
   }
 
   function updateWeatherBadge() {
     if (!els.wxi) return;
     var wx = WEATHERS[S.weatherId] || WEATHERS.day;
     els.wxi.textContent = wx.icon;
-    els.wxn.textContent = wx.name;
-    if (els.wx) els.wx.title = (save.weather === 'auto' ? '자동 순환' : '고정 선택') + ' · ' + wx.name;
+    els.wxn.textContent = wx.name + (ST && ST.meta ? ' · S' + ST.idx + ' ' + (ST.meta.short || ST.meta.name || '') : '');
+    if (els.wx) els.wx.title = (save.weather === 'auto' ? '자동 순환' : '고정 선택') + ' · ' + wx.name + (ST && ST.meta && ST.meta.name ? ' · ' + ST.meta.name : '');
   }
 
   function updateWallet() { if (els.wallet) els.wallet.textContent = '🪙 ' + fmtNum(save.coins); }
@@ -2008,7 +2134,8 @@
     var sc = 1 + 0.12 * (ST.idx - 1);
     return ST.zombieSpawns.map(function (sp, i) {
       var t = ZTYPES[sp.type];
-      var hp = Math.round(t.hp * (t.boss ? (1 + 0.18 * (ST.idx - 1)) : sc));
+      var hmul = (ST.meta && ST.meta.hpMul) || 1;
+      var hp = Math.round(t.hp * hmul * (t.boss ? (1 + 0.18 * (ST.idx - 1)) : sc));
       var ly = sp.layer || 0;
       return {
         id: i, type: sp.type, x: sp.x, y: zGy(ly, sp.x), layer: ly, hp: hp, maxHp: hp,
@@ -2021,6 +2148,33 @@
   /* ── 주행 시작 / 종료 ───────────────────────────────────────────── */
   function hideOverlays() {
     if (els.result) els.result.classList.remove('show');
+    hideEnding();
+  }
+
+  /* ── 정비소 미리보기: 카드 선택(S.shopView) 시 잠긴/미구매 차량·아이템을 차고에 임시 장착해 보여준다 ── */
+  function previewSave() {
+    var sv = S.shopView;
+    if (!sv || !S.mounted) return null;
+    if (!(S.mode === 'garage' || (S.mode === 'running' && S.shopPaused))) return null;
+    var pv = { car: save.car, parts: Object.assign({}, save.parts || {}), armorParts: Object.assign({ front: 0, side: 0, rear: 0 }, save.armorParts || {}), weapon: save.weapon, weapons: save.weapons, paint: save.paint };
+    var changed = false;
+    if (sv.kind === 'car' && VEHICLES[sv.id]) { pv.car = sv.id; changed = sv.id !== save.car; }
+    else if (sv.kind === 'part' && sv.id && PART_TIERS[sv.id]) {
+      var pt = clamp(Math.floor(Number(sv.tier) || 0), 0, PART_MAX);
+      pv.parts[sv.id] = pt;
+      changed = pt !== (Number(save.parts && save.parts[sv.id]) || 0);
+    } else if (sv.kind === 'armor' && ARMOR_TIERS[sv.id]) {
+      var at = clamp(Math.floor(Number(sv.tier) || 0), 0, PART_MAX);
+      pv.armorParts[sv.id] = at;
+      changed = at !== (Number(save.armorParts && save.armorParts[sv.id]) || 0);
+    } else if (sv.kind === 'weapon' && WEAPONS[sv.id]) {
+      var ws0 = save.weapons[sv.id] || { owned: false, lvl: 0 };
+      pv.weapons = Object.assign({}, save.weapons);
+      pv.weapons[sv.id] = { owned: true, lvl: Math.max(1, ws0.lvl || 1) };
+      pv.weapon = sv.id;
+      changed = sv.id !== save.weapon;
+    }
+    return changed ? pv : null;
   }
 
   function startRun() {
@@ -2053,6 +2207,7 @@
     S.cam.x = S.car.x - W * 0.30;
     S.cam.y = S.car.y - H * 0.62;
     S.cam.shake = 0;
+    S.shopView = null;
     hideOverlays();
     keys.gas = keys.brake = keys.boost = keys.fire = keys.jump = false;
     touch.gas = touch.brake = touch.boost = touch.fire = touch.jump = false;
@@ -2080,6 +2235,7 @@
     var meta = ST.meta;
     var distM = clamp(Math.floor((S.car.x - START_X) / PPM), 0, meta.goalM);
     var clear = reason === 'goal';
+    var finalClear = clear && (meta.final === true || meta.n === STAGES.length);
     var distBonus = Math.floor(distM * 0.10);
     var clearBonus = clear ? meta.clearBonus : 0;
     var earnCoins = S.run.coins + (S.run.settled || 0);
@@ -2098,6 +2254,8 @@
     var prevBestM = S.run.prevBestM || 0;
     save.coins += pending;
     save.runs++;
+    save.totalKills = Math.max(0, Math.floor(Number(save.totalKills) || 0)) + Math.max(0, Math.floor(Number(S.run.kills) || 0));
+    if (finalClear) save.escapes = Math.max(0, Math.floor(Number(save.escapes) || 0)) + 1;
     var prevSt = save.stats[escapeStage(meta.n)];
     var isRecord = distM > prevSt.best;
     if (isRecord) prevSt.best = distM;
@@ -2105,6 +2263,23 @@
     if (clear && meta.n < STAGES.length && save.unlockedStage < meta.n + 1) save.unlockedStage = meta.n + 1;
     recordBest(distM);
     saveGame();
+
+    /* ── 최종 스테이지 5 클리어: 🚁 구조 헬기 탈출 엔딩 ── */
+    if (finalClear) {
+      S.lastRun = { day: S.run.day || save.day, distM: distM, kills: S.run.kills, total: total, coins: earnCoins, bonus: distBonus + clearBonus, clear: true, reason: reason, stage: meta.n, record: isRecord, final: true };
+      els.result.classList.remove('show');
+      SND.play('fanfare');
+      showBanner('🚁 구조 헬기 탈출 성공!!', 'good', 2600);
+      for (var fe = 0; fe < 6; fe++) burstFireworks(S.car.x + 110 + fe * 80, S.car.y - 190 - (fe % 2) * 60);
+      S.cam.shake = 8;
+      S.endingPending = { distM: distM, total: total, earnCoins: earnCoins };
+      S.endDelay = 1.35;
+      S.endFxT = 0;
+      S.endingActive = false;
+      renderPanel();
+      updateHud();
+      return;
+    }
 
     /* 오버레이 */
     var R = REASONS[reason] || REASONS.stuck;
@@ -2148,6 +2323,78 @@
     updateHud();
   }
   function escapeStage(n) { return n; }
+
+  /* ── 최종 탈출 엔딩 오버레이 ────────────────────────────────────── */
+  function hideEnding() {
+    S.endingActive = false;
+    S.endingPending = null;
+    if (els.ending) els.ending.classList.remove('show');
+  }
+  function endingBest() {
+    var best = 0;
+    for (var i = 0; i < STAGES.length; i++) { var r = save.stats[STAGES[i].n]; if (r && r.best > best) best = r.best; }
+    return best;
+  }
+  function showEnding(distM, total, earnCoins) {
+    S.endingActive = true; S.endFxT = 0;
+    var v = VEHICLES[save.car] || VEHICLES.compact;
+    var day = Math.max(1, Math.floor(Number(save.day) || 0));
+    var kills = Math.max(0, Math.floor(Number(save.totalKills) || 0));
+    var best = Math.max(endingBest(), distM);
+    if (els.endDay) els.endDay.textContent = 'DAY ' + fmtNum(day);
+    if (els.endKills) els.endKills.textContent = fmtNum(kills) + '마리';
+    if (els.endCar) els.endCar.textContent = v.emoji + ' ' + v.name;
+    if (els.endBest) els.endBest.textContent = fmtNum(best) + 'm';
+    if (els.endRun) els.endRun.innerHTML = '이번 탈출: 처치 <b>' + fmtNum(S.run.kills) + '마리</b> · 획득 코인 <b>+' + fmtNum(total) + '</b>' + ((save.escapes || 0) > 1 ? ' · 탈출 ' + fmtNum(save.escapes) + '회' : '');
+    if (els.confetti) {
+      var cols = ['#ffd23d', '#ff5c7a', '#8dffb8', '#8de6ff', '#ffa64d', '#d0a0ff', '#ffffff'];
+      var hh = (els.wrap && els.wrap.clientHeight) || 300;
+      var html = '';
+      for (var ci = 0; ci < 70; ci++) {
+        var lx = (ci * 17 + (ci * 7) % 13) % 100;
+        var dur = 2.2 + ((ci * 13) % 9) * 0.28;
+        var del = ((ci * 11) % 20) * 0.12;
+        var col = cols[ci % cols.length];
+        var ww = 5 + (ci % 4) * 2, ht = 9 + (ci % 3) * 4;
+        html += '<i style="--cx:' + lx + '%;--cc:' + col + ';--cd:' + dur.toFixed(2) + 's;--cdelay:' + del.toFixed(2) + 's;--fall:' + (hh + 40) + 'px;width:' + ww + 'px;height:' + ht + 'px"></i>';
+      }
+      els.confetti.innerHTML = html;
+    }
+    if (els.ending) els.ending.classList.add('show');
+  }
+  /* 🔄 처음부터 새 도전: 진행도·장비·코인은 초기화하되 역대 기록(최고 거리·총 처치·탈출 횟수)은 보존 */
+  function newGameFromEnding() {
+    var keepStats = save.stats;
+    var keepKills = Math.max(0, Math.floor(Number(save.totalKills) || 0));
+    var keepEsc = Math.max(0, Math.floor(Number(save.escapes) || 0));
+    save = defaultSave();
+    STAGES.forEach(function (stg) {
+      if (keepStats && keepStats[stg.n]) {
+        save.stats[stg.n].best = Math.max(0, Math.floor(Number(keepStats[stg.n].best) || 0));
+        save.stats[stg.n].clears = Math.max(0, Math.floor(Number(keepStats[stg.n].clears) || 0));
+      }
+    });
+    save.totalKills = keepKills; save.escapes = keepEsc;
+    save.stage = 1; save.unlockedStage = 1;
+    saveGame();
+    hideEnding(); hideOverlays();
+    clearTimeout(S.autoShopTimer); S.autoShopTimer = 0;
+    ST = buildStageData(1);
+    resetIdleCar();
+    S.shopView = null; S.activeTab = 'garage';
+    renderPanel(); updateHud();
+    SND.play('start');
+    showBanner('🔄 새로운 도전 시작! 스테이지 1부터 다시 질주!', 'good', 2600);
+  }
+  /* 🔧 정비소에서 자유 주행: 엔딩을 닫고 정비소로 (스테이지 5 클리어·해금 유지) */
+  function endingToGarage() {
+    hideEnding();
+    gotoGarage(false);
+    S.activeTab = 'garage';
+    renderPanel(); updateHud();
+    SND.play('select');
+    showBanner('🔧 정비소 — 자유롭게 업그레이드하고 다시 달려보세요!', 'good', 2400);
+  }
 
   function nextStage() {
     clearTimeout(S.autoShopTimer); S.autoShopTimer = 0;
@@ -2239,6 +2486,7 @@
   function resumeRun() {
     if (S.mode !== 'running' || !S.shopPaused) return;
     S.shopPaused = false;
+    S.shopView = null;
     keys.gas = keys.brake = keys.boost = keys.fire = keys.jump = false;
     touch.gas = touch.brake = touch.boost = touch.fire = touch.jump = false;
     clearDownButtons();
@@ -3374,15 +3622,20 @@
     o.broken = true;
     var k = OBST_KINDS[o.kind] || OBST_KINDS.crate;
     var cx = o.x, cy = o.y - o.h * 0.5;
-    var kind = o.kind === 'crate' ? 'wood' : (o.kind === 'drum' ? 'drum' : 'scrap');
-    spawnDebris(cx, cy, kind, o.kind === 'wire' ? 10 : 14, -Math.sign(carVx || 1));
-    if (o.kind === 'drum') {
+    var hardO = (o.kind === 'wreck' || o.kind === 'barricade' || o.kind === 'steel');
+    var kind = o.kind === 'crate' ? 'wood' : (o.kind === 'drum' ? 'drum' : (hardO ? 'metal' : 'scrap'));
+    spawnDebris(cx, cy, kind, o.kind === 'wire' ? 10 : (hardO ? 20 : 14), -Math.sign(carVx || 1));
+    if (hardO) {
+      spawnSpark(cx, cy, 16, '#ffe0a0');
+      for (var hj = 0; hj < 5; hj++) spawnSmoke(cx + (Math.random() - 0.5) * 34, cy, (Math.random() - 0.5) * 130, -50 - Math.random() * 70, 11 + Math.random() * 8, 0.8, 'rgba(90,86,96,');
+      S.cam.shake = Math.max(S.cam.shake, 8);
+    } else if (o.kind === 'drum') {
       spawnSpark(cx, cy, 12, '#ffb84a');
       for (var i = 0; i < 4; i++) spawnSmoke(cx + (Math.random() - 0.5) * 20, cy, (Math.random() - 0.5) * 80, -60 - Math.random() * 60, 9 + Math.random() * 8, 0.7, 'rgba(90,86,96,');
     } else if (o.kind === 'wire') spawnSpark(cx, cy, 8, '#e8eef8');
     else { for (var j = 0; j < 4; j++) spawnDust(cx + (Math.random() - 0.5) * 30, o.y, (Math.random() - 0.5) * 60); }
-    S.cam.shake = Math.max(S.cam.shake, 4);
-    ZRAudio.play(o.kind === 'wire' ? 'crashMetal' : 'crate');
+    S.cam.shake = Math.max(S.cam.shake, hardO ? 8 : 4);
+    ZRAudio.play((o.kind === 'wire' || hardO) ? 'crashMetal' : 'crate');
     SND.play(o.kind === 'crate' ? 'brick' : 'crash');
     if (S.run) {
       S.run.coins += k.coins;
@@ -3408,6 +3661,8 @@
         o.cd = 0.28;
         if (relSpeed > 85) {
           var odmg = (st.hitPower * 0.9 + 18) * (0.6 + relSpeed / 450) * (side === 'front' ? (1 + 0.08 * st.armor.front) : 1);
+          var okk = OBST_KINDS[o.kind] || OBST_KINDS.crate;
+          if (okk.hard) odmg *= clamp(st.hitPower / okk.req, 0.18, 1);
           damageObstacle(o, odmg);
           c.vx *= o.broken ? (o.kind === 'wire' ? 0.93 : 0.86) : 0.55;
           S.cam.shake = Math.max(S.cam.shake, 3.5);
@@ -3477,6 +3732,11 @@
   function updateCamera(dt) {
     var c = S.car; if (!c) return;
     var look = clamp(c.vx * 0.16, -90, 270);
+    /* 최종 스테이지 5: 대피소 게이트·구조 헬기가 다가오는 게 보이도록 마지막 50m 구간에서 카메라를 앞으로 미리 돌린다 */
+    if (ST && ST.meta && ST.meta.final && (S.mode === 'running' || S.mode === 'ended') && c.x > ST.goalX - 1500) {
+      var aheadB = clamp((c.x - (ST.goalX - 1500)) / 1500, 0, 1);
+      look = Math.max(look, lerp(-90, 330, aheadB * aheadB * (3 - 2 * aheadB)));
+    }
     var tx = c.x - W * 0.30 + look;
     var ty = c.y - H * 0.62 + clamp(c.vy * 0.05, -60, 95);
     // 점프 중에도 지면·계곡이 화면 아래(84%)에 남도록 카메라 높이를 제한 (계곡 깊은 바닥은 무시)
@@ -3510,6 +3770,21 @@
     }
     updateParticles(dt);
     updateCamera(dt);
+    if (S.mode === 'ended' && S.endingPending) {
+      S.endDelay -= dt;
+      if (S.endDelay <= 0) {
+        var epend = S.endingPending; S.endingPending = null;
+        showEnding(epend.distM, epend.total, epend.earnCoins);
+        renderPanel(); updateHud();
+      }
+    }
+    if (S.mode === 'ended' && (S.endingActive || S.endingPending) && S.car) {
+      S.endFxT = (S.endFxT == null ? 0 : S.endFxT) - dt;
+      if (S.endFxT <= 0) {
+        S.endFxT = 0.30 + Math.random() * 0.26;
+        burstFireworks(S.car.x + (Math.random() - 0.30) * 1100, S.car.y - 220 - Math.random() * 300);
+      }
+    }
     if (S.lightFlash > 0) S.lightFlash = Math.max(0, S.lightFlash - dt * 3.4);
     if (S.mode === 'running' && !S.shopPaused && ST) {
       var wxc = curWeather();
@@ -3908,6 +4183,179 @@
     }
   }
 
+  /* ── 최종 스테이지 5 도착 지점: 대형 군사 대피소 게이트 + 대기 중인 구조 헬기 ── */
+  function drawFinalBase(ctx, t) {
+    if (!ST) return;
+    var gx = ST.goalX;
+    if (gx + 1400 < S.cam.x - 40 || gx - 640 > S.cam.x + W + 40) return;
+    var gy = groundAt(gx);
+    var tx = gx - 16, ty = groundAt(tx);          /* 게이트 아치 중심 */
+    /* 결승선 글로우 (게이트 입구) */
+    var glow = 0.55 + 0.35 * Math.sin(t * 4);
+    ctx.save();
+    ctx.shadowColor = '#5dff9a'; ctx.shadowBlur = 20;
+    ctx.fillStyle = 'rgba(140,255,190,' + (0.55 + glow * 0.35).toFixed(2) + ')';
+    ctx.fillRect(gx - 5, gy - 156, 10, 158);
+    ctx.restore();
+    ctx.fillStyle = 'rgba(90,255,160,.2)'; ctx.fillRect(gx - 620, gy - 7, 1620, 8);
+    /* 기지 활주로 & 외곽 철책 (도착 20m 전부터 보이도록 목표선 앞에서 시작) */
+    ctx.fillStyle = 'rgba(24,34,30,.5)'; ctx.fillRect(gx - 620, gy - 5, 1620, 6);
+    for (var fx = Math.floor((gx - 620) / 64) * 64; fx < gx + 1000; fx += 64) {
+      if (fx > tx - 162 && fx < tx + 150) continue;
+      if (fx + 64 < gx - 620) continue;
+      var fgy = groundAt(fx);
+      ctx.fillStyle = '#1a2433'; ctx.fillRect(fx, fgy - 58, 6, 58);
+      ctx.strokeStyle = 'rgba(160,180,215,.45)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(fx, fgy - 52); ctx.lineTo(fx + 64, fgy - 52); ctx.moveTo(fx, fgy - 34); ctx.lineTo(fx + 64, fgy - 34); ctx.moveTo(fx, fgy - 16); ctx.lineTo(fx + 64, fgy - 16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(fx + 2, fgy - 58); ctx.lineTo(fx + 12, fgy - 50); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,207,61,.9)'; ctx.fillRect(fx - 1, fgy - 63, 8, 6);
+    }
+    /* ── 대형 대피소 게이트: 활짝 열린 아치형 입구 (차가 그대로 돌진해 들어간다) ── */
+    var openL = tx - 92, openR = tx + 76, openW = openR - openL, th = 232;
+    var ig = ctx.createLinearGradient(0, ty - th, 0, ty);
+    ig.addColorStop(0, '#0a1c1a'); ig.addColorStop(0.55, '#12362e'); ig.addColorStop(1, '#1f5a46');
+    ctx.fillStyle = ig; ctx.fillRect(openL, ty - th + 10, openW, th - 10);
+    ctx.save(); ctx.beginPath(); ctx.rect(openL, ty - th + 10, openW, th - 10); ctx.clip();
+    ctx.strokeStyle = 'rgba(140,255,190,.22)'; ctx.lineWidth = 2;
+    for (var ili = 0; ili < 4; ili++) { var ily = ty - 8 - ili * 34; ctx.beginPath(); ctx.moveTo(openL + ili * 10, ily); ctx.lineTo(openR - ili * 10, ily); ctx.stroke(); }
+    for (var ilt = 0; ilt < 3; ilt++) { var ltx = openL + openW * (0.22 + ilt * 0.28); ctx.fillStyle = 'rgba(220,255,235,' + (0.55 + 0.3 * Math.sin(t * 5 + ilt)).toFixed(2) + ')'; ctx.fillRect(ltx - 14, ty - th + 24, 28, 5); }
+    ctx.restore();
+    /* 좌우 타워 */
+    for (var s = 0; s < 2; s++) {
+      var sx0 = s ? openR : openL - 62;
+      var tw = 62;
+      var tg = ctx.createLinearGradient(sx0, 0, sx0 + tw, 0);
+      tg.addColorStop(0, '#3d4b60'); tg.addColorStop(0.5, '#60718b'); tg.addColorStop(1, '#2c3748');
+      ctx.fillStyle = tg; ctx.fillRect(sx0, ty - th, tw, th);
+      ctx.strokeStyle = '#0c1018'; ctx.lineWidth = 3; ctx.strokeRect(sx0, ty - th, tw, th);
+      ctx.fillStyle = '#223045'; ctx.fillRect(sx0 - 7, ty - th - 10, tw + 14, 16);
+      ctx.fillStyle = '#e8b62a'; for (var hh = 0; hh < 4; hh++) ctx.fillRect(sx0 + 5 + hh * 14, ty - 20, 7, 12);
+      ctx.fillStyle = 'rgba(255,220,130,.9)';
+      for (var ww = 0; ww < 3; ww++) { ctx.fillRect(sx0 + 12 + ww * 16, ty - th + 44 + (ww % 2) * 50, 9, 16); ctx.fillRect(sx0 + 12 + ww * 16, ty - th + 126 + (ww % 2) * 40, 9, 16); }
+    }
+    /* 활짝 열린 장갑문 두 짝 */
+    ctx.fillStyle = '#33445c'; ctx.strokeStyle = '#0c1018'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(openL, ty - th + 10); ctx.lineTo(openL + 26, ty - th + 40); ctx.lineTo(openL + 26, ty - 12); ctx.lineTo(openL, ty); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(openR, ty - th + 10); ctx.lineTo(openR - 26, ty - th + 40); ctx.lineTo(openR - 26, ty - 12); ctx.lineTo(openR, ty); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#ffcf3d'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(openL + 3, ty - th + 44); ctx.lineTo(openL + 24, ty - th + 62); ctx.moveTo(openR - 3, ty - th + 44); ctx.lineTo(openR - 24, ty - th + 62); ctx.stroke();
+    /* 상단 연결 빔 + 표지판 */
+    ctx.fillStyle = '#2a384e'; ctx.fillRect(openL - 62, ty - th - 34, openW + 124, 30);
+    ctx.strokeStyle = '#0c1018'; ctx.lineWidth = 3; ctx.strokeRect(openL - 62, ty - th - 34, openW + 124, 30);
+    ctx.fillStyle = 'rgba(8,18,28,.95)'; rr(ctx, tx - 150, ty - th - 88, 300, 50, 8); ctx.fill();
+    ctx.strokeStyle = '#9dffc2'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = '#d8ffe8'; ctx.font = '900 17px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('군사 대피소 · FINAL EVAC BASE', tx, ty - th - 72);
+    ctx.fillStyle = '#ffe27a'; ctx.font = '900 11px ' + FONT;
+    ctx.fillText('STAGE 5 · ' + fmtNum(ST.goalM) + 'm · 🚁 구조 헬기 탈출', tx, ty - th - 52);
+    /* 녹색 십자 엠블럼 (게이트 상단 빔) */
+    ctx.fillStyle = '#0f6b48'; ctx.beginPath(); ctx.arc(tx - 8, ty - th - 8, 15, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#d8ffe8'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = '#d8ffe8'; ctx.fillRect(tx - 16, ty - th - 12, 16, 7); ctx.fillRect(tx - 11.5, ty - th - 17.5, 7, 18);
+    /* 경광등 (점멸) */
+    var blink = Math.sin(t * 7) > 0;
+    ctx.fillStyle = blink ? '#ff4d5d' : '#5a1a22'; ctx.beginPath(); ctx.arc(openL - 36, ty - th - 42, 6, 0, TAU); ctx.arc(openR + 36, ty - th - 42, 6, 0, TAU); ctx.fill();
+    /* 타워 조명 빔 */
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (var li2 = 0; li2 < 2; li2++) {
+      var lxv = li2 ? openR + 30 : openL - 30, lyv = ty - th - 2, dirL = li2 ? 1 : -1;
+      var lga = 0.24 + 0.16 * Math.sin(t * 3.2 + li2 * 1.6);
+      var lg = ctx.createLinearGradient(lxv, lyv, lxv + dirL * 120, lyv + 210);
+      lg.addColorStop(0, 'rgba(190,255,220,' + lga.toFixed(2) + ')'); lg.addColorStop(1, 'rgba(190,255,220,0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.moveTo(lxv - 8, lyv); ctx.lineTo(lxv + 8, lyv); ctx.lineTo(lxv + 120 + dirL * 80, ty + 4); ctx.lineTo(lxv + 120 - dirL * 90, ty + 4); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+    /* ── 헬리패드 ── */
+    var hx = gx + 392, hy0 = groundAt(hx);
+    ctx.fillStyle = '#2a3a34'; ctx.beginPath(); ctx.ellipse(hx, hy0 - 3, 112, 20, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#ffd23d'; ctx.lineWidth = 4; ctx.setLineDash([18, 10]); ctx.beginPath(); ctx.ellipse(hx, hy0 - 3, 104, 17, 0, Math.PI, TAU); ctx.stroke(); ctx.setLineDash([]);
+    ctx.save(); ctx.translate(hx, hy0 - 4); ctx.scale(1, 0.36);
+    ctx.fillStyle = '#e8f2ff'; ctx.font = '900 30px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('H', 0, 0);
+    ctx.restore();
+    /* ── 구조 헬기: 패드 위 호버링 ── */
+    var hxB = hx, hy = hy0 - 124 + Math.sin(t * 1.9) * 7;
+    ctx.save();
+    ctx.translate(hxB, hy);
+    ctx.rotate(Math.sin(t * 1.3) * 0.035);
+    /* 꼬리 날개 & 테일 로터 */
+    var tailX = -104, tailY = -16;
+    ctx.strokeStyle = '#4c5b33'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-36, -4); ctx.lineTo(tailX, tailY); ctx.stroke();
+    ctx.fillStyle = '#5d6d3b'; ctx.beginPath(); ctx.moveTo(-30, -10); ctx.lineTo(-86, -16); ctx.lineTo(-86, -3); ctx.lineTo(-30, 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#4c5b33'; ctx.beginPath(); ctx.moveTo(-100, -22); ctx.lineTo(-124, -32); ctx.lineTo(-112, -16); ctx.closePath(); ctx.fill();
+    var tr = t * 34;
+    ctx.save(); ctx.translate(tailX, tailY - 8);
+    ctx.strokeStyle = 'rgba(215,228,240,.6)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    for (var tb = 0; tb < 2; tb++) { var ta = tr + tb * Math.PI / 2; ctx.beginPath(); ctx.moveTo(Math.cos(ta) * 24, Math.sin(ta) * 24); ctx.lineTo(-Math.cos(ta) * 24, -Math.sin(ta) * 24); ctx.stroke(); }
+    ctx.fillStyle = '#1c2430'; ctx.beginPath(); ctx.arc(0, 0, 4, 0, TAU); ctx.fill();
+    ctx.restore();
+    /* 착륙 스키드 */
+    ctx.strokeStyle = '#171c26'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-34, 30); ctx.lineTo(50, 30); ctx.moveTo(-20, 14); ctx.lineTo(-20, 30); ctx.moveTo(32, 14); ctx.lineTo(32, 30); ctx.stroke();
+    /* 동체 */
+    var bg = ctx.createLinearGradient(0, -34, 0, 22);
+    bg.addColorStop(0, '#8ea05c'); bg.addColorStop(0.5, '#5d6d3b'); bg.addColorStop(1, '#34401f');
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.moveTo(-44, 6); ctx.quadraticCurveTo(-40, -26, -6, -30); ctx.quadraticCurveTo(46, -34, 62, -6); ctx.quadraticCurveTo(66, 6, 46, 12); ctx.lineTo(-20, 14); ctx.quadraticCurveTo(-42, 14, -44, 6); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#141a10'; ctx.lineWidth = 2.6; ctx.stroke();
+    /* 조종석 유리 */
+    ctx.fillStyle = '#9fdcff'; ctx.beginPath(); ctx.moveTo(28, -24); ctx.quadraticCurveTo(50, -22, 58, -4); ctx.lineTo(30, -4); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#12202c'; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.beginPath(); ctx.moveTo(34, -21); ctx.lineTo(43, -20); ctx.lineTo(38, -8); ctx.lineTo(32, -8); ctx.closePath(); ctx.fill();
+    /* 도어 · 구호 표시 */
+    ctx.fillStyle = 'rgba(10,16,10,.35)'; ctx.fillRect(-6, -16, 22, 24);
+    ctx.strokeStyle = 'rgba(220,235,200,.45)'; ctx.lineWidth = 1.4; ctx.strokeRect(-6, -16, 22, 24);
+    ctx.fillStyle = '#ffd23d'; ctx.fillRect(-32, -6, 14, 6); ctx.fillRect(-40, -6, 4, 6);
+    ctx.fillStyle = '#f2fff6'; ctx.fillRect(2, -8, 10, 4); ctx.fillRect(5, -11, 4, 10);
+    ctx.fillStyle = '#e8f5d8'; ctx.font = '900 11px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('RESCUE', -18, -15);
+    /* 메인 로터 mast + 회전 블레이드 */
+    ctx.fillStyle = '#222a16'; ctx.fillRect(-10, -44, 10, 16);
+    var rot = t * 26;
+    ctx.save(); ctx.translate(-5, -46);
+    var blur = ctx.createRadialGradient(0, 0, 20, 0, 0, 116);
+    blur.addColorStop(0, 'rgba(210,225,235,.18)'); blur.addColorStop(1, 'rgba(210,225,235,0)');
+    ctx.fillStyle = blur; ctx.beginPath(); ctx.ellipse(0, 0, 116, 15, 0, 0, TAU); ctx.fill();
+    for (var bl = 0; bl < 4; bl++) {
+      var ba = rot + bl * Math.PI / 2;
+      var blx = Math.cos(ba) * 112, bly = Math.sin(ba) * 12;
+      ctx.strokeStyle = bl % 2 ? '#39404c' : '#59636f'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(blx, bly); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(blx, bly); ctx.stroke();
+    }
+    ctx.fillStyle = '#161b22'; ctx.beginPath(); ctx.arc(0, 0, 7, 0, TAU); ctx.fill();
+    ctx.restore();
+    /* 서치라이트 빛줄기 (좌우로 쓸고 내려옴) */
+    var sw = 0.5 + 0.5 * Math.sin(t * 1.6);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(42, 10); ctx.rotate(0.95 + sw * 0.45);
+    var slg = ctx.createLinearGradient(0, 0, 0, 190);
+    slg.addColorStop(0, 'rgba(255,245,180,.62)'); slg.addColorStop(1, 'rgba(255,245,180,0)');
+    ctx.fillStyle = slg; ctx.beginPath(); ctx.moveTo(-4, 0); ctx.lineTo(4, 0); ctx.lineTo(58, 180); ctx.lineTo(-46, 180); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#fff6c2'; ctx.beginPath(); ctx.arc(42, 10, 5, 0, TAU); ctx.fill();
+    /* 항공 등화 (빨강/초록 점멸) */
+    var lgn = Math.sin(t * 6) > 0;
+    ctx.fillStyle = lgn ? '#ff4d5d' : '#5a1a22'; ctx.beginPath(); ctx.arc(-36, 0, 4.2, 0, TAU); ctx.fill();
+    ctx.fillStyle = lgn ? '#4dff9a' : '#175c38'; ctx.beginPath(); ctx.arc(48, 6, 4.2, 0, TAU); ctx.fill();
+    ctx.restore();
+    /* 탈출 깃발 (게이트 오른쪽) */
+    var flagX = tx + 150, flagY = groundAt(flagX);
+    ctx.strokeStyle = '#7d8aa3'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(flagX, flagY); ctx.lineTo(flagX, flagY - 156); ctx.stroke();
+    var wv = Math.sin(t * 5) * 6, wv2 = Math.sin(t * 5 + 1) * 5;
+    ctx.fillStyle = '#1fae6a'; ctx.beginPath(); ctx.moveTo(flagX, flagY - 156); ctx.quadraticCurveTo(flagX + 28, flagY - 148 + wv2, flagX + 58, flagY - 152 + wv); ctx.lineTo(flagX + 58, flagY - 116 + wv); ctx.quadraticCurveTo(flagX + 28, flagY - 112 + wv2, flagX, flagY - 120); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#c8ffe0'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#f2fff6'; ctx.font = '900 14px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🚁 탈출', flagX + 30, flagY - 135 + wv * 0.4);
+    /* 기지 전체 초록빛 */
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    var fgl = ctx.createRadialGradient(tx, ty - 90, 30, tx, ty - 90, 360);
+    fgl.addColorStop(0, 'rgba(150,255,200,.14)'); fgl.addColorStop(1, 'rgba(150,255,200,0)');
+    ctx.fillStyle = fgl; ctx.beginPath(); ctx.arc(tx, ty - 90, 360, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
   function drawSafeZone(ctx, t, left, right) {
     if (!ST) return;
     var gx = ST.goalX;
@@ -3943,7 +4391,7 @@
     ctx.fillStyle = '#d8ffe8'; ctx.font = '900 15px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('안전지대 SAFE ZONE', tx, ty - 108);
     ctx.fillStyle = '#9dffc2'; ctx.font = '900 10px ' + FONT;
-    ctx.fillText('STAGE ' + ST.idx + ' · ' + fmtNum(ST.goalM) + 'm', tx, ty - 92);
+    ctx.fillText('STAGE ' + ST.idx + ' · ' + fmtNum(ST.goalM) + 'm' + (ST.meta && ST.meta.name ? ' · ' + ST.meta.name : ''), tx, ty - 92);
     // green cross emblem
     ctx.fillStyle = '#0f6b48'; ctx.beginPath(); ctx.arc(tx, ty - 146, 12, 0, TAU); ctx.fill();
     ctx.fillStyle = '#c8ffe0'; ctx.fillRect(tx - 7, ty - 149, 14, 6); ctx.fillRect(tx - 3, ty - 153, 6, 14);
@@ -5279,7 +5727,7 @@
 
   function drawVehicleWheels(ctx, v, paintId, c, R, t) {
     var by = v.axleY + 5, wstyle = v.shape === 'bike' ? 'bike' : null;
-    var wlv = clamp((save.parts && save.parts.wheels) || 0, 0, 5);
+    var wlv = clamp(((SAVE_OVERRIDE || save).parts && (SAVE_OVERRIDE || save).parts.wheels) || 0, 0, 5);
     if (v.shape === 'tank' || v.shape === 'supertank') {
       drawTankTrack(ctx, c, v, t);
       return;
@@ -5323,7 +5771,7 @@
   function drawVehicle(ctx, t) {
     var c = S.car, st = S.stats;
     if (!c) return;
-    var v = st.v, paintId = save.paint;
+    var v = st.v, paintId = (SAVE_OVERRIDE || save).paint;
     var by = v.axleY + 5, bt = by - v.bodyH, xr = -v.len / 2, xf = v.len / 2, R = v.wheelR;
     // shadow
     var gy = groundAt(c.x);
@@ -5396,7 +5844,7 @@
 
   /* 부품 업그레이드가 차량 외형에 보이도록: 부스터(니트로→쌍발 로켓) · 연료통(제리캔→대형 탱크) · 미션(변속기) */
   function drawGarageRearMods(ctx, v, st, gc, t) {
-    var p = save.parts || {};
+    var p = (SAVE_OVERRIDE || save).parts || {};
     var by = v.axleY + 5, bt = by - v.bodyH, L = v.len / 2;
     var isTiny = (v.shape === 'bike' || v.shape === 'scooter' || v.shape === 'moto');
     var sc = clamp(v.len / 170, 0.72, 1.45);
@@ -5512,7 +5960,7 @@
 
   /* 배기관: Lv.0 순정 단일 → Lv.1 트윈 스틸 머플러 → Lv.2 크롬 스포츠 듀얼 → Lv.3 랠리 스택 → Lv.4 헤비 스택 트윈 → Lv.5 파이어 하이퍼 */
   function drawExhaustMods(ctx, v, st, gc, t) {
-    var exl = clamp((save.parts && save.parts.exhaust) || 0, 0, 5);
+    var exl = clamp(((SAVE_OVERRIDE || save).parts && (SAVE_OVERRIDE || save).parts.exhaust) || 0, 0, 5);
     var by = v.axleY + 5, bt = by - v.bodyH, L = v.len / 2;
     var sc = clamp(v.len / 170, 0.72, 1.45);
     var y0 = by - 4;
@@ -5603,7 +6051,7 @@
 
   /* 엔진(인테이크→트윈터보→슈퍼차저→빅 블로워→제트 터빈) · 차체 장갑(롤케이지) 외형 */
   function drawGarageBodyMods(ctx, v, st, gc, t) {
-    var p = save.parts || {};
+    var p = (SAVE_OVERRIDE || save).parts || {};
     var by = v.axleY + 5, bt = by - v.bodyH, L = v.len / 2, s = v.shape;
     var eng = clamp(p.engine || 0, 0, 5);
     var isTiny = (s === 'bike' || s === 'scooter' || s === 'moto');
@@ -5708,7 +6156,7 @@
   }
 
   function drawGarageVehicle(ctx, cx, floorY, sc, st, t, overlay) {
-    var v = st.v, paintId = save.paint;
+    var v = st.v, paintId = (SAVE_OVERRIDE || save).paint;
     var gc = garageCarFor(st, t);
     var bob = overlay ? Math.sin(t * 1.6) * 0.6 : 0;
     var bottomLocal = v.axleY + v.restExt + v.wheelR;
@@ -5767,7 +6215,9 @@
   }
 
   function drawGarageScene(ctx, t) {
-    var st = getStats();
+    var pvG = previewSave();
+    SAVE_OVERRIDE = pvG;
+    var st = pvG ? getStats(pvG) : getStats();
     var v = st.v;
     var overlay = garageOverlayMode();
     var floorY = overlay ? 282 : 450;   /* 바퀴가 닿는 리프트 높이 (데스크톱은 하단 시트가 아래를 덮는다) */
@@ -5775,7 +6225,7 @@
     var targetW = overlay ? 330 : 470;
     /* 운송수단(사람 없음)이 위·아래 여백과 리프트 기둥 사이에 알맞게 들어오도록 폭·높이·리프트 폭을 함께 맞춘다 */
     var ext = vehicleDrawExtent(v);
-    var exLvG = (save.parts && save.parts.exhaust) || 0;
+    var exLvG = (pvG && pvG.parts && pvG.parts.exhaust) || (save.parts && save.parts.exhaust) || 0;
     if (exLvG >= 3) {
       var sMulG = clamp(v.len / 170, 0.72, 1.45);
       var stackHG = (exLvG >= 5 ? 30 : exLvG >= 4 ? 26 : 18) * sMulG + 10;
@@ -5949,6 +6399,128 @@
     var vgR = ctx.createRadialGradient(cx, floorY - 80, 130, cx, floorY - 80, 560);
     vgR.addColorStop(0, 'rgba(0,0,0,0)'); vgR.addColorStop(1, 'rgba(4,6,14,.5)');
     ctx.fillStyle = vgR; ctx.fillRect(0, 0, W, Math.min(H, floorY + 70));
+    SAVE_OVERRIDE = null;
+  }
+
+  /* ── 카드용 캔버스 썸네일: 실제 차량·부품·무기 렌더 함수를 그대로 재활용 ── */
+  function thumbHtml(kind, id, tier) {
+    return '<canvas class="zr-thumb" data-tk="' + kind + '" data-ti="' + id + '"' + (tier == null ? '' : ' data-tt="' + tier + '"') + ' width="224" height="104" aria-hidden="true"></canvas>';
+  }
+  function paintThumbs() {
+    if (!els.tabbody) return;
+    var list = els.tabbody.querySelectorAll('canvas.zr-thumb');
+    for (var i = 0; i < list.length; i++) {
+      var cv = list[i];
+      var ctx = cv.getContext('2d');
+      if (!ctx) continue;
+      var w = cv.width, h = cv.height;
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      var kind = cv.getAttribute('data-tk'), id = cv.getAttribute('data-ti');
+      var tt = cv.getAttribute('data-tt');
+      tt = tt === null ? null : Number(tt);
+      try {
+        if (kind === 'car') drawCarThumb(ctx, w, h, id);
+        else if (kind === 'weapon') drawWeaponThumb(ctx, w, h, id);
+        else drawPartThumb(ctx, w, h, kind, id, tt);
+      } catch (e) { /* 썸네일 하나 실패해도 패널 동작에는 영향 없음 */ }
+    }
+  }
+  function thumbRadialBg(ctx, w, h) {
+    var rg = ctx.createRadialGradient(w / 2, h * 0.5, 6, w / 2, h * 0.5, w * 0.62);
+    rg.addColorStop(0, 'rgba(130,160,230,.18)'); rg.addColorStop(1, 'rgba(8,12,30,0)');
+    ctx.fillStyle = rg; ctx.fillRect(0, 0, w, h);
+  }
+  function drawCarThumb(ctx, w, h, id) {
+    var v = VEHICLES[id]; if (!v) return;
+    thumbRadialBg(ctx, w, h);
+    var pv = { car: id, owned: save.owned, parts: save.parts, armorParts: save.armorParts, weapon: save.weapon, weapons: save.weapons, paint: save.paint };
+    var st = getStats(pv);
+    var ext = vehicleDrawExtent(v);
+    var topH = ext.top;
+    var exLv = (save.parts && save.parts.exhaust) || 0;
+    if (exLv >= 3) { var sMul = clamp(v.len / 170, 0.72, 1.45); topH = Math.max(topH, (v.bodyH - (v.axleY + 5)) + (exLv >= 5 ? 30 : exLv >= 4 ? 26 : 18) * sMul + 8); }
+    var totalH = topH + ext.bottom;
+    var sc = Math.min((w * 0.86) / v.len, (h * 0.84) / totalH);
+    var floorY = h * 0.5 + (totalH * sc) * 0.5 + 1;
+    ctx.fillStyle = 'rgba(0,0,0,.42)'; ctx.beginPath(); ctx.ellipse(w / 2, floorY, Math.max(20, v.len * 0.46 * sc), 5, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fillRect(w * 0.08, floorY - 1, w * 0.84, 1.6);
+    SAVE_OVERRIDE = pv;
+    try { drawGarageVehicle(ctx, w / 2, floorY, sc, st, 0.6, true); } finally { SAVE_OVERRIDE = null; }
+  }
+  function drawPartThumb(ctx, w, h, kind, id, tier) {
+    var t = clamp(tier == null ? 0 : tier, 0, PART_MAX);
+    var v = VEHICLES.jeep;
+    thumbRadialBg(ctx, w, h);
+    var parts = { engine: 0, gearbox: 0, wheels: 0, boost: 0, fuel: 0, exhaust: 0, armor: 0 };
+    var armorParts = { front: 0, side: 0, rear: 0 };
+    var isArmorSide = (kind === 'armor');
+    var cat = id;
+    var focus = { x: 0, y: -10 }, zoom = 1.9;
+    if (cat === 'engine') { parts.engine = t; focus = { x: v.len * 0.26, y: (v.axleY + 5 - v.bodyH) + v.bodyH * 0.14 - 10 }; zoom = 2.7; }
+    else if (cat === 'gearbox') { parts.gearbox = t; focus = { x: -v.len * 0.26, y: v.axleY + 5 - 7 }; zoom = 2.6; }
+    else if (cat === 'wheels') { parts.wheels = t; focus = { x: t >= 5 ? 0 : v.wb / 2, y: v.axleY + v.restExt - (t >= 5 ? 2 : 0) }; zoom = t >= 5 ? 1.55 : 1.85; }
+    else if (cat === 'boost') { parts.boost = t; focus = { x: -v.len * 0.5 - 16, y: v.axleY + 5 - 17 }; zoom = 1.9; }
+    else if (cat === 'fuel') { parts.fuel = t; focus = { x: -v.len * 0.5 + 12, y: (v.axleY + 5 - v.bodyH) + 12 }; zoom = 2.15; }
+    else if (cat === 'exhaust') { parts.exhaust = t; focus = { x: -v.len * 0.55, y: v.axleY + 5 - 14 }; zoom = 1.8; }
+    else if (cat === 'armor') { parts.armor = t; focus = { x: 0, y: (v.axleY + 5 - v.bodyH) + v.bodyH * 0.42 }; zoom = 1.75; }
+    else if (cat === 'front') { armorParts.front = t; focus = { x: v.len * 0.5 + 2, y: (v.axleY + 5 - v.bodyH) * 0.55 }; zoom = 1.9; }
+    else if (cat === 'side') { armorParts.side = t; focus = { x: -2, y: (v.axleY + 5 - v.bodyH) * 0.55 }; zoom = 1.75; }
+    else if (cat === 'rear') { armorParts.rear = t; focus = { x: -v.len * 0.5 - 4, y: (v.axleY + 5 - v.bodyH) * 0.55 }; zoom = 1.9; }
+    var pvo = { car: 'jeep', owned: ['jeep'], parts: parts, armorParts: armorParts, weapon: null, weapons: save.weapons, paint: 'ghost' };
+    var st = getStats(pvo);
+    var gc = garageCarFor(st, 0.7);
+    var bottomLocal = v.axleY + v.restExt + v.wheelR;
+    var k = zoom * (w / 224);
+    SAVE_OVERRIDE = pvo;
+    try {
+      ctx.save();
+      ctx.translate(w / 2, h / 2 + 6);
+      ctx.scale(k, k);
+      ctx.translate(-focus.x, -focus.y);
+      ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(-110, bottomLocal - 2, 220, 2.4);
+      ctx.save(); ctx.globalAlpha = 0.55;
+      drawVehicleWheels(ctx, v, 'ghost', gc, v.wheelR, 0.7);
+      drawCarBodyShape(ctx, v, 'ghost', st, 0.7, gc);
+      ctx.restore();
+      drawGarageRearMods(ctx, v, st, gc, 0.7);
+      drawGarageBodyMods(ctx, v, st, gc, 0.7);
+      if (cat === 'exhaust') drawExhaustMods(ctx, v, st, gc, 0.7);
+      if (isArmorSide) drawArmor3(ctx, v, st, 0.7, gc);
+      ctx.restore();
+    } finally { SAVE_OVERRIDE = null; }
+  }
+  function drawWeaponThumb(ctx, w, h, id) {
+    var wdef = WEAPONS[id]; if (!wdef) return;
+    var v = VEHICLES.jeep;
+    thumbRadialBg(ctx, w, h);
+    var lvl = (save.weapons[id] && save.weapons[id].lvl) || 1;
+    var pvo = { car: 'jeep', owned: ['jeep'], parts: { engine: 0, gearbox: 0, wheels: 0, boost: 0, fuel: 0, exhaust: 0, armor: 0 }, armorParts: { front: 0, side: 0, rear: 0 }, weapon: id, weapons: Object.assign({}, save.weapons), paint: 'ghost' };
+    pvo.weapons[id] = { owned: true, lvl: lvl };
+    var st = getStats(pvo);
+    var gc = garageCarFor(st, 0.7);
+    var m = weaponMount(v);
+    var focus = { x: 14, y: m.y - 6 }, zoom = 1.9;
+    if (wdef.kind === 'melee') { focus = { x: v.len * 0.5 + 12, y: v.axleY - v.bodyH * 0.1 }; zoom = 1.8; }
+    var bottomLocal = v.axleY + v.restExt + v.wheelR;
+    var k = zoom * (w / 224);
+    SAVE_OVERRIDE = pvo;
+    try {
+      ctx.save();
+      ctx.translate(w / 2, h / 2 + 4);
+      ctx.scale(k, k);
+      ctx.translate(-focus.x, -focus.y);
+      ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(-110, bottomLocal - 2, 220, 2.4);
+      ctx.save(); ctx.globalAlpha = 0.58;
+      drawVehicleWheels(ctx, v, 'ghost', gc, v.wheelR, 0.7);
+      drawCarBodyShape(ctx, v, 'ghost', st, 0.7, gc);
+      ctx.restore();
+      var oldAng = S.turretAng;
+      S.turretAng = -0.08;
+      drawWeapon(ctx, st, gc, 0.7);
+      S.turretAng = oldAng;
+      ctx.restore();
+    } finally { SAVE_OVERRIDE = null; }
   }
 
   function drawProjectiles(ctx, t) {
@@ -6364,11 +6936,40 @@
         ctx.fillStyle = '#ffcf3d'; ctx.fillRect(-33, -38, 66, 5);
         ctx.fillStyle = '#181414';
         for (var k = -32; k < 30; k += 10) { ctx.beginPath(); ctx.moveTo(k, -33); ctx.lineTo(k + 5, -33); ctx.lineTo(k + 9, -38); ctx.lineTo(k + 4, -38); ctx.closePath(); ctx.fill(); }
+      } else if (o.kind === 'wreck') {
+        /* 폐차 더미: 찌그러진 차 두 대가 쌓여 있다 */
+        ctx.fillStyle = '#4e5a68'; rr(ctx, -46, -32, 66, 32, 7); ctx.fill(); ctx.strokeStyle = '#10141c'; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.fillStyle = '#7a2d2d'; rr(ctx, -28, -60, 60, 30, 8); ctx.fill(); ctx.strokeStyle = '#140808'; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.fillStyle = '#9fb6c9'; rr(ctx, 2, -54, 21, 12, 3); ctx.fill(); ctx.strokeStyle = '#1a2634'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#161a22'; ctx.beginPath(); ctx.arc(-32, -4, 9, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(4, -4, 9, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#3b424f'; ctx.beginPath(); ctx.arc(-32, -4, 4, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(4, -4, 4, 0, TAU); ctx.fill();
+        ctx.fillStyle = 'rgba(255,210,120,.4)'; ctx.fillRect(-44, -26, 21, 3.5);
+        ctx.fillStyle = '#ffcf3d'; ctx.fillRect(14, -40, 10, 5);
+        if (dmg > 0.35) { ctx.strokeStyle = '#120c0c'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-18, -60); ctx.lineTo(-6, -44); ctx.lineTo(-14, -32); ctx.lineTo(-2, -22); ctx.stroke(); }
+      } else if (o.kind === 'barricade') {
+        /* 높은 콘크리트 바리케이드 */
+        ctx.fillStyle = '#8a8f9c'; rr(ctx, -46, -66, 92, 66, 4); ctx.fill(); ctx.strokeStyle = '#1c1f28'; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.fillStyle = '#ffcf3d'; ctx.fillRect(-46, -62, 92, 9);
+        ctx.fillStyle = '#181414'; for (var bk = -44; bk < 44; bk += 16) { ctx.beginPath(); ctx.moveTo(bk, -53); ctx.lineTo(bk + 8, -53); ctx.lineTo(bk + 14, -62); ctx.lineTo(bk + 6, -62); ctx.closePath(); ctx.fill(); }
+        ctx.fillStyle = '#6d7280'; for (var bs = -34; bs <= 34; bs += 34) { ctx.beginPath(); ctx.moveTo(bs - 5, -66); ctx.lineTo(bs, -78); ctx.lineTo(bs + 5, -66); ctx.closePath(); ctx.fill(); }
+        ctx.fillStyle = '#a9b0bf'; ctx.fillRect(-40, -28, 80, 4); ctx.fillRect(-40, -14, 80, 4);
+        ctx.fillStyle = '#c9453d'; ctx.font = '900 10px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('봉쇄', 0, -38);
+        if (dmg > 0.35) { ctx.strokeStyle = '#1a1c22'; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(10, -66); ctx.lineTo(-2, -48); ctx.lineTo(8, -34); ctx.lineTo(-4, -14); ctx.stroke(); }
+      } else if (o.kind === 'steel') {
+        /* 철골 장애물: I빔 프레임 + X 브레이스 */
+        ctx.strokeStyle = '#5c6b80'; ctx.lineWidth = 9; ctx.lineCap = 'butt';
+        ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(-34, -92); ctx.moveTo(34, 0); ctx.lineTo(34, -92); ctx.moveTo(-40, -92); ctx.lineTo(40, -92); ctx.stroke();
+        ctx.strokeStyle = '#93a4bd'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-34, -5); ctx.lineTo(-34, -88); ctx.moveTo(34, -5); ctx.lineTo(34, -88); ctx.stroke();
+        ctx.strokeStyle = '#c98a2e'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(-34, -14); ctx.lineTo(34, -74); ctx.moveTo(34, -14); ctx.lineTo(-34, -74); ctx.stroke();
+        ctx.fillStyle = '#ffcf3d'; rr(ctx, -24, -58, 48, 19, 3); ctx.fill();
+        ctx.fillStyle = '#20140a'; ctx.font = '900 10px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⚠ 철골', 0, -48);
+        if (dmg > 0.35) { ctx.strokeStyle = '#14181f'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(34, -74); ctx.lineTo(12, -60); ctx.lineTo(26, -44); ctx.stroke(); }
       } else {
         ctx.fillStyle = '#c9453d'; rr(ctx, -15, -46, 30, 46, 5); ctx.fill();
         ctx.strokeStyle = '#4a0f14'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#e0e4ee'; ctx.fillRect(-15, -34, 30, 5); ctx.fillRect(-15, -15, 30, 5);
-        ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(-11, -44, 6, 42);
+        ctx.fillStyle = '#e0e4ee'; ctx.fillRect(-15, -34, 30, 5); ctx.fillRect(-15, -15, 30, 5); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(-11, -44, 6, 42);
         ctx.fillStyle = '#ffe27a'; ctx.font = '900 13px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('☣', 0, -24);
         if (dmg > 0.35) { ctx.strokeStyle = '#2a0a0c'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(-8, -46); ctx.lineTo(2, -33); ctx.lineTo(-4, -23); ctx.stroke(); }
       }
@@ -6474,7 +7075,8 @@
     drawGaps(ctx, t, left, right);
     drawTunnels(ctx, t, left, right);
     drawOverpasses(ctx, t, left, right);
-    drawSafeZone(ctx, t, left, right);
+    if (ST.meta && ST.meta.final) drawFinalBase(ctx, t);
+    else drawSafeZone(ctx, t, left, right);
     drawSigns(ctx, t, left, right);
     drawDecors(ctx, t, left, right);
     drawBestFlag(ctx, t, left, right);
@@ -6684,6 +7286,8 @@
     els.ragain.addEventListener('click', function () { startRun(); }, sig);
     els.rnext.addEventListener('click', function () { nextStage(); }, sig);
     els.rgarage.addEventListener('click', function () { gotoGarage(); }, sig);
+    if (els.endNew) els.endNew.addEventListener('click', function () { newGameFromEnding(); }, sig);
+    if (els.endGarage) els.endGarage.addEventListener('click', function () { endingToGarage(); }, sig);
 
     els.stages.addEventListener('click', function (e) {
       var btn = e.target && e.target.closest ? e.target.closest('.zr-stagebtn') : null;
@@ -6764,6 +7368,8 @@
           bottomShown: !!(els.bottom && getComputedStyle(els.bottom).display !== 'none'), sheetShown: !!(els.gsheet && getComputedStyle(els.gsheet).display !== 'none'),
           perf: els.perf ? Array.prototype.map.call(els.perf.querySelectorAll('.zr-stat'), function (el) { return el.textContent; }) : [],
           stage: save.stage, save: JSON.parse(JSON.stringify(save)),
+          previewCar: (function () { var pv = previewSave(); return pv ? pv.car : save.car; })(),
+          endingActive: !!S.endingActive,
           car: c ? { x: c.x, y: c.y, vx: c.vx, vy: c.vy, ang: c.ang, av: c.av, fuel: c.fuel, hp: c.hp, boost: c.boost, onGround: c.onGround, airTime: c.airTime, stuckT: c.stuckT, boosting: c.boosting, layer: c.curLayer || 0, ammo: c.ammo, ammoMax: c.ammoMax, jumpCd: c.jumpCd || 0, jumped: !!c.jumped,
             armorDur: c.armorDur ? Object.assign({}, c.armorDur) : null, armorLv: c.armorLv ? Object.assign({}, c.armorLv) : null, bodyHits: c.bodyHits || 0 } : null,
           stats: { maxSpeed: st.maxSpeed, accel: st.accel, grip: st.grip, hpMax: st.hpMax, fuelMax: st.fuelMax, boostMax: st.boostMax, hitPower: st.hitPower, weapon: st.weapon ? st.weapon.id : null, weaponLvl: st.weaponLvl, weaponAmmo: st.weaponAmmo, armor: st.armor, armorMax: st.armorMax, frontTaken: st.frontTaken, sideTaken: st.sideTaken, rearTaken: st.rearTaken, v: st.v.id, len: st.v.len },
@@ -6790,7 +7396,18 @@
           gaps: ST ? ST.gaps.map(function (g) { return { x0: g.x0, x1: g.x1, waterY: g.waterY, lipY: g.lipY, farY: g.farY, kind: g.kind }; }) : [],
           pickupsLeft: S.pickups.filter(function (p) { return !p.taken; }).length,
           turret: S.turretAng, mount: st.weapon ? weaponMount(st.v) : null,
-          titles: { rtitle: els.rtitle ? els.rtitle.textContent : '', resultShown: els.result ? els.result.classList.contains('show') : false, startShown: false }
+          titles: { rtitle: els.rtitle ? els.rtitle.textContent : '', resultShown: els.result ? els.result.classList.contains('show') : false, startShown: false },
+          ending: {
+            shown: !!(els.ending && els.ending.classList.contains('show')),
+            title: els.ending && els.ending.querySelector('h2') ? els.ending.querySelector('h2').textContent : '',
+            day: els.endDay ? els.endDay.textContent : '', kills: els.endKills ? els.endKills.textContent : '',
+            car: els.endCar ? els.endCar.textContent : '', best: els.endBest ? els.endBest.textContent : '', run: els.endRun ? els.endRun.textContent : '',
+            confetti: els.confetti ? els.confetti.querySelectorAll('i').length : 0,
+            pending: !!S.endingPending
+          },
+          preview: { shown: !!(els.gprev && !els.gprev.hidden), text: els.gprev ? els.gprev.textContent : '', garageCar: S.car && S.stats ? (S.stats.v ? S.stats.v.id : '') : '', weapon: (function () { var pv = previewSave(); return pv ? pv.weapon : save.weapon; })(), car: (function () { var pv = previewSave(); return pv ? pv.car : save.car; })() },
+          stageCount: STAGES.length,
+          stageBtns: els.stages ? Array.prototype.map.call(els.stages.querySelectorAll('.zr-stagebtn'), function (b) { return { n: b.getAttribute('data-stage'), t: b.textContent, disabled: b.disabled, active: b.classList.contains('is-active') }; }) : []
         };
       },
       simulate: function (seconds, opts) {
