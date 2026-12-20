@@ -1,5 +1,5 @@
 /* 동구 아케이드 — 게임 31: 🧱 동구 테트리스
-   (표준 10×20 보드 · 7종 테트로미노 · 7-Bag · 고스트 · 홀드 · NEXT 3 · SRS 벽킥 · DAS/ARR · 콤보/B2B/레벨업) */
+   (15×23 보드 · 7종 테트로미노 · 7-Bag · 홀드 · NEXT 3 · SRS 벽킥 · DAS/ARR · 콤보/B2B/레벨업) */
 (function () {
   'use strict';
 
@@ -8,8 +8,8 @@
   var SND = window.DGSound || { play: function () {} };
 
   /* ── 상수 ─────────────────────────────────────────── */
-  var COLS = 10, ROWS = 20, HIDDEN = 2, TROWS = ROWS + HIDDEN;
-  var CELL = 30, W = COLS * CELL, H = ROWS * CELL; /* 300 × 600 */
+  var COLS = 15, ROWS = 23, HIDDEN = 2, TROWS = ROWS + HIDDEN;
+  var CELL = 25, W = COLS * CELL, H = ROWS * CELL; /* 375 × 575 (가로 15칸 · 셀 25px) */
   var LOCK_DELAY = 0.5, MAX_LOCK_RESETS = 15;
   var DAS = 0.16, ARR = 0.036, SOFT_INTERVAL = 0.03;
   var BEST_KEY = 'best_tetris', LINES_KEY = 'best_tetris_lines';
@@ -109,7 +109,7 @@
       '.tt-mini{display:block;border-radius:7px;background:rgba(6,10,30,.78);border:1px solid rgba(120,150,255,.22)}',
       '.tt-holdcv{width:72px;height:auto;aspect-ratio:88/48}',
       '.tt-nextlist .tt-mini{flex:1 1 0;min-width:0;max-width:48px;width:auto;aspect-ratio:72/40}',
-      '.tt-stage-wrap{order:0;box-sizing:border-box;position:relative;width:100%;max-width:300px;aspect-ratio:1/2;border-radius:14px;overflow:hidden;border:3px solid #2a3a68;background:#080d20;box-shadow:0 0 0 1px rgba(34,227,255,.4),0 0 24px rgba(34,227,255,.22),0 12px 28px rgba(0,0,0,.6),inset 0 0 0 2px #050814;touch-action:none}',
+      '.tt-stage-wrap{order:0;box-sizing:border-box;position:relative;width:100%;max-width:375px;aspect-ratio:15/23;border-radius:14px;overflow:hidden;border:3px solid #2a3a68;background:#080d20;box-shadow:0 0 0 1px rgba(34,227,255,.4),0 0 24px rgba(34,227,255,.22),0 12px 28px rgba(0,0,0,.6),inset 0 0 0 2px #050814;touch-action:none}',
       '.tt-canvas{width:100%;height:100%;display:block;touch-action:none}',
       '.tt-stage-wrap.tt-danger{border-color:#ff5c7a;box-shadow:0 0 0 1px rgba(255,92,122,.6),0 0 26px rgba(255,92,122,.45),0 12px 28px rgba(0,0,0,.6);animation:ttDanger .7s ease-in-out infinite alternate}',
       '@keyframes ttDanger{from{filter:brightness(1)}to{filter:brightness(1.13)}}',
@@ -128,7 +128,7 @@
       '.tt-ovkeys{list-style:none;margin:2px 0 10px;padding:0;display:flex;flex-direction:column;gap:4px;font-size:10.5px;font-weight:700;color:#cfd9ff;line-height:1.5;text-align:left}',
       '.tt-ovkeys b{display:inline-block;font-family:var(--mono,monospace);font-size:9.5px;font-weight:900;background:#eef1ff;border:1.5px solid #8f9dff;border-bottom-width:2px;color:#1c2258;border-radius:4px;padding:0 4px;margin:0 1px}',
       '.tt-ovkeys[hidden]{display:none!important}',
-      '.tt-pad{order:1;width:100%;max-width:300px;display:flex;flex-direction:column;gap:5px;align-items:stretch}',
+      '.tt-pad{order:1;width:100%;max-width:375px;display:flex;flex-direction:column;gap:5px;align-items:stretch}',
       '.tt-status{min-height:16px;margin:0;text-align:center;font-size:11.5px;font-weight:800;color:#ffe27a;line-height:1.4;word-break:keep-all}',
       '.tt-controls{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}',
       '.tt-btn{min-height:46px;padding:4px 5px;border-radius:11px;font-size:13px;font-weight:900;line-height:1.15;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;white-space:normal}',
@@ -140,7 +140,7 @@
       /* ── 모바일: 세로 배치 + 화면 높이에 맞춘 보드 ── */
       '@media (max-width:680px){',
       '  body.in-game .tt-root{gap:7px}',
-      '  body.in-game .tt-stage-wrap{width:min(100%, max(190px, calc((100dvh - 365px) * .5)));max-width:320px}',
+      '  body.in-game .tt-stage-wrap{width:min(100%, max(200px, calc((100dvh - 365px) * 15 / 23)));max-width:340px}',
       '  body.in-game .tt-pad{max-width:min(100%, 330px)}',
       '  body.in-game .tt-hint{display:none}',
       '  body.in-game .tt-btn{min-height:46px}',
@@ -149,9 +149,9 @@
       '}',
       /* ── 넓은 화면: 게임판 왼쪽 · HOLD/NEXT·패드·조작안내 오른쪽(컴팩트 중앙 정렬) ── */
       '@media (min-width:860px){',
-      '  body.in-game .tt-root{display:grid;grid-template-columns:minmax(0,400px) 248px;grid-template-rows:auto auto;justify-content:center;align-content:start;align-items:start;gap:8px 14px;width:100%;max-width:none;margin:0}',
+      '  body.in-game .tt-root{display:grid;grid-template-columns:minmax(0,375px) 248px;grid-template-rows:auto auto;justify-content:center;align-content:start;align-items:start;gap:8px 14px;width:100%;max-width:none;margin:0}',
       '  body.in-game .tt-side{display:flex;flex-direction:column;gap:6px;min-width:0;width:100%;grid-column:2;grid-row:1}',
-      '  body.in-game .tt-stage-wrap{grid-column:1;grid-row:1;width:100%;max-width:min(100%, calc((100dvh - 300px) * .5));margin:0 auto}',
+      '  body.in-game .tt-stage-wrap{grid-column:1;grid-row:1;width:100%;max-width:min(100%, calc((100dvh - 300px) * 15 / 23));margin:0 auto}',
       '  body.in-game .tt-previews{flex-direction:column;align-items:stretch;gap:6px;max-width:none;width:100%}',
       '  body.in-game .tt-holdcv{width:116px;margin:0 auto}',
       '  body.in-game .tt-nextlist .tt-mini{max-width:none;width:auto;height:40px;flex:1 1 0}',
@@ -163,9 +163,9 @@
       '  body.in-game .tt-hint{display:none}',
       '  body.in-game .tt-root > #game-guide.one-line{grid-column:1 / -1;grid-row:2;max-width:none;width:100%;margin:0;padding:5px 10px;font-size:11px;justify-content:center;text-align:center}',
       '}',
-      'body.game-zoomed .tt-root, #game-view:fullscreen .tt-root{display:grid;grid-template-columns:minmax(0,400px) 248px;grid-template-rows:auto auto;justify-content:center;align-content:start;align-items:start;gap:8px 14px;width:100%;max-width:none;margin:0}',
+      'body.game-zoomed .tt-root, #game-view:fullscreen .tt-root{display:grid;grid-template-columns:minmax(0,375px) 248px;grid-template-rows:auto auto;justify-content:center;align-content:start;align-items:start;gap:8px 14px;width:100%;max-width:none;margin:0}',
       'body.game-zoomed .tt-side, #game-view:fullscreen .tt-side{display:flex;flex-direction:column;gap:6px;min-width:0;width:100%;grid-column:2;grid-row:1}',
-      'body.game-zoomed .tt-stage-wrap, #game-view:fullscreen .tt-stage-wrap{grid-column:1;grid-row:1;width:100%;max-width:min(100%, calc((100dvh - 190px) * .5));margin:0 auto}',
+      'body.game-zoomed .tt-stage-wrap, #game-view:fullscreen .tt-stage-wrap{grid-column:1;grid-row:1;width:100%;max-width:min(100%, calc((100dvh - 190px) * 15 / 23));margin:0 auto}',
       'body.game-zoomed .tt-previews, #game-view:fullscreen .tt-previews{flex-direction:column;align-items:stretch;gap:6px;width:100%;max-width:none}',
       'body.game-zoomed .tt-pad, #game-view:fullscreen .tt-pad{max-width:none;width:100%}',
       'body.game-zoomed .tt-root > #game-guide.one-line, #game-view:fullscreen .tt-root > #game-guide.one-line{grid-column:1 / -1;grid-row:2;max-width:none;width:100%;margin:0;padding:5px 8px;font-size:10px;justify-content:center;text-align:center}',
@@ -213,18 +213,6 @@
   function drawBlockAt(g, x, y, s, type, opts) {
     opts = opts || {};
     var c = COLORS[type];
-    if (opts.ghost) {
-      g.save();
-      g.globalAlpha = 0.26;
-      rr(g, x + s * 0.07, y + s * 0.07, s * 0.86, s * 0.86, s * 0.16);
-      g.fillStyle = c.main; g.fill();
-      g.globalAlpha = 0.88;
-      g.lineWidth = Math.max(1.2, s * 0.055);
-      g.setLineDash([s * 0.2, s * 0.16]);
-      g.strokeStyle = c.light; g.stroke();
-      g.restore();
-      return;
-    }
     g.save();
     if (opts.dim) g.globalAlpha = 0.32;
     if (opts.glow) { g.shadowColor = c.main; g.shadowBlur = s * 0.34; }
@@ -239,7 +227,7 @@
     emoji: '🧱',
     theme: 'tetris',
     tags: ['퍼즐', '클래식', '아케이드'],
-    desc: '7-Bag 공정 블록과 고스트·홀드·NEXT 3로 즐기는 정통 테트리스! SRS 벽킥 회전, 콤보·백투백 보너스, 10줄마다 레벨 업으로 최고 점수에 도전하세요.',
+    desc: '15×23 넓은 판에서 7-Bag 공정 블록과 홀드·NEXT 3로 즐기는 정통 테트리스! SRS 벽킥 회전, 콤보·백투백 보너스, 10줄마다 레벨 업으로 최고 점수에 도전하세요.',
     bestKey: 'best_tetris',
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
     controls: '←→ 이동 · ↓ 소프트 드롭 · Space 하드 드롭 · ↑/X 시계 회전 · Z 반시계 회전 · C/Shift 홀드 · Esc 일시정지',
@@ -255,7 +243,7 @@
         '<div class="game-head">' +
           '<div>' +
             '<h1>🧱 동구 테트리스</h1>' +
-            '<p class="sub">7-Bag 공정 블록 · 고스트 · 홀드 · NEXT 3 · SRS 벽킥!</p>' +
+            '<p class="sub">7-Bag 공정 블록 · 홀드 · NEXT 3 · SRS 벽킥!</p>' +
           '</div>' +
           '<div class="hud">' +
             '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="tt-score">0</span></div>' +
@@ -298,14 +286,14 @@
             '<div class="ac-banner" id="tt-banner" aria-live="polite"></div>' +
             '<div class="result-overlay show" id="tt-overlay" role="dialog" aria-label="테트리스 시작">' +
               '<h3 id="tt-ovtitle">🧱 동구 테트리스</h3>' +
-              '<p id="tt-ovsub">7-Bag 공정 블록 · 고스트 · 홀드 · NEXT 3</p>' +
+              '<p id="tt-ovsub">7-Bag 공정 블록 · 홀드 · NEXT 3</p>' +
               '<div class="big" id="tt-ovscore" hidden>0</div>' +
               '<div class="new-record" id="tt-newrec" hidden>🏆 새 기록!</div>' +
               '<div class="tt-ovstats" id="tt-ovstats"></div>' +
               '<ul class="tt-ovkeys" id="tt-ovkeys">' +
                 '<li><b>← →</b> 이동 · <b>↓</b> 소프트 드롭 · <b>Space</b> 하드 드롭</li>' +
                 '<li><b>↑ / X</b> 시계 회전 · <b>Z</b> 반시계 회전 · <b>C / Shift</b> 홀드</li>' +
-                '<li><b>7-Bag</b> 공정 순서 · <b>고스트</b> 착지점 미리보기 · <b>Esc</b> 일시정지</li>' +
+                '<li><b>7-Bag</b> 공정 순서 · <b>홀드</b> 1회 교체 · <b>Esc</b> 일시정지</li>' +
               '</ul>' +
               '<div class="ov-actions">' +
                 '<button class="btn primary" type="button" id="tt-startbtn">▶ 시작하기</button>' +
@@ -415,10 +403,13 @@
       }
       return true;
     }
-    function ghostYOf(cur) {
-      var gy = cur.y;
-      while (canPlace(cur.type, cur.rot, cur.x, gy + 1)) gy++;
-      return gy;
+    function spawnX(type) {
+      var cells = ROT[type][0], minx = 99, maxx = -1;
+      for (var i = 0; i < cells.length; i++) {
+        if (cells[i][0] < minx) minx = cells[i][0];
+        if (cells[i][0] > maxx) maxx = cells[i][0];
+      }
+      return Math.floor((COLS - (maxx - minx + 1)) / 2) - minx;
     }
     function grounded() {
       return !!(G.cur && !canPlace(G.cur.type, G.cur.rot, G.cur.x, G.cur.y + 1));
@@ -488,7 +479,7 @@
       G.hold = curType;
       SND.play('swap');
       if (held) {
-        G.cur = { type: held, rot: 0, x: 3, y: 1 };
+        G.cur = { type: held, rot: 0, x: spawnX(held), y: 1 };
         G.dropTimer = 0; G.lockTimer = 0; G.lockResets = 0; G.softTimer = 0;
         G.canHold = false;
         if (!canPlace(held, 0, G.cur.x, G.cur.y)) { gameOver(); return true; }
@@ -504,7 +495,7 @@
       refill();
       var type = G.queue.shift();
       refill();
-      G.cur = { type: type, rot: 0, x: 3, y: 1 };
+      G.cur = { type: type, rot: 0, x: spawnX(type), y: 1 };
       G.canHold = true;
       G.dropTimer = 0; G.lockTimer = 0; G.lockResets = 0; G.softTimer = 0;
       if (!canPlace(type, 0, G.cur.x, G.cur.y)) {
@@ -894,17 +885,9 @@
         }
       }
 
-      /* 고스트 + 현재 블록 */
+      /* 현재 블록 */
       if (G.cur && G.state !== 'over') {
         var cur = G.cur, cells = ROT[cur.type][cur.rot];
-        var gy = ghostYOf(cur);
-        if (gy !== cur.y) {
-          for (var gi = 0; gi < cells.length; gi++) {
-            var gr = gy + cells[gi][1];
-            if (gr < HIDDEN) continue;
-            drawBlockAt(ctx, (cur.x + cells[gi][0]) * CELL, (gr - HIDDEN) * CELL, CELL, cur.type, { ghost: true });
-          }
-        }
         for (var ci = 0; ci < cells.length; ci++) {
           var cr = cur.y + cells[ci][1];
           if (cr < HIDDEN) continue;
@@ -1045,10 +1028,9 @@
       state: function () {
         refill();
         var cur = G.cur;
-        var gh = null;
-        if (cur) gh = ghostYOf(cur);
         return {
           state: G.state, score: G.score, lines: G.lines, level: G.level,
+          cols: COLS, rows: ROWS, cell: CELL, canvasW: W, canvasH: H,
           chain: G.chain, b2b: G.b2b, combo: G.chain,
           hold: G.hold, canHold: G.canHold, holdUsed: !G.canHold,
           next: G.queue.slice(0, 3),
@@ -1059,7 +1041,6 @@
             type: cur.type, rot: cur.rot, x: cur.x, y: cur.y,
             cells: ROT[cur.type][cur.rot].map(function (c) { return [cur.x + c[0], cur.y + c[1]]; })
           } : null,
-          ghostY: gh,
           dropInterval: dropInterval(),
           lockTimer: G.lockTimer,
           lockResets: G.lockResets,
@@ -1090,7 +1071,7 @@
         syncHud(); drawMinis(); updateHoldBox(); updateDanger();
       },
       setCurrent: function (type, x, y, rot) {
-        G.cur = { type: type, rot: rot || 0, x: x == null ? 3 : x, y: y == null ? 1 : y };
+        G.cur = { type: type, rot: rot || 0, x: x == null ? spawnX(type) : x, y: y == null ? 1 : y };
         G.canHold = true; G.dropTimer = 0; G.lockTimer = 0; G.lockResets = 0;
         overlay.classList.remove('show');
         if (G.state !== 'playing') G.state = 'playing';
