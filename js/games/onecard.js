@@ -40,42 +40,42 @@
       '.oc-suitbtn small{font-size:12.5px;font-weight:900;color:#3a4478}',
       '.oc-suitbtn:active{transform:translateY(3px);box-shadow:0 1px 0 #1c2258}',
       '.oc-side{width:100%;max-width:1120px;display:flex;flex-direction:column;gap:8px;min-width:0}',
-      '.oc-scoreboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:8px;padding:11px;border-radius:16px;',
+      '.oc-scoreboard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:7px;padding:9px;border-radius:16px;',
       '  background:linear-gradient(180deg,rgba(15,31,68,.94) 0%,rgba(7,16,37,.96) 100%);border:2px solid rgba(255,214,107,.58);',
       '  box-shadow:0 10px 26px rgba(0,0,0,.38),inset 0 1px 0 rgba(170,205,255,.18)}',
-      '.oc-sb-score{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 14px 10px;border-radius:12px;',
+      '.oc-sb-score{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 13px 7px;border-radius:12px;',
       '  background:radial-gradient(circle at 12% 0%,rgba(255,214,107,.2),transparent 62%),rgba(255,255,255,.05);border:1.5px solid rgba(255,214,107,.34)}',
       '.oc-sb-lbl{display:block;font-size:14px;font-weight:900;color:#b9c9f5;letter-spacing:.02em;line-height:1.2;white-space:nowrap}',
       '.oc-sb-score .oc-sb-lbl{font-size:17px;color:#ffe9b0}',
-      '.oc-sb-scoreval{font-family:var(--mono);font-size:clamp(48px,4.2vw,76px);font-weight:900;line-height:1;color:#ffe27a;text-shadow:0 0 18px rgba(255,200,61,.55);white-space:nowrap}',
+      '.oc-sb-scoreval{font-family:var(--mono);font-size:clamp(44px,3.8vw,68px);font-weight:900;line-height:1;color:#ffe27a;text-shadow:0 0 18px rgba(255,200,61,.55);white-space:nowrap}',
       '.oc-sb-scoreval.neg{color:#ff8a96;text-shadow:0 0 16px rgba(255,70,100,.45)}',
-      '.oc-sb-cell{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.055);border:1.5px solid rgba(140,170,255,.24);min-width:0}',
-      '.oc-sb-myhand{display:block;margin-top:2px;font-family:var(--mono);font-size:clamp(42px,3.5vw,62px);font-weight:900;line-height:1.05;color:#fff;text-shadow:0 0 14px rgba(125,200,255,.35)}',
+      '.oc-sb-cell{padding:7px 9px;border-radius:12px;background:rgba(255,255,255,.055);border:1.5px solid rgba(140,170,255,.24);min-width:0}',
+      '.oc-sb-myhand{display:block;margin-top:1px;font-family:var(--mono);font-size:clamp(38px,3.15vw,56px);font-weight:900;line-height:1.05;color:#fff;text-shadow:0 0 14px rgba(125,200,255,.35)}',
       '.oc-aichips{display:flex;flex-direction:column;gap:4px;margin-top:4px}',
-      '.oc-aichip{display:flex;align-items:center;gap:5px;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(160,190,255,.18);min-width:0}',
-      '.oc-aichip i{font-style:normal;font-size:15px;line-height:1}',
-      '.oc-aichip span{font-size:12.5px;font-weight:900;color:#cfe0ff;white-space:nowrap}',
-      '.oc-aichip b{margin-left:auto;font-family:var(--mono);font-size:25px;font-weight:900;line-height:1.15;color:#ffe27a;white-space:nowrap}',
+      '.oc-aichip{display:flex;align-items:center;gap:5px;padding:1px 6px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(160,190,255,.18);min-width:0}',
+      '.oc-aichip i{font-style:normal;font-size:14px;line-height:1}',
+      '.oc-aichip span{font-size:12px;font-weight:900;color:#cfe0ff;white-space:nowrap}',
+      '.oc-aichip b{margin-left:auto;font-family:var(--mono);font-size:23px;font-weight:900;line-height:1.12;color:#ffe27a;white-space:nowrap}',
       '.oc-aichip.out b{font-size:16px;color:#ff8a96}',
-      '.oc-sb-mini b{display:block;margin-top:2px;font-family:var(--mono);font-size:clamp(26px,2.2vw,38px);font-weight:900;line-height:1.15;color:#ffe27a;white-space:nowrap}',
-      '.oc-controls{width:100%;max-width:1120px;display:flex;flex-direction:column;gap:7px}',
+      '.oc-sb-mini b{display:block;margin-top:1px;font-family:var(--mono);font-size:clamp(24px,2vw,34px);font-weight:900;line-height:1.12;color:#ffe27a;white-space:nowrap}',
+      '.oc-controls{width:100%;max-width:1120px;display:flex;flex-direction:column;gap:6px}',
       '.oc-group{display:flex;flex-direction:column;gap:4px}',
       '.oc-lbl{font-size:13.5px;font-weight:900;color:#b9c9f5;letter-spacing:.03em}',
       '.oc-optrow{display:flex;gap:6px}',
-      '.oc-optrow .oc-opt{flex:1 1 0;min-height:42px;font-size:14px;font-weight:900;padding:6px 8px;border-radius:10px;white-space:nowrap}',
+      '.oc-optrow .oc-opt{flex:1 1 0;min-height:40px;font-size:13.5px;font-weight:900;padding:5px 7px;border-radius:10px;white-space:nowrap}',
       '.oc-opt.is-active{background:linear-gradient(180deg,#ffe88f 0%,#ffc83d 48%,#ff9f1c 100%);border-color:#fff0c0;color:#1c1226;box-shadow:0 3px 0 #9a5600}',
       '.oc-diffinfo{font-size:12.5px;color:#c5d2f5;line-height:1.4}',
-      '.oc-status{padding:9px 11px;border-radius:11px;background:rgba(9,15,45,.68);border:1.5px solid rgba(255,214,107,.3);font-size:15px;font-weight:700;color:#eef3ff;line-height:1.55;word-break:keep-all}',
-      '.oc-status b{color:#ffe27a;font-size:16px}',
+      '.oc-status{padding:7px 10px;border-radius:11px;background:rgba(9,15,45,.68);border:1.5px solid rgba(255,214,107,.3);font-size:14px;font-weight:700;color:#eef3ff;line-height:1.45;word-break:keep-all}',
+      '.oc-status b{color:#ffe27a;font-size:15px}',
       '.oc-rules{border-radius:11px;background:rgba(9,15,45,.55);border:1.5px solid rgba(140,170,255,.3);overflow:hidden}',
-      '.oc-rules summary{cursor:pointer;padding:10px 12px;font-size:14px;font-weight:900;color:#dbe4ff;list-style:none;user-select:none}',
+      '.oc-rules summary{cursor:pointer;padding:8px 11px;font-size:13.5px;font-weight:900;color:#dbe4ff;list-style:none;user-select:none}',
       '.oc-rules summary::-webkit-details-marker{display:none}',
       '.oc-rules summary::after{content:"▾";float:right;color:#ffe27a}',
       '.oc-rules[open] summary::after{content:"▴"}',
       '.oc-rule{padding:0 12px 11px;background:transparent;border:0;font-size:13px;color:#cdd9ff;line-height:1.68;word-break:keep-all}',
       '.oc-rule b{color:#ffe27a}',
       '.oc-actions{display:flex;gap:6px}',
-      '.oc-actions .btn{flex:1 1 auto;min-height:46px;font-size:14.5px;font-weight:900}',
+      '.oc-actions .btn{flex:1 1 auto;min-height:42px;font-size:14px;font-weight:900}',
       '.oc-hint{margin:0;font-size:13px;color:#d5defa;text-align:center;line-height:1.65;max-width:1120px}',
       '.oc-hint b{color:#ffe27a}',
       '.oc-ovscore{font-family:var(--mono);font-size:clamp(20px,4vw,32px);font-weight:900;color:#ffe27a;margin:2px 0 6px;text-shadow:0 0 14px rgba(255,200,61,.55)}',
@@ -99,11 +99,9 @@
       '  body.in-game #game-view .oc-stage-wrap{grid-column:1;grid-row:1 / span 2;margin:0 auto;width:100%;max-width:min(100%,calc((100dvh - 150px) * 1.5556)) !important}',
       '  body.in-game:not(.game-zoomed) #game-view:not(:fullscreen) .oc-stage-wrap{max-width:min(100%,calc((100dvh - 150px) * 1.5556)) !important}',
       '  body.in-game #game-view .oc-side{grid-column:2;grid-row:1;width:100%;max-width:none;gap:7px}',
-      '  body.in-game #game-view .oc-root > #game-guide.one-line{grid-column:2;grid-row:2;max-width:none;width:100%;margin:0;padding:7px 10px;background:rgba(9,15,45,.55);border:1.5px dashed rgba(160,190,255,.42);border-radius:12px;box-shadow:none;color:#dbe4ff;font-size:11.5px;font-weight:800;line-height:1.5;justify-content:flex-start;text-align:left}',
+      '  body.in-game #game-view .oc-root > #game-guide.one-line{display:none !important}',
       '  body.in-game #game-view .oc-hint{display:none !important}',
       '  body.in-game #game-view .oc-controls{max-width:none;background:rgba(9,15,45,.58);border:2px solid rgba(140,170,255,.3);border-radius:14px;padding:9px 10px;box-shadow:inset 0 1px 0 rgba(160,200,255,.16);gap:7px}',
-      '  body.in-game.game-zoomed .oc-root > #game-guide.one-line,',
-      '  body.in-game #game-view:fullscreen .oc-root > #game-guide.one-line{grid-column:2;grid-row:2;margin:0;padding:5px 9px;font-size:10.5px;justify-content:flex-start;text-align:left}',
       '  body.in-game.game-zoomed .oc-stage-wrap, body.in-game #game-view:fullscreen .oc-stage-wrap{max-width:min(100%,calc((100dvh - 110px) * 1.5556)) !important}',
       '}'
     ].join('\n');
@@ -1122,13 +1120,9 @@
       c.fillStyle = suitCol;
       c.fillText(SUITS[card.suit].sym, cx, y + h * 0.62);
     } else {
-      // 숫자 카드도 가운데에 숫자와 무늬를 함께 크게 표시
-      c.font = '900 ' + (h * 0.25) + 'px ' + FONT;
-      c.fillStyle = col;
-      c.fillText(card.rank, cx, y + h * 0.255);
-      c.font = '900 ' + (h * 0.41) + 'px ' + FONT;
+      c.font = '900 ' + (h * 0.50) + 'px ' + FONT;
       c.fillStyle = suitCol;
-      c.fillText(SUITS[card.suit].sym, cx, y + h * 0.56);
+      c.fillText(SUITS[card.suit].sym, cx, y + h * 0.47);
     }
 
     // 특수 카드 리본 — 글씨를 키워 뱃지도 선명하게
