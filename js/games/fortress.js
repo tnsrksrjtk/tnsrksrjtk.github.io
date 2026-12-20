@@ -11,6 +11,16 @@
   var W = 1200, H = 640, CELL = 2, GW = 600, GH = 320;
   var SX = W / 960, SY = H / 540;      // 옛 맵 좌표(960×540 기준) → 새 전장 좌표
   var GRAVITY = 650, WIND_ACC = 13.75, BASE_MOVE = 108;
+  /* 2026-12-20g: 포트리스식 사거리 밸런스 — 파워 55~75%면 화면 중앙~반대편 적에게 충분히 닿고,
+     100%(MAX)로 쏘면 강한 역풍(-9)에도 전장 끝(1000~1150px)을 여유 있게 넘어간다.
+     기존 (250 + 4.0·p)×1.25 → (180 + 6.6·p)×1.25 (100% 45° 무풍 비행거리 1015px → 1696px, 체공 1.77s → 2.28s) */
+  var LAUNCH_BASE = 180, LAUNCH_SLOPE = 6.6;
+  /* AI 실력 단계(0:1:1 → 1:2:2 → 2:3:3 → 3:4:4 결승)별 조준 오차 — 초반엔 크게 빗나가고 결승으로 갈수록 정교해진다 */
+  var AI_ERR = [140, 115, 84, 58];         // 조준점 흔들림(px) — 탄착 거리 오차의 기준
+  var AI_WILD = [0.20, 0.14, 0.08, 0.03]; // 가끔 크게 빗나가는 '삑사리' 확률(오차 ×2)
+  var AI_PJIT = [3.5, 2.6, 1.8, 1.1];     // 파워 미세 흔들림(%p)
+  var AI_AJIT = [2.2, 1.7, 1.2, 0.7];     // 각도 미세 흔들림(°)
+  var AI_ELEV_MIN = 15, AI_ELEV_MAX = 80; // AI 정면 포격 고각 범위(지면 기준 15°~80°)
   var CHARGE_RATE = 92;
   var BASE_ANGLE_SPEED = 52;
 
@@ -735,8 +745,14 @@
   }
 
   /* ── 전투 로직 ─────────────────────────────────────── */
-  function launchSpeed(power, factor) { return (250 + power * 4.0) * SX * (factor || 1); }
+  function launchSpeed(power, factor) { return (LAUNCH_BASE + power * LAUNCH_SLOPE) * SX * (factor || 1); }
   function muzzleDistOf(t) { return t.r * 1.42; }
+  function projRadius(kind) { return kind === 'mega' ? 7 : (kind === 'pellet' ? 3.6 : (kind === 'rock' ? 7 : 4.5)); }
+  /* AI 실력 단계: 토너먼트는 라운드(1:1→2:2→3:3→4:4 결승), 자유 대전은 팀 규모(1:1→4:4) */
+  function aiTier() {
+    var t = G.mode === 'tour' ? G.round : (G.size - 1);
+    return Math.max(0, Math.min(3, t));
+  }
 
   function upMult(team) {
     if (team !== 0 || !G.up) return { dmg: 1, blast: 1, move: 1, fuel: 1, angle: 1 };
@@ -947,14 +963,14 @@
       var ang = (tank.angle + (spec.dAngle || 0)) * Math.PI / 180;
       var speed = launchSpeed(power, (spec.speed || 1) * (spec.boost || 1));
       var mx = tank.x + Math.cos(ang) * muzzleDist;
-      var my = tank.y - Math.sin(ang) * muzzleDist;
+      var my = tank.y - tank.r * 0.10 - Math.sin(ang) * muzzleDist;
       var dmg = (spec.dmg || 20) * mult.dmg * (spec.dmgMul || 1);
       var blast = (spec.blast || 40) * mult.blast;
       var carve = spec.carve != null ? spec.carve * mult.blast : blast * 0.9;
       var kind = spec.kind || 'normal';
       G.projectiles.push({
         x: mx, y: my, vx: Math.cos(ang) * speed, vy: -Math.sin(ang) * speed,
-        r: kind === 'mega' ? 7 : (kind === 'pellet' ? 3.6 : (kind === 'rock' ? 7 : 4.5)),
+        r: projRadius(kind),
         kind: kind, team: tank.team, shooter: tank, dmg: dmg, blast: blast, carve: carve,
         gscale: spec.gscale || 1, homing: spec.homing || 0, pierce: !!spec.pierce,
         name: spec.name || '', t: 0, trail: [], rot: Math.random() * 6, hitIds: {}
@@ -975,33 +991,66 @@
   }
 
   /* ── AI 조준 ──────────────────────────────────────── */
+  /* 실제 포탄(updateProjectiles)과 똑같은 서브스텝(3px 이하)·중력·바람·유도·충돌 판정으로 탄착점 예측 */
   function simulateShot(shooter, angleDeg, power, spec) {
     var ang = angleDeg * Math.PI / 180;
     var speed = launchSpeed(power, spec.speed || 1);
-    var x = shooter.x + Math.cos(ang) * muzzleDistOf(shooter);
-    var y = shooter.y - shooter.r * 0.10 - Math.sin(ang) * muzzleDistOf(shooter);
+    var md = muzzleDistOf(shooter);
+    var x = shooter.x + Math.cos(ang) * md;
+    var y = shooter.y - shooter.r * 0.10 - Math.sin(ang) * md;
     var vx = Math.cos(ang) * speed, vy = -Math.sin(ang) * speed;
     var gs = spec.gscale || 1;
-    var dt = 1 / 60;
-    for (var i = 0; i < 480; i++) {
-      vx += WIND_ACC * G.wind * dt;
-      vy += GRAVITY * gs * dt;
-      x += vx * dt; y += vy * dt;
-      if (x < -120 || x > W + 120 || y > H + 40) return { x: x, y: Math.min(y, H + 30), hit: 'out' };
-      if (y > 0 && solidAtPoint(x, y)) return { x: x, y: y, hit: 'terrain' };
-      for (var k = 0; k < G.tanks.length; k++) {
-        var t = G.tanks[k];
-        if (!t.alive) continue;
-        var dx = x - t.x, dy = y - t.y;
-        var rr = t.r + 4;
-        if (dx * dx + dy * dy <= rr * rr) return { x: x, y: y, hit: 'tank', tank: t };
+    var pr = projRadius(spec.kind || 'normal');
+    var homing = spec.homing || 0;
+    var frameDt = 1 / 60, tt = 0;
+    for (var f = 0; f < 600; f++) {
+      var sp = Math.sqrt(vx * vx + vy * vy);
+      var steps = Math.max(1, Math.min(10, Math.ceil(sp * frameDt / 3)));
+      var h = frameDt / steps;
+      for (var s = 0; s < steps; s++) {
+        tt += h;
+        if (homing > 0 && tt > 0.12) {
+          var tgt = null, bestD = Infinity;
+          for (var q = 0; q < G.tanks.length; q++) {
+            var tq = G.tanks[q];
+            if (!tq.alive || tq.team === shooter.team) continue;
+            var dd = Math.hypot(tq.x - x, tq.y - y);
+            if (dd < bestD) { bestD = dd; tgt = tq; }
+          }
+          if (tgt) {
+            var cur = Math.atan2(vy, vx);
+            var des = Math.atan2(tgt.y - y, tgt.x - x);
+            var diff = Math.atan2(Math.sin(des - cur), Math.cos(des - cur));
+            if (Math.abs(diff) < 2.3) {
+              var turn = Math.max(-homing * h, Math.min(homing * h, diff));
+              var na = cur + turn;
+              var sp2 = Math.sqrt(vx * vx + vy * vy);
+              vx = Math.cos(na) * sp2; vy = Math.sin(na) * sp2;
+            }
+          }
+        }
+        vx += WIND_ACC * G.wind * h;
+        vy += GRAVITY * gs * h;
+        x += vx * h; y += vy * h;
+        if (x < -120 || x > W + 120 || y > H + 40) return { x: x, y: Math.min(y, H + 30), hit: 'out' };
+        if (y > 0 && solidAtPoint(x, y)) return { x: x, y: y, hit: 'terrain' };
+        for (var k = 0; k < G.tanks.length; k++) {
+          var t = G.tanks[k];
+          if (!t.alive) continue;
+          if (tt < 0.07 && t === shooter) continue;
+          var dx = x - t.x, dy = y - t.y;
+          var rr = t.r + pr;
+          if (dx * dx + dy * dy <= rr * rr) return { x: x, y: y, hit: 'tank', tank: t };
+        }
       }
     }
     return { x: x, y: y, hit: 'out' };
   }
   function shotScore(res, aim, blast) {
+    /* 점수 = 탄착점과 조준점(흔들린 목표점)의 거리. 직접 명중 보정을 두지 않아야
+       흔들린 조준점대로 빗나가기도 하는 현실적인 명중률이 나온다. 아군 피격만 강하게 감점. */
     var d = Math.hypot(res.x - aim.x, res.y - aim.y);
-    if (res.hit === 'tank' && res.tank && res.tank.team === 1) d = Math.min(d, 4);
+    if (res.hit === 'tank' && res.tank && res.tank.team === 1) d += 400;
     var pen = 0;
     for (var i = 0; i < G.tanks.length; i++) {
       var t = G.tanks[i];
@@ -1027,12 +1076,25 @@
     var weapon = 'basic';
     if (tank.ammo.special > 0 && Math.random() < 0.32) weapon = 'special';
     var spec = weapon === 'special' ? def.special : def.basic;
-    var errPx = G.mode === 'tour' ? [24, 17, 11, 5][G.round] : Math.max(7, 17 - G.size * 3);
+    /* 라운드(팀 규모)별 조준 오차 — 1라운드일수록 크게 빗나가고 결승일수록 정교하다 */
+    var tier = aiTier();
+    var errPx = AI_ERR[tier];
+    if (Math.random() < AI_WILD[tier]) errPx *= 2.0;
     var aim = { x: target.x + (Math.random() * 2 - 1) * errPx, y: target.y + (Math.random() * 2 - 1) * errPx * 0.4 };
+    /* 목표(플레이어) 쪽을 바라보는 정면 포격만 허용: 뒤를 보는(거꾸로) 각도·직선 각도 금지 */
+    var toRight = target.x >= tank.x;
+    var aLo = toRight ? AI_ELEV_MIN : (180 - AI_ELEV_MAX);   // 왼쪽 목표: 100°~165°
+    var aHi = toRight ? AI_ELEV_MAX : (180 - AI_ELEV_MIN);
     var blast = (spec.blast || 40) * upMult(1).blast;
+    /* 이번 샷의 선호 고각(28°~62°)을 사람처럼 매번 다르게 골라 궤적이 한쪽(수직 포물선)에 몰리지 않게 한다 */
+    var prefE = 28 + Math.random() * 34;
+    var elevs = [];
+    for (var ee = AI_ELEV_MIN; ee <= AI_ELEV_MAX; ee += 3) elevs.push(ee);
+    elevs.sort(function (x, y) { return Math.abs(x - prefE) - Math.abs(y - prefE); });
     var best = null, bestScore = 1e9;
-    for (var a = 12; a <= 168; a += 4) {
-      for (var p = 24; p <= 100; p += 5) {
+    for (var ei = 0; ei < elevs.length; ei++) {
+      var a = toRight ? elevs[ei] : (180 - elevs[ei]);
+      for (var p = 25; p <= 100; p += 5) {
         var r1 = simulateShot(tank, a, p, spec);
         var sc = shotScore(r1, aim, blast);
         if (sc < bestScore) { bestScore = sc; best = { angle: a, power: p }; }
@@ -1040,18 +1102,22 @@
     }
     if (best) {
       var a0 = best.angle, p0 = best.power;
-      for (var a2 = a0 - 4; a2 <= a0 + 4; a2 += 1) {
-        if (a2 < 5 || a2 > 175) continue;
-        for (var p2 = Math.max(10, p0 - 5); p2 <= Math.min(100, p0 + 5); p2 += 1.25) {
+      for (var a2 = Math.max(aLo, a0 - 3); a2 <= Math.min(aHi, a0 + 3); a2 += 1) {
+        for (var p2 = Math.max(20, p0 - 5); p2 <= Math.min(100, p0 + 5); p2 += 1.25) {
           var r2 = simulateShot(tank, a2, p2, spec);
           var sc2 = shotScore(r2, aim, blast);
           if (sc2 < bestScore) { bestScore = sc2; best = { angle: a2, power: p2 }; }
         }
       }
     }
-    if (!best) best = { angle: 125, power: 60 };
+    if (!best) best = { angle: (aLo + aHi) / 2, power: 60 };
+    /* 사람 같은 미세 흔들림: 각도·파워 노이즈 (라운드가 높을수록 작아짐) — 반드시 정면 각도 범위 안으로 클램프 */
+    var jAng = (Math.random() * 2 - 1) * AI_AJIT[tier];
+    var jPow = (Math.random() * 2 - 1) * AI_PJIT[tier];
+    var fAng = Math.max(aLo, Math.min(aHi, best.angle + jAng));
+    var fPow = Math.max(8, Math.min(100, best.power + jPow));
     G.ai = {
-      tank: tank, angle: Math.round(best.angle * 10) / 10, power: Math.round(best.power),
+      tank: tank, angle: Math.round(fAng * 10) / 10, power: Math.round(fPow),
       weapon: weapon, stage: 'think', timer: 0, curPower: 0, target: target
     };
   }
@@ -1418,11 +1484,12 @@
     var t, i;
     for (i = 0; i < G.tanks.length; i++) {
       t = G.tanks[i];
-      if (t.alive && G.current === t && (G.battlePhase === 'aim' || G.battlePhase === 'ai' || G.battlePhase === 'flying')) drawAimPreview(ctx, t);
+      if (t.alive) drawTank(ctx, t, G.current === t && G.battlePhase !== 'over');
     }
+    /* 예상 궤적·착탄 조준 링은 탱크 위에 그려 적 탱크에 맞을 때도 조준 링이 가려지지 않게 한다 */
     for (i = 0; i < G.tanks.length; i++) {
       t = G.tanks[i];
-      if (t.alive) drawTank(ctx, t, G.current === t && G.battlePhase !== 'over');
+      if (t.alive && G.current === t && (G.battlePhase === 'aim' || G.battlePhase === 'ai' || G.battlePhase === 'flying')) drawAimPreview(ctx, t);
     }
     drawProjectiles(ctx);
     drawEffects(ctx);
@@ -2236,43 +2303,49 @@
     var power = G.charging ? G.charge : 62;
     var ang = t.angle * Math.PI / 180;
     var speed = launchSpeed(power, spec.speed || 1);
-    var x = t.x + Math.cos(ang) * muzzleDistOf(t);
-    var y = t.y - t.r * 0.10 - Math.sin(ang) * muzzleDistOf(t);
+    var md = muzzleDistOf(t);
+    var x = t.x + Math.cos(ang) * md;
+    var y = t.y - t.r * 0.10 - Math.sin(ang) * md;
     var vx = Math.cos(ang) * speed, vy = -Math.sin(ang) * speed;
-    var dt = 1 / 60, gs = spec.gscale || 1;
-    var dots = 0;
+    var gs = spec.gscale || 1, pr = projRadius(spec.kind || 'normal');
     var color = G.charging ? '255,230,122' : '255,255,255';
-    for (var i = 0; i < 160; i++) {
-      vx += WIND_ACC * G.wind * dt;
-      vy += GRAVITY * gs * dt;
-      x += vx * dt; y += vy * dt;
-      if (x < -60 || x > W + 60 || y > H + 30) break;
-      var landed = false;
-      if (y > 0 && solidAtPoint(x, y)) landed = true;
-      if (!landed) {
+    /* 실제 포탄(updateProjectiles)과 똑같이 3px 이하 서브스텝으로 적분해 변경된 사거리 상수까지 그대로 반영 */
+    var frameDt = 1 / 60, tt = 0, dots = 0, maxDots = 56, nextDot = 0, land = null;
+    for (var f = 0; f < 540 && !land; f++) {
+      var sp = Math.sqrt(vx * vx + vy * vy);
+      var steps = Math.max(1, Math.min(10, Math.ceil(sp * frameDt / 3)));
+      var h = frameDt / steps;
+      for (var s = 0; s < steps && !land; s++) {
+        vx += WIND_ACC * G.wind * h;
+        vy += GRAVITY * gs * h;
+        x += vx * h; y += vy * h; tt += h;
+        if (x < -60 || x > W + 60 || y > H + 30) { land = { out: true }; break; }
+        if (y > 0 && solidAtPoint(x, y)) { land = { x: x, y: y }; break; }
         for (var k = 0; k < G.tanks.length; k++) {
           var o = G.tanks[k];
           if (!o.alive || o === t) continue;
           var dx = x - o.x, dy = y - o.y;
-          if (dx * dx + dy * dy <= (o.r + 4) * (o.r + 4)) { landed = true; break; }
+          if (dx * dx + dy * dy <= (o.r + pr) * (o.r + pr)) { land = { x: x, y: y }; break; }
+        }
+        if (land) break;
+        if (tt >= nextDot) {
+          nextDot = tt + 0.05;
+          if (dots < maxDots) {
+            dots++;
+            var alpha = Math.max(0.16, 0.85 - dots * 0.016);
+            ctx.fillStyle = 'rgba(' + color + ',' + alpha.toFixed(2) + ')';
+            ctx.beginPath(); ctx.arc(x, y, Math.max(1.5, 3.1 - dots * 0.03), 0, Math.PI * 2); ctx.fill();
+          }
         }
       }
-      if (landed) {
-        ctx.save();
-        ctx.strokeStyle = 'rgba(' + color + ',.85)';
-        ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(x, y, 9, 0, Math.PI * 2); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(x - 13, y); ctx.lineTo(x - 5, y); ctx.moveTo(x + 5, y); ctx.lineTo(x + 13, y); ctx.moveTo(x, y - 13); ctx.lineTo(x, y - 5); ctx.moveTo(x, y + 5); ctx.lineTo(x, y + 13); ctx.stroke();
-        ctx.restore();
-        break;
-      }
-      if (i % 6 === 3) {
-        dots++;
-        if (dots > 22) break;
-        var alpha = Math.max(0.14, 0.8 - dots * 0.03);
-        ctx.fillStyle = 'rgba(' + color + ',' + alpha.toFixed(2) + ')';
-        ctx.beginPath(); ctx.arc(x, y, Math.max(1.5, 3.1 - dots * 0.05), 0, Math.PI * 2); ctx.fill();
-      }
+    }
+    if (land && land.x != null) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(' + color + ',.85)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(land.x, land.y, 9, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(land.x - 13, land.y); ctx.lineTo(land.x - 5, land.y); ctx.moveTo(land.x + 5, land.y); ctx.lineTo(land.x + 13, land.y); ctx.moveTo(land.x, land.y - 13); ctx.lineTo(land.x, land.y - 5); ctx.moveTo(land.x, land.y + 5); ctx.lineTo(land.x, land.y + 13); ctx.stroke();
+      ctx.restore();
     }
   }
 
