@@ -37,7 +37,7 @@
   var GK_GOAL_RES = 2.7;                  // 실점(GOAL) 후 헛손질·미끄러짐·좌절 연출 시간(초)
   var GKK_SPEED = 330;                    // 플레이어 골키퍼 좌우 이동 속도(월드 px/s)
   var GKK_MIN = GOAL_X0 + 24, GKK_MAX = GOAL_X1 - 24;
-  var H_LO = 2, H_HI = CROSS_H - 8;       // 조준 목표 높이(골대 하단=땅볼 ~ 크로스바 아래)
+  var H_LO = 0, H_HI = CROSS_H - 5;       // 조준 목표 높이(골대 하단=땅볼 ~ 크로스바 바로 아래) — 조준 링(공 중심)이 화면 골문 위·아래 끝까지 커서를 따라오도록
   var SPIN_H = 36;                        // 당점 로빙/드라이브의 목표 높이 보정(px)
   var AIM_PEAK_CAP = 150;                 // 예상 궤적 최고점 상한 기본(px, 화면 밖으로 솟지 않게)
   var PEAK_CAP_PER_DIST = 0.18;           // 거리가 멀어진 만큼 상한을 올려 먼 스테이지에서도 점프 벽을 넘게
@@ -45,9 +45,8 @@
   var GROUND_PEAK = 12;                   // 땅볼(elev 0) 궤적 최고점 상한(px) — 잔디를 스치며 깔려 가는 낮은 슛
   var GROUND_KNEE = 0.32;                 // elev 0~0.32 구간에서 최고점 상한이 땅볼→기본 상한으로 부드럽게 열림
   var CAP_FLOOR = 2;                      // 최고점 상한 하한(A + CAP_FLOOR)
-  var AIM_CLAMP = 165;                    // 좌우 조준을 골대 밖까지 허용(커브로 감아 넣기)
+  var AIM_CLAMP = 320;                    // 좌우 조준을 골대 밖까지 허용(커브로 감아 넣기) — 먼 거리에서도 화면 양끝까지 커서=조준점 1:1
   var ELEV_DEFAULT = 0.5;                 // 기본 조준 높이(0=땅볼 ~ 1=탑 코너)
-  var AIM_ZONE_Y = 268;                   // 화면에서 골대 조준 영역(골대 문 안쪽)의 아래 끝(960×600 기준)
   var POWER_HALF = 0.72;                  // 2단계 왕복 파워 게이지: 약하게→강하게 한쪽 편도 시간(초)
   var AIM_PREVIEW_POWER = 60;             // 1단계(위치 지정) 궤적 미리보기에 쓰는 기준 파워(%)
   var DIST_BASE = 414;                    // 64강 키커-골라인 거리
@@ -427,10 +426,7 @@
         S.cam.zGoal = CAM.zSpot + gap * S.cam.k;
         S.cam.tan = (GOAL_CX - S.spot.x) / S.cam.zGoal;
       }
-      /* 화면에서 골대 문(조준 가능 영역)의 아래 끝 — 거리에 따라 골대 위치가 달라지므로 매 프레임 계산 */
-      function aimZoneY() {
-        return Math.max(AIM_ZONE_Y, proj(GOAL_CX, GOAL_Y, 0).y + 20);
-      }
+      /* 월드 y좌표 → 카메라 깊이 z (골라인에서 z = S.cam.zGoal) */
       function zAt(gy) {
         var z;
         if (gy >= S.spot.y) z = CAM.zSpot - (gy - S.spot.y) * S.cam.k;
@@ -2060,10 +2056,14 @@
 
       /* ── 그리기: 예상 궤적 1개 · 목표 링 · 드래그 파워 링 · 당점 칩 ── */
       function shootSpeed(pw) { return 420 + pw * 3.8; }
-      /* 목표 높이(px): elev(0=땅볼 ~ 1=크로스바 바로 아래) + 당점 로빙/드라이브 보정 */
+      /* elev(0~1) → 조준 목표 높이(px, 당점 보정 전 '겨냥한 높이'). 조준 링이 이 높이에 놓인다. */
+      function aimBaseHeight(elev) {
+        return H_LO + (H_HI - H_LO) * clamp(elev === undefined ? S.elev : elev, 0, 1);
+      }
+      /* 실제 목표 높이(px): 겨냥한 높이 + 당점 로빙/드라이브 보정 */
       function aimTargetHeight(sy, elev) {
-        var base = H_LO + (H_HI - H_LO) * clamp(elev === undefined ? S.elev : elev, 0, 1);
-        return Math.max(2, base - sy * SPIN_H);
+        var base = aimBaseHeight(elev);
+        return Math.max(0, base - sy * SPIN_H);
       }
       /* elev별 예상 궤적 최고점 상한(px): 아래쪽(땅볼)은 잔디를 스치도록 낮게(GROUND_PEAK),
          위로 갈수록 기본 상한(AIM_PEAK_CAP)까지 부드럽게 열린다. 거리가 먼 스테이지는
@@ -2175,27 +2175,48 @@
         c.strokeStyle = 'rgba(255,226,122,.26)'; c.lineWidth = 6.5; tracePath();
         c.strokeStyle = 'rgba(255,240,168,.95)'; c.lineWidth = 2.6; tracePath();
         c.setLineDash([]);
-        // ② 목표 링 — 골라인 지면(z=0)이 아니라 실제 조준한 골대 높이 위치에 띄운다
-        var tp = shotPointScreen(cr.x, GOAL_Y, cr.h);
-        var inGoal = cr.x >= GOAL_X0 && cr.x <= GOAL_X1 && cr.h <= CROSS_H;
-        var col = inGoal ? '#7df3ff' : '#ffb15a';
+        // ② 조준 링 — 커서가 가리키는 골라인 평면·골대 높이의 '공 중심'에 그린다.
+        //    aimAtPointer가 이 점(aimPointScreen)의 정확한 역함수라서 커서를 움직이면 링 중심이 커서와 1:1로 따라온다.
+        var aw = aimPointWorld();
+        var ap = shotPointScreen(aw.gx, GOAL_Y, aw.h);
+        var aimIn = aw.gx >= GOAL_X0 && aw.gx <= GOAL_X1 && aw.h <= CROSS_H;
+        var col = aimIn ? '#7df3ff' : '#ffb15a';
         var r0 = 14 * (1 + 0.06 * Math.sin(S.time * 5));
         c.save();
         c.shadowColor = col; c.shadowBlur = 12;
         c.strokeStyle = col; c.lineWidth = 2.8;
-        c.beginPath(); c.arc(tp.x, tp.y, r0, 0, Math.PI * 2); c.stroke();
+        c.beginPath(); c.arc(ap.x, ap.y, r0, 0, Math.PI * 2); c.stroke();
         c.restore();
-        c.strokeStyle = inGoal ? 'rgba(125,243,255,.65)' : 'rgba(255,177,90,.65)'; c.lineWidth = 1.6;
-        c.beginPath(); c.arc(tp.x, tp.y, r0 * 0.42, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = aimIn ? 'rgba(125,243,255,.65)' : 'rgba(255,177,90,.65)'; c.lineWidth = 1.6;
+        c.beginPath(); c.arc(ap.x, ap.y, r0 * 0.42, 0, Math.PI * 2); c.stroke();
         c.fillStyle = col;
-        c.beginPath(); c.arc(tp.x, tp.y, 3, 0, Math.PI * 2); c.fill();
-        // 링 아래 목표 높이 라벨
+        c.beginPath(); c.arc(ap.x, ap.y, 3, 0, Math.PI * 2); c.fill();
+        // ③ 실제 도착점 — 스핀(커브·로빙·드라이브)·바람으로 궤적이 휘면 조준 링과 달라진다.
+        //    궤적 끝점(실제 골라인 횡단점)에 작은 점을 찍고, 높이 라벨도 이 실제 도착점 기준으로 붙인다.
+        //    (당점 0 + 바람 없음이면 ap == tp 로 완전히 겹쳐 링 하나만 그려진다)
+        var tp = shotPointScreen(cr.x, GOAL_Y, cr.h);
+        var inGoal = cr.x >= GOAL_X0 && cr.x <= GOAL_X1 && cr.h <= CROSS_H;
+        var colT = inGoal ? '#7df3ff' : '#ffb15a';
+        var ddx = tp.x - ap.x, ddy = tp.y - ap.y;
+        var split = (ddx * ddx + ddy * ddy) > 9;      // 3px 이상 벌어지면 실제 도착점을 따로 표시
+        if (split) {
+          c.save();
+          c.shadowColor = colT; c.shadowBlur = 8;
+          c.fillStyle = colT;
+          c.beginPath(); c.arc(tp.x, tp.y, 5, 0, Math.PI * 2); c.fill();
+          c.restore();
+          c.strokeStyle = 'rgba(8,14,44,.85)'; c.lineWidth = 1.6;
+          c.beginPath(); c.arc(tp.x, tp.y, 5, 0, Math.PI * 2); c.stroke();
+          c.fillStyle = '#ffffff';
+          c.beginPath(); c.arc(tp.x, tp.y, 1.8, 0, Math.PI * 2); c.fill();
+        }
+        // 도착점 아래 목표 높이 라벨
         var zone = cr.h > CROSS_H ? '크로스바 위' : (!inGoal ? '골대 밖' :
           (cr.h >= CROSS_H * 0.56 ? '상단' : (cr.h <= CROSS_H * 0.15 ? '땅볼' : '중간')));
         c.font = '900 12px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.lineWidth = 3.4; c.strokeStyle = 'rgba(8,14,44,.85)';
         c.strokeText(zone, tp.x, tp.y + r0 + 13);
-        c.fillStyle = col; c.fillText(zone, tp.x, tp.y + r0 + 13);
+        c.fillStyle = colT; c.fillText(zone, tp.x, tp.y + r0 + 13);
         // 공 위 당점 요약 칩
         var chip = spinChipText();
         c.font = '900 13px ' + FONT;
@@ -3532,15 +3553,24 @@
         if (!rect.width || !rect.height) return null;
         return { x: (e.clientX - rect.left) * (W / rect.width), y: (e.clientY - rect.top) * (H / rect.height) };
       }
-      /* 화면 커서 위치 → 골라인 평면(z=470) 위 목표점(gx, 높이 h)으로 역투영.
-         좌우(X)는 조준 방향(aimAngle), 상하(Y)는 목표 높이(S.elev)로 함께 조준된다. */
+      /* 화면 커서 위치 → 골라인 평면 위 '공 도착 중심'의 월드 목표(gx, 높이 h)로 역투영.
+         shotPointScreen(gx, GOAL_Y, h)의 정확한 역함수 — 커서(p)를 움직이면 조준 링 중심이
+         커서와 1:1(오차 0px)로 따라온다. 좌우(X)는 조준 방향(aimAngle), 상하(Y)는 목표 높이(S.elev).
+         공은 지면에서 반지름의 0.9배만큼 떠서 그려지므로(shotPointScreen) 그만큼을 빼고 높이를 푼다. */
       function aimAtPointer(p) {
         var z = S.cam.zGoal || CAM.zGoal;
+        var R = ballRadiusAt(z);
         var gx = S.cam.x + z * S.cam.tan + (p.x - W / 2) * z / CAM.focal;
-        var h = CAM.h - (p.y - CAM.horizon) * z / CAM.focal;
+        var h = CAM.h - (p.y + R * 0.9 - CAM.horizon) * z / CAM.focal;
         gx = clamp(gx, GOAL_X0 - AIM_CLAMP, GOAL_X1 + AIM_CLAMP);
+        h = clamp(h, H_LO, H_HI);
         S.aimAngle = clampAngle(Math.atan2(GOAL_Y - S.spot.y, gx - S.spot.x));
         S.elev = clamp((h - H_LO) / (H_HI - H_LO), 0, 1);
+      }
+      /* 조준값(aimAngle·elev) → 골라인 평면의 월드 목표(gx, h). aimAtPointer의 정투영. */
+      function aimPointWorld() {
+        var gap = S.spot.y - GOAL_Y;
+        return { gx: S.spot.x - gap / Math.tan(S.aimAngle), h: aimBaseHeight(S.elev) };
       }
       canvas.addEventListener('pointerdown', function (e) {
         if (S.over || S.modal) return;
@@ -3570,7 +3600,7 @@
         // ① 위치 지정 — 누른 지점(골대 위)으로 바로 조준하고, 손을 떼면 '위치 지정 완료'
         press = { id: e.pointerId };
         try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-        if (p.y < aimZoneY()) aimAtPointer(p);
+        aimAtPointer(p);
         draw();
       }, { signal: ac.signal });
       canvas.addEventListener('pointermove', function (e) {
@@ -3589,10 +3619,10 @@
         var p = canvasPoint(e); if (!p) return;
         if (press && press.id === e.pointerId) {
           e.preventDefault();
-          if (p.y < aimZoneY()) { aimAtPointer(p); draw(); }
+          aimAtPointer(p); draw();
         } else if (e.pointerType === 'mouse' && e.buttons === 0) {
-          // 조준 중 마우스 이동: 골대 위 커서 위치가 곧 목표점(좌우 + 높이)
-          if (p.y < aimZoneY()) { aimAtPointer(p); draw(); }
+          // 조준 중 마우스 이동: 커서 위치가 곧 조준 지점(좌우 + 높이), 조준 링이 커서를 그대로 따라온다
+          aimAtPointer(p); draw();
         }
       }, { signal: ac.signal });
       canvas.addEventListener('pointerup', function (e) {
