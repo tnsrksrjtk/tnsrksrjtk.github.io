@@ -29,16 +29,24 @@
       '.mg-banner.bad2{color:#ffe0e6;text-shadow:0 2px 0 rgba(40,0,8,.9),0 0 26px rgba(255,90,120,.95)}',
       '.mg-stage-wrap.mg-shake{animation:mgShake .32s linear}',
       '@keyframes mgShake{0%,100%{transform:translate(0,0)}20%{transform:translate(-5px,3px)}40%{transform:translate(5px,-3px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(4px,2px)}}',
-      '.mg-modal{position:absolute;inset:0;z-index:14;display:none;align-items:center;justify-content:center;padding:14px;',
-      '  background:rgba(4,10,8,.78);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}',
+      /* 선택 모달(고/스톱·흔들기): 판을 가리지 않는 콤팩트 반투명 플로팅 바 — 배경 어둡게 덮지 않음 */
+      '.mg-modal{position:absolute;inset:0;z-index:14;display:none;align-items:flex-end;justify-content:center;padding:0 6px 0.5%;',
+      '  background:rgba(0,0,0,.05);pointer-events:none}',
       '.mg-modal.show{display:flex;animation:fadeIn .16s ease}',
-      '.mg-modal-card{width:min(100%,430px);background:linear-gradient(180deg,#16233f 0%,#0e1730 100%);border:2px solid #ffd66b;border-radius:16px;',
-      '  padding:16px 16px 14px;text-align:center;color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.15)}',
-      '.mg-modal-card h3{margin:0 0 6px;font-size:clamp(19px,3.4vw,24px);font-weight:900;color:#ffe27a;letter-spacing:-.02em}',
-      '.mg-modal-card p{margin:0 0 8px;font-size:13px;color:#d5defa;line-height:1.55}',
-      '.mg-modal-card .mg-gohint{font-size:11.5px;color:#a9b8e0}',
-      '.mg-modal-card .ov-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:10px}',
-      '.mg-modal-card .btn{min-height:44px}',
+      '.mg-stage-wrap.mg-wide .mg-modal{align-items:flex-start;padding:0}',
+      '.mg-stage-wrap.mg-wide .mg-modal-card{position:absolute;top:20.9%;left:50%;transform:translateX(-50%);width:min(calc(100% - 20px),760px);padding:5px 10px}',
+      '.mg-stage-wrap.mg-wide .mg-modal-card .btn{min-height:32px}',
+      '.mg-modal-card{pointer-events:auto;width:min(100%,760px);display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:6px 10px;',
+      '  background:rgba(10,20,46,.80);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);border:2px solid #ffd66b;border-radius:14px;',
+      '  padding:6px 10px;text-align:center;color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.15)}',
+      '.mg-modal-card h3{margin:0;font-size:clamp(14px,1.7vw,17px);font-weight:900;color:#ffe27a;letter-spacing:-.02em;white-space:nowrap}',
+      '.mg-modal-card p{margin:0;font-size:12px;color:#d5defa;line-height:1.35}',
+      '.mg-modal-card #mg-goscore,.mg-modal-card #mg-shaketext{flex:1 1 auto;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:800}',
+      '.mg-modal-card .mg-break{margin:0;gap:4px;flex-wrap:nowrap;overflow:hidden;flex:0 1 auto}',
+      '.mg-modal-card .mg-break span{font-size:10.5px;padding:2px 6px;white-space:nowrap}',
+      '.mg-modal-card .mg-gohint{display:none}',
+      '.mg-modal-card .ov-actions{display:flex;gap:6px;justify-content:center;flex-wrap:nowrap;margin:0;flex:0 0 auto}',
+      '.mg-modal-card .btn{min-height:34px;font-size:12.5px;padding:5px 10px;white-space:nowrap}',
       '.mg-result{z-index:15}',
       '.mg-result .mg-ovscore{font-family:var(--mono);font-size:clamp(20px,4.2vw,32px);font-weight:900;color:#ffe27a;margin:2px 0 6px;text-shadow:0 0 14px rgba(255,200,61,.55)}',
       '.mg-break{display:flex;flex-wrap:wrap;gap:5px;justify-content:center;margin:4px 0 8px}',
@@ -93,10 +101,11 @@
       '  .mg-hint{font-size:11.5px;line-height:1.6}',
       '  .mg-rule{font-size:10.5px;padding:6px 8px}',
       '  .mg-scorebox{font-size:11px;padding:6px 8px}',
-      '  .mg-modal-card{padding:12px 12px 10px}',
-      '  .mg-modal-card h3{font-size:18px}',
-      '  .mg-modal-card p{font-size:11.5px}',
-      '  .mg-modal-card .btn{min-height:42px;font-size:12.5px;padding:8px 10px}',
+      '  .mg-stage-wrap:not(.mg-wide) .mg-modal-card{padding:3px 7px;gap:4px 6px}',
+      '  .mg-stage-wrap:not(.mg-wide) .mg-modal-card h3{display:none}',
+      '  .mg-stage-wrap:not(.mg-wide) .mg-modal-card #mg-goscore,.mg-stage-wrap:not(.mg-wide) .mg-modal-card #mg-shaketext{font-size:11px}',
+      '  .mg-stage-wrap:not(.mg-wide) .mg-modal-card .mg-break{display:none}',
+      '  .mg-stage-wrap:not(.mg-wide) .mg-modal-card .btn{min-height:32px;font-size:11.5px;padding:4px 8px}',
       '  .mg-diff .btn{min-height:44px}',
       '}',
       '@media (min-width:860px){',
@@ -225,9 +234,9 @@
     /* 8월 공산 */ [8, 'gwang', '8g', {}], [8, 'yeol', '8y', { godori: true }], [8, 'pi', '8p1', {}], [8, 'pi', '8p2', {}],
     /* 9월 국화 */ [9, 'yeol', '9y', { kukjin: true }], [9, 'tti', '9t', { dan: 'cheong' }], [9, 'pi', '9p1', {}], [9, 'pi', '9p2', {}],
     /* 10월 단풍 */ [10, 'yeol', '10y', {}], [10, 'tti', '10t', { dan: 'cheong' }], [10, 'pi', '10p1', {}], [10, 'pi', '10p2', {}],
-    /* 11월 오동 */ [11, 'gwang', '11g', {}], [11, 'bonus', '11b', { pp: 2 }], [11, 'pi', '11p1', {}], [11, 'pi', '11p2', {}],
-    /* 12월 비 */ [12, 'gwang', '12g', { bigwang: true }], [12, 'yeol', '12y', {}], [12, 'tti', '12t', { dan: null }], [12, 'bonus', '12b', { pp: 2 }],
-    /* 보너스 패 (서비스 피) — 내면 바로 먹은 피(+2/+3) + 덱 한 장 보충 */
+    /* 11월 오동 — 11b는 11월 일반 쌍피 패(피 2장, 다른 11월 패와 짝맞춤) */ [11, 'gwang', '11g', {}], [11, 'pi', '11b', { pp: 2 }], [11, 'pi', '11p1', {}], [11, 'pi', '11p2', {}],
+    /* 12월 비 — 12b는 12월 일반 쌍피 패(피 2장, 다른 12월 패와 짝맞춤) */ [12, 'gwang', '12g', { bigwang: true }], [12, 'yeol', '12y', {}], [12, 'tti', '12t', { dan: null }], [12, 'pi', '12b', { pp: 2 }],
+    /* 보너스 패 (황금/빨강 서비스 피) — 이 3장만 내면 바로 먹은 피(+2/+3) + 덱 한 장 보충 */
     [0, 'bonus', 'B2a', { pp: 2, service: true }], [0, 'bonus', 'B2b', { pp: 2, service: true }], [0, 'bonus', 'B3', { pp: 3, service: true }]
   ];
   var DECK_DEF = RAW_DEF.map(function (r) {
@@ -281,7 +290,7 @@
       } else if (c.t === 'tti') {
         tti++;
         if (c.dan) dans[c.dan]++;
-      } else if (c.t === 'pi') pi += 1;
+      } else if (c.t === 'pi') pi += (c.pp || 1);
       else if (c.t === 'bonus') pi += (c.pp || 2);
     }
     var gwangPts = 0;
@@ -570,34 +579,113 @@
     for (var i = 0; i < rs.length; i++) m[rs[i].card.id] = { x: rs[i].x, y: rs[i].y, w: rs[i].w, h: rs[i].h };
     return m;
   }
+  /* ── 먹은 패 4종 그룹(광·열끗·띠·피) 끼리끼리 배치 ───────────────── */
+  var TAKEN_GROUP_DEFS = [
+    { key: 'gwang', label: '광', color: '#ffe27a', border: 'rgba(255,214,107,.92)', tray: 'rgba(4,12,26,.32)', trayLine: 'rgba(255,214,107,.46)' },
+    { key: 'yeol',  label: '열', color: '#c3e9ff', border: 'rgba(120,200,255,.92)', tray: 'rgba(4,12,26,.32)', trayLine: 'rgba(120,200,255,.46)' },
+    { key: 'tti',   label: '띠', color: '#ffd0da', border: 'rgba(255,140,168,.92)', tray: 'rgba(4,12,26,.32)', trayLine: 'rgba(255,140,168,.46)' },
+    { key: 'pi',    label: '피', color: '#c9ffd9', border: 'rgba(130,240,170,.92)', tray: 'rgba(4,12,26,.32)', trayLine: 'rgba(130,240,170,.46)' }
+  ];
+  function takenGroupIndex(card) {
+    if (card.t === 'gwang') return 0;
+    if (card.t === 'yeol') return 1;
+    if (card.t === 'tti') return 2;
+    return 3;                                   /* 피·쌍피·보너스피는 모두 피 그룹 */
+  }
+  function takenGroupBadgeValue(gi, list) {
+    if (gi !== 3) return list.length;           /* 광·열·띠는 장수 */
+    var v = 0;                                  /* 피 그룹은 피 장수(쌍피 2·보너스 2/3 포함 — 족보의 피 장수와 같은 기준) */
+    for (var i = 0; i < list.length; i++) v += (list[i].pp || 1);
+    return v;
+  }
+  function takenMetrics() {
+    if (WIDE) return { gapMin: 10, gapMax: 26, padX: 5, badgeH: 30, badgeFs: 15.5, badgePadX: 8, badgeGap: 5, baseStep: 28, trayR: 10, trayPadY: 2, minStep: 5 };
+    return { gapMin: 6, gapMax: 14, padX: 3, badgeH: 24, badgeFs: 13.5, badgePadX: 5, badgeGap: 3, baseStep: 18, trayR: 7, trayPadY: 2, minStep: 3 };
+  }
+  var _mgMeasureCtx = null, _mgMeasureCache = {};
+  function measureBoldPx(text, fs) {
+    var key = fs + '|' + text;
+    if (_mgMeasureCache[key] != null) return _mgMeasureCache[key];
+    var w;
+    try {
+      if (!_mgMeasureCtx) _mgMeasureCtx = document.createElement('canvas').getContext('2d');
+      _mgMeasureCtx.font = '900 ' + fs + 'px ' + FONT;
+      w = Math.ceil(_mgMeasureCtx.measureText(text).width);
+    } catch (e) { w = Math.ceil(text.length * fs * 0.9); }
+    _mgMeasureCache[key] = w;
+    return w;
+  }
   function takenRowGeom(p) {
     var list = S.taken[p].slice().sort(cmpTaken);
-    var n = list.length;
-    var step = TAKEN_STEP, total = 0;
-    if (n > 1) {
-      var availW = CW - TAKEN_SAFE_X - 10;
-      step = Math.min(TAKEN_STEP, Math.max(8, Math.floor((availW - TAKEN_W) / (n - 1))));
+    var y = p === 1 ? AI_TAKEN_Y : PLAYER_TAKEN_Y;
+    var M = takenMetrics();
+    var regionX0 = TAKEN_SAFE_X, regionX1 = CW - (WIDE ? 12 : 8);
+    var availW = regionX1 - regionX0;
+    var buckets = [[], [], [], []];
+    for (var i = 0; i < list.length; i++) buckets[takenGroupIndex(list[i])].push(list[i]);
+    var infos = [], fixed = 0, units = 0;
+    for (var g = 0; g < 4; g++) {
+      var cnt = buckets[g].length;
+      var btxt = TAKEN_GROUP_DEFS[g].label + ' ' + takenGroupBadgeValue(g, buckets[g]);
+      var bw = measureBoldPx(btxt, M.badgeFs) + M.badgePadX * 2;
+      var baseW = M.padX * 2 + bw + (cnt ? M.badgeGap + TAKEN_W : 0);
+      infos.push({ def: TAKEN_GROUP_DEFS[g], list: buckets[g], count: cnt, badgeText: btxt, badgeW: bw, baseW: baseW });
+      fixed += baseW;
+      if (cnt > 1) units += cnt - 1;
     }
-    if (n) total = (n - 1) * step + TAKEN_W;
-    var x0 = Math.max(TAKEN_SAFE_X, Math.round((CW - total) / 2));
-    if (n && x0 + total > CW - 8) x0 = Math.max(8, CW - 8 - total);
-    return { list: list, x0: x0, step: step, total: total };
+    /* 카드 겹침 간격: 기본 간격을 넘으면 그룹 공통으로 자동 축소해 화면·다른 그룹 침범 0 */
+    var gaps = M.gapMin * 3;
+    var step = M.baseStep;
+    var spaceForSteps = availW - fixed - gaps;
+    if (units > 0 && spaceForSteps < units * M.baseStep) step = Math.max(M.minStep, Math.floor(spaceForSteps / units));
+    var totalW = fixed + units * step + gaps;
+    var gap = M.gapMin;
+    if (totalW < availW) {
+      var addGap = Math.min(M.gapMax - M.gapMin, Math.floor((availW - totalW) / 3));
+      if (addGap > 0) { gap = M.gapMin + addGap; totalW += addGap * 3; }
+    }
+    var startX = regionX0 + Math.max(0, Math.floor((availW - totalW) / 2));
+    var cursor = startX, groups = [], map = {};
+    for (var g2 = 0; g2 < 4; g2++) {
+      var gi = infos[g2];
+      var cardsW = gi.count ? (TAKEN_W + (gi.count - 1) * step) : 0;
+      var gw = M.padX * 2 + gi.badgeW + (gi.count ? M.badgeGap + cardsW : 0);
+      var bx = cursor + M.padX;
+      var by = y + Math.round((TAKEN_H - M.badgeH) / 2);
+      var cards = [];
+      var cx = cursor + M.padX + gi.badgeW + M.badgeGap;
+      for (var k = 0; k < gi.list.length; k++) {
+        var rec = { card: gi.list[k], p: p, g: g2, x: cx + k * step, y: y, w: TAKEN_W, h: TAKEN_H };
+        cards.push(rec);
+        map[gi.list[k].id] = rec;
+      }
+      groups.push({
+        key: gi.def.key, label: gi.def.label, def: gi.def, index: g2, count: gi.count, badgeValue: takenGroupBadgeValue(g2, gi.list),
+        x: cursor, y: y, w: gw, h: TAKEN_H, badgeText: gi.badgeText,
+        badge: { x: bx, y: by, w: gi.badgeW, h: M.badgeH },
+        list: gi.list, cards: cards, step: step
+      });
+      cursor += gw + gap;
+    }
+    return { p: p, y: y, list: list, groups: groups, map: map, x0: regionX0, x1: regionX1, startX: startX, totalW: totalW,
+      step: step, gap: gap, badgeH: M.badgeH, badgeFs: M.badgeFs, badgePadX: M.badgePadX, trayR: M.trayR, trayPadY: M.trayPadY };
   }
   function takenMap() {
     var m = {};
     for (var p = 0; p < 2; p++) {
       var g = takenRowGeom(p);
-      var y = p === 1 ? AI_TAKEN_Y : PLAYER_TAKEN_Y;
-      for (var i = 0; i < g.list.length; i++) {
-        m[g.list[i].id] = { card: g.list[i], p: p, x: g.x0 + i * g.step, y: y, w: TAKEN_W, h: TAKEN_H };
-      }
+      for (var id in g.map) if (Object.prototype.hasOwnProperty.call(g.map, id)) m[id] = g.map[id];
     }
     return m;
   }
   function takenSlotRect(p, card) {
     var g = takenRowGeom(p);
-    var idx = g.list.indexOf(card); if (idx < 0) idx = g.list.length - 1;
-    return { x: g.x0 + idx * g.step, y: p === 1 ? AI_TAKEN_Y : PLAYER_TAKEN_Y, w: TAKEN_W, h: TAKEN_H };
+    var hit = g.map[card.id];
+    if (hit) return { x: hit.x, y: hit.y, w: TAKEN_W, h: TAKEN_H };
+    var grp = g.groups[takenGroupIndex(card)];
+    var last = grp.cards.length ? grp.cards[grp.cards.length - 1] : null;
+    if (last) return { x: last.x, y: last.y, w: TAKEN_W, h: TAKEN_H };
+    return { x: grp.x + Math.max(0, grp.w - TAKEN_W), y: g.y, w: TAKEN_W, h: TAKEN_H };
   }
   function deckTopRect() { return { x: DECK_X, y: DECK_Y, w: DECK_W, h: DECK_H }; }
   function handCardSourceRect(p, idx) {
@@ -1232,6 +1320,7 @@
     if (card.t === 'yeol') return card.godori ? 105 : (card.kukjin ? 100 : 72);
     if (card.t === 'tti') return card.dan ? 78 : 55;
     if (card.t === 'bonus') return 90 + (card.pp || 2) * 15;
+    if (card.t === 'pi' && (card.pp || 1) > 1) return 52;
     return 22;
   }
 
@@ -1531,7 +1620,9 @@
     var b = computeScore(S.taken[0]);
     var live = liveScore(0);
     var scEl = $('mg-goscore');
-    if (scEl) scEl.textContent = '현재 ' + live + '점' + (S.go[0] > 0 ? ' (' + S.go[0] + '고)' : '') + ' — 계속 먹을까요, 지금 멈출까요?';
+    if (scEl) scEl.textContent = WIDE
+      ? ('현재 ' + live + '점' + (S.go[0] > 0 ? ' (' + S.go[0] + '고)' : ''))
+      : ('🔥 7점 달성! ' + live + '점' + (S.go[0] > 0 ? ' (' + S.go[0] + '고)' : ''));
     var br = $('mg-gobreak');
     if (br) {
       var chips = [];
@@ -1546,7 +1637,7 @@
   }
   function showShakeModal(card) {
     var txt = $('mg-shaketext');
-    if (txt) txt.textContent = (card ? card.m + '월(' + MONTH_INFO[card.m].name + ') ' : '') + '같은 달 3장을 보여주고 흔들면 이 판 점수가 ×2!';
+    if (txt) txt.textContent = (card ? card.m + '월(' + MONTH_INFO[card.m].name + ') ' : '') + '3장 · 흔들면 이 판 점수 ×2!';
     var m = $('mg-shakemodal'); if (m) m.classList.add('show');
     armGuard();
     SND.play('select');
@@ -2555,7 +2646,7 @@
       c.fillStyle = HW.blu; c.fillRect(26, 74, 12, 9);
       hwInkMass(c, [[7, 136], [7, 98], [20, 88], [38, 92], [60, 88], [80, 92], [93, 100], [93, 136]], 136);
       hwGwangMark(c, 78, 113, 11);
-    } else if (card.t === 'bonus') {
+    } else if (card.id === '11b') {
       /* 오동 쌍피: 흰 위 + 검은 잎 + 붉은 바탕 */
       hwPaulSprig(c, 30, 58, 64, 14, 8, 0.95);
       hwPaulLeaf(c, 16, 62, 60, 30, 0.52, HW.ink);
@@ -2722,7 +2813,7 @@
       c.restore();
       return;
     }
-    if (card.t === 'bonus') {
+    if (card.t === 'bonus' || (card.t === 'pi' && (card.pp || 1) > 1)) {
       c.save();
       c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.fillStyle = '#d8351f'; c.fill();
       c.strokeStyle = '#fffdf4'; c.lineWidth = 1.6; c.stroke();
@@ -2776,7 +2867,7 @@
     hwMonthBadge(c, card.m);
     hwTypeBadge(c, card);
     /* 쌍피·국진 구분 알약 */
-    if (card.t === 'bonus' && card.m > 0) hwSubPill(c, '쌍피 ×2', '#c9291a');
+    if ((card.t === 'pi' && (card.pp || 1) > 1) || (card.t === 'bonus' && card.m > 0)) hwSubPill(c, '쌍피 ×2', '#c9291a');
     else if (card.kukjin) hwSubPill(c, '국진', '#7a2fb0');
   }
   function hwFace(card) {
@@ -2998,9 +3089,28 @@
       c.fillText(p === 0 ? '내가 먹은 패가 여기에 모입니다' : 'AI가 먹은 패가 여기에 모입니다', CW / 2, y + TAKEN_H / 2);
       return;
     }
-    for (var i = 0; i < list.length; i++) {
-      if (isFlying(list[i].id)) continue;
-      drawCard(c, g.x0 + i * g.step, y, TAKEN_W, TAKEN_H, list[i], { noShadow: i > 0 });
+    /* 4개 그룹(광·열·띠·피)을 각각의 칸에 끼리끼리 — 그룹마다 배지 + 겹쳐 쌓은 카드 */
+    var trayY = y - g.trayPadY, trayH = TAKEN_H + g.trayPadY * 2;
+    for (var gi = 0; gi < g.groups.length; gi++) {
+      var grp = g.groups[gi];
+      var def = grp.def;
+      var empty = grp.count === 0;
+      c.save();
+      if (empty) c.globalAlpha = 0.66;
+      rr(c, grp.x, trayY, grp.w, trayH, g.trayR);
+      c.fillStyle = def.tray; c.fill();
+      c.strokeStyle = def.trayLine; c.lineWidth = WIDE ? 1.8 : 1.3; c.stroke();
+      c.restore();
+      c.save();
+      if (empty) c.globalAlpha = 0.66;
+      drawPill(c, grp.badgeText, grp.badge.x, grp.badge.y, grp.badge.h, g.badgeFs,
+        { align: 'left', padX: g.badgePadX, bg: 'rgba(4,12,26,.94)', border: def.border, color: def.color, lw: WIDE ? 2.2 : 1.8, r: Math.round(grp.badge.h / 2) });
+      c.restore();
+      for (var k = 0; k < grp.cards.length; k++) {
+        var cc = grp.cards[k];
+        if (isFlying(cc.card.id)) continue;
+        drawCard(c, cc.x, cc.y, cc.w, cc.h, cc.card, { noShadow: k > 0 });
+      }
     }
   }
 
@@ -3151,21 +3261,25 @@
     else if (S.phase === 'go') hintText = narrow ? '🔥 고 / 스톱' : '🔥 고 또는 스톱을 고르세요!';
     else if (S.phase === 'shake') hintText = narrow ? '🫨 흔들기 선택' : '🫨 흔들기 / 그냥 내기 선택';
     else if (S.phase === 'over') hintText = narrow ? '판 끝' : '판이 끝났습니다';
+    /* 와이드에서는 선택 모달 바가 차례 안내 자리에 겹쳐 뜨므로 알약 글씨를 숨긴다(세로형은 위쪽에 남아 안내 역할) */
+    if (WIDE && (S.phase === 'go' || S.phase === 'shake')) hintText = '';
     var hintFs = WIDE ? 25 : (narrow ? 15.5 : 17);
     var hintH = WIDE ? 44 : 36;
     var hintY = WIDE ? 150 : 446;
     var hotHint = S.phase === 'go' || S.phase === 'shake';
-    c.save();
-    c.font = '900 ' + hintFs + 'px ' + FONT;
-    var htw = c.measureText(hintText).width;
-    var hpad = WIDE ? hintFs * 1.7 : (narrow ? hintFs * 1.3 : hintFs * 1.5);
-    var hw = Math.min(CW - 40, Math.ceil(htw + hpad));
-    rr(c, CW / 2 - hw / 2, hintY, hw, hintH, hintH / 2);
-    c.fillStyle = hotHint ? 'rgba(70,20,8,.94)' : 'rgba(4,12,26,.9)'; c.fill();
-    c.strokeStyle = hotHint ? 'rgba(255,196,96,1)' : 'rgba(255,220,130,.9)'; c.lineWidth = 2.6; c.stroke();
-    c.fillStyle = hotHint ? '#fff3b0' : '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.fillText(hintText, CW / 2, hintY + hintH / 2 + Math.max(1, hintFs * 0.05));
-    c.restore();
+    if (hintText) {
+      c.save();
+      c.font = '900 ' + hintFs + 'px ' + FONT;
+      var htw = c.measureText(hintText).width;
+      var hpad = WIDE ? hintFs * 1.7 : (narrow ? hintFs * 1.3 : hintFs * 1.5);
+      var hw = Math.min(CW - 40, Math.ceil(htw + hpad));
+      rr(c, CW / 2 - hw / 2, hintY, hw, hintH, hintH / 2);
+      c.fillStyle = hotHint ? 'rgba(70,20,8,.94)' : 'rgba(4,12,26,.9)'; c.fill();
+      c.strokeStyle = hotHint ? 'rgba(255,196,96,1)' : 'rgba(255,220,130,.9)'; c.lineWidth = 2.6; c.stroke();
+      c.fillStyle = hotHint ? '#fff3b0' : '#ffffff'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(hintText, CW / 2, hintY + hintH / 2 + Math.max(1, hintFs * 0.05));
+      c.restore();
+    }
 
     /* 내 먹은 패 (왼쪽 라벨 알약 포함) */
     drawTakenRow(c, 0, PLAYER_TAKEN_Y);
@@ -3363,8 +3477,8 @@
                   '<b>7점</b>부터 <b>고/스톱</b> · 고마다 +1점, <b>3고부터 ×2</b> (4고 ×4)<br>' +
                   '<b>쪽·따닥·쓸·폭탄</b> → 상대 피 1장 · <b>자뻑</b> → 2장<br>' +
                   '<b>광박</b>(상대 광 0) · <b>피박</b>(상대 피 7장 이하) · <b>고박</b> · <b>멍따</b>(열끗 7장~) ×2<br>' +
-                  '점수: 3광 3점(비광 2)·4광 4·5광 15 · 고도리 5 · 홍/청/초단 3 · 열끗·띠 5장~ 1점씩 · 피 10장~ 1점씩(오동·비 쌍피 2장, 보너스 2피 2장, 보너스 3피 3장)<br>' +
-                  '<b>보너스 2피·3피</b>는 손패에서 내면 바로 피로 먹고 덱에서 한 장 더 받아 계속 칩니다' +
+                  '점수: 3광 3점(비광 2)·4광 4·5광 15 · 고도리 5 · 홍/청/초단 3 · 열끗·띠 5장~ 1점씩 · 피 10장~ 1점씩(오동·비 쌍피는 11·12월 일반 패로 피 2장, 보너스 2피 2장, 보너스 3피 3장)<br>' +
+                  '<b>11월 오동 쌍피·12월 비 쌍피</b>는 다른 11월·12월 패와 짝을 맞춰 치고 먹는 일반 패 · <b>보너스 2피·3피</b>만 손패에서 내면 바로 피로 먹고 덱에서 한 장 더 받아 계속 칩니다' +
                 '</div>' +
               '</details>' +
               '<div class="mg-actions">' +
@@ -3557,8 +3671,28 @@
       },
       takenRects: function (p) {
         var g = takenRowGeom(p);
-        var y = p === 1 ? AI_TAKEN_Y : PLAYER_TAKEN_Y;
-        return g.list.map(function (c, i) { return { id: c.id, x: g.x0 + i * g.step, y: y, w: TAKEN_W, h: TAKEN_H }; });
+        var out = [];
+        for (var gi = 0; gi < g.groups.length; gi++) {
+          var grp = g.groups[gi];
+          for (var k = 0; k < grp.cards.length; k++) {
+            var cc = grp.cards[k];
+            out.push({ id: cc.card.id, x: cc.x, y: cc.y, w: cc.w, h: cc.h, group: grp.key, g: gi });
+          }
+        }
+        return out;
+      },
+      takenGroups: function (p) {
+        var g = takenRowGeom(p);
+        return {
+          p: p, y: g.y, startX: g.startX, totalW: g.totalW, step: g.step, gap: g.gap, trayPadY: g.trayPadY,
+          groups: g.groups.map(function (grp) {
+            return {
+              key: grp.key, label: grp.label, count: grp.count, badgeValue: grp.badgeValue, badgeText: grp.badgeText,
+              x: grp.x, y: grp.y, w: grp.w, h: grp.h, badge: grp.badge, step: grp.step,
+              cards: grp.cards.map(function (cc) { return { id: cc.card.id, x: cc.x, y: cc.y, w: cc.w, h: cc.h }; })
+            };
+          })
+        };
       },
       textW: function (text, fs) {
         var cv = document.createElement('canvas');
