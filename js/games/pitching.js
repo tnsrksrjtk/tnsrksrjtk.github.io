@@ -11,27 +11,44 @@
      손 앞에서 콤팩트한 스트라이크 존과 타점 원, 꺾여 날아가는 궤적선이 선명하게 보인다 */
   var W = 960, H = 600;
   var SCENE_UP = 64;                                    // 무대(홈 스테이지·마운드·투수) 전체를 화면 위로 끌어올린 이동량
-  var ZONE = { x0: 443, x1: 517, y0: 164, y1: 244 };   // 스트라이크 존(포수 쪽 평면) — 74×80, 타자 가슴~무릎 높이·화면 중앙 부근
-  var ZCX = 480, ZCY = 204;
+  /* ── 홈 스테이지(포수·타자·심판·홈마크) 원근 변환 ──
+     포수·타자·존을 화면 위쪽(안내 배지 바로 아래)까지 끌어올리고 살짝 축소해
+     투수~홈플레이트 화면 거리를 길게(원거리 시점) 만든다. 변화구 궤적이 훨씬 크게 보인다.
+     old→new: nx = 480 + s*(ox-480), ny = (273+dy) + s*(oy-273) */
+  var HOME_T = { s: 0.88, dy: -42, px: 480, baseOld: 273, baseNew: 231 };
+  function homeNewX(ox) { return HOME_T.px + HOME_T.s * (ox - HOME_T.px); }
+  function homeNewY(oy) { return HOME_T.baseNew + HOME_T.s * (oy - HOME_T.baseOld); }
+  /* 스트라이크 존(포수 쪽 평면) — 원래 74×80(443..517, 164..244)을 HOME_T로 옮긴 위치 (약 65×70) */
+  var ZONE = { x0: 447.4, x1: 512.6, y0: 135.1, y1: 205.5 };
+  var ZCX = 480, ZCY = 170.3;
   var REL = { x: 480, y: 422 };                         // 투수 손 릴리스 지점 (시선 시작점 — 화면 아래 중앙)
   var WINDUP_T = 0.34;                                  // 와인드업 시간(초)
   var MAX_PULL = 170;                                   // 슬링샷 최대 당김(px)
   var MAX_PULL_CSS = 105;                               // 모바일·PC 공통 손가락/마우스 당김 기준(css px)
   var DT = 1 / 120;                                     // 물리 고정 스텝
   var BEST_KEY = 'best_pitching';
-  var CORNER = 12;                                      // 코너 존 두께(px)
+  var CORNER = 10.6;                                    // 코너 존 두께(px) — 존 축소 비율에 맞춤
   var MAX_OUTS = 3, MAX_RUNS = 3;
   var AIM_LIM = { x0: ZONE.x0 - 20, x1: ZONE.x1 + 20, y0: ZONE.y0 - 10, y1: ZONE.y1 + 18 };
   var BALL_R0 = 13, BALL_R1 = 4.2;
-  /* ── 제구·스피드 왕복 게이지 ──
-     바늘이 좌우로 왔다 갔다 하다가 중앙 기준선(스윗스팟)에 딱 맞을 때 누르면 100% 제구·풀스피드,
-     기준선에서 멀수록 구속이 떨어지고 제구가 흔들리다가(실투) 한가운데 몰리거나 존 밖으로 빠진다 */
+  /* ── 2단계 왕복 게이지 ──
+     ① 제구력 게이지(먼저): 중앙 기준선(스윗스팟)에 딱 맞출수록 조준한 곳에 정확히 꽂히고 변화 각도도 100%,
+        멀어질수록 궤적이 흔들리다가 실투(한가운데 몰림 또는 존 밖)가 된다.
+     ② 스피드 게이지(이어서): 왼쪽(느리게) ↔ 오른쪽(빠르게) 완급 조절 — 누른 위치 그대로 구속이 정해지고,
+        빠를수록 구질 위력(변화 폭)이 살아나고 느릴수록 변화가 약해진다.
+     두 게이지 모두 예전(1.9초 왕복)보다 약 1.45~1.7배 빠르게 왕복한다 */
   var GAUGE = {
-    SWEEP_T: 0.95,       // 좌→우 한 번 스윙 시간(초) — 스테이지가 오를수록 조금씩 짧아진다
+    SWEEP_T: 0.61,       // 좌→우 한 번 스윙 시간(초) — 기존 0.95의 약 1.56배 속도
+    SWEEP_STEP: 0.029,   // 스테이지(이닝)가 오를수록 짧아지는 양
+    SWEEP_MIN: 0.40,     // 아무리 높은 이닝이라도 이보다 빠르지는 않다 (기존 0.62의 약 1.55배 속도)
+    SPEED_STEP_MUL: 0.94,// ② 스피드 게이지는 ①보다 살짝 더 빠르게
+    BOLT_MUL: 0.90,      // ⚡번개 마구는 두 게이지 모두 더 쫀득하게
     PERFECT: 0.075,      // |p| ≤ PERFECT → 완벽 제구
-    GOOD: 0.28,          // 약간 빗나감 — 구속·제구 살짝 흔들림
+    GOOD: 0.28,          // 약간 빗나감 — 제구가 살짝 흔들림
     WILD: 0.58,          // |p| ≥ WILD → 실투(가운데 몰림 또는 존 밖 폭투/볼)
-    MAX_DEV: 15          // 흔들림 구간에서 좌우로 밀리는 최대 px
+    MAX_DEV: 15,         // 흔들림 구간에서 좌우로 밀리는 최대 px
+    SPEED_W_MAX: 1.05,   // ② 스피드 게이지 오른쪽 끝 = 구종 기본 구속의 105%
+    SPEED_W_MIN: 0.70    // ② 스피드 게이지 왼쪽 끝 = 구종 기본 구속의 70%
   };
   var TEAM_COLORS = ['#2f5fd0', '#d7263d', '#169155', '#7a3fd0', '#c2570c', '#0e7490'];
 
@@ -188,8 +205,9 @@
     // 꺾임 12% 증폭 + 무지개 번개 잔상
     var bolt = (type !== 'fastball' && mag >= 0.90 && diag >= 0.42);
     if (bolt) { bx *= 1.12; by = -10 + (by + 10) * 1.12; }
-    bx = clamp(bx, -132, 132);
-    by = clamp(by, -28, 140);
+    /* 홈플레이트를 위로 멀리 옮긴 만큼 변화 폭을 약 18% 키워 궤적이 크게 휘어 보이게 한다 */
+    bx = clamp(bx * 1.18, -158, 158);
+    by = clamp(-10 + (by + 10) * 1.18, -34, 168);
     var pw = clamp(power, 20, 100);
     var T = def.baseT * (1.45 - 0.45 * (pw / 100));
     var kmh = Math.round(def.baseKmh * (0.78 + 0.22 * (pw / 100)));
@@ -352,6 +370,11 @@
     D += Math.min(0.22, (Math.abs(m.bx) + Math.max(0, m.by)) / 400);
     D += (inZone ? (1 - centerFrac) : 1) * 0.14;
     if (m.type === 'fastball') D -= centerFrac * 0.22;
+    // ② 스피드 게이지 완급 효과 — 느리게 던지면 타이밍을 빼앗고, 빠르게 던지면 속도로 압도한다
+    if (m.speedRatio) {
+      D += clamp((0.86 - m.speedRatio) * 1.1, 0, 0.22);   // 느린 완급구 보너스 (최대 +0.22)
+      D += clamp((m.speedRatio - 0.95) * 1.2, 0, 0.12);   // 강속구 보너스 (최대 +0.12)
+    }
     D = clamp(D, 0, 1);
 
     var pSwing, distNorm;
@@ -500,10 +523,10 @@
     emoji: '🥎',
     theme: 'pitching',
     tags: ['야구', '스포츠', '투수'],
-    desc: '당점 패드로 포심·슬라이더·커브·포크볼·체인지업을 고르고, 스트라이크 존을 클릭해 조준한 뒤 공을 당겨 놓아 제구·스피드 게이지 시작! 중앙 기준선에 맞춰 멈추면 완벽 제구, 벗어나면 실투! 코너 변화구로 헛스윙·루킹 삼진을 잡으세요.',
+    desc: '당점 패드로 포심·슬라이더·커브·포크볼·체인지업을 고르고, 스트라이크 존을 클릭해 조준한 뒤 공을 당겨 놓아 투구 시작! ① 제구력 게이지를 중앙 기준선에 맞춰 Space → 이어서 ② 스피드 게이지를 왼쪽(느리게)~오른쪽(빠르게) 원하는 구속에서 Space! 제구가 어긋나면 실투, 스피드를 낮추면 완급구가 된다. 코너 변화구로 헛스윙·루킹 삼진을 잡으세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return v === null || v === undefined ? '-' : Arcade.fmtNumber(v) + '점'; },
-    controls: '스트라이크 존 클릭·드래그로 코스 조준 · 공을 당겨 놓거나 톡 탭 → 제구·스피드 게이지 · 중앙 기준선에 맞춰 Space·클릭으로 확정 · ←→↑↓ 조준 · W/S 파워 · 당점 패드로 구종',
+    controls: '스트라이크 존 클릭·드래그로 코스 조준 · 공을 당겨 놓거나 톡 탭 → ① 제구력 게이지 Space → ② 스피드 게이지 Space · ←→↑↓ 조준 · W/S 파워 · 당점 패드로 구종',
 
     mount: function (root) {
       injectStyle();
@@ -512,7 +535,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>🥎 동구 마구 스트라이크</h1>' +
-              '<p class="sub">구종과 코스를 고르고, 제구·스피드 게이지를 중앙에 맞춰 완벽 제구로 삼진을 잡으세요!</p>' +
+              '<p class="sub">구종과 코스를 고르고, ① 제구력 → ② 스피드 게이지를 차례로 맞춰 완벽 제구로 삼진을 잡으세요!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="pt-score">0</span></div>' +
@@ -551,15 +574,14 @@
                 '<input class="pt-power" id="pt-power" type="range" min="20" max="100" step="5" value="60" />' +
               '</div>' +
               '<div class="pt-btns">' +
-                '<button class="btn primary pt-shoot" type="button" id="pt-shoot">⚾ 투구! (Space)</button>' +
-                '<button class="btn pt-reset-spin" type="button" id="pt-reset-spin">당점 초기화</button>' +
+                '<button class="btn primary pt-shoot" type="button" id="pt-shoot">⚾ 투구! (Space)</button>' +                '<button class="btn pt-reset-spin" type="button" id="pt-reset-spin">당점 초기화</button>' +
               '</div>' +
               '<div class="pt-scout" id="pt-scout">🕵️ 타자 정보</div>' +
               '<div class="pt-wind" id="pt-wind">💨 바람: 없음</div>' +
               '<p class="pt-rule" id="pt-rule"></p>' +
               '<div class="pt-modes"><button class="btn" type="button" id="pt-new">🔄 새 게임</button></div>' +
             '</div>' +
-            '<p class="pt-hint"><b>스트라이크 존을 클릭·드래그</b>해 코스를 조준하고, 화면 아래 <b>공을 당겨 놓거나 톡 탭</b>하면 <b>제구·스피드 게이지</b>가 나타나요. 바늘이 <b>중앙 기준선</b>에 왔을 때 <b>Space·클릭·탭</b>으로 멈추면 완벽 제구! 벗어날수록 구속이 떨어지고 <b>실투(가운데 몰림·존 밖)</b>가 나요. 오른쪽 <b>당점 패드</b>로 <b>포심·슬라이더·커브·포크볼·체인지업</b>을 고르세요 — 변화구는 조준한 곳으로 <b>홈 앞에서 확 휘어 꽂히고</b>, 당점을 대각선 끝까지 끌면 <b>⚡번개 마구</b>가 터져요!</p>' +
+            '<p class="pt-hint"><b>스트라이크 존을 클릭·드래그</b>해 코스를 조준하고, 화면 아래 <b>공을 당겨 놓거나 톡 탭</b>하면 <b>① 제구력 게이지</b>가 나타나요. 바늘이 <b>중앙 기준선</b>에 왔을 때 <b>Space·클릭·탭</b>으로 멈추면 완벽 제구! 이어서 <b>② 스피드 게이지</b>가 왕복하는데, <b>왼쪽(느리게)~오른쪽(빠르게)</b> 원하는 위치에서 한 번 더 <b>Space·클릭·탭</b>을 누르면 그대로 구속이 정해지며 투구! 제구가 빗나가면 <b>실투(가운데 몰림·존 밖)</b>, 스피드를 낮추면 느린 완급구가 돼요. 오른쪽 <b>당점 패드</b>로 <b>포심·슬라이더·커브·포크볼·체인지업</b>을 고르세요 — 변화구는 조준한 곳으로 <b>홈 앞에서 확 휘어 꽂히고</b>, 당점을 대각선 끝까지 끌면 <b>⚡번개 마구</b>가 터져요!</p>' +
           '</div>' +
         '</div>';
 
@@ -717,37 +739,43 @@
         // 홈 스테이지 둘레 은은한 조명 (잔디 영역만)
         c.save();
         c.beginPath(); c.rect(0, 100, W, H - 100); c.clip();
-        var glow = c.createRadialGradient(480, 262, 20, 480, 262, 250);
+        var HYG = homeNewY(262);
+        var glow = c.createRadialGradient(480, HYG, 18, 480, HYG, 220);
         glow.addColorStop(0, 'rgba(190,255,214,.15)'); glow.addColorStop(1, 'rgba(190,255,214,0)');
-        c.fillStyle = glow; c.beginPath(); c.ellipse(480, 262, 250, 200, 0, 0, Math.PI * 2); c.fill();
+        c.fillStyle = glow; c.beginPath(); c.ellipse(480, HYG, 220, 176, 0, 0, Math.PI * 2); c.fill();
         c.restore();
 
-        /* ── 홈플레이트 흙 원 (화면 중앙 위쪽으로 끌어올린 홈 스테이지) ── */
-        var HY = 262;
+        /* ── 홈플레이트 흙 원 (화면 위쪽 — 안내 배지 바로 아래 먼 홈 스테이지) ── */
+        var HY = homeNewY(262), HS = HOME_T.s;
         c.fillStyle = 'rgba(40,24,10,.26)';
-        c.beginPath(); c.ellipse(480, HY + 5, 132, 62, 0, 0, Math.PI * 2); c.fill();
-        var dg = c.createRadialGradient(480, HY - 8, 6, 480, HY + 4, 136);
+        c.beginPath(); c.ellipse(480, HY + 5 * HS, 132 * HS, 62 * HS, 0, 0, Math.PI * 2); c.fill();
+        var dg = c.createRadialGradient(480, HY - 8 * HS, 6, 480, HY + 4 * HS, 136 * HS);
         dg.addColorStop(0, '#d9a065'); dg.addColorStop(0.6, '#c2864c'); dg.addColorStop(1, '#a66b3c');
         c.fillStyle = dg;
-        c.beginPath(); c.ellipse(480, HY, 128, 60, 0, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.ellipse(480, HY, 128 * HS, 60 * HS, 0, 0, Math.PI * 2); c.fill();
         // 흙 원 경계선 — 밝은 테두리 + 바깥 그늘
-        c.strokeStyle = 'rgba(255,236,204,.45)'; c.lineWidth = 2.2;
-        c.beginPath(); c.ellipse(480, HY - 1, 125.6, 58.2, 0, 0, Math.PI * 2); c.stroke();
-        c.strokeStyle = 'rgba(84,46,16,.62)'; c.lineWidth = 3;
-        c.beginPath(); c.ellipse(480, HY, 128, 60, 0, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = 'rgba(255,236,204,.45)'; c.lineWidth = 2.0;
+        c.beginPath(); c.ellipse(480, HY - HS, 125.6 * HS, 58.2 * HS, 0, 0, Math.PI * 2); c.stroke();
+        c.strokeStyle = 'rgba(84,46,16,.62)'; c.lineWidth = 2.8;
+        c.beginPath(); c.ellipse(480, HY, 128 * HS, 60 * HS, 0, 0, Math.PI * 2); c.stroke();
         // 흙 결 (부드러운 원호)
-        c.strokeStyle = 'rgba(120,70,30,.15)'; c.lineWidth = 2;
+        c.strokeStyle = 'rgba(120,70,30,.15)'; c.lineWidth = 1.8;
         for (i = 0; i < 3; i++) {
-          c.beginPath(); c.ellipse(480, HY + 2, 46 + i * 30, 22 + i * 12, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+          c.beginPath(); c.ellipse(480, HY + 2 * HS, (46 + i * 30) * HS, (22 + i * 12) * HS, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
         }
-        // 1·3루 파울 라인 (홈플레이트 양옆 → 화면 아래 좌우로 벌어지는 선명한 흰 석회선)
+        // 1·3루 파울 라인 (홈플레이트 양옆 → 화면 아래 좌우로 벌어지는 선명한 흰 석회선 — 먼 홈 스테이지에서 화면 끝까지 연장)
         c.lineCap = 'round';
-        c.strokeStyle = 'rgba(10,24,30,.42)'; c.lineWidth = 8;
-        c.beginPath(); c.moveTo(466, 270); c.lineTo(14, 601); c.stroke();
-        c.beginPath(); c.moveTo(494, 270); c.lineTo(946, 601); c.stroke();
-        c.strokeStyle = 'rgba(255,255,255,.96)'; c.lineWidth = 4.6;
-        c.beginPath(); c.moveTo(466, 270); c.lineTo(14, 601); c.stroke();
-        c.beginPath(); c.moveTo(494, 270); c.lineTo(946, 601); c.stroke();
+        var FL0 = { x: homeNewX(466), y: homeNewY(270) }, FL1 = { x: homeNewX(494), y: homeNewY(270) };
+        var FLE = { x: homeNewX(14), y: homeNewY(601) }, FRE = { x: homeNewX(946), y: homeNewY(601) };
+        var extL = (H + 4 - FL0.y) / (FLE.y - FL0.y), extR = (H + 4 - FL1.y) / (FRE.y - FL1.y);
+        var FLE2 = { x: FL0.x + (FLE.x - FL0.x) * extL, y: H + 4 };
+        var FRE2 = { x: FL1.x + (FRE.x - FL1.x) * extR, y: H + 4 };
+        c.strokeStyle = 'rgba(10,24,30,.42)'; c.lineWidth = 7.4;
+        c.beginPath(); c.moveTo(FL0.x, FL0.y); c.lineTo(FLE2.x, FLE2.y); c.stroke();
+        c.beginPath(); c.moveTo(FL1.x, FL1.y); c.lineTo(FRE2.x, FRE2.y); c.stroke();
+        c.strokeStyle = 'rgba(255,255,255,.96)'; c.lineWidth = 4.2;
+        c.beginPath(); c.moveTo(FL0.x, FL0.y); c.lineTo(FLE2.x, FLE2.y); c.stroke();
+        c.beginPath(); c.moveTo(FL1.x, FL1.y); c.lineTo(FRE2.x, FRE2.y); c.stroke();
         // 마운드 흙 (화면 아래 — 투수가 서 있는 곳, 부드러운 그라데이션과 곡선 경계)
         var MY = 552;
         c.fillStyle = 'rgba(40,24,10,.24)';
@@ -898,7 +926,7 @@
           fx = S.aim.x; fy = S.aim.y;             // 미트는 최종 도착점(조준점)을 기다린다
         }
         var mp = catcherMittPos(fx, fy);
-        var mx = mp.x - 480, my = mp.y - 273;          // 발밑 원점 로컬 좌표
+        var mx = (mp.x - 480) / HOME_T.s, my = (mp.y - HOME_T.baseNew) / HOME_T.s;   // 발밑 원점 로컬 좌표(변환 전 스테이지 좌표)
         c.save();
         c.translate(480, 273);
         c.lineCap = 'round'; c.lineJoin = 'round';
@@ -1923,8 +1951,8 @@
         // 1) 글로우 (번개 마구는 보라빛 번개 글로우 한 겹 더)
         c.save();
         c.globalAlpha = 0.40 * alpha;
-        c.strokeStyle = m.color; c.lineWidth = 13; c.lineCap = 'round'; c.lineJoin = 'round';
-        c.shadowColor = m.color; c.shadowBlur = 15;
+        c.strokeStyle = m.color; c.lineWidth = 14.5; c.lineCap = 'round'; c.lineJoin = 'round';
+        c.shadowColor = m.color; c.shadowBlur = 16;
         c.beginPath(); c.moveTo(pts[0].x, pts[0].y);
         for (var i = 1; i < pts.length; i++) c.lineTo(pts[i].x, pts[i].y);
         c.stroke();
@@ -1937,9 +1965,9 @@
         }
         c.restore();
         // 2) 본선 (어두운 테두리 → 구종 색)
-        strokePath(c, pts, 'rgba(8,14,44,.80)', 7.0, 0.9 * alpha);
-        strokePath(c, pts, m.color, 4.4, 1.0 * alpha);
-        strokePath(c, pts, m.accent || '#ffffff', 1.4, 0.55 * alpha);
+        strokePath(c, pts, 'rgba(8,14,44,.80)', 7.6, 0.9 * alpha);
+        strokePath(c, pts, m.color, 4.9, 1.0 * alpha);
+        strokePath(c, pts, m.accent || '#ffffff', 1.6, 0.6 * alpha);
         // 3) 흐르는 점선 (손 → 홈 방향으로 흘러간다)
         c.save();
         c.globalAlpha = 0.95 * alpha;
@@ -2065,90 +2093,183 @@
           c.fillText((drag && drag.pulling ? '놓으면 게이지 시작!  ' : '') + (m.bolt ? '⚡번개 마구 ' : '') + m.name + ' · 파워 ' + S.power + '% · ' + m.kmh + 'km/h', W / 2, gy0 + gh + 15);
           // 공 안내 칩 (조준 중에만 — 존 위쪽 잔디에 띄운다)
           if (!drag || !drag.pulling) {
-            var hint = '🧤 공을 당겨 놓거나 톡 탭 → 제구 게이지!';
-            c.font = '900 10.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
-            var hw = c.measureText(hint).width + 20;
-            c.fillStyle = 'rgba(8,14,44,.76)';
-            rr(c, W / 2 - hw / 2, 104, hw, 20, 10); c.fill();
-            c.strokeStyle = 'rgba(255,226,122,.55)'; c.lineWidth = 1.2; c.stroke();
-            c.fillStyle = '#ffe27a'; c.fillText(hint, W / 2, 114.5);
+            var hint = '🧤 공을 당겨 놓거나 톡 탭 → ① 제구력 → ② 스피드 게이지!';
+            c.font = '900 11px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+            var hw = c.measureText(hint).width + 22;
+            c.fillStyle = 'rgba(8,14,44,.86)';
+            rr(c, W / 2 - hw / 2, 66, hw, 22, 11); c.fill();
+            c.strokeStyle = 'rgba(255,226,122,.6)'; c.lineWidth = 1.3; c.stroke();
+            c.fillStyle = '#ffe27a'; c.fillText(hint, W / 2, 77.5);
           }
         }
         c.restore();
       }
 
-      /* ── 제구·스피드 왕복 게이지 (바늘이 좌우로 왕복 — 중앙 기준선에 맞춰 누르면 완벽 제구) ── */
+      /* ── 2단계 왕복 게이지 ──
+         ① 제구력(위): 중앙 기준선(스윗스팟)에 맞출수록 조준한 곳에 정확히 꽂히고 변화 각도 100%
+         ② 스피드(아래): 왼쪽(느리게) ↔ 오른쪽(빠르게) 원하는 구속에서 누르면 그 구속으로 투구 */
+      var GAUGE_UI = { gx0: 276, gw: 408, gh: 24, py: 384, ph: 190 };
+      function gradeText(grade, live) {
+        if (grade === 'perfect') return live ? '지금! 완벽 제구 구간!' : '완벽 제구!';
+        if (grade === 'good') return live ? '양호 — 조금만 더!' : '양호';
+        if (grade === 'shake') return live ? '흔들림 주의!' : '흔들림';
+        return live ? '실투 위험!' : '실투!';
+      }
+      function gradeColor(grade) {
+        return grade === 'perfect' ? '#9fffc4' : (grade === 'good' ? '#ffe27a' : (grade === 'shake' ? '#ffb15a' : '#ff8a8a'));
+      }
       function drawGauge(c) {
-        if (S.over) return;
-        var p = gaugePos();
-        var gx0 = 282, gw = 396, gy0 = 474, gh = 24;
+        if (S.over || !S.gauge) return;
+        var g = S.gauge, step = g.step;
+        var gx0 = GAUGE_UI.gx0, gw = GAUGE_UI.gw, gh = GAUGE_UI.gh;
         var cx = gx0 + gw / 2;
         var xFor = function (q) { return cx + q * (gw / 2 - 10); };
+        var py = GAUGE_UI.py, ph = GAUGE_UI.ph;
+        var row1Y = py + 66, bar1Y = py + 74, cap1Y = bar1Y + gh + 14;
+        var row2Y = cap1Y + 18, bar2Y = row2Y + 8, cap2Y = bar2Y + gh + 14;
+
+        function track(kind, gy, p, mode, grade) {
+          var active = mode === 'active', locked = mode === 'locked';
+          var dim = active ? 1 : (locked ? 0.72 : 0.32);
+          c.save();
+          c.fillStyle = 'rgba(255,255,255,' + (active ? 0.15 : 0.08) + ')';
+          rr(c, gx0, gy, gw, gh, gh / 2); c.fill();
+          c.save();
+          rr(c, gx0, gy, gw, gh, gh / 2); c.clip();
+          if (kind === 'ctrl') {
+            c.globalAlpha = dim;
+            c.fillStyle = 'rgba(255,80,96,.60)';
+            c.fillRect(gx0, gy, xFor(-GAUGE.WILD) - gx0, gh);
+            c.fillRect(xFor(GAUGE.WILD), gy, gx0 + gw - xFor(GAUGE.WILD), gh);
+            c.fillStyle = 'rgba(255,206,80,.50)';
+            c.fillRect(xFor(-GAUGE.GOOD), gy, xFor(GAUGE.GOOD) - xFor(-GAUGE.GOOD), gh);
+            var sg = c.createLinearGradient(0, gy, 0, gy + gh);
+            sg.addColorStop(0, 'rgba(170,255,205,.98)'); sg.addColorStop(1, 'rgba(60,235,150,.98)');
+            c.fillStyle = sg;
+            c.fillRect(xFor(-GAUGE.PERFECT), gy, xFor(GAUGE.PERFECT) - xFor(-GAUGE.PERFECT), gh);
+            c.globalAlpha = 1;
+          } else {
+            // 스피드: 왼쪽 파랑(느리게) → 오른쪽 주황·빨강(빠르게)
+            c.globalAlpha = active ? 1 : (locked ? 0.85 : 0.30);
+            var pgd = c.createLinearGradient(gx0, 0, gx0 + gw, 0);
+            pgd.addColorStop(0, '#2f7cf6'); pgd.addColorStop(0.34, '#36d3ff');
+            pgd.addColorStop(0.56, '#ffe14d'); pgd.addColorStop(0.80, '#ff9f1c'); pgd.addColorStop(1, '#ff3d54');
+            c.fillStyle = pgd;
+            c.fillRect(gx0, gy, gw, gh);
+            c.globalAlpha = 1;
+          }
+          // 구분 눈금
+          c.globalAlpha = active ? 0.8 : 0.45;
+          c.strokeStyle = 'rgba(8,14,44,.5)'; c.lineWidth = 1.5;
+          for (var i = 1; i < 10; i++) {
+            if (i === 5) continue;
+            var tx = gx0 + gw * i / 10;
+            c.beginPath(); c.moveTo(tx, gy + gh * 0.3); c.lineTo(tx, gy + gh - gh * 0.3); c.stroke();
+          }
+          c.globalAlpha = 1;
+          c.restore();
+          // 중앙 기준선
+          if (active || locked) {
+            var pulse = active ? 0.5 + 0.5 * Math.sin(S.time * 10) : 0;
+            c.save();
+            c.shadowColor = kind === 'ctrl' ? 'rgba(160,255,190,.95)' : 'rgba(255,255,255,.9)';
+            c.shadowBlur = active ? 7 + pulse * 6 : 0;
+            c.strokeStyle = kind === 'ctrl' ? '#f2ffb8' : 'rgba(255,255,255,.85)';
+            c.lineWidth = active ? 3.4 : 2.2; c.lineCap = 'round';
+            c.beginPath(); c.moveTo(cx, gy - (active ? 6 : 3)); c.lineTo(cx, gy + gh + (active ? 6 : 3)); c.stroke();
+            c.restore();
+          }
+          // 바늘
+          if (mode === 'wait') return;
+          var nx = xFor(clamp(p, -1, 1));
+          var nCol = locked ? gradeColor(grade) : '#fff7c9';
+          c.save();
+          c.shadowColor = locked ? gradeColor(grade) : 'rgba(255,238,150,.95)';
+          c.shadowBlur = active ? 10 : 6;
+          c.fillStyle = nCol;
+          rr(c, nx - 2.8, gy - 6, 5.6, gh + 12, 2.8); c.fill();
+          c.restore();
+          c.fillStyle = locked ? gradeColor(grade) : '#ffe27a';
+          c.strokeStyle = 'rgba(8,14,44,.8)'; c.lineWidth = 1.4;
+          var triY = gy - (locked ? 6 : 10);
+          c.beginPath();
+          c.moveTo(nx, gy - 3); c.lineTo(nx - 6, triY); c.lineTo(nx + 6, triY);
+          c.closePath(); c.fill(); c.stroke();
+        }
+
+        var p1 = (step === 1) ? gaugePos() : (g.pCtrl != null ? g.pCtrl : 0);
+        var p2 = (step === 2) ? gaugePos() : 0;
+        var liveCtrl = gaugeGrade(p1);
+        var ctrlLockedGrade = g.ctrlGrade || liveCtrl;
+        var m = S.pitch;
+        var liveRatio = GAUGE.SPEED_W_MIN + (GAUGE.SPEED_W_MAX - GAUGE.SPEED_W_MIN) * clamp((p2 + 1) / 2, 0, 1);
+        var liveKmh = m ? Math.round(m.baseKmh * liveRatio) : 0;
+        var pctOf = function (ratio) { return Math.round(ratio * 100) + '%'; };
+
         c.save();
         /* 패널 */
-        c.fillStyle = 'rgba(8,14,44,.90)';
-        rr(c, gx0 - 18, gy0 - 46, gw + 36, gh + 80, 16); c.fill();
-        c.strokeStyle = 'rgba(255,226,122,.9)'; c.lineWidth = 2.2; c.stroke();
-        /* 제목 · 현재 상태 */
-        c.font = '900 15px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.fillStyle = 'rgba(8,14,44,.93)';
+        rr(c, gx0 - 24, py, gw + 48, ph, 16); c.fill();
+        c.strokeStyle = step === 1 ? 'rgba(125,243,255,.95)' : 'rgba(255,200,90,.95)';
+        c.lineWidth = 2.4; c.stroke();
+        /* 헤더: 지금 어느 단계인지 한눈에 */
         c.textAlign = 'center'; c.textBaseline = 'middle';
-        c.fillStyle = '#ffe27a';
-        c.fillText('⚡ 스피드 · 제구 게이지 — 중앙 기준선에 맞춰 Space / 클릭!', cx, gy0 - 31);
-        var gradeNow = gaugeGrade(p);
-        var status = gradeNow === 'perfect' ? '지금! 완벽 제구 구간!' : (gradeNow === 'good' ? '양호' : (gradeNow === 'shake' ? '흔들림 주의' : '실투 위험!'));
-        c.font = '900 12.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
-        c.fillStyle = gradeNow === 'perfect' ? '#9fffc4' : (gradeNow === 'good' ? '#ffe27a' : '#ff9a8a');
-        c.fillText(status, cx, gy0 - 13);
-        /* 트랙 */
-        c.fillStyle = 'rgba(255,255,255,.14)';
-        rr(c, gx0, gy0, gw, gh, gh / 2); c.fill();
-        c.save();
-        rr(c, gx0, gy0, gw, gh, gh / 2); c.clip();
-        /* 실투 구간 (양 끝) */
-        c.fillStyle = 'rgba(255,80,96,.55)';
-        c.fillRect(gx0, gy0, xFor(-GAUGE.WILD) - gx0, gh);
-        c.fillRect(xFor(GAUGE.WILD), gy0, gx0 + gw - xFor(GAUGE.WILD), gh);
-        /* 굿 구간 */
-        c.fillStyle = 'rgba(255,206,80,.45)';
-        c.fillRect(xFor(-GAUGE.GOOD), gy0, xFor(GAUGE.GOOD) - xFor(-GAUGE.GOOD), gh);
-        /* 완벽 구간 (스윗스팟) */
-        var sg = c.createLinearGradient(0, gy0, 0, gy0 + gh);
-        sg.addColorStop(0, 'rgba(170,255,205,.95)'); sg.addColorStop(1, 'rgba(60,235,150,.95)');
-        c.fillStyle = sg;
-        c.fillRect(xFor(-GAUGE.PERFECT), gy0, xFor(GAUGE.PERFECT) - xFor(-GAUGE.PERFECT), gh);
-        /* 구분 눈금 */
-        c.strokeStyle = 'rgba(8,14,44,.5)'; c.lineWidth = 1.5;
-        for (var i = 1; i < 10; i++) {
-          var tx = gx0 + gw * i / 10;
-          c.beginPath(); c.moveTo(tx, gy0 + (i === 5 ? 0 : gh * 0.3)); c.lineTo(tx, gy0 + gh - (i === 5 ? 0 : gh * 0.3)); c.stroke();
+        c.font = '900 17px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.fillStyle = step === 1 ? '#9fe8ff' : '#ffe27a';
+        c.fillText(step === 1 ? '① 제구력 맞추기 — 중앙 기준선에 맞춰 Space / 클릭!'
+                             : '② 스피드 맞추기 — 원하는 구속에서 Space / 클릭!', cx, py + 21);
+        /* 현재 상태 줄 */
+        c.font = '900 13.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        if (step === 1) {
+          c.fillStyle = gradeColor(liveCtrl);
+          c.fillText(gradeText(liveCtrl, true), cx, py + 41);
+        } else {
+          c.fillStyle = '#cfe0ff';
+          c.fillText('✓ 제구력 ' + gradeText(ctrlLockedGrade, false) + '  ·  지금 구속 ' + liveKmh + 'km/h (' + pctOf(liveRatio) + ')', cx, py + 41);
         }
-        c.restore();
-        /* 중앙 기준선 (초록/노란 스윗스팟 선) */
-        var pulse = 0.5 + 0.5 * Math.sin(S.time * 9);
-        c.save();
-        c.shadowColor = 'rgba(160,255,190,.95)'; c.shadowBlur = 8 + pulse * 6;
-        c.strokeStyle = '#f2ffb8'; c.lineWidth = 3.6; c.lineCap = 'round';
-        c.beginPath(); c.moveTo(cx, gy0 - 8); c.lineTo(cx, gy0 + gh + 8); c.stroke();
-        c.restore();
-        /* 라벨 */
-        c.font = '900 10px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
-        c.textAlign = 'left'; c.fillStyle = '#ff9aa6';
-        c.fillText('실투', gx0 + 4, gy0 + gh + 14);
+
+        /* ① 제구력 줄 */
+        c.font = '900 14.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.textAlign = 'left';
+        c.fillStyle = step === 1 ? '#9fe8ff' : 'rgba(160,200,235,.75)';
+        c.fillText('① 제구력', gx0, row1Y);
         c.textAlign = 'right';
-        c.fillText('실투', gx0 + gw - 4, gy0 + gh + 14);
-        c.textAlign = 'center'; c.fillStyle = '#9fffc4';
-        c.fillText('완벽 제구', cx, gy0 + gh + 14);
-        /* 바늘 */
-        var nx = xFor(p);
-        c.save();
-        c.shadowColor = 'rgba(255,238,150,.95)'; c.shadowBlur = 10;
-        c.fillStyle = '#fff7c9';
-        rr(c, nx - 2.6, gy0 - 7, 5.2, gh + 14, 2.6); c.fill();
-        c.restore();
-        c.fillStyle = '#ffe27a';
-        c.strokeStyle = 'rgba(8,14,44,.8)'; c.lineWidth = 1.4;
-        c.beginPath(); c.moveTo(nx, gy0 - 4); c.lineTo(nx - 6, gy0 - 14); c.lineTo(nx + 6, gy0 - 14); c.closePath();
-        c.fill(); c.stroke();
+        if (step === 1) {
+          c.fillStyle = '#ffe27a'; c.font = '800 12.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+          c.fillText('중앙 = 완벽 제구', gx0 + gw, row1Y);
+        } else {
+          c.fillStyle = gradeColor(ctrlLockedGrade); c.font = '900 13.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+          c.fillText('✓ ' + gradeText(ctrlLockedGrade, false), gx0 + gw, row1Y);
+        }
+        track('ctrl', bar1Y, p1, step === 1 ? 'active' : 'locked', ctrlLockedGrade);
+        c.font = '900 10px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.textAlign = 'left'; c.fillStyle = step === 1 ? '#ff9aa6' : 'rgba(255,154,166,.6)';
+        c.fillText('실투', gx0 + 4, cap1Y);
+        c.textAlign = 'right'; c.fillText('실투', gx0 + gw - 4, cap1Y);
+        c.textAlign = 'center'; c.fillStyle = step === 1 ? '#9fffc4' : 'rgba(159,255,196,.6)';
+        c.fillText('완벽 제구', cx, cap1Y);
+
+        /* ② 스피드 줄 */
+        c.font = '900 14.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.textAlign = 'left';
+        c.fillStyle = step === 2 ? '#ffe27a' : 'rgba(255,226,122,.55)';
+        c.fillText('② 스피드', gx0, row2Y);
+        c.textAlign = 'right';
+        if (step === 1) {
+          c.fillStyle = 'rgba(200,212,255,.6)'; c.font = '800 12.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+          c.fillText('제구력 확정 후 시작', gx0 + gw, row2Y);
+        } else {
+          c.fillStyle = '#ffe27a'; c.font = '900 13.5px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+          c.fillText(liveKmh + ' km/h (' + pctOf(liveRatio) + ')', gx0 + gw, row2Y);
+        }
+        track('speed', bar2Y, p2, step === 2 ? 'active' : 'wait', 'good');
+        c.font = '900 10px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+        c.textAlign = 'left'; c.fillStyle = step === 2 ? '#7cc4ff' : 'rgba(124,196,255,.55)';
+        c.fillText('🐢 느리게', gx0 + 4, cap2Y);
+        c.textAlign = 'right'; c.fillStyle = step === 2 ? '#ff9a8a' : 'rgba(255,154,138,.55)';
+        c.fillText('빠르게 🐇', gx0 + gw - 4, cap2Y);
+        c.textAlign = 'center'; c.fillStyle = step === 2 ? '#fff2b8' : 'rgba(255,242,184,.55)';
+        c.fillText('완급 조절', cx, cap2Y);
         c.restore();
       }
 
@@ -2163,6 +2284,10 @@
         var acc = m ? (m.accent || '#ffffff') : '#ffffff';
         var t = S.time;
         var a, b, k, lf, w;
+        /* ② 스피드 게이지 완급 연출: 느린 공은 잔상이 가늘고 옅게, 빠른 공은 굵고 밝게 + 스피드선 */
+        var spd = (m && m.speedRatio) ? clamp((m.speedRatio - GAUGE.SPEED_W_MIN) / (GAUGE.SPEED_W_MAX - GAUGE.SPEED_W_MIN), 0, 1) : 0.5;
+        var sfW = 0.78 + 0.55 * spd;        // 리본 굵기 배율 0.78 → 1.33
+        var sfA = 0.58 + 0.62 * spd;        // 리본 밝기 배율 0.58 → 1.20
         c.save();
         c.lineCap = 'round'; c.lineJoin = 'round';
         // 1) 바깥 글로우 리본
@@ -2170,8 +2295,8 @@
           a = tr[i - 1]; b = tr[i]; k = i / (n - 1); lf = clamp(b.life, 0, 1);
           if (lf <= 0.01) continue;
           w = b.r * (0.55 + 1.55 * k);
-          c.globalAlpha = 0.14 * lf * (0.35 + 0.65 * k);
-          c.strokeStyle = col; c.lineWidth = w * (style === 'arc' ? 4.4 : style === 'blade' ? 2.6 : 3.6);
+          c.globalAlpha = clamp(0.14 * lf * (0.35 + 0.65 * k) * sfA, 0, 1);
+          c.strokeStyle = col; c.lineWidth = w * (style === 'arc' ? 4.4 : style === 'blade' ? 2.6 : 3.6) * sfW;
           c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
         }
         // 2) 본 리본 + 밝은 코어
@@ -2179,12 +2304,32 @@
           a = tr[i - 1]; b = tr[i]; k = i / (n - 1); lf = clamp(b.life, 0, 1);
           if (lf <= 0.01) continue;
           w = b.r * (0.55 + 1.55 * k);
-          c.globalAlpha = 0.70 * lf * (0.30 + 0.70 * k);
-          c.strokeStyle = col; c.lineWidth = w * (style === 'blade' ? 1.0 : style === 'arc' ? 2.2 : 1.6);
+          c.globalAlpha = clamp(0.70 * lf * (0.30 + 0.70 * k) * sfA, 0, 1);
+          c.strokeStyle = col; c.lineWidth = w * (style === 'blade' ? 1.0 : style === 'arc' ? 2.2 : 1.6) * sfW;
           c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
-          c.globalAlpha = 0.90 * lf * (0.25 + 0.75 * k);
-          c.strokeStyle = acc; c.lineWidth = Math.max(0.7, w * (style === 'arc' ? 0.66 : 0.5));
+          c.globalAlpha = clamp(0.90 * lf * (0.25 + 0.75 * k) * sfA, 0, 1);
+          c.strokeStyle = acc; c.lineWidth = Math.max(0.7, w * (style === 'arc' ? 0.66 : 0.5) * sfW);
           c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+        }
+        // 2.5) 빠른 공 스피드선 — 구속이 빠를수록 공 뒤로 길게 뻗는 직선 잔상
+        if (spd > 0.55 && n > 6) {
+          var sfk = (spd - 0.55) / 0.45;                       // 0..1
+          var j0 = Math.max(2, n - Math.round(5 + 13 * sfk));
+          for (var sl = 0; sl < 3; sl++) {
+            var offK = (sl - 1) * (1.1 + 2.2 * sfk);
+            c.globalAlpha = 0.62 * sfk;
+            c.strokeStyle = sl === 1 ? '#ffffff' : acc;
+            c.lineWidth = 1.0 + 1.6 * sfk;
+            c.beginPath();
+            for (i = j0; i < n; i++) {
+              a = tr[i - 1]; b = tr[i]; k = i / (n - 1);
+              var sdx = b.x - a.x, sdy = b.y - a.y, sdl = Math.sqrt(sdx * sdx + sdy * sdy) || 1;
+              var pxn = -sdy / sdl, pyn = sdx / sdl, oo = offK * k;
+              var sx2 = b.x + pxn * oo, sy2 = b.y + pyn * oo;
+              if (i === j0) c.moveTo(sx2, sy2); else c.lineTo(sx2, sy2);
+            }
+            c.stroke();
+          }
         }
         // 3) 구종별 잔상 연출
         if (style === 'flame') {
@@ -2276,11 +2421,11 @@
         drawPitchTrail(c);
         var m = S.pitch;
         if (S.phase === 'aim' || S.phase === 'gauge') {
+          if (S.phase === 'gauge') return;            // 게이지 패널이 손 위치(REL)를 덮으므로 게이지 중에는 손의 공을 숨긴다
           var bobY = Math.sin(S.time * 1.7) * 1.4 * 1.2;   // 투수 손과 같은 호흡(보브) — 손가락이 공을 정확히 감싼다
           var bx = REL.x, by = REL.y + bobY;
-          drawBaseball(c, bx, by, BALL_R0, S.phase === 'gauge' ? S.ball.q : S.padQ);
+          drawBaseball(c, bx, by, BALL_R0, S.padQ);
           drawPitcherGrip(c, bx, by, BALL_R0);
-          if (S.phase === 'gauge') return;            // 게이지 중에는 공을 쥔 채로 바늘을 기다린다
           // 당김 가능 표시 링 (콤팩트)
           var ringR = 19.5 + Math.sin(S.time * 4) * 1.6;
           c.strokeStyle = 'rgba(255,226,122,.65)'; c.lineWidth = 2.2;
@@ -2303,12 +2448,13 @@
           var r = ballRAt(u);
           // 비행 중 공 주변 구종 색 후광 (번개 마구는 더 밝게)
           c.save();
-          var hr = r * (m.bolt ? 4.4 : 3.6);
+          var fspd = m.speedRatio ? clamp((m.speedRatio - GAUGE.SPEED_W_MIN) / (GAUGE.SPEED_W_MAX - GAUGE.SPEED_W_MIN), 0, 1) : 0.5;
+          var hr = r * ((m.bolt ? 4.4 : 3.6) + 1.2 * fspd);     // 빠른 공은 후광도 더 크게
           var hg = c.createRadialGradient(bp.x, bp.y, r * 0.35, bp.x, bp.y, hr);
           hg.addColorStop(0, m.bolt ? 'rgba(255,255,255,.85)' : 'rgba(255,255,255,.55)');
           hg.addColorStop(0.42, m.color);
           hg.addColorStop(1, 'rgba(8,14,44,0)');
-          c.globalAlpha = m.bolt ? 0.62 : 0.46; c.fillStyle = hg;
+          c.globalAlpha = clamp((m.bolt ? 0.62 : 0.46) * (0.62 + 0.66 * fspd), 0, 1); c.fillStyle = hg;
           c.beginPath(); c.arc(bp.x, bp.y, hr, 0, Math.PI * 2); c.fill();
           c.restore();
           drawBaseball(c, bp.x, bp.y, r, S.ball.q);
@@ -2382,7 +2528,7 @@
       /* ══ 타구 3D 원근 연출 ═══════════════════════════════════════════
          X: 좌우 · Z: 깊이(멀수록 +) · H: 지면 위 높이 — 소실점 원근(CAM)으로 화면에 투영한다
          타구는 임팩트 지점에서 하늘·그라운드로 날아가며 멀어질수록 작아지고 잔상 꼬리를 남긴다 */
-      var CAM = { f: 620, cx: 480, hor: 96, g0: 262 };
+      var CAM = { f: 620, cx: 480, hor: 96, g0: homeNewY(262) };
       function project3D(ba) {
         var s = CAM.f / (CAM.f + ba.Z);
         return {
@@ -2716,15 +2862,19 @@
         if (S.shake > 0.2) c.translate((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake);
         if (S.zoom > 0.001) {
           var zs = 1 + S.zoom;
-          c.translate(480, 250); c.scale(zs, zs); c.translate(-480, -250);
+          c.translate(480, 215); c.scale(zs, zs); c.translate(-480, -215);
         }
         if (bgCanvas) c.drawImage(bgCanvas, 0, 0);
+        /* 홈 스테이지(심판·포수·홈마크·타자)는 원거리 시점으로 위쪽에 배치 — HOME_T 변환 안에서 기존 좌표 그대로 그린다 */
+        c.save();
+        c.translate(HOME_T.px, HOME_T.baseNew); c.scale(HOME_T.s, HOME_T.s); c.translate(-HOME_T.px, -HOME_T.baseOld);
         drawUmpire(c);
         drawCatcher(c);
         drawHomeMarks(c);
-        drawDust(c);
         drawBatter(c);
+        c.restore();
         drawPitcher(c);
+        drawDust(c);
         drawZone(c);
         if (S.phase === 'aim') drawAim(c);
         else drawPathFx(c);
@@ -2998,9 +3148,16 @@
       }
       S.totalK = 0;
 
-      /* ── 제구·스피드 왕복 게이지 ─────────────────────────────── */
+      /* ── 2단계 왕복 게이지: ① 제구력 → ② 스피드 ───────────────── */
+      function gaugeSweep() {
+        var stage = Math.max(1, S.stage || 1);
+        var sweep = Math.max(GAUGE.SWEEP_MIN, GAUGE.SWEEP_T - GAUGE.SWEEP_STEP * (stage - 1));
+        if (S.gauge && S.gauge.step === 2) sweep *= GAUGE.SPEED_STEP_MUL;
+        if (S.pitch && S.pitch.bolt) sweep *= GAUGE.BOLT_MUL;
+        return sweep;
+      }
       function gaugePos() {
-        var sweep = Math.max(0.62, GAUGE.SWEEP_T - 0.045 * ((S.stage || 1) - 1));
+        var sweep = gaugeSweep();
         var t = Math.max(0, S.t || 0);
         var cyc = t / sweep;
         var k = cyc % 2;
@@ -3013,69 +3170,99 @@
         if (e < GAUGE.WILD) return 'shake';
         return 'wild';
       }
-      /* 게이지 오차(p: -1..+1) → 구속·제구 보정 결과 (순수 함수) */
-      function applyGauge(p, aim, m, rnd) {
+      /* 실투 위치 (존 한가운데 몰림 또는 존 밖) */
+      function wildSpot(kind, rnd) {
+        rnd = rnd || Math.random;
+        var zw = ZONE.x1 - ZONE.x0, zh = ZONE.y1 - ZONE.y0;
+        if (kind === 'middle') {
+          return { x: ZCX + (rnd() - 0.5) * zw * 0.30, y: ZCY - 4 + (rnd() - 0.5) * zh * 0.26 };
+        }
+        var side = Math.floor(rnd() * 3);
+        var dist = 10 + rnd() * 16;
+        if (side === 0) return { x: ZONE.x0 - dist, y: ZONE.y0 + rnd() * zh };
+        if (side === 1) return { x: ZONE.x1 + dist, y: ZONE.y0 + rnd() * zh };
+        return { x: ZONE.x0 + rnd() * zw, y: ZONE.y1 + dist };
+      }
+      /* ① 제구력 게이지 오차(p: -1..+1, 0=중앙) → 제구 보정·변화 위력 배율 (순수 함수) */
+      function applyControlGauge(p, rnd) {
         rnd = rnd || Math.random;
         var e = Math.abs(p);
         var grade = gaugeGrade(p);
-        var out = {
-          p: p, err: e, grade: grade, kmhMul: 1, speedMul: 1, dx: 0, dy: 0,
-          wild: null, absFinal: null, msg: '', sub: ''
-        };
-        if (grade === 'perfect') {
-          out.msg = '🎯 완벽 제구!'; out.sub = '100% 제구 · 풀스피드';
-          return out;
-        }
+        var out = { p: p, err: e, grade: grade, dx: 0, dy: 0, wild: null, absFinal: null, breakMul: 1, msg: '', sub: '' };
+        if (grade === 'perfect') { out.msg = '🎯 완벽 제구!'; out.sub = '제구 100% · 변화 각도 100%'; return out; }
+        var kg = (GAUGE.GOOD - GAUGE.PERFECT) / (GAUGE.WILD - GAUGE.PERFECT);
+        var k = clamp((e - GAUGE.PERFECT) / (GAUGE.WILD - GAUGE.PERFECT), 0, 1);
         if (grade === 'good') {
-          var k1 = clamp((e - GAUGE.PERFECT) / (GAUGE.WILD - GAUGE.PERFECT), 0, 1);
-          out.kmhMul = 1 - 0.07 * k1;
-          out.speedMul = 1 + 0.06 * k1;
-          out.dx = p * 9 * k1;
-          out.dy = 3 * k1;
+          var u1 = k / kg;                                  // 0..1
+          out.dx = p * 9 * u1;
+          out.dy = 3 * u1;
+          out.breakMul = 1 - 0.06 * u1;
           out.msg = '제구 성공'; out.sub = '살짝 흔들렸지만 괜찮아요';
           return out;
         }
         if (grade === 'shake') {
-          var k2 = clamp((e - GAUGE.PERFECT) / (GAUGE.WILD - GAUGE.PERFECT), 0, 1);
-          out.kmhMul = 1 - 0.14 * k2;
-          out.speedMul = 1 + 0.14 * k2;
-          out.dx = p * GAUGE.MAX_DEV * k2;
-          out.dy = 6 * k2;
-          out.msg = '⚠️ 제구 흔들림!'; out.sub = '구속도 떨어졌어요';
+          var u2 = clamp((k - kg) / (1 - kg), 0, 1);        // 0..1
+          out.dx = p * (9 + (GAUGE.MAX_DEV - 9) * u2);
+          out.dy = 3 + 3 * u2;
+          out.breakMul = 0.94 - 0.30 * u2;                  // 0.94 → 0.64
+          out.msg = '⚠️ 제구 흔들림!'; out.sub = '제구가 흔들려 변화도 약해져요';
           return out;
         }
-        /* 실투: 오차가 아주 크다 */
-        out.speedMul = 1 + 0.30;
-        if (rnd() < 0.5) {
-          out.wild = 'middle';
-          out.kmhMul = 0.80 + 0.06 * rnd();
-          out.absFinal = {
-            x: ZCX + (rnd() - 0.5) * (ZONE.x1 - ZONE.x0) * 0.30,
-            y: ZCY - 4 + (rnd() - 0.5) * (ZONE.y1 - ZONE.y0) * 0.26
-          };
+        /* 실투 */
+        out.wild = rnd() < 0.5 ? 'middle' : 'outside';
+        out.breakMul = 0.50;
+        out.absFinal = wildSpot(out.wild, rnd);
+        if (out.wild === 'middle') {
           out.msg = '⚠️ 실투! 가운데 몰림!'; out.sub = '한가운데로 몰렸어요 — 장타 위험!';
         } else {
-          out.wild = 'outside';
-          out.kmhMul = 0.78 + 0.06 * rnd();
-          var side = Math.floor(rnd() * 3);
-          var dist = 10 + rnd() * 16;
-          var zw = ZONE.x1 - ZONE.x0, zh = ZONE.y1 - ZONE.y0;
-          if (side === 0) out.absFinal = { x: ZONE.x0 - dist, y: ZONE.y0 + rnd() * zh };
-          else if (side === 1) out.absFinal = { x: ZONE.x1 + dist, y: ZONE.y0 + rnd() * zh };
-          else out.absFinal = { x: ZONE.x0 + rnd() * zw, y: ZONE.y1 + dist };
           out.msg = '⚠️ 제구 흔들림!'; out.sub = '공이 존 밖으로 크게 빠졌어요!';
         }
         return out;
       }
+      /* ② 스피드 게이지 위치(p: -1=왼쪽 느리게 .. +1=오른쪽 빠르게) → 구속·변화 위력 배율 (순수 함수)
+         왼쪽 끝 = 기본 구속의 70% · 오른쪽 끝 = 105%. 누른 위치 그대로 구속이 정해진다 */
+      function applySpeedGauge(p, baseKmh) {
+        var v = clamp((clamp(p, -1, 1) + 1) / 2, 0, 1);
+        var ratio = GAUGE.SPEED_W_MIN + (GAUGE.SPEED_W_MAX - GAUGE.SPEED_W_MIN) * v;
+        return {
+          p: p, v: v, ratio: ratio,
+          kmh: Math.round((baseKmh || 130) * ratio),
+          speedMul: 1 / ratio,                 // 빠를수록 빨리, 느릴수록 늦게 도착
+          breakMul: 0.78 + 0.28 * v            // 빠를수록 구질 위력(변화 폭)이 살아난다
+        };
+      }
+      /* 두 게이지 결과를 합쳐 최종 투구 모델에 반영 */
+      function finalizePitch(m, g, rnd) {
+        rnd = rnd || Math.random;
+        var ctrl = g.ctrlResult, spd = g.speedResult;
+        var wild = ctrl.wild || null;
+        var grade = g.ctrlGrade;
+        var breakMul = ctrl.breakMul * spd.breakMul;
+        var fx = S.aim.x + ctrl.dx, fy = S.aim.y + ctrl.dy;
+        if (wild) { var w = ctrl.absFinal || wildSpot(wild, rnd); fx = w.x; fy = w.y; }
+        m.aim = { x: clamp(fx, ZONE.x0 - 40, ZONE.x1 + 40), y: clamp(fy, ZONE.y0 - 30, ZONE.y1 + 44) };
+        m.kmh = Math.max(80, spd.kmh);
+        m.T = m.baseT * spd.speedMul;
+        m.bx = m.baseBx * breakMul;
+        m.by = -10 + (m.baseBy + 10) * breakMul;
+        m.breakMul = breakMul;
+        m.speedRatio = spd.ratio;
+        m.wild = wild;
+        m.gaugeErr = g.pCtrl;
+        m.gaugeGrade = grade;
+        m.speedP = g.pSpeed;
+        m.res = judgePitch(m, m.aim, { balls: S.balls, strikes: S.strikes }, S.batter, rnd);
+        return { grade: grade, wild: wild, breakMul: breakMul, fx: fx, fy: fy };
+      }
 
-      /* ── 투구 시작: 조준 완료 → 게이지 등장(바늘 왕복 시작) ── */
+      /* ── 투구 시작: 조준 완료 → ① 제구력 게이지 등장(바늘 왕복 시작) ── */
       function shoot() {
         if (S.phase !== 'aim' || S.over) return;
         var m = pitchModel(S.spin, S.power, S.wind);
         m.aim = { x: S.aim.x, y: S.aim.y };
-        m.baseKmh = m.kmh; m.baseT = m.T;
+        m.baseKmh = m.kmh; m.baseT = m.T; m.baseBx = m.bx; m.baseBy = m.by;
         S.pitch = m;
-        S.gauge = { pAtLock: null, grade: null, wild: null };
+        S.gauge = { step: 1, pCtrl: null, ctrlGrade: null, ctrlWild: null, ctrlResult: null, pSpeed: null, speedResult: null };
         S.phase = 'gauge'; S.t = 0;
         S.swing = { active: false, done: false, t: 0, dur: 0.34, miss: false, dust: false };
         S.trail = []; S.hitTrail = []; S.dust = []; S.sparks = [];
@@ -3083,7 +3270,7 @@
         S.ball.q = S.padQ.slice();
         drag = null;
         hideBanner();
-        shootBtn.innerHTML = '⏱ 지금! <span class="kbd">Space</span>';
+        shootBtn.innerHTML = '① 제구력! <span class="kbd">Space</span>';
         shootBtn.classList.add('gauge-on');
         updateHud();
         SND.play('ui');
@@ -3091,56 +3278,58 @@
       }
       var startGauge = shoot;
 
-      /* ── 게이지 멈춤: 바늘 위치로 제구·구속을 확정하고 와인드업 시작 ── */
-      function lockGauge() {
-        if (S.phase !== 'gauge' || S.over || !S.pitch) return;
+      /* ── 게이지 멈춤(2단계): ① 제구력 확정 → ② 스피드로 이어가고, ② 확정 즉시 투구 ── */
+      function advanceGauge() {
+        if (S.phase !== 'gauge' || S.over || !S.pitch || !S.gauge) return;
+        var m = S.pitch, g = S.gauge;
         var p = gaugePos();
-        var m = S.pitch;
-        var g = applyGauge(p, S.aim, m, Math.random);
-        var fx = S.aim.x + g.dx, fy = S.aim.y + g.dy;
-        if (g.absFinal) { fx = g.absFinal.x; fy = g.absFinal.y; }
-        /* 게이지 보정량(흔들림·실투)만 최종 도착점에 반영 — 변화구의 큰 꺾임은 그대로 두고
-           조준한 곳(도착점)에 정확히 꽂히도록 aim을 확정한다 */
-        m.aim = {
-          x: clamp(fx, ZONE.x0 - 40, ZONE.x1 + 40),
-          y: clamp(fy, ZONE.y0 - 30, ZONE.y1 + 44)
-        };
-        m.kmh = Math.max(96, Math.round(m.baseKmh * g.kmhMul));
-        m.T = m.baseT * g.speedMul;
-        m.wild = g.wild;
-        m.gaugeErr = p;
-        m.gaugeGrade = g.grade;
-        m.res = judgePitch(m, m.aim, { balls: S.balls, strikes: S.strikes }, S.batter, Math.random);
-        S.gauge.pAtLock = p;
-        S.gauge.grade = g.grade;
-        S.gauge.wild = g.wild;
+        if (g.step === 1) {
+          /* ① 제구력 확정 */
+          var c = applyControlGauge(p, Math.random);
+          g.pCtrl = p; g.ctrlGrade = c.grade; g.ctrlWild = c.wild; g.ctrlResult = c;
+          g.step = 2; S.t = 0;                       // ② 스피드 게이지 시작 (바늘이 왼쪽 끝에서 다시 출발)
+          shootBtn.innerHTML = '② 스피드! <span class="kbd">Space</span>';
+          addPop(clamp(W / 2, 120, W - 120), GAUGE_UI.py - 12, '① 제구력 ' + gradeText(c.grade, false), gradeColor(c.grade), 16);
+          SND.play(c.grade === 'perfect' ? 'correct' : (c.wild ? 'wrong' : 'select'));
+          draw();
+          return;
+        }
+        /* ② 스피드 확정 → 최종 투구 */
+        var sres = applySpeedGauge(p, m.baseKmh);
+        g.pSpeed = p; g.speedResult = sres;
+        var fin = finalizePitch(m, g, Math.random);
+        g.grade = fin.grade; g.wild = fin.wild;
+        var fx = fin.fx, fy = fin.fy;
         S.phase = 'windup'; S.t = 0;
         shootBtn.innerHTML = '⚾ 투구! <span class="kbd">Space</span>';
         shootBtn.classList.remove('gauge-on');
-        /* 게이지 피드백 */
-        if (g.grade === 'perfect') {
-          showBanner('🎯 완벽 제구!', 'clear', 850);
-          addPop(clamp(fx, 110, W - 110), Math.max(70, fy - 28), '🎯 완벽 제구!', '#7dffa8', 19);
-          SND.play('correct');
-        } else if (g.grade === 'good') {
-          addPop(clamp(fx, 110, W - 110), Math.max(70, fy - 28), '제구 성공', '#cde7ff', 15);
-        } else if (g.grade === 'shake') {
-          showBanner('⚠️ 제구 흔들림!', 'boss', 900);
-          addPop(clamp(fx, 110, W - 110), Math.max(70, fy - 28), '⚠️ 흔들림!', '#ffb15a', 17);
-          SND.play('bounce');
-        } else if (g.wild === 'middle') {
+        updatePitchChip(m);
+        /* 게이지 피드백 — 실투는 ① 제구력에서만 나온다(② 스피드는 완급 조절) */
+        var grade = fin.grade, wild = fin.wild;
+        if (wild === 'middle') {
           showBanner('⚠️ 실투! 가운데 몰림!', 'boss', 1100);
           addPop(ZCX, ZONE.y0 - 20, '⚠️ 실투! 가운데 몰림!', '#ff6b7a', 18);
           SND.play('wrong');
-        } else {
+        } else if (wild === 'outside') {
           showBanner('⚠️ 제구 흔들림! 존 밖으로!', 'boss', 1100);
           addPop(clamp(fx, 120, W - 120), Math.max(60, Math.min(fy, 300)), '⚠️ 실투! 존 밖!', '#ff8a5a', 17);
           SND.play('wrong');
+        } else if (grade === 'perfect') {
+          showBanner('🎯 완벽 제구! ' + m.kmh + 'km/h!', 'clear', 850);
+          addPop(clamp(fx, 110, W - 110), Math.max(70, fy - 28), '🎯 완벽 제구!', '#7dffa8', 19);
+          SND.play('correct');
+        } else if (grade === 'good') {
+          addPop(clamp(fx, 110, W - 110), Math.max(70, fy - 28), '제구 성공', '#cde7ff', 15);
+        } else if (grade === 'shake') {
+          showBanner('⚠️ 제구 흔들림!', 'boss', 900);
+          addPop(clamp(fx, 110, W - 110), Math.max(70, fy - 28), '⚠️ 흔들림!', '#ffb15a', 17);
+          SND.play('bounce');
         }
         updateHud();
         SND.play('whoosh');
         draw();
       }
+      var lockGauge = advanceGauge;
 
       /* ── 결과 적용 ─────────────────────────────────────────────── */
       function finishBatter() {
@@ -3428,8 +3617,9 @@
           S.swing.t += dt;
           if (!S.swing.dust && S.swing.t / S.swing.dur > 0.26) {
             S.swing.dust = true;
-            spawnDust(BAT_X - 7, BAT_Y - 2, 4, 'rgba(232,200,150,.85)', 0.75);
-            spawnDust(BAT_X + 7, BAT_Y - 1, 3, 'rgba(232,200,150,.85)', 0.5);
+            var bdnx = homeNewX(BAT_X), bdny = homeNewY(BAT_Y);
+            spawnDust(bdnx - 6, bdny - 2, 4, 'rgba(232,200,150,.85)', 0.75);
+            spawnDust(bdnx + 6, bdny - 1, 3, 'rgba(232,200,150,.85)', 0.5);
           }
         }
       }
@@ -3456,13 +3646,16 @@
           // 타자 스윙 타이밍 — 변화구는 변화가 크게 꺾이기 전에 방망이가 먼저 지나가도록 살짝 이르게 휘둘러
           // '속아 넘어가는' 헛스윙을 만든다 (직구 0.19초 · 슬라이더 0.215초 · 커브·포크·체인지업 0.235초 전)
           var swingLead = 0.19 + (m.type === 'fastball' ? 0 : (m.type === 'slider' ? 0.025 : 0.045));
+          // ② 스피드 게이지 완급 조절 — 느린 공은 타자가 타이밍을 뺏겨 일찍 휘두르고, 빠른 공은 늦게 따라붙는다
+          if (m.speedRatio) swingLead = clamp(swingLead + (m.speedRatio < 0.85 ? (0.85 - m.speedRatio) * 0.42 : -(m.speedRatio - 0.85) * 0.16), 0.05, 0.34);
           if (m.res.swing && !S.swing.done && S.t >= Math.max(0, m.T - swingLead)) {
             S.swing.done = true; S.swing.active = true; S.swing.t = 0;
             SND.play('slash');
           }
-          // 공 회전(실밥) — 구종 회전 방향대로
+          // 공 회전(실밥) — 구종 회전 방향대로, 구속이 빠를수록 더 빠르게 돈다
           var rt = spinRates(S.spin, m.type);
-          rotateBall(S.ball.q, rt.wx, 0, rt.wz, dt);
+          var rotK = m.speedRatio ? clamp(m.speedRatio / 0.875, 0.6, 1.4) : 1;
+          rotateBall(S.ball.q, rt.wx, 0, rt.wz, dt * rotK);
           var u = clamp(S.t / m.T, 0, 1);
           var bp = ballPosAt(m, m.aim, u);
           S.ball.x = bp.x; S.ball.y = bp.y;
