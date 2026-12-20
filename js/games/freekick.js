@@ -47,7 +47,8 @@
   var CAP_FLOOR = 2;                      // 최고점 상한 하한(A + CAP_FLOOR)
   var AIM_CLAMP = 320;                    // 좌우 조준을 골대 밖까지 허용(커브로 감아 넣기) — 먼 거리에서도 화면 양끝까지 커서=조준점 1:1
   var ELEV_DEFAULT = 0.5;                 // 기본 조준 높이(0=땅볼 ~ 1=탑 코너)
-  var POWER_HALF = 0.72;                  // 2단계 왕복 파워 게이지: 약하게→강하게 한쪽 편도 시간(초)
+  var POWER_HALF = 0.72;                  // 2단계 왕복 파워 게이지: 기본 한쪽 편도 시간(초) — 라운드별 배속(POWER_SPEED_BY_ROUND)으로 나눠 쓴다
+  var POWER_SPEED_BY_ROUND = [1.45, 1.52, 1.60, 1.68, 1.77, 1.85];  // 라운드별 왕복 파워 게이지 배속(64강 1.45배 → 결승 1.85배, 편도 0.50초 → 0.39초)
   var AIM_PREVIEW_POWER = 60;             // 1단계(위치 지정) 궤적 미리보기에 쓰는 기준 파워(%)
   var DIST_BASE = 414;                    // 64강 키커-골라인 거리
 
@@ -3838,7 +3839,8 @@
         // ② 왕복 파워 게이지: 약하게(0%) ↔ 강하게(100%) — 바늘 위치가 곧 그 순간의 힘(power)
         if (S.phase === 'power' && !S.over) {
           S.powerT += dt;
-          var pu = (S.powerT / POWER_HALF) % 2;
+          var pSpd = POWER_SPEED_BY_ROUND[clamp(S.round | 0, 0, POWER_SPEED_BY_ROUND.length - 1)];
+          var pu = (S.powerT / (POWER_HALF / pSpd)) % 2;
           S.power = (pu < 1 ? pu : 2 - pu) * 100;
           syncPowerUi();
         }
