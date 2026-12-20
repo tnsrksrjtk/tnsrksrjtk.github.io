@@ -26,17 +26,21 @@
       '.zr-banner.good{color:#8dffb8;text-shadow:0 3px 0 rgba(0,0,0,.88),0 0 18px rgba(60,255,150,.75)}',
       '.zr-touch{position:absolute;left:0;right:0;bottom:6px;z-index:9;display:flex;justify-content:space-between;align-items:flex-end;gap:6px;padding:0 8px;pointer-events:none}',
       '.zr-tbtn{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;',
-      '  min-height:46px;min-width:62px;padding:6px 11px;font-size:12px;font-weight:900;border-radius:12px;line-height:1.1;white-space:nowrap;',
+      '  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;',
+      '  min-height:48px;min-width:78px;padding:5px 9px;font-size:12px;font-weight:900;border-radius:12px;line-height:1.05;white-space:nowrap;',
       '  border:2px solid rgba(255,255,255,.42);background:rgba(14,18,44,.74);color:#eef3ff;box-shadow:0 3px 0 rgba(0,0,0,.6);backdrop-filter:blur(2px);cursor:pointer}',
+      '.zr-tbtn .zr-tl{display:block;font-size:12px;font-weight:900;letter-spacing:.01em;line-height:1.1}',
+      '.zr-tbtn .zr-tk{display:block;font-family:var(--mono);font-size:9px;font-weight:900;line-height:1.2;padding:1px 5px;border-radius:5px;background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.38);color:#fff}',
       '.zr-tbtn:active,.zr-tbtn.is-down{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.6);filter:brightness(1.18)}',
-      '.zr-gas{background:linear-gradient(180deg,#ffe88f 0%,#ffb52e 55%,#ef8a12 100%);color:#241302;border-color:#fff0c0;min-width:92px}',
+      '.zr-gas{background:linear-gradient(180deg,#ffe88f 0%,#ffb52e 55%,#ef8a12 100%);color:#241302;border-color:#fff0c0;min-width:84px}',
       '.zr-boost{background:linear-gradient(180deg,#a8f0ff 0%,#28b6ff 55%,#1474e0 100%);color:#04182e;border-color:#c9f6ff}',
       '.zr-brake{background:rgba(170,36,58,.86);color:#fff;border-color:rgba(255,170,180,.6)}',
       '.zr-fire{background:rgba(64,34,16,.86);color:#ffd98a;border-color:rgba(255,190,100,.6)}',
-      '.zr-ov{position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;padding:8px;overflow:auto;',
+      '.zr-shop{background:linear-gradient(180deg,#f0c6ff 0%,#a66bff 52%,#6f3ad6 100%);color:#1a0838;border-color:#f2dcff;min-width:84px}',
+      '.zr-ov{position:absolute;inset:0;z-index:12;display:none;align-items:center;justify-content:center;padding:8px;overflow:auto;pointer-events:none;',
       '  background:radial-gradient(circle at 50% 45%, rgba(10,14,40,.42), rgba(3,4,12,.76));backdrop-filter:blur(1px);-webkit-backdrop-filter:blur(1px)}',
       '.zr-ov.show{display:flex;animation:fadeIn .18s ease}',
-      '.zr-ov-card{width:min(100%,430px);text-align:center;background:linear-gradient(180deg,#181d42 0%,#0d1128 100%);border:2px solid #ffd66b;border-radius:16px;',
+      '.zr-ov-card{pointer-events:auto;width:min(100%,430px);text-align:center;background:linear-gradient(180deg,#181d42 0%,#0d1128 100%);border:2px solid #ffd66b;border-radius:16px;',
       '  padding:14px 14px 12px;box-shadow:0 12px 30px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.14);color:#fff}',
       '.zr-ov-card h3{margin:0 0 3px;font-size:clamp(17px,2.6vw,24px);font-weight:900;color:#ffe27a;letter-spacing:-.02em;text-shadow:0 0 14px rgba(255,200,61,.4)}',
       '.zr-ov-card.clear{border-color:#7dffb4;box-shadow:0 12px 30px rgba(0,0,0,.55),0 0 26px rgba(60,255,150,.28),inset 0 1px 0 rgba(255,255,255,.14)}',
@@ -56,86 +60,90 @@
       '.zr-ov-card .ov-actions{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:2px}',
       '.zr-ov-card .ov-actions .btn{min-height:40px;font-size:12px;padding:6px 10px;flex:1 1 auto}',
       '.zr-ov-card .new-record{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:#ffd23d;color:#3a1a04;font-size:11.5px;font-weight:900}',
-      '.zr-panel{width:100%;max-width:960px;display:flex;flex-direction:column;gap:7px}',
-      '.zr-toprow{display:flex;gap:5px;align-items:center}',
-      '.zr-stages{display:flex;gap:4px;flex:1 1 auto;min-width:0}',
-      '.zr-stagebtn{flex:1 1 0;min-width:0;min-height:36px;border-radius:10px;font-size:11px;font-weight:900;padding:3px 3px;line-height:1.15;cursor:pointer;',
-      '  border:2px solid #253066;background:#eef1ff;color:#1c2258;box-shadow:0 3px 0 #10174d}',
-      '.zr-stagebtn.is-active{background:linear-gradient(180deg,#ffe88f 0%,#ffb52e 55%,#ef8a12 100%);border-color:#fff0c0;color:#241302;box-shadow:0 3px 0 #8a4a00}',
+      '.zr-panel{width:100%;max-width:960px;display:flex;flex-direction:column;gap:5px}',
+      '.zr-toprow{display:flex;gap:4px;align-items:center}',
+      '.zr-stages{display:flex;gap:3px;flex:1 1 auto;min-width:0}',
+      '.zr-stagebtn{flex:1 1 0;min-width:0;min-height:30px;border-radius:8px;font-size:9.5px;font-weight:900;padding:2px 1px;line-height:1.12;cursor:pointer;',
+      '  border:2px solid #253066;background:#eef1ff;color:#1c2258;box-shadow:0 2px 0 #10174d}',
+      '.zr-stagebtn.is-active{background:linear-gradient(180deg,#ffe88f 0%,#ffb52e 55%,#ef8a12 100%);border-color:#fff0c0;color:#241302;box-shadow:0 2px 0 #8a4a00}',
       '.zr-stagebtn:disabled{opacity:.5;filter:grayscale(.6);cursor:not-allowed}',
-      '.zr-wallet{font-family:var(--mono);font-weight:900;font-size:12.5px;color:#3a1c04;background:linear-gradient(180deg,#ffe88f,#ffc83d);border:2px solid #fff0c0;',
-      '  border-radius:999px;padding:4px 9px;white-space:nowrap;box-shadow:0 2px 0 #8a4a00}',
-      '.zr-go{width:100%;min-height:44px;font-size:15px;font-weight:900;border-radius:12px}',
-      '.zr-tabs{display:flex;gap:5px}',
-      '.zr-tab{flex:1 1 0;min-height:38px;border-radius:11px;border:2px solid #253066;background:#eef1ff;color:#25306a;font-weight:900;font-size:12.5px;cursor:pointer;box-shadow:0 3px 0 #10174d;white-space:nowrap}',
-      '.zr-tab.is-active{background:linear-gradient(180deg,#9df3c0 0%,#27c47a 60%,#128f57 100%);color:#04200f;border-color:#d8ffe8;box-shadow:0 3px 0 #075632}',
-      '.zr-tabbody{display:flex;flex-direction:column;gap:7px;background:rgba(9,15,45,.6);border:2px solid rgba(140,170,255,.3);border-radius:14px;padding:9px 9px;',
+      '.zr-wallet{font-family:var(--mono);font-weight:900;font-size:11px;color:#3a1c04;background:linear-gradient(180deg,#ffe88f,#ffc83d);border:2px solid #fff0c0;',
+      '  border-radius:999px;padding:3px 7px;white-space:nowrap;box-shadow:0 2px 0 #8a4a00}',
+      '.zr-go{width:100%;min-height:36px;font-size:13.5px;font-weight:900;border-radius:10px;padding:4px 8px}',
+      '.zr-restartbtn{width:100%;min-height:28px;font-size:10px;font-weight:900;border-radius:8px;padding:3px 8px;background:rgba(255,60,90,.16);border:1.5px solid rgba(255,120,140,.55);color:#ffc2cc;box-shadow:none;cursor:pointer}',
+      '.zr-restartbtn[hidden]{display:none}',
+      '.zr-tabs{display:flex;gap:4px}',
+      '.zr-tab{flex:1 1 0;min-height:32px;border-radius:9px;border:2px solid #253066;background:#eef1ff;color:#25306a;font-weight:900;font-size:11px;padding:2px 2px;cursor:pointer;box-shadow:0 2px 0 #10174d;white-space:nowrap}',
+      '.zr-tab.is-active{background:linear-gradient(180deg,#9df3c0 0%,#27c47a 60%,#128f57 100%);color:#04200f;border-color:#d8ffe8;box-shadow:0 2px 0 #075632}',
+      '.zr-tabbody{display:flex;flex-direction:column;gap:5px;background:rgba(9,15,45,.6);border:2px solid rgba(140,170,255,.3);border-radius:10px;padding:6px 6px;',
       '  box-shadow:inset 0 1px 0 rgba(160,200,255,.14)}',
-      '.zr-sect{display:flex;flex-direction:column;gap:5px}',
-      '.zr-secttitle{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11.5px;font-weight:900;color:#9fd8ff;letter-spacing:.03em;padding:0 2px}',
-      '.zr-secttitle small{font-size:10px;color:#8ea2d6;font-weight:700}',
-      '.zr-famhead{font-size:11px;font-weight:900;color:#ffe27a;padding:2px 2px 0;display:flex;justify-content:space-between;align-items:center}',
-      '.zr-famhead small{color:#93a6da;font-size:9.5px;font-weight:700}',
-      '.zr-carlist{display:flex;flex-direction:column;gap:4px}',
-      '.zr-car{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:5px 7px;border-radius:10px;cursor:pointer;',
+      '.zr-sect{display:flex;flex-direction:column;gap:4px}',
+      '.zr-secttitle{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:10px;font-weight:900;color:#9fd8ff;letter-spacing:.02em;padding:0 1px}',
+      '.zr-secttitle small{font-size:8.5px;color:#8ea2d6;font-weight:700}',
+      '.zr-famhead{font-size:9.5px;font-weight:900;color:#ffe27a;padding:1px 1px 0;display:flex;justify-content:space-between;align-items:center;gap:4px}',
+      '.zr-famhead small{color:#93a6da;font-size:8px;font-weight:700;white-space:nowrap}',
+      '.zr-carlist{display:flex;flex-direction:column;gap:3px}',
+      '.zr-car{display:flex;align-items:center;gap:4px;width:100%;text-align:left;padding:4px 5px;border-radius:8px;cursor:pointer;',
       '  border:1.5px solid rgba(140,170,255,.26);background:rgba(255,255,255,.06);color:#eef3ff}',
-      '.zr-car .zr-ce{font-size:19px;line-height:1;width:24px;text-align:center;flex:0 0 24px}',
+      '.zr-car .zr-ce{font-size:15px;line-height:1;width:19px;text-align:center;flex:0 0 19px}',
       '.zr-car .zr-ci{flex:1 1 auto;min-width:0}',
-      '.zr-car .zr-ci b{display:block;font-size:12px;font-weight:900;line-height:1.25}',
-      '.zr-car .zr-ci small{display:block;font-size:9.5px;color:#93a6da;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.zr-car .zr-ct{flex:0 0 auto;font-size:10px;font-weight:900;padding:3px 7px;border-radius:999px;white-space:nowrap;background:rgba(255,255,255,.12);color:#cfdaff}',
+      '.zr-car .zr-ci b{display:block;font-size:10.5px;font-weight:900;line-height:1.22}',
+      '.zr-car .zr-ci small{display:block;font-size:8.5px;color:#93a6da;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.zr-car .zr-ct{flex:0 0 auto;font-size:8.5px;font-weight:900;padding:2px 5px;border-radius:999px;white-space:nowrap;background:rgba(255,255,255,.12);color:#cfdaff}',
       '.zr-car.is-sel{border-color:#ffd66b;background:rgba(255,210,90,.14);box-shadow:0 0 0 1px rgba(255,214,107,.4) inset}',
       '.zr-car.is-sel .zr-ct{background:#ffd23d;color:#3a1a04}',
       '.zr-car.is-owned .zr-ct{background:rgba(52,245,165,.22);color:#b8ffe0;border:1px solid rgba(52,245,165,.5)}',
       '.zr-car.is-locked{opacity:.62}',
       '.zr-car.is-locked .zr-ct{background:rgba(255,255,255,.1);color:#b9c6ee}',
       '.zr-car.is-next .zr-ct{background:linear-gradient(180deg,#ffe88f,#ffc83d);color:#3a1a04}',
-      '.zr-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;padding:6px 8px;border-radius:10px;background:rgba(0,0,0,.22);border:1px solid rgba(140,170,255,.2)}',
-      '.zr-stat{display:flex;flex-direction:column;gap:2px}',
-      '.zr-stat span{display:flex;justify-content:space-between;font-size:9.5px;font-weight:800;color:#a9b8e4}',
+      '.zr-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 7px;padding:4px 6px;border-radius:8px;background:rgba(0,0,0,.22);border:1px solid rgba(140,170,255,.2)}',
+      '.zr-stat{display:flex;flex-direction:column;gap:1px}',
+      '.zr-stat span{display:flex;justify-content:space-between;gap:3px;font-size:8px;font-weight:800;color:#a9b8e4;white-space:nowrap}',
       '.zr-stat span b{color:#eef3ff;font-family:var(--mono)}',
-      '.zr-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}',
+      '.zr-bar{height:5px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden}',
       '.zr-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#33e08a,#9dff6a)}',
       '.zr-bar.b2 i{background:linear-gradient(90deg,#38b6ff,#8de6ff)}',
       '.zr-bar.b3 i{background:linear-gradient(90deg,#ffb52e,#ffe27a)}',
       '.zr-bar.b4 i{background:linear-gradient(90deg,#ff5c7a,#ff9a6a)}',
-      '.zr-part{display:flex;align-items:center;gap:7px;padding:6px 7px;border-radius:11px;background:rgba(255,255,255,.06);border:1.5px solid rgba(140,170,255,.24)}',
-      '.zr-part .zr-pi{font-size:20px;flex:0 0 26px;text-align:center}',
+      '.zr-part{display:flex;align-items:center;gap:5px;padding:4px 5px;border-radius:9px;background:rgba(255,255,255,.06);border:1.5px solid rgba(140,170,255,.24)}',
+      '.zr-part .zr-pi{font-size:16px;flex:0 0 20px;text-align:center}',
       '.zr-part .zr-pm{flex:1 1 auto;min-width:0}',
-      '.zr-part .zr-pm b{display:block;font-size:11.5px;font-weight:900;color:#eef3ff}',
-      '.zr-part .zr-pm small{display:block;font-size:9.5px;color:#93a6da;line-height:1.35;word-break:keep-all}',
-      '.zr-pips{display:flex;gap:3px;margin-top:3px}',
-      '.zr-pips i{width:16px;height:6px;border-radius:3px;background:rgba(255,255,255,.16)}',
+      '.zr-part .zr-pm b{display:block;font-size:10px;font-weight:900;color:#eef3ff}',
+      '.zr-part .zr-pm small{display:block;font-size:8.5px;color:#93a6da;line-height:1.3;word-break:keep-all}',
+      '.zr-pips{display:flex;gap:2px;margin-top:2px}',
+      '.zr-pips i{width:13px;height:5px;border-radius:3px;background:rgba(255,255,255,.16)}',
       '.zr-pips i.on{background:linear-gradient(90deg,#ffd23d,#ff9f1c);box-shadow:0 0 6px rgba(255,200,61,.6)}',
-      '.zr-buy{flex:0 0 auto;min-height:36px;padding:5px 9px;border-radius:10px;border:2px solid #fff0c0;cursor:pointer;font-size:10.5px;font-weight:900;line-height:1.15;white-space:nowrap;',
-      '  background:linear-gradient(180deg,#ffe88f 0%,#ffc83d 50%,#ff9f1c 100%);color:#2a1502;box-shadow:0 3px 0 #8a4a00}',
+      '.zr-buy{flex:0 0 auto;min-height:30px;padding:3px 6px;border-radius:8px;border:2px solid #fff0c0;cursor:pointer;font-size:9px;font-weight:900;line-height:1.12;white-space:nowrap;',
+      '  background:linear-gradient(180deg,#ffe88f 0%,#ffc83d 50%,#ff9f1c 100%);color:#2a1502;box-shadow:0 2px 0 #8a4a00}',
       '.zr-buy:active{transform:translateY(2px);box-shadow:0 1px 0 #8a4a00}',
       '.zr-buy:disabled{filter:grayscale(.8);opacity:.55;cursor:not-allowed;box-shadow:0 2px 0 #333}',
-      '.zr-buy.on{background:linear-gradient(180deg,#a6ffd0 0%,#2fe08e 55%,#129a5c 100%);border-color:#d8ffe8;color:#032615;box-shadow:0 3px 0 #075632}',
-      '.zr-paints{display:flex;gap:15px 4px;flex-wrap:wrap}',
-      '.zr-paint{width:40px;height:30px;border-radius:9px;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0;position:relative;box-shadow:0 2px 0 rgba(0,0,0,.4)}',
+      '.zr-buy.on{background:linear-gradient(180deg,#a6ffd0 0%,#2fe08e 55%,#129a5c 100%);border-color:#d8ffe8;color:#032615;box-shadow:0 2px 0 #075632}',
+      '.zr-paints{display:flex;gap:13px 3px;flex-wrap:wrap}',
+      '.zr-paint{width:31px;height:24px;border-radius:7px;border:2px solid rgba(255,255,255,.35);cursor:pointer;padding:0;position:relative;box-shadow:0 2px 0 rgba(0,0,0,.4)}',
       '.zr-paint.is-active{border-color:#ffd66b;box-shadow:0 0 0 2px rgba(255,214,107,.55),0 2px 0 rgba(0,0,0,.4)}',
-      '.zr-paint small{position:absolute;left:0;right:0;bottom:-13px;font-size:8.5px;color:#b9c6ee;font-weight:800;white-space:nowrap}',
-      '.zr-paintrow{padding-bottom:12px}',
-      '.zr-wpn{display:flex;align-items:flex-start;gap:7px;padding:6px 7px;border-radius:11px;background:rgba(255,255,255,.06);border:1.5px solid rgba(140,170,255,.24)}',
+      '.zr-paint small{position:absolute;left:0;right:0;bottom:-11px;font-size:7.5px;color:#b9c6ee;font-weight:800;white-space:nowrap}',
+      '.zr-paintrow{padding-bottom:11px}',
+      '.zr-wpn{display:flex;align-items:flex-start;gap:5px;padding:4px 5px;border-radius:9px;background:rgba(255,255,255,.06);border:1.5px solid rgba(140,170,255,.24)}',
       '.zr-wpn.is-eq{border-color:#ffd66b;background:rgba(255,210,90,.12)}',
-      '.zr-wpn .zr-wi{font-size:20px;flex:0 0 26px;text-align:center}',
+      '.zr-wpn .zr-wi{font-size:16px;flex:0 0 20px;text-align:center}',
       '.zr-wpn .zr-wm{flex:1 1 auto;min-width:0}',
-      '.zr-wpn .zr-wm b{display:block;font-size:11.5px;font-weight:900;color:#eef3ff}',
-      '.zr-wpn .zr-wm small{display:block;font-size:9.5px;color:#93a6da;line-height:1.4;word-break:keep-all}',
-      '.zr-wpn .zr-wbtns{display:flex;flex-direction:column;gap:4px;flex:0 0 auto}',
-      '.zr-toggle{width:100%;min-height:38px;border-radius:11px;border:2px solid rgba(140,170,255,.4);background:rgba(255,255,255,.08);color:#dbe4ff;font-size:11.5px;font-weight:900;cursor:pointer}',
+      '.zr-wpn .zr-wm b{display:block;font-size:10px;font-weight:900;color:#eef3ff}',
+      '.zr-wpn .zr-wm small{display:block;font-size:8.5px;color:#93a6da;line-height:1.32;word-break:keep-all}',
+      '.zr-wpn .zr-wbtns{display:flex;flex-direction:column;gap:3px;flex:0 0 auto}',
+      '.zr-toggle{width:100%;min-height:30px;padding:3px 6px;border-radius:9px;border:2px solid rgba(140,170,255,.4);background:rgba(255,255,255,.08);color:#dbe4ff;font-size:9.5px;font-weight:900;cursor:pointer}',
       '.zr-toggle.on{border-color:#8dffb8;background:rgba(52,245,165,.18);color:#b8ffe0}',
-      '.zr-reset{align-self:center;margin-top:2px;min-height:32px;padding:4px 12px;border-radius:999px;border:1.5px solid rgba(255,120,140,.5);background:rgba(255,60,90,.12);color:#ffb3bf;font-size:10.5px;font-weight:800;cursor:pointer}',
-      '.zr-hint{margin:0;font-size:11px;color:#c3cff2;line-height:1.55;text-align:center;padding:0 4px}',
-      '.zr-panel.is-running .zr-tabs, .zr-panel.is-running .zr-tabbody, .zr-panel.is-running .zr-toprow .zr-stages{opacity:.45;pointer-events:none}',
+      '.zr-reset{align-self:center;margin-top:1px;min-height:28px;padding:3px 10px;border-radius:999px;border:1.5px solid rgba(255,120,140,.5);background:rgba(255,60,90,.12);color:#ffb3bf;font-size:9.5px;font-weight:800;cursor:pointer}',
+      '.zr-hint{margin:0;font-size:9.5px;color:#c3cff2;line-height:1.45;text-align:center;padding:0 2px}',
       '.zr-hint b{color:#ffe27a}',
       '@media (max-width:680px){',
       '  body.in-game #game-view:has(.zr-root) .hud .pill{padding:3px 6px;min-width:0}',
       '  body.in-game #game-view:has(.zr-root) .hud .pill .lbl{font-size:8.5px}',
       '  body.in-game #game-view:has(.zr-root) .hud .pill .val{font-size:13px}',
-      '  .zr-tbtn{min-height:42px;min-width:54px;padding:5px 8px;font-size:10.5px;border-radius:10px}',
-      '  .zr-gas{min-width:74px}',
+      '  .zr-touch{gap:3px;padding:0 4px;bottom:5px}',
+      '  .zr-tbtn{flex:1 1 0;min-height:42px;min-width:0;padding:3px 1px;font-size:9.5px;border-radius:9px;gap:1px}',
+      '  .zr-tbtn .zr-tl{font-size:9.5px}',
+      '  .zr-tbtn .zr-tk{font-size:7.5px;padding:0 3px;border-radius:4px}',
+      '  .zr-gas,.zr-shop{min-width:0}',
       '  .zr-ov{padding:5px}',
       '  .zr-ov-card{padding:8px 9px 8px;border-radius:12px}',
       '  .zr-ov-card h3{font-size:15px;margin-bottom:2px}',
@@ -152,20 +160,23 @@
       '  .zr-hint{font-size:10px}',
       '}',
       '@media (min-width:860px){',
-      '  body.in-game .zr-root{display:grid;grid-template-columns:minmax(0,1fr) clamp(250px,22vw,340px);',
-      '    grid-template-rows:auto auto auto auto;align-content:start;align-items:start;gap:9px 14px;width:100%;max-width:none;margin:0}',
-      '  body.in-game .zr-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 285px) * 1.7778))}',
-      '  body.in-game .zr-panel{grid-column:2;grid-row:1;width:100%;max-width:none;max-height:calc(100dvh - 285px);overflow-y:auto;',
-      '    background:rgba(9,15,45,.55);border:2px solid rgba(140,170,255,.3);border-radius:14px;padding:8px 9px;',
-      '    box-shadow:inset 0 1px 0 rgba(160,200,255,.16);gap:7px;scrollbar-width:thin}',
-      '  body.in-game .zr-root > #game-guide.one-line{grid-column:2;grid-row:3;max-width:none;width:100%;margin:0;padding:7px 10px;',
-      '    background:rgba(9,15,45,.55);border:1.5px dashed rgba(160,190,255,.42);border-radius:12px;box-shadow:none;color:#dbe4ff;',
-      '    font-size:11px;font-weight:800;line-height:1.5;justify-content:flex-start;text-align:left}',
-      '  body.in-game #game-view:has(.zr-root){--game-w:calc((100dvh - 285px) * 1.7778 + clamp(250px,22vw,340px) + 14px)}',
-      '  body.in-game.game-zoomed .zr-root > #game-guide.one-line,',
-      '  body.in-game #game-view:fullscreen .zr-root > #game-guide.one-line{grid-column:2;grid-row:3;margin:0;padding:5px 9px;font-size:10px;justify-content:flex-start;text-align:left}',
-      '  body.in-game.game-zoomed .zr-stage-wrap, body.in-game #game-view:fullscreen .zr-stage-wrap{max-width:min(100%,calc((100dvh - 130px) * 1.7778))}',
-      '  body.in-game.game-zoomed .zr-panel, body.in-game #game-view:fullscreen .zr-panel{max-height:calc(100dvh - 130px)}',
+      '  body.in-game #game-view:has(.zr-root) .mame-marquee{display:none}',
+      '  body.in-game #game-view:has(.zr-root) .mame-cab{margin-top:4px;padding:6px 8px 6px}',
+      '  body.in-game #game-view:has(.zr-root) .mame-screen{padding:6px 8px 8px}',
+      '  body.in-game #game-view:has(.zr-root) .game-head{margin:0 0 2px}',
+      '  body.in-game #game-view:has(.zr-root) .game-head .sub{display:none}',
+      '  body.in-game #game-view:has(.zr-root) .hud{margin-bottom:2px;padding:2px 0}',
+      '  body.in-game #game-view:has(.zr-root) .page{padding:0 6px 4px;max-width:none}',
+      '  body.in-game .zr-root{display:grid;grid-template-columns:minmax(0,1fr) clamp(210px,16vw,250px);',
+      '    grid-template-rows:auto auto auto auto;align-content:start;align-items:start;gap:8px 10px;width:100%;max-width:none;margin:0}',
+      '  body.in-game .zr-stage-wrap{grid-column:1;grid-row:1 / span 4;margin:0 auto;max-width:min(100%,calc((100dvh - 205px) * 1.7778))}',
+      '  body.in-game .zr-panel{grid-column:2;grid-row:1;width:100%;max-width:none;max-height:calc(100dvh - 200px);overflow-y:auto;',
+      '    background:rgba(9,15,45,.55);border:2px solid rgba(140,170,255,.3);border-radius:12px;padding:6px 6px;',
+      '    box-shadow:inset 0 1px 0 rgba(160,200,255,.16);gap:5px;scrollbar-width:thin}',
+      '  body.in-game .zr-root > #game-guide.one-line{display:none}',
+      '  body.in-game #game-view:has(.zr-root){--game-w:calc((100dvh - 205px) * 1.7778 + clamp(210px,16vw,250px) + 10px)}',
+      '  body.in-game.game-zoomed .zr-stage-wrap, body.in-game #game-view:fullscreen .zr-stage-wrap{max-width:min(100%,calc((100dvh - 110px) * 1.7778))}',
+      '  body.in-game.game-zoomed .zr-panel, body.in-game #game-view:fullscreen .zr-panel{max-height:calc(100dvh - 145px)}',
       '}'
     ].join('\n');
     document.head.appendChild(st);
@@ -749,7 +760,7 @@
 
   /* ── 게임 상태 ──────────────────────────────────────────────────── */
   var S = {
-    mounted: false, destroyed: false, mode: 'garage',
+    mounted: false, destroyed: false, mode: 'garage', shopPaused: false,
     stats: null, car: null, run: null, zombies: [], projectiles: [], particles: [],
     pickups: [], cam: { x: 0, y: 0, shake: 0, zoom: 1 },
     time: 0, lastTs: 0, rafId: 0,
@@ -786,17 +797,18 @@
             '<canvas class="zr-canvas" id="zr-canvas" width="960" height="540" role="img" aria-label="동구 좀비 로드 게임 화면"></canvas>' +
             '<div class="zr-banner" id="zr-banner" aria-live="polite"></div>' +
             '<div class="zr-touch" id="zr-touch">' +
-              '<button class="btn zr-tbtn zr-brake" type="button" data-act="brake" aria-label="브레이크">◀ BRAKE</button>' +
-              '<button class="btn zr-tbtn zr-boost" type="button" data-act="boost" aria-label="부스터">⚡ BOOST</button>' +
-              '<button class="btn zr-tbtn zr-fire" type="button" data-act="fire" aria-label="사격">🔫 FIRE</button>' +
-              '<button class="btn primary zr-tbtn zr-gas" type="button" data-act="gas" aria-label="가속">▶ GAS</button>' +
+              '<button class="btn zr-tbtn zr-brake" type="button" data-act="brake" aria-label="브레이크 (←/A)"><span class="zr-tl">◀ BRAKE</span><span class="zr-tk">←/A</span></button>' +
+              '<button class="btn zr-tbtn zr-boost" type="button" data-act="boost" aria-label="부스터 (Space)"><span class="zr-tl">⚡ BOOST</span><span class="zr-tk">Space</span></button>' +
+              '<button class="btn zr-tbtn zr-shop" type="button" id="zr-shopbtn" aria-label="상점 열기 (G)"><span class="zr-tl">🏪 상점</span><span class="zr-tk">G</span></button>' +
+              '<button class="btn zr-tbtn zr-fire" type="button" data-act="fire" aria-label="사격 (F)"><span class="zr-tl">🔫 FIRE</span><span class="zr-tk">F</span></button>' +
+              '<button class="btn primary zr-tbtn zr-gas" type="button" data-act="gas" aria-label="가속 (→/D)"><span class="zr-tl">▶ GAS</span><span class="zr-tk">→/D</span></button>' +
             '</div>' +
             '<div class="zr-ov zr-start show" id="zr-start">' +
               '<div class="zr-ov-card">' +
                 '<h3>🧟 동구 좀비 로드</h3>' +
                 '<p class="zr-ovsub" id="zr-ovsub">스테이지 1 · 안전지대까지 <b>1,500m</b></p>' +
                 '<div class="zr-ovcar" id="zr-ovcar">🏍️ 오토바이 · 빨강 · 무기 없음</div>' +
-                '<p class="zr-ovtip">오른쪽 <b>차고·튜닝·무기</b>에서 업그레이드한 뒤 <b>▶ 출발!</b>을 누르세요.<br>PC: <span class="kbd">→</span> 가속 · <span class="kbd">←</span> 브레이크/공중자세 · <span class="kbd">Space</span> 부스터 점프 · <span class="kbd">F</span> 사격</p>' +
+                '<p class="zr-ovtip">오른쪽 <b>차고·튜닝·무기</b>에서 업그레이드한 뒤 <b>▶ 출발!</b>을 누르세요.<br>PC: <span class="kbd">→</span> 가속 · <span class="kbd">←</span> 브레이크/공중자세 · <span class="kbd">Space</span> 부스터 점프 · <span class="kbd">F</span> 사격 · <span class="kbd">G</span> 상점</p>' +
                 '<button class="btn primary zr-bigbtn" id="zr-startgo" type="button">▶ 출발!</button>' +
               '</div>' +
             '</div>' +
@@ -825,6 +837,7 @@
               '<span class="zr-wallet" id="zr-wallet">🪙 0</span>' +
             '</div>' +
             '<button class="btn primary zr-go" id="zr-go" type="button">▶ 출발!</button>' +
+            '<button class="btn zr-restartbtn" id="zr-restart" type="button" hidden>🔄 처음부터 다시</button>' +
             '<div class="zr-tabs" id="zr-tabs">' +
               '<button type="button" class="zr-tab is-active" data-tab="garage">🚗 차고</button>' +
               '<button type="button" class="zr-tab" data-tab="tune">🔧 튜닝</button>' +
@@ -841,6 +854,8 @@
     els.ctx = els.canvas.getContext('2d');
     els.banner = root.querySelector('#zr-banner');
     els.touch = root.querySelector('#zr-touch');
+    els.shopbtn = root.querySelector('#zr-shopbtn');
+    els.restart = root.querySelector('#zr-restart');
     els.start = root.querySelector('#zr-start');
     els.result = root.querySelector('#zr-result');
     els.rcard = root.querySelector('#zr-rcard');
@@ -1002,8 +1017,10 @@
     if (S.activeTab === 'garage') els.tabbody.innerHTML = renderGarageTab();
     else if (S.activeTab === 'tune') els.tabbody.innerHTML = renderTuneTab();
     else els.tabbody.innerHTML = renderWeaponTab();
-    els.panel.classList.toggle('is-running', S.mode === 'running');
-    els.go.textContent = S.mode === 'running' ? '🔄 처음부터 다시' : '▶ 출발!';
+    els.panel.classList.remove('is-running');
+    var driving = S.mode === 'running';
+    els.go.textContent = driving ? (S.shopPaused ? '▶ 계속 출발!' : '🏪 상점 열기 · 일시정지') : '▶ 출발!';
+    if (els.restart) els.restart.hidden = !driving;
     renderStartInfo();
   }
 
@@ -1029,7 +1046,7 @@
       if (ST && distM > ST.goalM) distM = ST.goalM;
       fuelPct = clamp(Math.round(S.car.fuel / st.fuelMax * 100), 0, 100);
       hpPct = clamp(Math.round(S.car.hp / st.hpMax * 100), 0, 100);
-      coins = run.coins; kills = run.kills;
+      coins = run.coins + (run.settled || 0); kills = run.kills;
     } else if (S.car) {
       fuelPct = 100; hpPct = 100;
     }
@@ -1047,6 +1064,7 @@
     ST = buildStageData(save.stage);
     S.stats = getStats();
     S.mode = 'garage';
+    S.shopPaused = false;
     S.zombies = [];
     S.projectiles = [];
     S.particles = [];
@@ -1094,6 +1112,7 @@
     ST = buildStageData(save.stage);
     S.stats = getStats();
     S.mode = 'running';
+    S.shopPaused = false;
     S.time = 0;
     S.zombies = cloneZombies();
     S.projectiles = [];
@@ -1110,7 +1129,7 @@
       airTime: 0, stuckT: 0, moved: false, recoil: 0, muzzle: 0, hurtFlash: 0, dead: false, weaponCd: 0, vulcanSpin: 0, flameTick: 0
     };
     S.run = {
-      coins: 0, kills: 0, minerals: 0, maxDist: 0, cleared: false, reason: '',
+      coins: 0, settled: 0, kills: 0, minerals: 0, maxDist: 0, cleared: false, reason: '',
       startFuel: S.stats.fuelMax, time: 0
     };
     S.cam.x = S.car.x - W * 0.30;
@@ -1142,16 +1161,19 @@
     var clear = reason === 'goal';
     var distBonus = Math.floor(distM * 0.25);
     var clearBonus = clear ? meta.clearBonus : 0;
-    var earnCoins = S.run.coins;
+    var earnCoins = S.run.coins + (S.run.settled || 0);
     var total = earnCoins + distBonus + clearBonus;
+    /* 상점에서 이미 정산된 코인(S.run.settled)은 지급됐으므로 남은 몫만 더한다 */
+    var pending = S.run.coins + distBonus + clearBonus;
     S.run.reason = reason;
     S.run.cleared = clear;
     S.run.maxDist = distM;
     S.mode = 'ended';
+    S.shopPaused = false;
     S.stats = getStats();
 
     /* 보상 지급 및 저장 */
-    save.coins += total;
+    save.coins += pending;
     save.runs++;
     var prevSt = save.stats[escapeStage(meta.n)];
     var isRecord = distM > prevSt.best;
@@ -1214,13 +1236,81 @@
     }
   }
 
+  /* ── 상점(차고·튜닝·무기) 언제든 열기 ───────────────────────────── */
+  function scrollPanelIntoView() {
+    if (window.matchMedia && window.matchMedia('(max-width: 859px)').matches && els.panel && els.panel.scrollIntoView) {
+      try { els.panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+    }
+  }
+
+  /* 주행 중 상점에 들어갈 때까지 모은 코인을 지금 장부에 정산한다 (중복 지급 방지용으로 S.run.settled에 기록) */
+  function settleRunCoins() {
+    if (S.mode === 'running' && S.run && S.run.coins > 0) {
+      S.run.settled = (S.run.settled || 0) + S.run.coins;
+      save.coins += S.run.coins;
+      S.run.coins = 0;
+      saveGame();
+    }
+  }
+
+  function pauseDrivingForShop() {
+    if (S.mode !== 'running' || S.shopPaused) return;
+    S.shopPaused = true;
+    settleRunCoins();
+    keys.gas = keys.brake = keys.boost = keys.fire = false;
+    touch.gas = touch.brake = touch.boost = touch.fire = false;
+    clearDownButtons();
+  }
+
+  function openShop(tab) {
+    if (!S.mounted) return;
+    if (S.mode === 'running') {
+      pauseDrivingForShop();
+      if (tab) S.activeTab = tab;
+      SND.play('click');
+      renderPanel(); updateHud();
+      showBanner('🏪 상점 열림 — 강화 후 ▶ 계속 출발!', 'good', 1500);
+      scrollPanelIntoView();
+      return;
+    }
+    if (tab) S.activeTab = tab;
+    SND.play('click');
+    renderPanel();
+    showBanner('🏪 상점', 'good', 700);
+    scrollPanelIntoView();
+  }
+
+  function resumeRun() {
+    if (S.mode !== 'running' || !S.shopPaused) return;
+    S.shopPaused = false;
+    keys.gas = keys.brake = keys.boost = keys.fire = false;
+    touch.gas = touch.brake = touch.boost = touch.fire = false;
+    clearDownButtons();
+    SND.play('start');
+    renderPanel(); updateHud();
+    showBanner('▶ 계속 출발!', 'good', 1000);
+    if (window.matchMedia && window.matchMedia('(max-width: 859px)').matches && els.wrap && els.wrap.scrollIntoView) {
+      try { els.wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+    }
+  }
+
+  /* 주행 중 차량을 바꿀 때 새 차체 크기에 맞춰 현재 자리에 안전히 다시 앉힌다 */
+  function reseatCarForLoadout() {
+    if (!S.car || S.mode !== 'running') return;
+    var st = getStats(); S.stats = st;
+    var v = st.v, c = S.car;
+    c.hp = Math.min(c.hp, st.hpMax);
+    c.fuel = Math.min(c.fuel, st.fuelMax);
+    c.y = groundAt(c.x) - (v.wheelR + v.axleY + v.restExt - 4);
+    c.vx = 0; c.vy = 0; c.ang = 0; c.av = 0;
+    c.comp = [3, 3]; c.contact = [true, true];
+  }
+
   /* ── 구매/업그레이드 액션 ───────────────────────────────────────── */
   function doAction(action, id) {
     if (!action) return;
-    if (S.mode === 'running') {
-      showBanner('주행 중에는 창고를 열 수 없어요!', 'bad', 1200);
-      return;
-    }
+    /* 주행 중에도 상점 버튼은 항상 작동한다: 주행을 잠시 멈추고 모은 코인을 정산한 뒤 구매 */
+    if (S.mode === 'running' && !S.shopPaused) pauseDrivingForShop();
     var st = getStats();
     if (action === 'buycar') {
       var v = VEHICLES[id];
@@ -1237,6 +1327,7 @@
       SND.play('upgrade');
       showBanner('🎉 ' + v.name + ' 해금!', 'good', 1500);
       if (S.mode === 'garage') resetIdleCar();
+      else if (S.mode === 'running') reseatCarForLoadout();
       renderPanel(); updateHud();
       return;
     }
@@ -1244,6 +1335,7 @@
       if (!VEHICLES[id] || save.owned.indexOf(id) < 0) return;
       save.car = id; saveGame(); SND.play('select');
       if (S.mode === 'garage') resetIdleCar();
+      else if (S.mode === 'running') reseatCarForLoadout();
       renderPanel(); updateHud();
       return;
     }
@@ -1322,6 +1414,7 @@
       SND.play('wrong');
       showBanner('새 게임으로 초기화했습니다', 'good', 1600);
       ST = buildStageData(1);
+      S.shopPaused = false;
       resetIdleCar();
       renderPanel(); updateHud();
       return;
@@ -1977,11 +2070,12 @@
     S.time += dt;
     if (S.cam.shake > 0) S.cam.shake = Math.max(0, S.cam.shake - dt * (18 + S.cam.shake * 4));
     if (S.mode === 'running') {
-      S.run.time += dt;
-      updateCar(dt, true);
-      if (S.mode === 'running') { updateZombies(dt); if (S.mode === 'running') updateWeapons(dt); }
-      updateProjectiles(dt);
-      updatePickups(dt);
+      if (!S.shopPaused) {
+        S.run.time += dt;
+        updateCar(dt, true);
+        if (S.mode === 'running') { updateZombies(dt); if (S.mode === 'running') updateWeapons(dt); }
+        if (S.mode === 'running') { updateProjectiles(dt); updatePickups(dt); }
+      }
     } else if (S.mode === 'ended') {
       updateCar(dt, false);
       updateProjectiles(dt);
@@ -3435,6 +3529,7 @@
       else if (c === 'ArrowLeft' || c === 'KeyA') { keys.brake = true; e.preventDefault(); }
       else if (c === 'Space' || c === 'ShiftLeft' || c === 'ShiftRight') { keys.boost = true; e.preventDefault(); }
       else if (c === 'KeyF') { keys.fire = true; e.preventDefault(); }
+      else if (c === 'KeyG') { if (!e.repeat) openShop(); e.preventDefault(); }
     }, sig);
     window.addEventListener('keyup', function (e) {
       var c = e.code;
@@ -3449,8 +3544,8 @@
       clearDownButtons();
     }, sig);
 
-    // 터치/마우스 버튼
-    Array.prototype.forEach.call(els.touch.querySelectorAll('.zr-tbtn'), function (btn) {
+    // 터치/마우스 버튼 (주행 4개 + 🏪 상점)
+    Array.prototype.forEach.call(els.touch.querySelectorAll('.zr-tbtn[data-act]'), function (btn) {
       var act = btn.getAttribute('data-act');
       var down = function (e) {
         e.preventDefault();
@@ -3466,8 +3561,24 @@
       btn.addEventListener('contextmenu', function (e) { e.preventDefault(); }, sig);
     });
 
+    if (els.shopbtn) {
+      els.shopbtn.addEventListener('contextmenu', function (e) { e.preventDefault(); }, sig);
+      els.shopbtn.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); openShop(); }, sig);
+    }
+
     els.startgo.addEventListener('click', function () { startRun(); }, sig);
-    els.go.addEventListener('click', function () { startRun(); }, sig);
+    els.go.addEventListener('click', function () {
+      if (S.mode === 'running') {
+        if (S.shopPaused) resumeRun(); else openShop();
+        return;
+      }
+      startRun();
+    }, sig);
+    if (els.restart) els.restart.addEventListener('click', function () {
+      settleRunCoins();
+      S.shopPaused = false;
+      startRun();
+    }, sig);
     els.ragain.addEventListener('click', function () { startRun(); }, sig);
     els.rnext.addEventListener('click', function () { nextStage(); }, sig);
     els.rgarage.addEventListener('click', function () { gotoGarage(); }, sig);
@@ -3475,7 +3586,10 @@
     els.stages.addEventListener('click', function (e) {
       var btn = e.target && e.target.closest ? e.target.closest('.zr-stagebtn') : null;
       if (!btn || btn.disabled) return;
-      if (S.mode === 'running') { showBanner('주행 중에는 스테이지를 바꿀 수 없어요!', 'bad', 1200); return; }
+      if (S.mode === 'running') {
+        if (!S.shopPaused) { showBanner('주행 중에는 스테이지를 바꿀 수 없어요! (상점에서 정지 중 선택)', 'bad', 1300); return; }
+        settleRunCoins();
+      }
       var n = Number(btn.getAttribute('data-stage'));
       if (!n || n < 1 || n > STAGES.length || n > save.unlockedStage) return;
       save.stage = n; saveGame(); SND.play('select');
@@ -3486,8 +3600,9 @@
     els.tabs.addEventListener('click', function (e) {
       var btn = e.target && e.target.closest ? e.target.closest('.zr-tab') : null;
       if (!btn) return;
-      if (S.mode === 'running') { showBanner('주행 중에는 창고를 열 수 없어요!', 'bad', 1200); return; }
-      S.activeTab = btn.getAttribute('data-tab') || 'garage';
+      var tab = btn.getAttribute('data-tab') || 'garage';
+      if (S.mode === 'running') { openShop(tab); return; }
+      S.activeTab = tab;
       SND.play('click');
       renderPanel();
     }, sig);
@@ -3516,6 +3631,7 @@
     buildDom(root);
     S.mounted = true; S.destroyed = false; S.lastTs = 0; S.time = 0;
     S.activeTab = 'garage'; S.resetArmAt = 0;
+    S.shopPaused = false;
     save = loadSave();
     ST = buildStageData(save.stage);
     resetIdleCar();
@@ -3533,7 +3649,7 @@
       snapshot: function () {
         var c = S.car, st = S.stats || getStats();
         return {
-          mode: S.mode, stage: save.stage, save: JSON.parse(JSON.stringify(save)),
+          mode: S.mode, shopPaused: !!S.shopPaused, stage: save.stage, save: JSON.parse(JSON.stringify(save)),
           car: c ? { x: c.x, y: c.y, vx: c.vx, vy: c.vy, ang: c.ang, av: c.av, fuel: c.fuel, hp: c.hp, boost: c.boost, onGround: c.onGround, airTime: c.airTime, stuckT: c.stuckT, boosting: c.boosting } : null,
           stats: { maxSpeed: st.maxSpeed, accel: st.accel, grip: st.grip, hpMax: st.hpMax, fuelMax: st.fuelMax, boostMax: st.boostMax, hitPower: st.hitPower, weapon: st.weapon ? st.weapon.id : null, weaponLvl: st.weaponLvl, v: st.v.id, len: st.v.len },
           run: S.run ? Object.assign({}, S.run) : null,
@@ -3573,6 +3689,8 @@
         return this.snapshot();
       },
       start: function () { startRun(); return this.snapshot(); },
+      openShop: function (tab) { openShop(tab); return this.snapshot(); },
+      resume: function () { resumeRun(); return this.snapshot(); },
       finish: function (reason) { finishRun(reason || 'stuck'); return this.snapshot(); },
       grant: function (n) { save.coins += Math.floor(n); saveGame(); renderPanel(); updateHud(); return save.coins; },
       setCoins: function (n) { save.coins = Math.max(0, Math.floor(n)); saveGame(); renderPanel(); return save.coins; },
@@ -3622,7 +3740,7 @@
     desc: '오토바이부터 탱크까지 11종 차량을 업그레이드해 좀비 군단을 돌파! 차고에서 엔진·바퀴·부스터·장갑·도색과 무기 5종(소총·발칸·화염방사기·대포·미사일)을 튜닝하고 산·물·계곡을 뛰어넘어 안전지대까지 질주하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return (v && v > 0) ? (Arcade.fmtNumber(Math.round(v)) + 'm') : '-'; },
-    controls: '→/D 가속 · ←/A 브레이크·공중자세 · Space 부스트 점프 · F 사격 · Esc 일시정지',
+    controls: '→/D 가속 · ←/A 브레이크·공중자세 · Space 부스트 점프 · F 사격 · G 상점 · Esc 일시정지',
     mount: function (root) { return mount(root); }
   });
 })();
