@@ -727,7 +727,7 @@
     { n: 2, goalM: 2500, seed: 2922, clearBonus: 200, wave: { runner: 0.24, brute: 0.09, alpha: 0 }, speedMul: 1.12, gap: [270, 330], rampRise: [70, 84], hill: [95, 140], climb: [158, 180], hpMul: 1.0, hordeBonus: 0, heavy: 0.08, name: '무너진 고속도로', short: '고속도로' },
     { n: 3, goalM: 4000, seed: 2933, clearBonus: 350, wave: { runner: 0.30, brute: 0.15, alpha: 0 }, speedMul: 1.25, gap: [330, 410], rampRise: [84, 98], hill: [110, 165], climb: [205, 227], hpMul: 1.0, hordeBonus: 1, heavy: 0.22, name: '봉쇄된 교외 도로', short: '교외 도로' },
     { n: 4, goalM: 5500, seed: 2944, clearBonus: 650, wave: { runner: 0.30, brute: 0.24, alpha: 0.012 }, speedMul: 1.36, gap: [365, 440], rampRise: [90, 104], hill: [125, 185], climb: [236, 262], hpMul: 1.14, hordeBonus: 2, heavy: 0.52, name: '붉은 황무지 고속도로', short: '황무지 고속도로' },
-    { n: 5, goalM: 7500, seed: 2955, clearBonus: 1000, wave: { runner: 0.30, brute: 0.28, alpha: 0.022 }, speedMul: 1.46, gap: [405, 485], rampRise: [96, 110], hill: [140, 205], climb: [272, 300], hpMul: 1.16, hordeBonus: 1, heavy: 0.72, name: '최종 군사 대피소 탈출 기지', short: '탈출 기지', final: true }
+    { n: 5, goalM: 7500, seed: 2955, clearBonus: 1000, wave: { runner: 0.30, brute: 0.28, alpha: 0.022 }, speedMul: 1.46, gap: [372, 442], rampRise: [96, 110], hill: [140, 205], climb: [272, 300], hpMul: 1.16, hordeBonus: 1, heavy: 0.72, name: '최종 군사 대피소 탈출 기지', short: '탈출 기지', final: true }
   ];
   function isFinalStage(n) { return !!(STAGES[n - 1] && STAGES[n - 1].final); }
 
