@@ -2917,8 +2917,10 @@
     c.strokeStyle = 'rgba(255,220,130,.5)'; c.lineWidth = 1.5; c.stroke();
     c.fillStyle = '#ffe27a'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = '800 13px ' + FONT;
-    var pendHidden = (ANIM.pending && ANIM.pending.fieldIds) ? ANIM.pending.fieldIds.length : 0;
-    c.fillText('바닥 패 · ' + (S.field.length - pendHidden) + '장', CW / 2, 177.5);
+    var flyingFieldN = 0;
+    for (var fq = 0; fq < S.field.length; fq++) if (isFlying(S.field[fq].id)) flyingFieldN++;
+    var shownFieldN = S.field.length - flyingFieldN;
+    c.fillText('바닥 패 · ' + shownFieldN + '장', CW / 2, 177.5);
     var fr = fieldRects();
     for (var fi = 0; fi < fr.length; fi++) {
       var r = fr[fi];
@@ -2982,19 +2984,19 @@
 
     /* 차례 안내 */
     var hintText = '';
-    var narrow = (S.field.length - ((ANIM.pending && ANIM.pending.fieldIds) ? ANIM.pending.fieldIds.length : 0)) > 12;
+    var narrow = shownFieldN > 12;
     if (S.phase === 'player' && S.busy) hintText = narrow ? '🎴 패 내는 중…' : '🎴 패를 내는 중…';
     else if (S.phase === 'player') hintText = narrow ? '👉 내 차례 — 손패 탭' : '👉 내 차례 — 손패를 탭하세요';
     else if (S.phase === 'ai') hintText = narrow ? '🤖 AI 생각 중…' : '🤖 AI가 생각 중…';
     else if (S.phase === 'go') hintText = narrow ? '🔥 고 / 스톱' : '🔥 고 또는 스톱을 고르세요!';
     else if (S.phase === 'shake') hintText = narrow ? '🫨 흔들기 선택' : '🫨 흔들기 / 그냥 내기 선택';
     else if (S.phase === 'over') hintText = narrow ? '판 끝' : '판이 끝났습니다';
-    var hintW = narrow ? 152 : (S.field.length > 8 ? 212 : 250);
+    var hintW = narrow ? 152 : (shownFieldN > 8 ? 212 : 250);
     rr(c, CW / 2 - hintW / 2, 446, hintW, 32, 16);
     c.fillStyle = 'rgba(6,16,30,.72)'; c.fill();
     c.strokeStyle = 'rgba(255,220,130,.4)'; c.lineWidth = 1.5; c.stroke();
     c.fillStyle = '#eaf3ff'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = (narrow ? '800 11.5px ' : (S.field.length > 8 ? '800 12.5px ' : '800 14px ')) + FONT;
+    c.font = (narrow ? '800 11.5px ' : (shownFieldN > 8 ? '800 12.5px ' : '800 14px ')) + FONT;
     c.fillText(hintText, CW / 2, 462.5);
 
     /* 내 먹은 패 */
