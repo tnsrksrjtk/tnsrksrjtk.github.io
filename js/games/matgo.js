@@ -299,6 +299,266 @@
     timers = [];
     if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = 0; }
     bannerQ = []; bannerBusy = false;
+    resetAnims();
+  }
+  /* ── 패 치는 모션 · 충돌 \"딱!\" 사운드 · 먹은 패 정리 연출 ─────────── */
+  var ANIM = { instant: TEST_HOOK, flights: [], bumps: [], rings: [], pending: null, hidden: {} };
+  var HITS = [];
+  var FLY_HAND_MS = 380, FLY_DECK_MS = 360, FLY_TAKEN_MS = 230, TAKEN_STAGGER_MS = 72;
+
+  function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
+  function animInstant() { return ANIM.instant; }
+  function resetAnims() {
+    ANIM.flights.length = 0; ANIM.bumps.length = 0; ANIM.rings.length = 0; ANIM.pending = null; ANIM.hidden = {};
+  }
+  function realLater(fn, ms) {
+    var id = setTimeout(function () {
+      var k = timers.indexOf(id); if (k >= 0) timers.splice(k, 1);
+      if (destroyed) return;
+      try { fn(); } catch (e) { if (window.console) console.error(e); }
+    }, ms);
+    timers.push(id);
+    return id;
+  }
+  function isFlying(cardId) {
+    if (ANIM.hidden[cardId]) return true;
+    for (var i = 0; i < ANIM.flights.length; i++) {
+      if (ANIM.flights[i].card && ANIM.flights[i].card.id === cardId) return true;
+    }
+    return false;
+  }
+
+  /* Web Audio — 맑고 단단한 아크릴 화투장 \"딱!\" 합성 (DGSound 음소거·볼륨 설정을 그대로 따름) */
+  var hwCtx = null, hwMaster = null;
+  function ensureHwCtx() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!hwCtx) {
+      try {
+        hwCtx = new AC();
+        hwMaster = hwCtx.createGain();
+        hwMaster.gain.value = 0.7;
+        hwMaster.connect(hwCtx.destination);
+      } catch (e) { hwCtx = null; hwMaster = null; }
+    }
+    if (hwCtx && hwCtx.state === 'suspended') { try { hwCtx.resume(); } catch (e) {} }
+    return hwCtx;
+  }
+  function hwOutputGain() {
+    var st = (SND.getSettings ? SND.getSettings() : null) || { mute: false, vol: 0.7 };
+    if (st.mute || !(st.vol > 0)) return 0;
+    if (SND.isMuted && SND.isMuted()) return 0;
+    return Math.pow(st.vol, 1.5) * 0.9;
+  }
+  function hwClackLayer(ctxA, t0, o) {
+    var sr = ctxA.sampleRate;
+    /* 1) 짧은 고역대 노이즈 어택 — 단단한 플라스틱/나무 테가 부딪히는 소리 */
+    var nd = o.noiseDur || 0.026;
+    var buf = ctxA.createBuffer(1, Math.max(1, Math.floor(sr * nd)), sr);
+    var dat = buf.getChannelData(0);
+    for (var i = 0; i < dat.length; i++) {
+      dat[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / dat.length, 3.4);
+    }
+    var src = ctxA.createBufferSource(); src.buffer = buf;
+    var bp = ctxA.createBiquadFilter(); bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(o.noiseFreq || 4000, t0); bp.Q.value = 0.9;
+    var hp = ctxA.createBiquadFilter(); hp.type = 'highpass';
+    hp.frequency.setValueAtTime(o.hp || 1500, t0);
+    var ng = ctxA.createGain();
+    ng.gain.setValueAtTime(Math.max(0.0002, o.gain * (o.noiseAmt == null ? 0.95 : o.noiseAmt)), t0);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t0 + nd);
+    src.connect(bp); bp.connect(hp); hp.connect(ng); ng.connect(hwMaster);
+    src.start(t0); src.stop(t0 + nd + 0.01);
+
+    /* 2) 공명 부분음 — 맑은 상부배음 + 단단한 바디감 */
+    var f1 = (o.f1 || 2500) * (1 + (Math.random() * 0.03 - 0.015));
+    var body = (o.body || 430) * (1 + (Math.random() * 0.03 - 0.015));
+    var parts = [
+      [f1, 0.058, 0.62, 'triangle'],
+      [f1 * 1.58, 0.032, 0.34, 'sine'],
+      [f1 * 2.36, 0.020, 0.20, 'sine'],
+      [body, 0.072, 0.46, 'sine'],
+      [body * 0.47, 0.058, 0.28, 'triangle']
+    ];
+    for (var p = 0; p < parts.length; p++) {
+      var osc = ctxA.createOscillator();
+      osc.type = parts[p][3];
+      osc.frequency.setValueAtTime(parts[p][0], t0);
+      var g = ctxA.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, o.gain * parts[p][2]), t0 + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + parts[p][1]);
+      osc.connect(g); g.connect(hwMaster);
+      osc.start(t0); osc.stop(t0 + parts[p][1] + 0.02);
+    }
+  }
+  function playHwatuClack(kind) {
+    kind = kind || 'hit';
+    HITS.push({ kind: kind, at: nowMs() });
+    if (HITS.length > 48) HITS.shift();
+    var out = hwOutputGain();
+    if (out <= 0) return;
+    var ctxA = ensureHwCtx(); if (!ctxA || !hwMaster) return;
+    try {
+      hwMaster.gain.setTargetAtTime(out, ctxA.currentTime, 0.008);
+      var t = ctxA.currentTime + 0.002;
+      if (kind === 'match' || kind === 'combo') {
+        /* 매칭 성공 — 맑은 \"딱!\" 2연타 (따닥은 3연타) */
+        hwClackLayer(ctxA, t, { gain: 0.64, f1: 2460, body: 430, noiseFreq: 3900 });
+        hwClackLayer(ctxA, t + 0.056, { gain: 0.74, f1: 2780, body: 480, noiseFreq: 4400, hp: 1650 });
+        if (kind === 'combo') hwClackLayer(ctxA, t + 0.112, { gain: 0.70, f1: 3040, body: 510, noiseFreq: 4700, hp: 1750 });
+      } else if (kind === 'bomb') {
+        hwClackLayer(ctxA, t, { gain: 0.70, f1: 2300, body: 400, noiseFreq: 3600 });
+        hwClackLayer(ctxA, t + 0.052, { gain: 0.72, f1: 2550, body: 430, noiseFreq: 4000 });
+        hwClackLayer(ctxA, t + 0.104, { gain: 0.78, f1: 2850, body: 470, noiseFreq: 4400, hp: 1700 });
+      } else if (kind === 'felt') {
+        /* 빈 바닥에 내려놓을 때 — 조금 더 부드러운 \"탁\" */
+        hwClackLayer(ctxA, t, { gain: 0.48, f1: 1720, body: 245, noiseFreq: 2300, hp: 650, noiseAmt: 0.72, noiseDur: 0.032 });
+      } else if (kind === 'taken') {
+        /* 먹은 패가 먹은 패 칸에 정리될 때 — 작은 \"톡\" */
+        hwClackLayer(ctxA, t, { gain: 0.23, f1: 2080, body: 320, noiseFreq: 2950, hp: 1050, noiseAmt: 0.6, noiseDur: 0.02 });
+      } else {
+        /* 바닥 패 위에 맞대어 치는 소리 — 맑고 단단한 \"딱!\" */
+        hwClackLayer(ctxA, t, { gain: 0.68, f1: 2520, body: 430, noiseFreq: 4000 });
+      }
+    } catch (e) {}
+  }
+
+  /* 비행 · 충돌 흔들림 · 충격 링 */
+  function launchFlight(o) {
+    var f = {
+      card: o.card, from: o.from, to: o.to, t0: nowMs(), dur: Math.max(1, o.dur || 300),
+      arc: o.arc || 0, lift: o.lift == null ? 16 : o.lift, flip: !!o.flip, rot: o.rot || 0,
+      onLand: o.onLand
+    };
+    ANIM.flights.push(f);
+    if (animInstant()) finishFlight(f);
+    else realLater(function () { finishFlight(f); }, f.dur + 300);   /* rAF가 멈춘 환경용 백업 타이머 */
+    return f;
+  }
+  function finishFlight(f) {
+    if (!f || f.done) return;
+    f.done = true;
+    var k = ANIM.flights.indexOf(f);
+    if (k >= 0) ANIM.flights.splice(k, 1);
+    if (f.onLand) f.onLand();
+  }
+  /* 매 프레임 가장 먼저 — 화면에서 패가 목적지에 "딱" 닿는 그 프레임에 충돌 처리 */
+  function settleDueFlights(now) {
+    for (var guard = 0; guard < 24; guard++) {
+      var due = null;
+      for (var i = 0; i < ANIM.flights.length; i++) {
+        var f = ANIM.flights[i];
+        if (!f.done && now - f.t0 >= f.dur) { due = f; break; }
+      }
+      if (!due) break;
+      finishFlight(due);
+    }
+  }
+  function addBump(cardId, amp) {
+    ANIM.bumps.push({ id: cardId, t0: nowMs(), dur: 280, amp: amp || 5 });
+    if (ANIM.bumps.length > 16) ANIM.bumps.shift();
+  }
+  function bumpOf(cardId, now) {
+    var best = null;
+    for (var i = ANIM.bumps.length - 1; i >= 0; i--) {
+      var b = ANIM.bumps[i];
+      if (b.id !== cardId) continue;
+      var k = (now - b.t0) / b.dur;
+      if (k >= 0 && k < 1) { best = b; break; }
+    }
+    if (!best) return null;
+    var kk = (now - best.t0) / best.dur, d = 1 - kk;
+    return {
+      dx: Math.sin(kk * Math.PI * 5) * best.amp * d,
+      dy: Math.sin(kk * Math.PI * 3) * best.amp * 0.4 * d,
+      rot: Math.sin(kk * Math.PI * 4) * 0.038 * d
+    };
+  }
+  function addRing(rect, color) {
+    if (!rect) return;
+    ANIM.rings.push({ x: rect.x + rect.w / 2, y: rect.y + rect.h / 2, w: rect.w, h: rect.h, t0: nowMs(), dur: 330, color: color || '#fff2a8' });
+    if (ANIM.rings.length > 8) ANIM.rings.shift();
+  }
+  function fieldRectMap() {
+    var m = {}, rs = fieldRects();
+    for (var i = 0; i < rs.length; i++) m[rs[i].card.id] = { x: rs[i].x, y: rs[i].y, w: rs[i].w, h: rs[i].h };
+    return m;
+  }
+  function takenMap() {
+    var m = {};
+    for (var p = 0; p < 2; p++) {
+      var list = S.taken[p].slice().sort(cmpTaken);
+      var total = list.length ? (list.length - 1) * TAKEN_STEP + TAKEN_W : 0;
+      var x0 = (CW - total) / 2;
+      var y = p === 1 ? AI_TAKEN_Y : PLAYER_TAKEN_Y;
+      for (var i = 0; i < list.length; i++) {
+        m[list[i].id] = { card: list[i], p: p, x: x0 + i * TAKEN_STEP, y: y, w: TAKEN_W, h: TAKEN_H };
+      }
+    }
+    return m;
+  }
+  function takenSlotRect(p, card) {
+    var list = S.taken[p].slice().sort(cmpTaken);
+    var idx = list.indexOf(card); if (idx < 0) idx = list.length - 1;
+    var total = (list.length - 1) * TAKEN_STEP + TAKEN_W;
+    return { x: (CW - total) / 2 + idx * TAKEN_STEP, y: p === 1 ? AI_TAKEN_Y : PLAYER_TAKEN_Y, w: TAKEN_W, h: TAKEN_H };
+  }
+  function deckTopRect() { return { x: DECK_X, y: DECK_Y, w: DECK_W, h: DECK_H }; }
+  function handCardSourceRect(p, idx) {
+    if (p === 0) {
+      var rs = handRects();
+      for (var i = 0; i < rs.length; i++) if (rs[i].i === idx) return { x: rs[i].x, y: rs[i].y, w: rs[i].w, h: rs[i].h };
+      return { x: CW / 2 - HAND_W / 2, y: HAND_Y0, w: HAND_W, h: HAND_H };
+    }
+    var n = S.hands[1].length;
+    var backsW = n ? 40 + (n - 1) * 22 : 40;
+    return { x: (CW - backsW) / 2 + idx * 22, y: 6, w: 40, h: 54 };
+  }
+  function removePendingFieldCards(ctxObj) {
+    var ids = ctxObj && ctxObj.pendingFieldIds;
+    if (!ids || !ids.length) return;
+    var arr = [];
+    for (var i = 0; i < S.field.length; i++) if (ids.indexOf(S.field[i].id) >= 0) arr.push(S.field[i]);
+    removeFromField(arr);
+    for (var k = 0; k < ids.length; k++) { delete ANIM.hidden[ids[k]]; }
+    ctxObj.pendingFieldIds = null;
+  }
+  /* 먹은 패가 양쪽 먹은 패 영역으로 순서대로 날아가는 연출 */
+  function animateTakenTransitions(preMap, sourceRects, done) {
+    var post = takenMap();
+    var moves = [];
+    for (var id in post) {
+      if (!Object.prototype.hasOwnProperty.call(post, id)) continue;
+      var pp = post[id], pre = preMap ? preMap[id] : null;
+      if (!pre || pre.p !== pp.p) {
+        var src = (sourceRects && sourceRects[id]) || (pre ? { x: pre.x, y: pre.y, w: pre.w, h: pre.h } : null);
+        if (src) moves.push({ card: pp.card, src: { x: src.x, y: src.y, w: src.w, h: src.h }, dst: pp });
+      }
+    }
+    if (!moves.length) { updateAll(); done(); return; }
+    moves.sort(function (a, b) { return (a.dst.p - b.dst.p) || (a.dst.x - b.dst.x); });
+    for (var h = 0; h < moves.length; h++) ANIM.hidden[moves[h].card.id] = true;
+    var remaining = moves.length;
+    for (var k = 0; k < moves.length; k++) {
+      (function (mv, delay) {
+        var go = function () {
+          launchFlight({
+            card: mv.card, from: mv.src, to: { x: mv.dst.x, y: mv.dst.y, w: TAKEN_W, h: TAKEN_H },
+            dur: FLY_TAKEN_MS, arc: 12, lift: 8,
+            onLand: function () {
+              delete ANIM.hidden[mv.card.id];
+              playHwatuClack('taken');
+              remaining--;
+              if (remaining === 0) { updateAll(); done(); }
+            }
+          });
+        };
+        if (animInstant() || delay <= 0) go();
+        else realLater(go, delay);
+      })(moves[k], animInstant() ? 0 : k * TAKEN_STAGGER_MS);
+    }
+    updateAll();
   }
   function addEvent(type, p, data) {
     S.events.push({ t: type, p: p, d: data, at: Date.now() });
@@ -387,7 +647,7 @@
     return stolen;
   }
 
-  /* 한 장 내기 — handIdx 패를 내고 덱 뒤집기까지 한 차례 진행 */
+  /* 한 장 내기 — handIdx 패를 내고 덱 뒤집기까지 한 차례 진행 (느린 포물선 비행 + 충돌 \"딱!\") */
   function playHand(p, idx, opts) {
     opts = opts || {};
     if (S.over || S.busy || !isTurnPhase(p)) return false;
@@ -397,23 +657,34 @@
 
     /* 보너스피: 차례를 소모하지 않고 먹은 뒤 덱에서 한 장 보충 */
     if (card.t === 'bonus') {
+      S.busy = true;
+      S.hoverIdx = -1;
+      var bSrc = handCardSourceRect(p, idx);
       hand.splice(idx, 1);
       S.taken[p].push(card);
       addEvent('bonus', p, card.id);
       showBanner(p === 0 ? '보너스피 +2!' : 'AI 보너스피 +2', 'bonus');
       SND.play('pickup');
       if (S.deck.length) hand.push(S.deck.pop());
+      var bDst = takenSlotRect(p, card);
+      launchFlight({
+        card: card, from: bSrc, to: bDst, dur: FLY_HAND_MS - 70, arc: 18,
+        onLand: function () {
+          playHwatuClack('taken');
+          if (S.hands[0].length === 0 && S.hands[1].length === 0 && S.deck.length === 0) { finishTurn(p); return; }
+          if (isTurnPhase(p)) { S.busy = false; updateAll(); }
+        }
+      });
       updateAll();
-      if (hand.length === 0 && S.deck.length === 0 && S.hands[0].length === 0 && S.hands[1].length === 0) { finishTurn(p); }
       return true;
     }
 
     S.busy = true;
     S.hoverIdx = -1;
+    var src = handCardSourceRect(p, idx);
     hand.splice(idx, 1);
     S.lastPlay = card;
     addEvent('play', p, card.id);
-    SND.play('place');
 
     var sameOnField = S.field.filter(function (c) { return c.m === card.m; });
     var handSame = 0;
@@ -422,25 +693,46 @@
 
     /* 💣 폭탄: 같은 달 3장 보유 + 바닥에 4번째 1장 → 3장 동시에 내고 4장 획득 */
     if (holdCount >= 3 && sameOnField.length === 1) {
-      var extras = [];
-      for (var hi = 0; hi < hand.length && extras.length < 2; hi++) {
-        if (hand[hi].m === card.m) { extras.push(hand[hi]); }
+      var target = sameOnField[0];
+      var fmapB = fieldRectMap();
+      var tr = fmapB[target.id] || { x: DECK_X, y: DECK_Y, w: DECK_W, h: DECK_H };
+      var extraCards = [], extraRects = [];
+      for (var hj = 0; hj < hand.length && extraCards.length < 2; hj++) {
+        if (hand[hj].m === card.m) {
+          extraRects.push(handCardSourceRect(p, hj));
+          extraCards.push(hand[hj]);
+        }
       }
-      for (var ei = 0; ei < extras.length; ei++) {
-        var k = hand.indexOf(extras[ei]);
-        if (k >= 0) hand.splice(k, 1);
-      }
-      var four = [sameOnField[0], card].concat(extras);
-      removeFromField([sameOnField[0]]);
-      takeCards(p, four, '폭탄');
-      addEvent('폭탄', p, { month: card.m, cards: four.map(function (c) { return c.id; }) });
-      S.shake++;
-      showBanner('💣 폭탄! ×2', 'boom');
-      SND.play('boom');
-      shakeScreen();
-      if (hand.length > 0) stealPi(1 - p, p, 1, '폭탄');
-      updateAll();
-      flipDeck(p, { played: card, mode: 'afterBomb' });
+      launchFlight({
+        card: card, from: src, to: tr, dur: FLY_HAND_MS, arc: 30,
+        onLand: function () {
+          playHwatuClack('bomb');
+          addRing(tr, '#ffb347');
+          addBump(target.id, 7);
+          showBanner('💣 폭탄! ×2', 'boom');
+          SND.play('boom');
+          shakeScreen();
+          var preT = takenMap();
+          var fromMap = {};
+          var frNow = fieldRectMap();
+          fromMap[target.id] = frNow[target.id] || tr;
+          fromMap[card.id] = tr;
+          for (var ex = 0; ex < extraCards.length; ex++) {
+            var k = hand.indexOf(extraCards[ex]);
+            if (k >= 0) hand.splice(k, 1);
+            fromMap[extraCards[ex].id] = extraRects[ex] || tr;
+          }
+          var four = [target, card].concat(extraCards);
+          removeFromField([target]);
+          takeCards(p, four, '폭탄');
+          addEvent('폭탄', p, { month: card.m, cards: four.map(function (c) { return c.id; }) });
+          S.shake++;
+          if (hand.length > 0) stealPi(1 - p, p, 1, '폭탄');
+          animateTakenTransitions(preT, fromMap, function () {
+            flipDeck(p, { played: card, mode: 'afterBomb', playedRect: tr });
+          });
+        }
+      });
       return true;
     }
 
@@ -452,62 +744,127 @@
       SND.play('alert');
     }
 
+    /* 바닥에 같은 달 없음 → 바닥에 내려놓고 덱 뒤집기 */
     if (sameOnField.length === 0) {
       S.field.push(card);
       sortField();
       addEvent('toField', p, card.id);
+      var dst0 = fieldRectMap()[card.id] || { x: CW / 2 - 50, y: FIELD_CY - 68, w: 96, h: 136 };
+      launchFlight({
+        card: card, from: src, to: dst0, dur: FLY_HAND_MS, arc: 30,
+        onLand: function () {
+          playHwatuClack('felt');
+          addRing(dst0);
+          addBump(card.id, 5);
+          flipDeck(p, { played: card, mode: 'open', playedRect: dst0 });
+        }
+      });
       updateAll();
-      flipDeck(p, { played: card, mode: 'open' });
       return true;
     }
+
+    /* 바닥 1장과 같은 달 → 그 패 위에 딱! 맞대고 먹기 */
     if (sameOnField.length === 1) {
       var fcard = sameOnField[0];
-      removeFromField([fcard]);
-      takeCards(p, [card, fcard], 'take');
-      SND.play('capture');
-      updateAll();
-      flipDeck(p, { played: card, mode: 'matched1', takenPair: [card, fcard] });
+      var tr1 = fieldRectMap()[fcard.id] || { x: CW / 2 - 50, y: FIELD_CY - 68, w: 96, h: 136 };
+      launchFlight({
+        card: card, from: src, to: tr1, dur: FLY_HAND_MS, arc: 30,
+        onLand: function () {
+          playHwatuClack('match');
+          addRing(tr1);
+          addBump(fcard.id, 6);
+          var preT = takenMap();
+          var fromMap = {}; fromMap[card.id] = tr1; fromMap[fcard.id] = tr1;
+          removeFromField([fcard]);
+          takeCards(p, [card, fcard], 'take');
+          SND.play('capture');
+          animateTakenTransitions(preT, fromMap, function () {
+            flipDeck(p, { played: card, mode: 'matched1', takenPair: [card, fcard], playedRect: tr1 });
+          });
+        }
+      });
       return true;
     }
+
+    /* 바닥 2장과 같은 달 → 두 패 위에 맞대고, 덱 결과에 따라 따닥/3장 획득 */
     if (sameOnField.length === 2) {
       var pair2 = sameOnField.slice(0, 2);
-      removeFromField(pair2);
-      SND.play('capture');
-      updateAll();
-      flipDeck(p, { played: card, mode: 'matched2', pending3: [card].concat(pair2) });
+      var fm2 = fieldRectMap();
+      var r0 = fm2[pair2[0].id] || { x: CW / 2 - 50, y: FIELD_CY - 68, w: 96, h: 136 };
+      var r1 = fm2[pair2[1].id] || r0;
+      var over = { x: r0.x + 14, y: r0.y - 10, w: r0.w, h: r0.h };
+      launchFlight({
+        card: card, from: src, to: over, dur: FLY_HAND_MS, arc: 30,
+        onLand: function () {
+          playHwatuClack('match');
+          addRing(over);
+          ANIM.pending = {
+            t0: nowMs(),
+            fieldIds: [pair2[0].id, pair2[1].id],
+            cards: [
+              { card: pair2[1], x: r1.x, y: r1.y, w: r1.w, h: r1.h },
+              { card: pair2[0], x: r0.x, y: r0.y, w: r0.w, h: r0.h },
+              { card: card, x: over.x, y: over.y, w: over.w, h: over.h }
+            ]
+          };
+          ANIM.hidden[pair2[0].id] = true; ANIM.hidden[pair2[1].id] = true;
+          var prects = {};
+          prects[card.id] = over; prects[pair2[0].id] = r0; prects[pair2[1].id] = r1;
+          updateAll();
+          flipDeck(p, { played: card, mode: 'matched2', pending3: [card].concat(pair2), pendingRects: prects, playedRect: over, pendingFieldIds: [pair2[0].id, pair2[1].id] });
+        }
+      });
       return true;
     }
+
     /* 바닥에 3장(뻑 스택) + 내 4번째 패 */
     var three = sameOnField.slice(0, 3);
-    removeFromField(three);
-    var four2 = [card].concat(three);
-    takeCards(p, four2, 'take');
-    SND.play('capture');
-    var ppeokOwner = S.ppeok[card.m];
-    if (ppeokOwner === p) {
-      addEvent('자뻑', p, card.m);
-      showBanner('자뻑! 피 2장!', 'hot');
-      SND.play('special');
-      if (hand.length > 0) stealPi(1 - p, p, 2, '자뻑');
-    } else {
-      addEvent('뻑먹기', p, card.m);
-      showBanner('뻑 먹기! 피 1장', 'hot');
-      SND.play('snap');
-      if (hand.length > 0) stealPi(1 - p, p, 1, '뻑먹기');
-    }
-    delete S.ppeok[card.m];
-    updateAll();
-    flipDeck(p, { played: card, mode: 'afterTake4' });
+    var fm3 = fieldRectMap();
+    var tr3 = fm3[three[0].id] || { x: CW / 2 - 50, y: FIELD_CY - 68, w: 96, h: 136 };
+    launchFlight({
+      card: card, from: src, to: tr3, dur: FLY_HAND_MS, arc: 30,
+      onLand: function () {
+        playHwatuClack('match');
+        addRing(tr3);
+        var preT = takenMap();
+        var fromMap = {}; fromMap[card.id] = tr3;
+        for (var ti = 0; ti < three.length; ti++) {
+          fromMap[three[ti].id] = fm3[three[ti].id] || tr3;
+          addBump(three[ti].id, 5);
+        }
+        removeFromField(three);
+        var four2 = [card].concat(three);
+        takeCards(p, four2, 'take');
+        SND.play('capture');
+        var ppeokOwner = S.ppeok[card.m];
+        if (ppeokOwner === p) {
+          addEvent('자뻑', p, card.m);
+          showBanner('자뻑! 피 2장!', 'hot');
+          SND.play('special');
+          if (hand.length > 0) stealPi(1 - p, p, 2, '자뻑');
+        } else {
+          addEvent('뻑먹기', p, card.m);
+          showBanner('뻑 먹기! 피 1장', 'hot');
+          SND.play('snap');
+          if (hand.length > 0) stealPi(1 - p, p, 1, '뻑먹기');
+        }
+        delete S.ppeok[card.m];
+        animateTakenTransitions(preT, fromMap, function () {
+          flipDeck(p, { played: card, mode: 'afterTake4', playedRect: tr3 });
+        });
+      }
+    });
     return true;
   }
 
-  /* 덱 뒤집기 */
+  /* 덱 뒤집기 — 뒤집힌 패가 포물선으로 날아가 충돌하는 순간 규칙 적용 + \"딱!\" */
   function flipDeck(p, ctxObj) {
     if (S.deck.length === 0) { resolveEndOfTurn(p, ctxObj); return; }
     var f = S.deck.pop();
     S.lastFlip = f;
     addEvent('flip', p, f.id);
     SND.play('open');
+    var from = deckTopRect();
 
     /* 보너스피: 먹고 한 장 더 뒤집기 */
     if (f.t === 'bonus') {
@@ -515,92 +872,186 @@
       addEvent('bonus', p, f.id);
       showBanner(p === 0 ? '보너스피 +2!' : 'AI 보너스피 +2', 'bonus');
       SND.play('pickup');
+      var bdst = takenSlotRect(p, f);
+      launchFlight({
+        card: f, from: from, to: bdst, dur: FLY_DECK_MS, arc: 20, flip: true,
+        onLand: function () {
+          playHwatuClack('taken');
+          flipDeck(p, ctxObj);
+        }
+      });
       updateAll();
-      flipDeck(p, ctxObj);
       return;
     }
 
     var mode = ctxObj.mode;
     var lastOne = S.hands[p].length === 0;
+    var pendingRects = ctxObj.pendingRects || null;
+    var fallbackRect = { x: CW / 2 - 50, y: FIELD_CY - 68, w: 96, h: 136 };
 
     /* 쪽: 바닥에 없어 낸 패 + 뒤집은 패가 같은 달 */
     if (mode === 'open' && f.m === ctxObj.played.m) {
-      removeFromField([ctxObj.played]);
-      takeCards(p, [ctxObj.played, f], '쪽');
-      showBanner('쪽! 피 1장', 'hot');
-      SND.play('snap'); SND.play('hit');
-      if (!lastOne) stealPi(1 - p, p, 1, '쪽');
-      updateAll();
-      resolveEndOfTurn(p, ctxObj);
+      var trA = fieldRectMap()[ctxObj.played.id] || ctxObj.playedRect || fallbackRect;
+      launchFlight({
+        card: f, from: from, to: trA, dur: FLY_DECK_MS, arc: 22, flip: true,
+        onLand: function () {
+          playHwatuClack('match');
+          addRing(trA);
+          var preT = takenMap();
+          var fromMap = {}; fromMap[ctxObj.played.id] = trA; fromMap[f.id] = trA;
+          removeFromField([ctxObj.played]);
+          takeCards(p, [ctxObj.played, f], '쪽');
+          showBanner('쪽! 피 1장', 'hot');
+          SND.play('snap'); SND.play('hit');
+          if (!lastOne) stealPi(1 - p, p, 1, '쪽');
+          animateTakenTransitions(preT, fromMap, function () { resolveEndOfTurn(p, ctxObj); });
+        }
+      });
       return;
     }
 
     /* 뻑: 바닥 1장과 맞춰 먹었는데 뒤집은 패도 같은 달 → 3장 모두 바닥 (마지막 패 제외) */
     if (mode === 'matched1' && f.m === ctxObj.played.m) {
-      if (!lastOne) {
-        undoTake(p, ctxObj.takenPair);
-        removeFromField([ctxObj.played]);
-        S.field.push(ctxObj.played, ctxObj.takenPair[1], f);
-        sortField();
-        S.ppeok[f.m] = p;
-        addEvent('뻑', p, f.m);
-        showBanner('뻑! 세 장 쌓임', 'bad');
-        SND.play('wrong'); SND.play('snap');
-        updateAll();
-        resolveEndOfTurn(p, ctxObj);
-        return;
-      }
-      /* 마지막 패: 뻑 없이 그냥 먹음 */
-      takeCards(p, [f], 'take');
-      updateAll();
-      resolveEndOfTurn(p, ctxObj);
+      var trB = ctxObj.playedRect || fallbackRect;
+      launchFlight({
+        card: f, from: from, to: trB, dur: FLY_DECK_MS, arc: 22, flip: true,
+        onLand: function () {
+          if (!lastOne) {
+            playHwatuClack('hit');
+            addRing(trB, '#ff9db0');
+            undoTake(p, ctxObj.takenPair);
+            removeFromField([ctxObj.played]);
+            S.field.push(ctxObj.played, ctxObj.takenPair[1], f);
+            sortField();
+            S.ppeok[f.m] = p;
+            addEvent('뻑', p, f.m);
+            showBanner('뻑! 세 장 쌓임', 'bad');
+            SND.play('wrong'); SND.play('snap');
+            updateAll();
+            addBump(ctxObj.played.id, 6); addBump(ctxObj.takenPair[1].id, 5); addBump(f.id, 6);
+            resolveEndOfTurn(p, ctxObj);
+            return;
+          }
+          /* 마지막 패: 뻑 없이 그냥 먹음 */
+          playHwatuClack('taken');
+          var preT = takenMap();
+          var fromMap = {}; fromMap[f.id] = trB;
+          takeCards(p, [f], 'take');
+          animateTakenTransitions(preT, fromMap, function () { resolveEndOfTurn(p, ctxObj); });
+        }
+      });
       return;
     }
 
     /* 따닥: 바닥 2장 + 낸 패 + 뒤집은 패 같은 달 → 4장 획득 */
     if (mode === 'matched2' && f.m === ctxObj.played.m) {
-      takeCards(p, ctxObj.pending3.concat([f]), '따닥');
-      showBanner('따닥! 피 1장', 'hot');
-      SND.play('snap'); SND.play('combo');
-      if (!lastOne) stealPi(1 - p, p, 1, '따닥');
-      updateAll();
-      resolveEndOfTurn(p, ctxObj);
+      var trC = ctxObj.playedRect || fallbackRect;
+      launchFlight({
+        card: f, from: from, to: trC, dur: FLY_DECK_MS, arc: 22, flip: true,
+        onLand: function () {
+          playHwatuClack('combo');
+          addRing(trC, '#ffe27a');
+          var preT = takenMap();
+          var fromMap = {};
+          if (pendingRects) { for (var pid in pendingRects) if (Object.prototype.hasOwnProperty.call(pendingRects, pid)) fromMap[pid] = pendingRects[pid]; }
+          fromMap[f.id] = trC;
+          ANIM.pending = null;
+          removePendingFieldCards(ctxObj);
+          takeCards(p, ctxObj.pending3.concat([f]), '따닥');
+          showBanner('따닥! 피 1장', 'hot');
+          SND.play('snap'); SND.play('combo');
+          if (!lastOne) stealPi(1 - p, p, 1, '따닥');
+          animateTakenTransitions(preT, fromMap, function () { resolveEndOfTurn(p, ctxObj); });
+        }
+      });
       return;
     }
-    if (mode === 'matched2') {
-      takeCards(p, ctxObj.pending3, 'take');
-      ctxObj.mode = 'afterTake3';
+
+    /* matched2이지만 뒤집힌 패는 다른 달 → 낸 패+바닥 2장(3장)이 먼저 내 먹은 패로 */
+    var sf = S.field.filter(function (c) { return c.m === f.m; });
+    var hadPending = (mode === 'matched2');
+    if (hadPending) ctxObj.mode = 'afterTake3';
+
+    if (sf.length >= 1) {
+      var trF = fieldRectMap()[sf[0].id] || fallbackRect;
+      launchFlight({
+        card: f, from: from, to: trF, dur: FLY_DECK_MS, arc: 22, flip: true,
+        onLand: function () {
+          playHwatuClack('match');
+          addRing(trF);
+          var preT = takenMap();
+          var fromMap = {};
+          if (hadPending) {
+            if (pendingRects) { for (var pid2 in pendingRects) if (Object.prototype.hasOwnProperty.call(pendingRects, pid2)) fromMap[pid2] = pendingRects[pid2]; }
+            ANIM.pending = null;
+            removePendingFieldCards(ctxObj);
+            takeCards(p, ctxObj.pending3, 'take');
+          }
+          var sfRects = fieldRectMap();
+          fromMap[f.id] = trF;
+          for (var si = 0; si < sf.length; si++) fromMap[sf[si].id] = sfRects[sf[si].id] || trF;
+          removeFromField(sf);
+          takeCards(p, [f].concat(sf), 'take');
+          SND.play('capture');
+          if (sf.length === 3) {
+            var owner = S.ppeok[f.m];
+            if (owner === p) {
+              addEvent('자뻑', p, f.m);
+              showBanner('자뻑! 피 2장!', 'hot');
+              SND.play('special');
+              if (!lastOne) stealPi(1 - p, p, 2, '자뻑');
+            } else {
+              addEvent('뻑먹기', p, f.m);
+              showBanner('뻑 먹기! 피 1장', 'hot');
+              SND.play('snap');
+              if (!lastOne) stealPi(1 - p, p, 1, '뻑먹기');
+            }
+            delete S.ppeok[f.m];
+          }
+          animateTakenTransitions(preT, fromMap, function () { resolveEndOfTurn(p, ctxObj); });
+        }
+      });
+      return;
     }
 
-    /* 일반 뒤집기 매칭 */
-    var sf = S.field.filter(function (c) { return c.m === f.m; });
-    if (sf.length >= 1) {
-      removeFromField(sf);
-      takeCards(p, [f].concat(sf), 'take');
-      SND.play('capture');
-      updateAll();
-      if (sf.length === 3) {
-        var owner = S.ppeok[f.m];
-        if (owner === p) {
-          addEvent('자뻑', p, f.m);
-          showBanner('자뻑! 피 2장!', 'hot');
-          SND.play('special');
-          if (!lastOne) stealPi(1 - p, p, 2, '자뻑');
-        } else {
-          addEvent('뻑먹기', p, f.m);
-          showBanner('뻑 먹기! 피 1장', 'hot');
-          SND.play('snap');
-          if (!lastOne) stealPi(1 - p, p, 1, '뻑먹기');
-        }
-        delete S.ppeok[f.m];
-      }
+    /* 바닥에 같은 달 없음 → 뒤집힌 패를 바닥에 내려놓기 */
+    var preTPend = hadPending ? takenMap() : null;
+    var pendFrom = {};
+    if (hadPending && pendingRects) { for (var pid3 in pendingRects) if (Object.prototype.hasOwnProperty.call(pendingRects, pid3)) pendFrom[pid3] = pendingRects[pid3]; }
+    var dstZ;
+    if (hadPending) {
+      /* 맞대어 대기 중인 바닥 2장은 아직 field에 남아 있으므로, 그 2장을 뺀 최종 배치를 미리 계산해 목적지로 삼는다 */
+      var simField = S.field.filter(function (c) { return !(ctxObj.pendingFieldIds && ctxObj.pendingFieldIds.indexOf(c.id) >= 0); });
+      simField.push(f); simField.sort(cmpField);
+      var realField = S.field; S.field = simField;
+      dstZ = fieldRectMap()[f.id] || fallbackRect;
+      S.field = realField;
     } else {
       S.field.push(f);
       sortField();
       addEvent('toField', p, f.id);
-      updateAll();
+      dstZ = fieldRectMap()[f.id] || fallbackRect;
     }
-    resolveEndOfTurn(p, ctxObj);
+    launchFlight({
+      card: f, from: from, to: dstZ, dur: FLY_DECK_MS, arc: 22, flip: true,
+      onLand: function () {
+        playHwatuClack('felt');
+        addRing(dstZ);
+        addBump(f.id, 5);
+        if (hadPending) {
+          ANIM.pending = null;
+          removePendingFieldCards(ctxObj);
+          S.field.push(f);
+          sortField();
+          addEvent('toField', p, f.id);
+          takeCards(p, ctxObj.pending3, 'take');
+          animateTakenTransitions(preTPend, pendFrom, function () { resolveEndOfTurn(p, ctxObj); });
+        } else {
+          resolveEndOfTurn(p, ctxObj);
+        }
+      }
+    });
+    updateAll();
   }
 
   function resolveEndOfTurn(p, ctxObj) {
@@ -2281,15 +2732,11 @@
     c.drawImage(hwFace(card), x, y, w, h);
     c.restore();
 
-    /* 외곽선 · 선택 강조 */
+    /* 외곽선 */
     rr(c, x + 0.5, y + 0.5, w - 1, h - 1, r);
-    c.strokeStyle = opt.hl ? '#ffe27a' : 'rgba(17,17,17,.85)';
-    c.lineWidth = opt.hl ? Math.max(2.5, w * 0.05) : Math.max(1.2, w * 0.028);
+    c.strokeStyle = 'rgba(17,17,17,.85)';
+    c.lineWidth = Math.max(1.2, w * 0.028);
     c.stroke();
-    if (opt.hl) {
-      c.save(); c.shadowColor = '#ffe27a'; c.shadowBlur = Math.max(6, w * 0.3);
-      rr(c, x, y, w, h, r); c.strokeStyle = 'rgba(255,226,122,.95)'; c.lineWidth = Math.max(2, w * 0.035); c.stroke(); c.restore();
-    }
   }
 
   function handRects() {
@@ -2387,8 +2834,39 @@
       return;
     }
     for (var i = 0; i < list.length; i++) {
+      if (isFlying(list[i].id)) continue;
       drawCard(c, x0 + i * TAKEN_STEP, y, TAKEN_W, TAKEN_H, list[i], { noShadow: i > 0 });
     }
+  }
+
+  /* 날아가는 패 — 포물선 · 회전 · 덱 패는 앞뒤로 뒤집히며 착지 */
+  function drawFlightCard(c, f, now) {
+    var k = Math.min(1, Math.max(0, (now - f.t0) / f.dur));
+    var e = Math.pow(k, 1.32);
+    var x = f.from.x + (f.to.x - f.from.x) * e;
+    var y = f.from.y + (f.to.y - f.from.y) * e - Math.sin(Math.PI * k) * f.arc;
+    var w = f.from.w + (f.to.w - f.from.w) * e;
+    var h = f.from.h + (f.to.h - f.from.h) * e;
+    var rot = (f.rot || 0) * (1 - k) + Math.sin(Math.PI * k) * 0.055;
+    var squish = k > 0.86 ? 1 - ((k - 0.86) / 0.14) * 0.07 : 1;
+    c.save();
+    c.translate(x + w / 2, y + h / 2);
+    c.rotate(rot);
+    var lift = Math.sin(Math.PI * k) * f.lift;
+    c.save();
+    c.globalAlpha = 0.30 * (1 - k * 0.35);
+    c.fillStyle = '#000';
+    rr(c, -w / 2 + 4, -h / 2 + 9 + lift * 0.75, w, h, Math.max(3, w * 0.06)); c.fill();
+    c.restore();
+    if (f.flip && k < 0.5) {
+      c.scale(Math.max(0.05, 1 - k * 2), squish);
+      drawCardBack(c, -w / 2, -h / 2, w, h);
+    } else {
+      if (f.flip) c.scale(Math.max(0.05, (k - 0.5) * 2), squish);
+      else c.scale(1, squish);
+      drawCard(c, -w / 2, -h / 2, w, h, f.card, { noShadow: true });
+    }
+    c.restore();
   }
 
   function draw() {
@@ -2439,13 +2917,22 @@
     c.strokeStyle = 'rgba(255,220,130,.5)'; c.lineWidth = 1.5; c.stroke();
     c.fillStyle = '#ffe27a'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = '800 13px ' + FONT;
-    c.fillText('바닥 패 · ' + S.field.length + '장', CW / 2, 177.5);
-    var hoverCard = (S.hoverIdx >= 0 && S.hands[0][S.hoverIdx]) ? S.hands[0][S.hoverIdx] : null;
+    var pendHidden = (ANIM.pending && ANIM.pending.fieldIds) ? ANIM.pending.fieldIds.length : 0;
+    c.fillText('바닥 패 · ' + (S.field.length - pendHidden) + '장', CW / 2, 177.5);
     var fr = fieldRects();
     for (var fi = 0; fi < fr.length; fi++) {
       var r = fr[fi];
-      var hl = !!(hoverCard && S.phase === 'player' && r.card.m === hoverCard.m);
-      drawCard(c, r.x, r.y, r.w, r.h, r.card, { hl: hl });
+      if (isFlying(r.card.id)) continue;
+      var fb = bumpOf(r.card.id, t);
+      if (fb) {
+        c.save();
+        c.translate(r.x + r.w / 2 + fb.dx, r.y + r.h / 2 + fb.dy);
+        c.rotate(fb.rot);
+        drawCard(c, -r.w / 2, -r.h / 2, r.w, r.h, r.card, {});
+        c.restore();
+      } else {
+        drawCard(c, r.x, r.y, r.w, r.h, r.card, {});
+      }
       /* 같은 달 2장↑ / 뻑 표시 */
       var sameCnt = 0;
       for (var q = 0; q < S.field.length; q++) if (S.field[q].m === r.card.m) sameCnt++;
@@ -2460,6 +2947,22 @@
       }
     }
 
+    /* 맞대어 잠시 대기 중인 3장(따닥 판정 전) — 살짝 겹치고 흔들리며 버팀 */
+    if (ANIM.pending) {
+      var PD = ANIM.pending, pdt = t - PD.t0;
+      var pw = Math.max(0, 1 - pdt / 320);
+      for (var pi = 0; pi < PD.cards.length; pi++) {
+        var pc = PD.cards[pi];
+        var isTop = pi === PD.cards.length - 1;
+        c.save();
+        c.translate(pc.x + pc.w / 2 + (isTop ? Math.sin(pdt / 15) * 2.5 * pw : Math.sin(pdt / 18 + pi) * 1.6 * pw),
+                    pc.y + pc.h / 2 + (isTop ? 0 : Math.sin(pdt / 20 + pi * 1.4) * 1.2 * pw));
+        c.rotate((isTop ? -0.025 : 0) + Math.sin(pdt / 22 + pi * 1.8) * 0.014 * (pw + 0.15));
+        drawCard(c, -pc.w / 2, -pc.h / 2, pc.w, pc.h, pc.card, { noShadow: pi === 0 });
+        c.restore();
+      }
+    }
+
     /* 중앙 덱 — 바닥 패가 둘러싸는 중심 */
     var dkX = DECK_X, dkY = DECK_Y;
     drawCardBack(c, dkX + 6, dkY - 5, DECK_W, DECK_H);
@@ -2471,7 +2974,7 @@
     c.fillStyle = '#ffe27a'; c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = '900 14px ' + FONT;
     c.fillText('덱 ' + S.deck.length, CW / 2, dkY + DECK_H + 9);
-    if (S.phase === 'player' && !S.over) {
+    if (S.phase === 'player' && !S.busy && !S.over) {
       var pulse = 0.35 + 0.35 * Math.sin(t / 300);
       c.save(); c.globalAlpha = pulse; rr(c, dkX - 6, dkY - 6, DECK_W + 12, DECK_H + 12, 12);
       c.strokeStyle = '#ffe27a'; c.lineWidth = 3; c.stroke(); c.restore();
@@ -2479,8 +2982,9 @@
 
     /* 차례 안내 */
     var hintText = '';
-    var narrow = S.field.length > 12;
-    if (S.phase === 'player') hintText = narrow ? '👉 내 차례 — 손패 탭' : '👉 내 차례 — 손패를 탭하세요';
+    var narrow = (S.field.length - ((ANIM.pending && ANIM.pending.fieldIds) ? ANIM.pending.fieldIds.length : 0)) > 12;
+    if (S.phase === 'player' && S.busy) hintText = narrow ? '🎴 패 내는 중…' : '🎴 패를 내는 중…';
+    else if (S.phase === 'player') hintText = narrow ? '👉 내 차례 — 손패 탭' : '👉 내 차례 — 손패를 탭하세요';
     else if (S.phase === 'ai') hintText = narrow ? '🤖 AI 생각 중…' : '🤖 AI가 생각 중…';
     else if (S.phase === 'go') hintText = narrow ? '🔥 고 / 스톱' : '🔥 고 또는 스톱을 고르세요!';
     else if (S.phase === 'shake') hintText = narrow ? '🫨 흔들기 선택' : '🫨 흔들기 / 그냥 내기 선택';
@@ -2508,13 +3012,7 @@
     for (var hi = 0; hi < hr.length; hi++) {
       var hrect = hr[hi];
       if (!hrect.card) continue;
-      if (hrect.i === S.hoverIdx && S.phase === 'player') {
-        c.save(); c.shadowColor = 'rgba(255,226,122,.9)'; c.shadowBlur = 22;
-        rr(c, hrect.x, hrect.y, hrect.w, hrect.h, 10); c.fillStyle = 'rgba(255,226,122,.25)'; c.fill(); c.restore();
-      }
-      var hhl = !!(hoverCard && hrect.card.m === hoverCard.m && S.phase === 'player');
-      drawCard(c, hrect.x, hrect.y, hrect.w, hrect.h, hrect.card, { hl: hhl && hrect.i === S.hoverIdx });
-      if (hrect.card.t === 'bonus' || hrect.card.m === 9) { /* 별도 표시 없음 */ }
+      drawCard(c, hrect.x, hrect.y, hrect.w, hrect.h, hrect.card, {});
     }
 
     /* 하단 스트립: 내 점수 칩 · 배수 · 선 */
@@ -2536,6 +3034,27 @@
     c.fillText('남은 패 ' + (S.hands[0].length + S.hands[1].length + S.deck.length) + ' · ' + S.round + '판', 655, 915);
     c.fillStyle = 'rgba(255,255,255,.5)'; c.textAlign = 'center'; c.font = '700 12px ' + FONT;
     c.fillText('동구 맞고 · 신맞고 스타일', CW / 2, 912);
+
+    /* 충돌 충격 링 · 날아가는 패 (가장 위) */
+    for (var ri = 0; ri < ANIM.rings.length; ri++) {
+      var rg = ANIM.rings[ri];
+      var rk = (t - rg.t0) / rg.dur;
+      if (rk < 0 || rk >= 1) continue;
+      var rw = rg.w * (1 + rk * 0.42), rh = rg.h * (1 + rk * 0.42);
+      c.save();
+      c.globalAlpha = (1 - rk) * 0.78;
+      c.strokeStyle = rg.color; c.lineWidth = 3.5 * (1 - rk * 0.5);
+      c.shadowColor = rg.color; c.shadowBlur = 14;
+      rr(c, rg.x - rw / 2, rg.y - rh / 2, rw, rh, 10); c.stroke();
+      c.restore();
+    }
+    for (var fli = 0; fli < ANIM.flights.length; fli++) drawFlightCard(c, ANIM.flights[fli], t);
+    if (ANIM.rings.length) {
+      ANIM.rings = ANIM.rings.filter(function (g) { return t - g.t0 < g.dur; });
+    }
+    if (ANIM.bumps.length) {
+      ANIM.bumps = ANIM.bumps.filter(function (g) { return t - g.t0 < g.dur; });
+    }
   }
 
   /* ── DOM 업데이트 ──────────────────────────────────────────────── */
@@ -2718,6 +3237,7 @@
       canvas.addEventListener('pointerdown', function (e) {
         e.preventDefault();
         lastCanvasDownAt = Date.now();
+        ensureHwCtx();
         if (!canvas) return;
         var pt = toCanvas(e);
         if (S.phase === 'player' && !S.busy && !S.over) {
@@ -2727,7 +3247,9 @@
       }, { signal: ac.signal });
       canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); }, { signal: ac.signal });
 
+      window.addEventListener('pointerdown', function () { ensureHwCtx(); }, { capture: true, passive: true, signal: ac.signal });
       window.addEventListener('keydown', function (e) {
+        ensureHwCtx();
         if (S.phase !== 'player' || S.busy || S.over) return;
         if (e.key >= '1' && e.key <= '9') { onHandClick(Number(e.key) - 1); }
         else if (e.key === '0') { onHandClick(9); }
@@ -2739,6 +3261,7 @@
 
       function loop() {
         if (destroyed) return;
+        settleDueFlights(nowMs());
         draw();
         rafId = requestAnimationFrame(loop);
       }
@@ -2784,6 +3307,8 @@
       S.hoverIdx = -1; S.pendingShakeIdx = -1;
       S.events = [];
       S.lastSettle = null;
+      HITS.length = 0;
+      resetAnims();
       S.rec = patch.rec ? Object.assign({ money: START_MONEY, best: 0, w: 0, l: 0 }, patch.rec) : S.rec;
       sortField();
       updateAll();
@@ -2816,6 +3341,18 @@
       handRects: handRects,
       fieldRects: fieldRects,
       draw: draw,
+      clacks: function () { return HITS.slice(); },
+      anims: function () {
+        var now = nowMs();
+        return {
+          instant: ANIM.instant,
+          flights: ANIM.flights.map(function (f) { return { id: f.card && f.card.id, dur: f.dur, t0: f.t0, elapsed: now - f.t0, from: f.from, to: f.to, flip: f.flip }; }),
+          pending: ANIM.pending ? ANIM.pending.cards.map(function (p) { return p.card.id; }) : null,
+          bumps: ANIM.bumps.length,
+          rings: ANIM.rings.length
+        };
+      },
+      setInstant: function (v) { ANIM.instant = (v !== false); resetAnims(); return ANIM.instant; },
       info: function () { return { cw: CW, ch: CH, handW: HAND_W, handH: HAND_H, handY0: HAND_Y0, handRowH: HAND_ROW_H }; }
     };
   }
