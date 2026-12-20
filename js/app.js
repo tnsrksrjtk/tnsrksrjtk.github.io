@@ -2,6 +2,13 @@
 (function () {
   'use strict';
 
+  /* ── GA4 이벤트 도우미 (태그가 없거나 차단돼도 오류 없이 통과) ── */
+  function gaEvent(name, params) {
+    try {
+      if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
+    } catch (e) {}
+  }
+
   /* ── 정적 자산 버전 (index.html의 ?v=20261220j와 같은 값) ──
      게임 스크립트를 동적으로 불러올 때도 같은 버전 쿼리를 붙여
      브라우저 옛 JS 캐시 때문에 이전 버전이 실행되는 일을 막는다. */
@@ -1716,6 +1723,7 @@
   function showGame(id) {
     var def = registry.get(id);
     if (!def) { showHome(); return; }
+    gaEvent('select_game', { game_id: id, game_title: def.title });
     document.body.classList.add('in-game');
     var home = $('home-view');
     var gameView = $('game-view');
