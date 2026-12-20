@@ -2,10 +2,10 @@
 (function () {
   'use strict';
 
-  /* ── 정적 자산 버전 (index.html의 ?v=20261220d와 같은 값) ──
+  /* ── 정적 자산 버전 (index.html의 ?v=20261220e와 같은 값) ──
      게임 스크립트를 동적으로 불러올 때도 같은 버전 쿼리를 붙여
      브라우저 옛 JS 캐시 때문에 이전 버전이 실행되는 일을 막는다. */
-  var ASSET_VER = '20261220d';
+  var ASSET_VER = '20261220e';
   function versionedAsset(url) {
     if (!url || !/\.(js|css)(\?|$)/i.test(url)) return url;
     if (/([?&])v=/.test(url)) return url;
