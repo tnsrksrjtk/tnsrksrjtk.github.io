@@ -80,7 +80,7 @@
       if (v === null || v === undefined) return '-';
       return '랠리 ' + Arcade.fmtNumber(v) + '회';
     },
-    controls: '마우스·터치 드래그로 라켓 이동 · 빠르게 휘두르면 자동 강스매시(천천히는 드롭샷) · 빗겨치면 바운드 후 반대로 꺾임 · 클릭/Space 강스매시 · Esc 일시정지',
+    controls: '마우스 조준·모바일 드래그로 라켓 이동 · 빠르게 휘두르면 강스매시(천천히는 드롭샷) · 빗겨치면 반대로 꺾임 · 클릭/Space 강스매시',
     mount: function (root) {
       root.innerHTML =
         '<style>' +
@@ -106,6 +106,16 @@
           '.pp-stage-wrap .result-overlay.pp-tour-win{background:radial-gradient(circle at 50% 36%,rgba(70,50,6,.95),rgba(8,10,34,.93) 72%);box-shadow:inset 0 0 0 2px rgba(255,214,110,.85)}' +
           '.pp-stage-wrap .result-overlay.pp-tour-win h3{color:#ffe88f;text-shadow:0 0 20px rgba(255,200,61,.9),0 2px 0 rgba(60,36,0,.7)}' +
           '.pp-stage-wrap .result-overlay.pp-tour-win p{color:#ffeec2}' +
+          /* 2026-12-21: 모바일 한 손 조작 개선 — 조작 버튼을 캔버스 바로 아래로 · 대진 설명축소 · 화면 높이에 맞춘 스테이지 */
+          '@media (max-width:859px){' +
+            'body.in-game .pp-root .pp-controls .pp-pad{order:-1}' +
+            'body.in-game .pp-root .pp-tour-desc,body.in-game .pp-root .pp-tour-wins{display:none}' +
+            'body.in-game .pp-root .pp-rule{font-size:11px;line-height:1.5;padding:6px 8px}' +
+            'body.in-game .pp-root .pp-stage-wrap{max-width:min(100%, max(230px, calc((100dvh - 420px) * 0.7234)))}' +
+          '}' +
+          '@media (max-width:859px) and (orientation:landscape){' +
+            'body.in-game .pp-root .pp-stage-wrap{max-width:100%}' +
+          '}' +
         '</style>' +
         '<div class="game-shell">' +
           '<div class="game-head">' +
@@ -166,14 +176,13 @@
                 '<button class="btn pp-move" type="button" id="pp-right" aria-label="라켓 오른쪽으로">▶</button>' +
               '</div>' +
               '<div class="pp-rule" id="pp-rule">' +
-                '🏆 <b>토너먼트</b>(8강→4강→결승, <b>3판 2선승</b>): 8강(초급+) → 4강(중급+) → 결승(고급+)으로 갈수록 상대 AI가 강해져요. · 자유 대전은 초급·중급·고급.<br />' +
-                '<b>11점제</b>(10-10 이후 2점 차) · <b>3판 2선승</b> · 2점마다 서브 교대.<br />마우스를 <b>빠르게 휘두르면 자동 강스매시</b>, 천천히 갖다 대면 <b>드롭샷</b>! 라켓을 <b>오른쪽으로 빗겨치면 바운드 후 왼쪽(←)</b>, <b>왼쪽으로 빗겨치면 오른쪽(→)</b>으로 공이 팍 꺾여요.' +
+                '🏆 <b>토너먼트</b> 8강(초급+)→4강(중급+)→결승(고급+) · <b>11점제·3판 2선승</b> · 2점마다 서브 교대.<br />빠르게 휘두르면 <b>강스매시</b>, 천천히는 <b>드롭샷</b> · 오른쪽으로 빗겨치면 <b>←</b>, 왼쪽으로 빗겨치면 <b>→</b>로 꺾임!' +
               '</div>' +
               '<div class="pp-modes">' +
                 '<button class="btn" type="button" id="pp-new">🔄 새 경기</button>' +
               '</div>' +
             '</div>' +
-            '<p class="pp-hint">선수 눈높이 <b>3D 원근 시점</b>에서 옆으로 눕힌 라켓을 마우스·터치 <b>드래그</b>(또는 <b>← →</b>)로 움직이세요. <b>빠르게 휘두르면(위로 밀거나 옆으로)</b> 자동으로 <b>강스매시</b>, <b>천천히 갖다 대면 드롭샷</b>으로 강약이 조절돼요. 라켓을 <b>오른쪽으로 빗겨치면</b> 상대 코트에 바운드된 공이 <b>왼쪽(←)</b>으로, <b>왼쪽으로 빗겨치면 오른쪽(→)</b>으로 팍 꺾여요. <b>클릭 · Space · 💥 강스매시</b> 보조도 그대로! 상대 코트를 벗어나면 <b>아웃</b>, 네트에 걸리면 <b>실점</b>입니다. <b>🏆 토너먼트</b>는 8강→4강→결승, <b>결승까지 이기면 우승 트로피</b>!</p>' +
+            '<p class="pp-hint">마우스: 좌우로 움직여 라켓 조준, <b>빠르게 휘두르면 강스매시</b>(천천히는 드롭샷), 클릭·Space로 스매시 예약. 모바일: <b>화면을 좌우로 드래그</b>하면 라켓이 손가락을 따라 1:1로 움직이고(라켓을 가리지 않아요), 위로 빠르게 쓸면 강스매시! 상대 코트를 벗어나면 <b>아웃</b>, 네트에 걸리면 <b>실점</b>입니다.</p>' +
           '</div>' +
         '</div>';
 
@@ -649,7 +658,7 @@
 
         // 이름표 (토너먼트에서는 라운드 상대 이름)
         var tagName = S.mode === 'tournament' ? TOUR[S.round].opp : 'AI';
-        c.font = '900 ' + (S.mode === 'tournament' ? 13 : 11) + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = '900 ' + (S.mode === 'tournament' ? 17 : 14) + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.lineWidth = 3.8; c.strokeStyle = 'rgba(8,12,40,.82)';
         c.strokeText(tagName, hx, headY - headR - 12);
         c.fillStyle = S.mode === 'tournament' ? TOUR[S.round].color : '#bfe9ff';
@@ -777,7 +786,7 @@
         }
 
         // 이름표 '나'
-        c.font = '900 13px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.font = '900 17px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
         c.lineWidth = 4; c.strokeStyle = 'rgba(8,12,40,.72)';
         var lx = clamp(p.x - rx - 22, 16, W - 16), ly = clamp(p.y + 34, 20, H - 16);
         c.strokeText('나', lx, ly); c.fillStyle = '#ffe0e4'; c.fillText('나', lx, ly);
@@ -1141,16 +1150,16 @@
           addPop(hp.x, hp.y - 48, '강타!', '#ffe27a', 21);
           pushEvent('player-smash', 'player', '0');
         } else if (power >= 0.18) {
-          addPop(hp.x, hp.y - 46, '리턴', '#cfe0ff', 17);
+          addPop(hp.x, hp.y - 46, '리턴', '#cfe0ff', 22);
           pushEvent('player-smash', 'player', '0');
         } else {
-          addPop(hp.x, hp.y - 46, '드롭샷!', '#a8ffcf', 17);
+          addPop(hp.x, hp.y - 46, '드롭샷!', '#a8ffcf', 22);
           pushEvent('player-smash', 'player', '0');
         }
         // 빗겨치기 방향 안내(방향이 뚜렷할 때)
         if (Math.abs(spin) >= 0.28) {
           var kd = spin >= 0 ? 1 : -1;
-          addPop(hp.x + kd * 30, hp.y - 26, kd > 0 ? '빗겨치기! → 꺾임' : '빗겨치기! ← 꺾임', kd > 0 ? '#9fe8ff' : '#ffb3c7', 15);
+          addPop(hp.x + kd * 30, hp.y - 26, kd > 0 ? '빗겨치기! → 꺾임' : '빗겨치기! ← 꺾임', kd > 0 ? '#9fe8ff' : '#ffb3c7', 20);
         }
         pushEvent('hit-power', 'player', 'p=' + Math.round(power * 100) + ' spin=' + Math.round(spin * 100) / 100 + ' v=' + Math.round(speed));
         updateHud();
@@ -1231,7 +1240,7 @@
           }
           // 자기 코트에 바운드 → 폴트
           var fpp = project(b.x, b.y, 0);
-          addPop(fpp.x, fpp.y - 26, '폴트!', '#ffd166', 19);
+          addPop(fpp.x, fpp.y - 26, '폴트!', '#ffd166', 23);
           pointTo(receiverSide, hitterSide === 'player' ? '내 코트에 바운드' : 'AI 코트에 바운드');
           return false;
         }
@@ -1272,7 +1281,7 @@
           sfx('wrong');
           addPop(340, 474, '실점…', '#ff8fa3', 32);
         }
-        if (reason) addPop(340, 520, reason, '#dbe4ff', 16);
+        if (reason) addPop(340, 520, reason, '#dbe4ff', 21);
         // 세트·매치 종료 판정
         var p = S.scoreP, a = S.scoreA, leader = null;
         if (p >= WIN_SCORE && p - a >= 2) leader = 'player';
@@ -1669,13 +1678,13 @@
           if (dist <= 460) {
             // 공이 라켓에 닿을 때까지 스매시 준비 유지
             r.armed = Math.max(0.42, dist / Math.max(140, Math.abs(b.vy)) + 0.24);
-            addPop(rp.x, rp.y - 64, '스매시 준비!', '#ffe27a', 17);
+            addPop(rp.x, rp.y - 64, '스매시 준비!', '#ffe27a', 22);
             sfx('select');
           } else {
-            addPop(rp.x, rp.y - 64, '조금 더 기다려!', '#cfe0ff', 15);
+            addPop(rp.x, rp.y - 64, '조금 더 기다려!', '#cfe0ff', 20);
           }
         } else if (S.hitter === 'player') {
-          addPop(rp.x, rp.y - 64, '상대 공을 기다려!', '#cfe0ff', 15);
+          addPop(rp.x, rp.y - 64, '상대 공을 기다려!', '#cfe0ff', 20);
         }
       }
 
@@ -1700,40 +1709,41 @@
       function drawTourBadge(c) {
         if (S.mode !== 'tournament') return;
         var t = TOUR[S.round];
-        var x = 10, y = 18, w = 162, h = 76;
+        // 2026-12-21: 모바일에서도 읽히도록 배지·글씨 확대
+        var x = 10, y = 12, w = 214, h = 94;
         c.save();
-        c.fillStyle = 'rgba(6,12,38,.9)';
-        rr(c, x, y, w, h, 12); c.fill();
-        c.strokeStyle = t.color; c.lineWidth = 2.2;
-        rr(c, x, y, w, h, 12); c.stroke();
-        drawTrophyIcon(c, x + 21, y + 16, 0.72);
+        c.fillStyle = 'rgba(6,12,38,.92)';
+        rr(c, x, y, w, h, 14); c.fill();
+        c.strokeStyle = t.color; c.lineWidth = 2.8;
+        rr(c, x, y, w, h, 14); c.stroke();
+        drawTrophyIcon(c, x + 24, y + 22, 0.96);
         c.textAlign = 'left'; c.textBaseline = 'middle';
-        c.font = '900 15px ' + FONT;
+        c.font = '900 20px ' + FONT;
         c.fillStyle = t.color;
-        c.fillText(t.name, x + 36, y + 16);
+        c.fillText(t.name, x + 44, y + 22);
         c.textAlign = 'right';
-        c.font = '800 10.5px ' + FONT;
-        c.fillStyle = '#9fb6ee';
-        c.fillText((S.round + 1) + ' / ' + TOUR.length, x + w - 9, y + 16);
+        c.font = '800 14px ' + FONT;
+        c.fillStyle = '#b6c9f5';
+        c.fillText((S.round + 1) + ' / ' + TOUR.length, x + w - 11, y + 22);
         c.textAlign = 'left';
-        c.font = '900 12.5px ' + FONT;
+        c.font = '900 17px ' + FONT;
         c.fillStyle = '#f2f7ff';
-        c.fillText(t.opp, x + 12, y + 37);
+        c.fillText(t.opp, x + 14, y + 51);
         // 라운드 진행 핍 3개 (완료=금색 · 현재=하늘색 펄스 · 탈락=분홍 · 예정=어두움)
-        var pipW = 42, pipGap = 6, pipX = x + 11, pipY = y + 60;
+        var pipW = 58, pipGap = 6, pipX = x + 14, pipY = y + 79;
         for (var i = 0; i < TOUR.length; i++) {
           var done = i < S.round || (S.matchOver && S.matchWinner === 'player' && i === S.round);
           var lost = S.matchOver && S.matchWinner === 'ai' && i === S.round;
           var cur = i === S.round && !done && !lost;
           var px = pipX + i * (pipW + pipGap);
           c.fillStyle = done ? '#ffd24a' : lost ? '#ff6a86' : 'rgba(140,170,255,.22)';
-          rr(c, px, pipY - 4, pipW, 8, 4); c.fill();
+          rr(c, px, pipY - 5, pipW, 10, 5); c.fill();
           if (cur) {
             var pulse = 0.5 + 0.5 * Math.sin(S.time * 6);
             c.fillStyle = 'rgba(126,240,255,' + (0.45 + 0.4 * pulse).toFixed(2) + ')';
-            rr(c, px, pipY - 4, pipW * (0.45 + 0.25 * pulse), 8, 4); c.fill();
-            c.strokeStyle = 'rgba(126,240,255,.85)'; c.lineWidth = 1.3;
-            rr(c, px, pipY - 4, pipW, 8, 4); c.stroke();
+            rr(c, px, pipY - 5, pipW * (0.45 + 0.25 * pulse), 10, 5); c.fill();
+            c.strokeStyle = 'rgba(126,240,255,.85)'; c.lineWidth = 1.6;
+            rr(c, px, pipY - 5, pipW, 10, 5); c.stroke();
           }
         }
         c.restore();
@@ -1742,20 +1752,20 @@
       /* ── 스윙 힘 게이지(화면 오른쪽 위) ── */
       function drawPowerGauge(c) {
         var pw = racketPower();
-        var gw = 150, gh = 24, gx = W - gw - 12, gy = 12;
+        var gw = 190, gh = 30, gx = W - gw - 12, gy = 12;
         c.save();
-        c.fillStyle = 'rgba(8,14,42,.72)';
-        rr(c, gx, gy, gw, gh, 12); c.fill();
-        c.strokeStyle = 'rgba(140,180,255,.45)'; c.lineWidth = 1.5; rr(c, gx, gy, gw, gh, 12); c.stroke();
-        c.font = '800 11px ' + FONT; c.textAlign = 'left'; c.textBaseline = 'middle';
-        c.fillStyle = 'rgba(220,232,255,.95)';
-        c.fillText('스윙 힘', gx + 9, gy + gh / 2 + 1);
-        var bx = gx + 54, bw = gw - 62, bh = 10, by = gy + (gh - bh) / 2;
-        c.fillStyle = 'rgba(255,255,255,.14)'; rr(c, bx, by, bw, bh, 5); c.fill();
+        c.fillStyle = 'rgba(8,14,42,.78)';
+        rr(c, gx, gy, gw, gh, 16); c.fill();
+        c.strokeStyle = 'rgba(140,180,255,.55)'; c.lineWidth = 1.8; rr(c, gx, gy, gw, gh, 16); c.stroke();
+        c.font = '900 15px ' + FONT; c.textAlign = 'left'; c.textBaseline = 'middle';
+        c.fillStyle = 'rgba(230,240,255,.98)';
+        c.fillText('스윙 힘', gx + 10, gy + gh / 2 + 1);
+        var bx = gx + 76, bw = gw - 88, bh = 14, by = gy + (gh - bh) / 2;
+        c.fillStyle = 'rgba(255,255,255,.16)'; rr(c, bx, by, bw, bh, 7); c.fill();
         var g = c.createLinearGradient(bx, 0, bx + bw, 0);
         g.addColorStop(0, '#7ef0ff'); g.addColorStop(0.55, '#ffe27a'); g.addColorStop(1, '#ff7a5c');
         c.fillStyle = g;
-        if (pw > 0.02) { rr(c, bx, by, Math.max(6, bw * pw), bh, 5); c.fill(); }
+        if (pw > 0.02) { rr(c, bx, by, Math.max(8, bw * pw), bh, 7); c.fill(); }
         c.restore();
       }
 
@@ -1785,13 +1795,13 @@
         // 서브 대기 안내
         if (S.phase === 'serve') {
           var msg = S.server === 'player' ? '내 서브! (Space/클릭)' : 'AI 서브…';
-          var mw = 240, mx = 340 - mw / 2, my = 872;
-          c.fillStyle = 'rgba(8,12,40,.62)';
-          rr(c, mx, my - 17, mw, 34, 17); c.fill();
-          c.strokeStyle = S.server === 'player' ? 'rgba(255,226,122,.75)' : 'rgba(170,200,255,.6)';
-          c.lineWidth = 1.6;
-          rr(c, mx, my - 17, mw, 34, 17); c.stroke();
-          c.font = '900 15px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+          var mw = 360, mx = 340 - mw / 2, my = 866;
+          c.fillStyle = 'rgba(8,12,40,.72)';
+          rr(c, mx, my - 24, mw, 48, 24); c.fill();
+          c.strokeStyle = S.server === 'player' ? 'rgba(255,226,122,.85)' : 'rgba(170,200,255,.7)';
+          c.lineWidth = 2.2;
+          rr(c, mx, my - 24, mw, 48, 24); c.stroke();
+          c.font = '900 24px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
           c.fillStyle = S.server === 'player' ? 'rgba(255,226,122,.98)' : 'rgba(200,220,255,.95)';
           c.fillText(msg, 340, my + 1);
         }
@@ -1816,6 +1826,7 @@
         return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
       }
       var ptrTrace = { t: 0, x: 0, y: 0, has: false };
+      var touchDrag = null;   // 2026-12-21: 모바일은 손가락 위치로 점프하지 않고 '상대 이동(드래그)' — 라켓을 가리지 않는다
       function tracePointer(e, pos) {
         var now = (window.performance && performance.now) ? performance.now() : Date.now();
         var dtp = (now - ptrTrace.t) / 1000;
@@ -1829,7 +1840,16 @@
         ptrTrace.t = now; ptrTrace.x = pos.x; ptrTrace.y = pos.y; ptrTrace.has = true;
       }
       canvas.addEventListener('pointermove', function (e) {
-        if (e.pointerType === 'touch' && e.buttons === 0 && !e.pressure) return;
+        if (e.pointerType === 'touch') {
+          if (!touchDrag || touchDrag.id !== e.pointerId) return;
+          var tpos = pointerToCanvasPos(e);
+          var sRk = CAM.f / (CAM.y - PR_Y);
+          var tdx = (tpos.x - touchDrag.lastX) / sRk;   // 화면에서 움직인 만큼 라켓도 똑같이(1:1) 이동
+          S.racket.targetX = clamp(S.racket.targetX + tdx, RACKET_MIN, RACKET_MAX);
+          touchDrag.lastX = tpos.x; touchDrag.lastY = tpos.y;
+          tracePointer(e, tpos);
+          return;
+        }
         var pos = pointerToCanvasPos(e);
         S.racket.targetX = screenToRacketX(pos.x);
         tracePointer(e, pos);
@@ -1837,12 +1857,26 @@
       canvas.addEventListener('pointerdown', function (e) {
         e.preventDefault();
         var pos = pointerToCanvasPos(e);
+        if (e.pointerType === 'touch') {
+          // 2026-12-21: 터치를 내려놓는 순간 라켓이 손가락 밑으로 튀지 않게 — 상대 드래그 시작 · 서브 때만 서브 시작
+          touchDrag = { id: e.pointerId, lastX: pos.x, lastY: pos.y };
+          ptrTrace.has = false;
+          tracePointer(e, pos);
+          if (S.phase === 'serve' && S.server === 'player') triggerSmash();
+          try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+          return;
+        }
         S.racket.targetX = screenToRacketX(pos.x);
         ptrTrace.has = false;
         tracePointer(e, pos);
         triggerSmash();
         try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
       }, { signal: ac.signal });
+      ['pointerup', 'pointercancel'].forEach(function (t) {
+        canvas.addEventListener(t, function (e) {
+          if (touchDrag && touchDrag.id === e.pointerId) touchDrag = null;
+        }, { signal: ac.signal });
+      });
       canvas.addEventListener('pointerleave', function () { ptrTrace.has = false; }, { signal: ac.signal });
       canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); }, { signal: ac.signal });
 
