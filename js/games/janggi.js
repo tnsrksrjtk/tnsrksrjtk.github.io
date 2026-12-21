@@ -263,11 +263,25 @@
       var m = pseudo[i];
       var moving = b[m.from], cap = b[m.to];
       b[m.to] = moving; b[m.from] = null;
-      var ok = !isKingAttacked(b, side) && !facingKings(b);
+      var ok = !isKingAttacked(b, side);
       b[m.from] = moving; b[m.to] = cap;
       if (ok) out.push(m);
     }
     return out;
+  }
+
+  /* 빅장: 양쪽 왕이 같은 세로줄에서 마주 본 상태를 풀 수 있는 합법 수가 있는지 */
+  function hasFacingResolve(b, side) {
+    var pseudo = genPseudo(b, side, []);
+    for (var i = 0; i < pseudo.length; i++) {
+      var m = pseudo[i];
+      var moving = b[m.from], cap = b[m.to];
+      b[m.to] = moving; b[m.from] = null;
+      var ok = !isKingAttacked(b, side) && !facingKings(b);
+      b[m.from] = moving; b[m.to] = cap;
+      if (ok) return true;
+    }
+    return false;
   }
 
   /* ── 평가 · AI 탐색 ─────────────────────────────── */
@@ -360,7 +374,7 @@
     emoji: '🀄',
     theme: 'janggi',
     tags: ['보드', '두뇌'],
-    desc: '한국 장기 정통 규칙! 초(녹색)로 AI 한(빨강)과 대국하세요. 난이도 초급·중급·고급과 차림 선택, 외통수 승부!',
+    desc: '한국 장기 정통 규칙! 초(녹색)로 AI 한(빨강)과 대국하세요. 난이도 초급·중급·고급과 차림 선택, 외통수 승부와 빅장 무승부!',
     bestKey: BEST_KEY,
     formatBest: function (v) {
       if (!v) return '-';
@@ -419,7 +433,7 @@
                 '<button class="btn" type="button" id="jg-new">🔄 새 판</button>' +
               '</div>' +
             '</div>' +
-            '<p class="jg-hint">기물을 누르면 <b>이동 가능한 칸</b>이 표시됩니다 · 초(녹색)가 먼저 두고 한(빨강)은 AI가 둡니다 · <span class="kbd">Esc</span>로 선택 취소</p>' +
+            '<p class="jg-hint">기물을 누르면 <b>이동 가능한 칸</b>이 표시됩니다 · 초(녹색)가 먼저 두고 한(빨강)은 AI가 둡니다 · 왕이 마주 보면 <b>빅장</b>(상대가 풀지 않으면 무승부) · <span class="kbd">Esc</span>로 선택 취소</p>' +
           '</div>' +
         '</div>';
 
@@ -451,7 +465,8 @@
       var board = initialBoard(formation);
       var state = {
         turn: 0, selected: -1, legal: [], lastMove: null,
-        over: false, thinking: false, animating: false, history: []
+        over: false, thinking: false, animating: false, history: [],
+        facePending: false, faceCaller: null
       };
       /* 2026-12-19: 기물 이동 모션 — 출발 칸에서 도착 칸으로 부드럽게 미끄러지는 애니메이션(0.26초) + 잡기 강조/진동 */
       var anim = null, animRaf = 0;
@@ -792,6 +807,7 @@
         SND.play(win ? 'win' : 'lose');
         state.over = true;
         state.thinking = false;
+        state.facePending = false; state.faceCaller = null;
         if (win) record.w = (record.w || 0) + 1; else record.l = (record.l || 0) + 1;
         Arcade.storage.set(BEST_KEY, record);
         state.selected = -1; state.legal = [];
@@ -819,6 +835,35 @@
         }, 1400);
       }
 
+      /* 빅장 무승부: 승패 전적(record)은 바꾸지 않고 결과 창을 띄운다 */
+      function endGameDraw(caller, violator, noResolve) {
+        cancelAnim();
+        SND.play('check');
+        state.over = true;
+        state.thinking = false;
+        state.facePending = false; state.faceCaller = null;
+        state.selected = -1; state.legal = [];
+        mateInfo = null;
+        updateHud();
+        draw();
+        var diffName = difficulty === 'easy' ? '초급' : difficulty === 'hard' ? '고급' : '중급';
+        ovTitle.textContent = '🤝 무승부 — 빅장';
+        ovReason.textContent = noResolve
+          ? '빅장 무승부: ' + sideName(caller) + '의 빅장을 ' + sideName(violator) + '이(가) 풀 수 있는 합법 수가 없어 무승부로 판정됐습니다.'
+          : '빅장 무승부: ' + sideName(caller) + '의 빅장에 ' + sideName(violator) + '이(가) 빅장을 풀지 않거나 맞빅장을 불러 무승부로 판정됐습니다.';
+        var ms = materialScore();
+        ovSub.textContent = '기물 점수 초 ' + ms.cho.toFixed(1) + ' : 한 ' + ms.han.toFixed(1) + ' · AI ' + diffName;
+        newRecEl.hidden = true;
+        showBanner('빅장 무승부', 'clear', 1450);
+        overlay.classList.remove('show');
+        peekBackBtn.hidden = true;
+        clearTimeout(resultTimer);
+        resultTimer = setTimeout(function () {
+          if (destroyed) return;
+          overlay.classList.add('show');
+        }, 1400);
+      }
+
       function afterMove(bySide) {
         state.selected = -1; state.legal = [];
         if (state.history.length) {
@@ -827,10 +872,25 @@
         }
         var other = 1 - bySide;
         var moves = genMoves(board, other);
+        var face = facingKings(board);
+        var wasPending = state.facePending;
+        var caller = state.faceCaller;
+        state.facePending = false;
         updateHud();
         draw();
+        /* 빅장 무승부: 상대가 부른 빅장을 피하지 않았거나 맞빅장을 부른 경우 */
+        if (wasPending && face) { endGameDraw(caller == null ? other : caller, bySide, false); return; }
+        if (face && !hasFacingResolve(board, other)) {
+          if (moves.length === 0 && isKingAttacked(board, other)) { endGame(bySide === 0); return; }
+          endGameDraw(bySide, other, true); return;
+        }
         if (moves.length === 0) { endGame(bySide === 0); return; }
-        if (isKingAttacked(board, other)) { showBanner('장군!', 'boss', 950); SND.play('check'); }
+        if (face) {
+          state.facePending = true; state.faceCaller = bySide;
+          showBanner('빅장!', 'boss', 1100); SND.play('check');
+        } else if (isKingAttacked(board, other)) {
+          showBanner('장군!', 'boss', 950); SND.play('check');
+        }
         if (other === 1) {
           state.turn = 1; state.thinking = true;
           updateHud();
@@ -894,6 +954,8 @@
         }
         state.turn = 0; state.selected = -1; state.legal = [];
         state.lastMove = state.history.length ? state.history[state.history.length - 1] : null;
+        state.facePending = facingKings(board);
+        state.faceCaller = state.facePending ? 1 : null;
         updateHud(); draw();
       }
 
@@ -905,6 +967,7 @@
         board = initialBoard(formation);
         state.turn = 0; state.selected = -1; state.legal = []; state.lastMove = null;
         state.over = false; state.thinking = false; state.animating = false; state.history = [];
+        state.facePending = false; state.faceCaller = null;
         overlay.classList.remove('show');
         updateHud(); draw();
       }
