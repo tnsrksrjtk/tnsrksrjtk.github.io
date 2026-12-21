@@ -130,10 +130,28 @@
     desc: '갯바위에서 시작해 뗏목 → 소형배 → 중형배 → 여객선 → 군함으로 성장! 물고기를 직접 끌어올리는 릴링 손맛과 대왕 고래 전설 어종에 도전하세요!',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    controls: 'Space·버튼: 던지기 → 입질에 챔질 → 누르고 있으면 릴 감기 · 놓으면 장력 회복 · 화면 탭 가능',
+    controls: 'Space·버튼·화면: 던지기 → 입질에 챔질 → 누르고 있으면 릴 감기 · 버티면 손을 놓아 장력 회복',
 
     mount: function (root) {
       root.innerHTML =
+        '<style>' +
+          /* 2026-12-21: 릴링 상태를 화면 아래 큰 글씨 패널로 보여 준다(모바일 가독성) — 캔버스 속 작은 글씨 대신 */
+          '.fs-fight{width:100%;max-width:960px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;background:rgba(9,15,45,.88);border:2px solid rgba(255,226,122,.6);border-radius:12px;padding:9px 11px;color:#fff}' +
+          '.fs-fight[hidden]{display:none}' +
+          '.fs-fight-head{display:flex;align-items:center;justify-content:space-between;gap:6px 10px;flex-wrap:wrap}' +
+          '.fs-fight-title{font-size:14.5px;font-weight:900;color:#fff;letter-spacing:-.01em}' +
+          '.fs-fight-status{font-size:15px;font-weight:900;color:#86efac}' +
+          '.fs-fight-status.pull{color:#ff9db0}' +
+          '.fs-fight-row{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#cfe0ff}' +
+          '.fs-fight-row .fs-flbl{flex:none;width:64px}' +
+          '.fs-fight-bar{flex:1 1 auto;height:15px;border-radius:99px;background:#0a1030;border:1.5px solid #7df3ff;overflow:hidden}' +
+          '.fs-fight-bar.tension{border-color:#ffb4c0}' +
+          '.fs-fight-bar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#35a8ef,#4be08a)}' +
+          '.fs-fight-bar.tension i{background:linear-gradient(90deg,#4be08a,#ffe27a 55%,#ff7a5c 85%,#ff3b5c)}' +
+          '.fs-fight-row b{flex:none;width:44px;text-align:right;font-family:var(--mono);font-size:12.5px;color:#fff}' +
+          '.fs-fight-tip{margin:0;font-size:11.5px;font-weight:800;color:#ffe9a8;line-height:1.45;word-break:keep-all}' +
+          '@media (min-width:860px){body.in-game .fs-root > .fs-fight{grid-column:2;grid-row:2;max-width:none;width:100%}}' +
+        '</style>' +
         '<div class="game-shell">' +
           '<div class="game-head">' +
             '<div>' +
@@ -165,12 +183,17 @@
                 '<div class="fs-shop-items" id="fs-shop-items"></div>' +
               '</div>' +
             '</div>' +
+            '<div class="fs-fight" id="fs-fight" hidden>' +
+              '<div class="fs-fight-head"><b class="fs-fight-title" id="fs-fight-title">🎣 물고기가 걸렸다!</b><span class="fs-fight-status" id="fs-fight-status">▶ 지금 감으세요!</span></div>' +
+              '<div class="fs-fight-row"><span class="fs-flbl">끌어올리기</span><div class="fs-fight-bar"><i id="fs-distfill"></i></div><b id="fs-distpct">0%</b></div>' +
+              '<div class="fs-fight-row"><span class="fs-flbl">줄 장력</span><div class="fs-fight-bar tension"><i id="fs-tensionfill"></i></div><b id="fs-tensionpct">0%</b></div>' +
+              '<p class="fs-fight-tip" id="fs-fight-tip">누르고 있으면 감기 · 🐟 버티는 중(빨강)엔 손을 놓아 장력 회복!</p>' +
+            '</div>' +
             '<div class="fs-controls">' +
               '<button class="btn primary fs-action" type="button" id="fs-action">🎣 던지기</button>' +
               '<button class="btn fs-shop-btn" type="button" id="fs-shop-open">🏪 상점</button>' +
               '<button class="btn fs-dex-btn" type="button" id="fs-dex-open">📖 도감</button>' +
             '</div>' +
-            '<p class="fs-hint">PC: <span class="kbd">Space</span> 던지기 → 입질에 챔질 → <b>누르고 있으면 릴 감기</b> · 놓으면 장력 회복 · 화면 클릭/탭 가능</p>' +
           '</div>' +
         '</div>';
 
@@ -195,6 +218,15 @@
       var shopBoatNowEl = $('fs-shop-boatnow');
       var shopBoatsEl = $('fs-shop-boats');
       var shopItemsEl = $('fs-shop-items');
+      var fightEl = $('fs-fight');
+      var fightTitleEl = $('fs-fight-title');
+      var fightStatusEl = $('fs-fight-status');
+      var distFillEl = $('fs-distfill');
+      var distPctEl = $('fs-distpct');
+      var tenFillEl = $('fs-tensionfill');
+      var tenPctEl = $('fs-tensionpct');
+      var fightTipEl = $('fs-fight-tip');
+      var lastFight = { show: false, status: '', dist: -1, ten: -1, title: '', tip: '' };
 
       var dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(W * dpr);
@@ -253,7 +285,7 @@
             v: (Math.random() < 0.5 ? 1 : -1) * rand(14, 44) * (shark ? 0.7 : 1),
             len: shark ? rand(64, 96) : rand(22, 56),
             color: shark ? '#566b86' : palette[i % palette.length],
-            alpha: rand(0.16, 0.3), shark: shark, bob: rand(0, TAU)
+            alpha: rand(0.36, 0.58), shark: shark, bob: rand(0, TAU)
           });
         }
         for (var b = 0; b < 16; b++) bubbles.push({ x: rand(0, W), y: rand(WATER_Y, H), r: rand(1.5, 4), v: rand(12, 30), ph: rand(0, TAU) });
@@ -277,6 +309,42 @@
         dexCountEl.textContent = caughtCount() + '/' + FISH.length;
       }
 
+      /* 릴링 중 상태 · 게이지를 캔버스 아래 큰 글씨 패널에 반영 (값이 바뀔 때만 DOM 갱신) */
+      function updateFightDom() {
+        var show = (state === 'fight' && !!fight && !!fish);
+        if (!show) {
+          if (lastFight.show) { fightEl.hidden = true; lastFight.show = false; }
+          return;
+        }
+        if (!lastFight.show) {
+          fightEl.hidden = false; lastFight.show = true;
+          lastFight.status = ''; lastFight.title = ''; lastFight.dist = -1; lastFight.ten = -1; lastFight.tip = '';
+        }
+        var f = fight;
+        var pulling = f.phase === 'pull';
+        var rar = RARITY[fish.rarity];
+        var title = '🎣 ' + rar.label + '급 물고기가 걸렸다!';
+        if (title !== lastFight.title) { fightTitleEl.textContent = title; lastFight.title = title; }
+        var status = pulling ? '🐟 버티는 중! 손을 놓으세요!' : (reelHeld ? '⚙️ 감는 중…' : '▶ 지금 감으세요!');
+        if (status !== lastFight.status) {
+          fightStatusEl.textContent = status;
+          fightStatusEl.className = 'fs-fight-status' + (pulling ? ' pull' : '');
+          lastFight.status = status;
+        }
+        var dPct = Math.round(clamp(1 - f.dist, 0, 1) * 100);
+        if (dPct !== lastFight.dist) { distFillEl.style.width = dPct + '%'; distPctEl.textContent = dPct + '%'; lastFight.dist = dPct; }
+        var tPct = Math.round(clamp(f.tension / f.cap, 0, 1) * 100);
+        if (tPct !== lastFight.ten) {
+          tenFillEl.style.width = tPct + '%';
+          tenPctEl.textContent = tPct + '%';
+          tenPctEl.style.color = tPct > 80 ? '#ff8fb0' : '#fff';
+          lastFight.ten = tPct;
+        }
+        var weak = f.gear / f.power < 0.62;
+        var tip = weak ? '⚠ 장비가 버거워요 — 낚싯대·릴을 업그레이드하면 더 쉽게 끌어올려요!' : '누르고 있으면 감기 · 🐟 버티는 중(빨강)엔 손을 놓아 장력 회복!';
+        if (tip !== lastFight.tip) { fightTipEl.textContent = tip; fightTipEl.style.color = weak ? '#ffb4c0' : '#ffe9a8'; lastFight.tip = tip; }
+      }
+
       function showBanner(text, cls, dur) {
         bannerEl.textContent = text;
         bannerEl.className = 'ac-banner show' + (cls ? ' ' + cls : '');
@@ -289,18 +357,20 @@
 
       function updateActionBtn() {
         actionBtn.classList.remove('primary', 'accent');
+        actionBtn.disabled = false;
         if (state === 'idle') {
           actionBtn.textContent = '🎣 던지기';
           actionBtn.classList.add('primary');
         } else if (state === 'bite') {
-          actionBtn.textContent = '❗ 챙기기! (누르고 있으면 감기)';
+          actionBtn.textContent = '❗ 챔질! (누르고 있으면 감기)';
           actionBtn.classList.add('primary');
         } else if (state === 'fight') {
           actionBtn.textContent = '⚙️ 누르고 있으면 릴 감기';
           actionBtn.classList.add('primary');
         } else if (state === 'casting' || state === 'waiting') {
-          actionBtn.textContent = '⬆ 당기기';
-          actionBtn.classList.add('accent');
+          // 2026-12-21: 기다리는 동안에는 버튼을 눌러도 실패하지 않게 비활성 표시만 한다
+          actionBtn.textContent = '⏳ 입질 기다리는 중…';
+          actionBtn.disabled = true;
         } else if (state === 'result') {
           actionBtn.textContent = '🎣 다시 던지기';
           actionBtn.classList.add('accent');
@@ -507,16 +577,16 @@
       function doAction() {
         if (!dexEl.hidden || !shopEl.hidden) return;
         if (state === 'idle') { startCast(); return; }
-        if (state === 'casting' || state === 'waiting') { failCatch('너무 성급했어요! 물고기가 도망갔어요'); return; }
+        if (state === 'casting' || state === 'waiting') return;   // 2026-12-21: 성급한 입력으로 물고기를 놓치지 않는다
         if (state === 'bite') { hookFish(stateT < 0.55); return; }
         if (state === 'fight') return;
-        if (state === 'result' && stateT > 0.6) { toIdle(); return; }
-        if (state === 'fail' && stateT > 0.5) { toIdle(); return; }
+        if (state === 'result' && stateT > 0.6) { toIdle(); startCast(); return; }   // 2026-12-21: '다시 던지기' 한 번에 바로 캐스팅
+        if (state === 'fail' && stateT > 0.5) { toIdle(); startCast(); return; }
       }
       function pressDown() {
         if (!dexEl.hidden || !shopEl.hidden) return;
-        if (state === 'fight') { reelHeld = true; return; }
-        if (state === 'bite') { hookFish(stateT < 0.55); reelHeld = true; return; }
+        if (state === 'fight') { reelHeld = true; reelPointerId = null; return; }
+        if (state === 'bite') { hookFish(stateT < 0.55); reelHeld = true; reelPointerId = null; return; }
         doAction();
       }
       function pressUp() { reelHeld = false; }
@@ -771,10 +841,13 @@
         if (facing < 0) g.scale(-1, 1);
         g.globalAlpha = alpha;
         g.fillStyle = color;
-        // 몸통
+        // 몸통 (밝은 테두리로 물속에서도 또렷하게)
         g.beginPath();
         g.ellipse(0, 0, len * 0.5, len * (shark ? 0.2 : 0.23), 0, 0, TAU);
         g.fill();
+        g.strokeStyle = 'rgba(255,255,255,.5)';
+        g.lineWidth = Math.max(1.4, len * 0.03);
+        g.stroke();
         // 꼬리
         g.beginPath();
         g.moveTo(-len * 0.42, 0);
@@ -1978,12 +2051,21 @@
         }
         ctx.restore();
 
-        // 입질 대기 중 물고기 그림자
+        // 입질 대기 중 물고기 그림자 (2026-12-21: 크게 · 진하게 + 노란 추적 링으로 잘 보이게)
         if (shadow.active && fish) {
           var sy = shadow.y + Math.sin(time * 2) * 3;
-          var sl = 78 * shadow.s;
-          if (fish.whale) sl = 150;
-          drawFishShape(ctx, shadow.x, sy, sl, shadow.color, shadow.shark, shadow.dir >= 0 ? -1 : 1, 0.5);
+          var sl = 96 * shadow.s;
+          if (fish.whale) sl = 170;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255,232,120,' + (0.65 + 0.3 * Math.sin(time * 5)).toFixed(2) + ')';
+          ctx.lineWidth = Math.max(2.2, sl * 0.035);
+          ctx.setLineDash([10, 8]);
+          ctx.beginPath();
+          ctx.ellipse(shadow.x, sy, sl * 0.66, sl * (shadow.shark ? 0.36 : 0.42), 0, 0, TAU);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+          drawFishShape(ctx, shadow.x, sy, sl, shadow.color, shadow.shark, shadow.dir >= 0 ? -1 : 1, 0.9);
         }
 
         // 수면 반짝임
@@ -2012,19 +2094,20 @@
         var bx = bobber.x, by = bobber.y;
         if (state !== 'idle' && state !== 'casting') {
           ctx.fillStyle = 'rgba(255,255,255,.35)';
-          ctx.beginPath(); ctx.ellipse(bx, by + 10, 12, 4, 0, 0, TAU); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(bx, by + 12, 16, 5, 0, 0, TAU); ctx.fill();
         }
-        ctx.strokeStyle = '#0c1240'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(bx, by - 14); ctx.lineTo(bx, by - 6); ctx.stroke();
-        ctx.fillStyle = '#ff4d5d';
-        ctx.beginPath(); ctx.arc(bx, by - 2, 8, Math.PI, Math.PI * 2); ctx.fill();
+        // 2026-12-21: 찌를 크게 + 밝은 테두리로 물 위에서 잘 보이게
+        ctx.strokeStyle = '#0c1240'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(bx, by - 20); ctx.lineTo(bx, by - 9); ctx.stroke();
+        ctx.fillStyle = '#ff3b5c';
+        ctx.beginPath(); ctx.arc(bx, by - 2, 11, Math.PI, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(bx, by - 2, 8, 0, Math.PI); ctx.fill();
-        ctx.beginPath(); ctx.arc(bx, by - 2, 8, 0, TAU);
-        ctx.lineWidth = 2; ctx.strokeStyle = '#0c1240'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(bx, by - 2, 11, 0, Math.PI); ctx.fill();
+        ctx.beginPath(); ctx.arc(bx, by - 2, 11, 0, TAU);
+        ctx.lineWidth = 2.6; ctx.strokeStyle = '#0c1240'; ctx.stroke();
         ctx.fillStyle = '#ffe27a';
-        ctx.beginPath(); ctx.arc(bx, by - 16, 3.2, 0, TAU); ctx.fill();
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(bx, by - 22, 4.2, 0, TAU); ctx.fill();
+        ctx.lineWidth = 1.4; ctx.strokeStyle = '#0c1240'; ctx.stroke();
 
         // 걸린 물고기(입질 · 릴링) 그리기
         if ((state === 'bite' || state === 'fight') && fish && fight) {
@@ -2058,198 +2141,126 @@
           }
         }
 
-        // 입질 표시
+        // 입질 표시 (2026-12-21: 크게 — 모바일에서도 한눈에)
         if (state === 'bite') {
-          ctx.fillStyle = '#ff4d6d';
+          ctx.fillStyle = '#ff3b5c';
           ctx.strokeStyle = '#fff';
-          ctx.lineWidth = 3;
-          ctx.font = '900 30px ' + SANS;
+          ctx.lineWidth = 4;
+          ctx.font = '900 52px ' + SANS;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.strokeText('❗', bx, by - 38 + Math.sin(time * 20) * 2);
-          ctx.fillText('❗', bx, by - 38 + Math.sin(time * 20) * 2);
+          ctx.strokeText('❗', bx, by - 54 + Math.sin(time * 20) * 3);
+          ctx.fillText('❗', bx, by - 54 + Math.sin(time * 20) * 3);
         } else if (state === 'waiting') {
           var wtxt = (itemLv('sonar') > 0 && fish)
             ? '📡 어군 탐지: ' + RARITY[fish.rarity].label + ' · ' + fish.name + ' 접근 중…'
             : '… 입질을 기다리는 중';
           ctx.save();
-          ctx.font = '900 14px ' + SANS;
-          var ww = ctx.measureText(wtxt).width + 30;
-          rr(ctx, W / 2 - ww / 2, H - 42, ww, 28, 14);
-          ctx.fillStyle = 'rgba(12,18,64,.72)';
+          ctx.font = '900 24px ' + SANS;
+          var ww = ctx.measureText(wtxt).width + 44;
+          rr(ctx, W / 2 - ww / 2, H - 62, ww, 44, 22);
+          ctx.fillStyle = 'rgba(12,18,64,.84)';
           ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,226,122,.7)'; ctx.stroke();
           ctx.fillStyle = '#ffe27a';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(wtxt, W / 2, H - 28);
+          ctx.fillText(wtxt, W / 2, H - 39);
           ctx.restore();
         }
 
-        // 스테이지 표시 (좌측 상단)
+        // 스테이지 표시 (좌측 상단 — 2026-12-21: 크게)
         ctx.save();
-        rr(ctx, 16, 14, 188, 30, 15);
-        ctx.fillStyle = 'rgba(12,18,64,.72)'; ctx.fill();
-        ctx.strokeStyle = 'rgba(255,226,122,.8)'; ctx.lineWidth = 1.8; ctx.stroke();
+        rr(ctx, 16, 14, 300, 44, 22);
+        ctx.fillStyle = 'rgba(12,18,64,.82)'; ctx.fill();
+        ctx.strokeStyle = 'rgba(255,226,122,.9)'; ctx.lineWidth = 2.2; ctx.stroke();
         ctx.fillStyle = '#ffe27a';
-        ctx.font = '900 13px ' + SANS;
+        ctx.font = '900 21px ' + SANS;
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillText('STAGE ' + stageDef().num + ' · ' + stageDef().name, 28, 30);
+        ctx.fillText('STAGE ' + stageDef().num + ' · ' + stageDef().name, 32, 37);
         ctx.restore();
       }
 
-      /* ── 릴링 HUD (입질 · 끌어올리기 · 장력) ─────────── */
-      function drawFightHud() {
-        if (state !== 'bite' && state !== 'fight') return;
-        if (!fish || !fight) return;
-        var f = fight;
-        // 큰 배(여객선·군함)의 윗부분을 가리지 않도록 패널을 오른쪽으로 비켜 둔다
-        var pw = 480, ph = (state === 'fight') ? 148 : 92;
-        var px = W - pw - 20, py = 20, cx = px + pw / 2;
+      /* ── 릴링 중 찌 위 상태 표시 (2026-12-21: 작은 글씨 HUD → 찌 옆 큰 상태 배지 + 아래 DOM 패널) ── */
+      function drawFightCue() {
+        if (state !== 'fight' || !fight) return;
+        var pulling = fight.phase === 'pull';
+        var txt = pulling ? '🐟 버티는 중! 손 놓기' : (reelHeld ? '⚙️ 감는 중…' : '▶ 지금 감으세요!');
         ctx.save();
-        rr(ctx, px, py, pw, ph, 16);
-        ctx.fillStyle = 'rgba(12,18,64,.92)';
+        ctx.font = '900 28px ' + SANS;
+        var tw = ctx.measureText(txt).width;
+        var cx = clamp(bobber.tx, 24 + tw / 2 + 20, W - 24 - tw / 2 - 20);
+        var cy = Math.max(64, bobber.ty - 106);
+        rr(ctx, cx - tw / 2 - 22, cy - 27, tw + 44, 54, 27);
+        ctx.fillStyle = pulling ? 'rgba(120,10,34,.94)' : 'rgba(8,44,28,.94)';
         ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#ffe27a';
-        ctx.stroke();
-
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        if (state === 'bite') {
-          ctx.fillStyle = '#ffe27a';
-          ctx.font = '900 18px ' + SANS;
-          ctx.fillText('❗ 입질! 지금 누르면 챔질 성공 (놓쳐도 자동으로 걸려요)', cx, py + 30);
-          ctx.fillStyle = '#d5defa';
-          ctx.font = '800 12.5px ' + SANS;
-          ctx.fillText('그다음 누르고 있으면 릴을 감고, 물고기가 버티면 손을 놓으세요!', cx, py + 58);
-          ctx.restore();
-          return;
-        }
-
-        var pulling = f.phase === 'pull';
-        var rar = RARITY[fish.rarity];
-        ctx.fillStyle = rar.color;
-        ctx.beginPath(); ctx.arc(px + 30, py + 24, 7, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#ffe27a';
-        ctx.font = '900 17px ' + SANS;
-        ctx.textAlign = 'left';
-        ctx.fillText('🎣 ' + rar.label + '급 물고기가 걸렸다!', px + 44, py + 26);
-        ctx.textAlign = 'right';
-        ctx.fillStyle = pulling ? '#ff8fa3' : '#86efac';
-        ctx.font = '900 14px ' + SANS;
-        ctx.fillText(pulling ? '🐟 버티는 중! 손을 놓으세요' : (reelHeld ? '⚙️ 감는 중…' : '▶ 지금 감으세요!'), px + pw - 18, py + 26);
-
-        // 끌어올리기(거리) 바
-        var barX = px + 24, barW = pw - 48;
-        var barY = py + 40, barH = 20;
-        rr(ctx, barX, barY, barW, barH, 11);
-        ctx.fillStyle = '#0a1030'; ctx.fill();
-        ctx.lineWidth = 2; ctx.strokeStyle = '#7df3ff'; ctx.stroke();
-        var prog = clamp(1 - f.dist, 0, 1);
-        if (prog > 0.001) {
-          var pg = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-          pg.addColorStop(0, '#35a8ef'); pg.addColorStop(1, '#4be08a');
-          rr(ctx, barX + 2, barY + 2, Math.max(8, (barW - 4) * prog), barH - 4, 9);
-          ctx.fillStyle = pg; ctx.fill();
-        }
-        // 물고기 아이콘 (끌어올린 위치)
-        ctx.font = '800 15px ' + SANS; ctx.textAlign = 'center';
-        ctx.fillText('🐟', barX + 8 + (barW - 16) * prog, barY + barH / 2);
-        ctx.fillStyle = '#d5defa'; ctx.font = '800 11.5px ' + SANS; ctx.textAlign = 'left';
-        ctx.fillText('끌어올리기 ' + Math.round(prog * 100) + '%', barX, barY + barH + 13);
-
-        // 장력 바
-        var ty = py + 84, th = 20;
-        rr(ctx, barX, ty, barW, th, 11);
-        ctx.fillStyle = '#0a1030'; ctx.fill();
-        ctx.lineWidth = 2; ctx.strokeStyle = '#ffb4c0'; ctx.stroke();
-        var tk = clamp(f.tension / f.cap, 0, 1);
-        if (tk > 0.001) {
-          var tg = ctx.createLinearGradient(barX, 0, barX + barW, 0);
-          tg.addColorStop(0, '#4be08a'); tg.addColorStop(0.55, '#ffe27a'); tg.addColorStop(0.85, '#ff7a5c'); tg.addColorStop(1, '#ff3b5c');
-          rr(ctx, barX + 2, ty + 2, Math.max(8, (barW - 4) * tk), th - 4, 9);
-          ctx.fillStyle = tg; ctx.fill();
-        }
-        // 위험선 (장력 한계 80% 표시)
-        var dl = barX + barW * 0.8;
-        ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2;
-        ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.moveTo(dl, ty - 3); ctx.lineTo(dl, ty + th + 3); ctx.stroke();
-        ctx.setLineDash([]);
-        ctx.fillStyle = tk > 0.8 ? '#ff8fa3' : '#d5defa';
-        ctx.font = '800 11.5px ' + SANS; ctx.textAlign = 'left';
-        ctx.fillText('줄 장력 ' + Math.round(tk * 100) + '%  (100%에서 줄이 끊어져요)', barX, ty + th + 13);
-        // 조작 안내
-        ctx.fillStyle = '#ffe27a'; ctx.font = '900 13px ' + SANS; ctx.textAlign = 'center';
-        ctx.fillText('누르고 있으면 감기 · 물고기가 버티면 놓기 (Space · 버튼 · 화면 꾹) · 장비 ' + f.gear.toFixed(2), cx, py + ph - 13);
-        // 장비가 약하면 경고 (장력 수치 줄 오른쪽에 따로 — 안내문과 겹치지 않게)
-        if (f.gear / f.power < 0.62) {
-          ctx.fillStyle = 'rgba(255,120,140,.98)';
-          ctx.font = '900 12px ' + SANS; ctx.textAlign = 'right';
-          ctx.fillText('⚠ 장비가 버거워요 — 낚싯대·릴 업그레이드!', px + pw - 20, ty + th + 13);
-        }
+        ctx.lineWidth = 3.4; ctx.strokeStyle = pulling ? '#ff9db0' : '#86efac'; ctx.stroke();
+        ctx.fillStyle = pulling ? '#ffe1e7' : '#dcffe9';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(txt, cx, cy + 1);
         ctx.restore();
       }
 
       function drawResultCard(r, px, py, pw, ph, compact) {
         var rar = r.rarity;
-        rr(ctx, px, py, pw, ph, 18);
-        ctx.fillStyle = 'rgba(255,253,245,.97)';
+        rr(ctx, px, py, pw, ph, compact ? 18 : 24);
+        ctx.fillStyle = 'rgba(255,253,245,.98)';
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#1c2258';
+        ctx.stroke();
+
+        // 등급 배지
+        var rw = compact ? 136 : 168, rh = compact ? 34 : 40;
+        rr(ctx, px + pw / 2 - rw / 2, py - rh / 2, rw, rh, rh / 2);
+        ctx.fillStyle = rar.color;
         ctx.fill();
         ctx.lineWidth = 3.5;
         ctx.strokeStyle = '#1c2258';
         ctx.stroke();
-
-        var rw = compact ? 92 : 112;
-        rr(ctx, px + pw / 2 - rw / 2, py - 14, rw, 28, 14);
-        ctx.fillStyle = rar.color;
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#1c2258';
-        ctx.stroke();
         ctx.fillStyle = (r.fish.rarity === 'epic') ? '#ffffff' : '#10174d';
-        ctx.font = '900 13px ' + SANS;
+        ctx.font = '900 ' + (compact ? 18 : 22) + 'px ' + SANS;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(rar.label, px + pw / 2, py + 1);
 
-        var emojiSize = compact ? 48 : 72;
+        var emojiSize = compact ? 76 : 104;
         ctx.font = '700 ' + emojiSize + 'px ' + SANS;
-        ctx.fillText(r.fish.emoji, px + pw / 2, py + (compact ? 54 : 74));
+        ctx.fillText(r.fish.emoji, px + pw / 2, py + (compact ? 84 : 112));
         if (r.newDex) {
           ctx.save();
-          ctx.translate(px + pw / 2 + (compact ? 54 : 78), py + (compact ? 30 : 46));
+          ctx.translate(px + pw / 2 + (compact ? 86 : 120), py + (compact ? 34 : 44));
           ctx.rotate(-0.18);
           ctx.fillStyle = '#ff3fd8';
-          rr(ctx, -28, -11, 56, 22, 7);
+          rr(ctx, compact ? -30 : -38, compact ? -14 : -16, compact ? 60 : 76, compact ? 28 : 32, 9);
           ctx.fill();
           ctx.fillStyle = '#fff';
-          ctx.font = '900 12px ' + MONO;
+          ctx.font = '900 ' + (compact ? 15 : 19) + 'px ' + MONO;
           ctx.fillText('NEW!', 0, 1);
           ctx.restore();
         }
-
-        ctx.fillStyle = '#1c2258';
-        ctx.font = (compact ? '900 20px ' : '900 27px ') + SANS;
-        ctx.fillText(r.fish.name, px + pw / 2, py + (compact ? 92 : 126));
-        ctx.fillStyle = '#4a5488';
-        ctx.font = '800 ' + (compact ? 12.5 : 15) + 'px ' + SANS;
-        ctx.fillText(r.size + ' cm · 최대 ' + r.fish.max + ' cm', px + pw / 2, py + (compact ? 114 : 152));
-
-        ctx.fillStyle = r.perfect ? '#c2570c' : '#1c2258';
-        ctx.font = '900 ' + (compact ? 20 : 28) + 'px ' + MONO;
-        ctx.fillText('+' + Arcade.fmtNumber(r.pts) + '점', px + pw / 2, py + (compact ? 142 : 190));
-        ctx.fillStyle = '#b8860b';
-        ctx.font = '900 ' + (compact ? 13 : 15) + 'px ' + SANS;
-        ctx.fillText('🪙 +' + r.coins + ' 코인', px + pw / 2, py + (compact ? 164 : 218));
-        if (r.perfect) {
-          ctx.fillStyle = '#e07800';
-          ctx.font = '900 14px ' + SANS;
-          ctx.fillText('★ 완벽한 릴링! 1.5배 보너스 ★', px + pw / 2, py + (compact ? ph - 16 : ph - 28));
-        }
         if (r.whale) {
           ctx.fillStyle = '#2563eb';
-          ctx.font = '900 13px ' + SANS;
-          ctx.fillText('🐋 대왕 고래 포획!', px + pw / 2, py + (compact ? 12 : 22));
+          ctx.font = '900 ' + (compact ? 17 : 21) + 'px ' + SANS;
+          ctx.fillText('🐋 대왕 고래 포획!', px + pw / 2, py + (compact ? 140 : 40));
+        }
+
+        ctx.fillStyle = '#1c2258';
+        ctx.font = (compact ? '900 32px ' : '900 44px ') + SANS;
+        ctx.fillText(r.fish.name, px + pw / 2, py + (compact ? 172 : 196));
+        ctx.fillStyle = '#3a4478';
+        ctx.font = '800 ' + (compact ? 20 : 25) + 'px ' + SANS;
+        ctx.fillText(r.size + ' cm · 최대 ' + r.fish.max + ' cm', px + pw / 2, py + (compact ? 208 : 238));
+
+        ctx.fillStyle = r.perfect ? '#c2570c' : '#1c2258';
+        ctx.font = '900 ' + (compact ? 36 : 48) + 'px ' + MONO;
+        ctx.fillText('+' + Arcade.fmtNumber(r.pts) + '점', px + pw / 2, py + (compact ? 260 : 302));
+        ctx.fillStyle = '#a36b00';
+        ctx.font = '900 ' + (compact ? 20 : 25) + 'px ' + SANS;
+        ctx.fillText('🪙 +' + r.coins + ' 코인', px + pw / 2, py + (compact ? 298 : 346));
+        if (r.perfect) {
+          ctx.fillStyle = '#d96a00';
+          ctx.font = '900 ' + (compact ? 19 : 23) + 'px ' + SANS;
+          ctx.fillText('★ 완벽한 릴링! 1.5배 보너스 ★', px + pw / 2, py + ph - (compact ? 22 : 26));
         }
       }
 
@@ -2257,62 +2268,64 @@
         var r = result;
         var extra = r.extra || null;
         if (extra) {
-          var pw = 300, ph = 250, py = 150;
-          var gap = 14;
+          var pw = 404, ph = 372, py = 104;
+          var gap = 20;
           var totalW = pw * 2 + gap;
           drawResultCard(r, (W - totalW) / 2, py, pw, ph, true);
           drawResultCard(extra, (W - totalW) / 2 + pw + gap, py, pw, ph, true);
           ctx.save();
-          ctx.fillStyle = 'rgba(12,18,64,.9)';
-          rr(ctx, W / 2 - 78, py + ph + 10, 156, 28, 14); ctx.fill();
-          ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = 'rgba(12,18,64,.92)';
+          rr(ctx, W / 2 - 112, 56, 224, 36, 18); ctx.fill();
+          ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2.5; ctx.stroke();
           ctx.fillStyle = '#ffe27a';
-          ctx.font = '900 12.5px ' + SANS;
+          ctx.font = '900 21px ' + SANS;
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText('🧲 한 마리 더!', W / 2, py + ph + 24);
+          ctx.fillText('🧲 한 마리 더!', W / 2, 75);
           ctx.restore();
         } else {
-          var px = (W - 420) / 2, pw2 = 420, py2 = 150, ph2 = 310;
+          var px = (W - 580) / 2, pw2 = 580, py2 = 104, ph2 = 400;
           drawResultCard(r, px, py2, pw2, ph2, false);
         }
         ctx.save();
-        var htxt = stateT > 0.6 ? 'Space · 던지기 버튼으로 계속' : '도감에 기록하는 중…';
-        ctx.font = '800 12.5px ' + SANS;
+        var htxt = stateT > 0.6 ? '던지기 버튼 · Space로 계속' : '도감에 기록하는 중…';
+        ctx.font = '900 23px ' + SANS;
         var htw = ctx.measureText(htxt).width;
-        rr(ctx, W / 2 - htw / 2 - 14, 500, htw + 28, 26, 13);
-        ctx.fillStyle = 'rgba(12,18,64,.72)'; ctx.fill();
+        rr(ctx, W / 2 - htw / 2 - 24, 514, htw + 48, 46, 23);
+        ctx.fillStyle = 'rgba(12,18,64,.86)'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,226,122,.6)'; ctx.stroke();
         ctx.fillStyle = '#ffe9a8';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(htxt, W / 2, 513);
+        ctx.fillText(htxt, W / 2, 538);
         ctx.restore();
       }
 
       function drawIdleGuide() {
         ctx.save();
-        var txt = state === 'idle' ? '🎣 Space · 던지기 버튼으로 낚싯대를 던지세요!' : failMsg;
+        var txt = state === 'idle' ? '🎣 던지기 버튼을 눌러 낚싯대를 던지세요!' : failMsg;
         if (state === 'idle' || state === 'fail') {
-          ctx.font = '900 15px ' + SANS;
+          ctx.font = '900 25px ' + SANS;
           var tw = ctx.measureText(txt).width;
-          var bw = tw + 40;
-          rr(ctx, W / 2 - bw / 2, H - 54, bw, 34, 17);
-          ctx.fillStyle = 'rgba(12,18,64,.82)';
+          var bw = tw + 52;
+          rr(ctx, W / 2 - bw / 2, H - 74, bw, 50, 25);
+          ctx.fillStyle = state === 'fail' ? 'rgba(92,10,28,.9)' : 'rgba(12,18,64,.88)';
           ctx.fill();
-          ctx.lineWidth = 2;
+          ctx.lineWidth = 2.6;
           ctx.strokeStyle = state === 'fail' ? '#ff8fa3' : '#ffe27a';
           ctx.stroke();
           ctx.fillStyle = state === 'fail' ? '#ffd7de' : '#ffe27a';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
-          ctx.fillText(txt, W / 2, H - 37);
+          ctx.fillText(txt, W / 2, H - 48);
         }
         ctx.restore();
       }
 
       function render() {
         drawScene();
-        if (state === 'bite' || state === 'fight') drawFightHud();
+        if (state === 'fight') drawFightCue();
         if (state === 'result' && result) drawResult();
         drawIdleGuide();
+        updateFightDom();
       }
 
       /* ── 도감 ─────────────────────────────────────── */
@@ -2363,13 +2376,17 @@
       }, { signal: ac.signal });
 
       /* ── 입력: 누르고 있으면 릴 감기 ─────────────────── */
+      // 2026-12-21: 릴을 잡은 포인터만 놓였을 때 손을 떼도록 — 다른 포인터의 up/leave에 장력이 풀리지 않게
+      var reelPointerId = null;
       actionBtn.addEventListener('pointerdown', function (e) {
         if (!dexEl.hidden || !shopEl.hidden) return;
-        if (state === 'fight') { e.preventDefault(); reelHeld = true; }
-        else if (state === 'bite') { e.preventDefault(); hookFish(stateT < 0.55); reelHeld = true; }
+        if (state === 'fight') { e.preventDefault(); reelHeld = true; reelPointerId = e.pointerId; }
+        else if (state === 'bite') { e.preventDefault(); hookFish(stateT < 0.55); reelHeld = true; reelPointerId = e.pointerId; }
       }, { signal: ac.signal });
       ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (t) {
-        actionBtn.addEventListener(t, function () { reelHeld = false; }, { signal: ac.signal });
+        actionBtn.addEventListener(t, function (e) {
+          if (reelPointerId !== null && e.pointerId === reelPointerId) { reelHeld = false; reelPointerId = null; }
+        }, { signal: ac.signal });
       });
       actionBtn.addEventListener('click', function () {
         if (state === 'fight' || state === 'bite') { actionBtn.blur(); return; }
@@ -2379,14 +2396,19 @@
 
       canvas.addEventListener('pointerdown', function (e) {
         if (!dexEl.hidden || !shopEl.hidden) return;
-        if (state === 'result' || state === 'fail') return;
+        if (state === 'result' || state === 'fail') { if (stateT > 0.6) doAction(); return; }   // 2026-12-21: 결과 화면에서는 화면을 눌러도 한 번에 다시 던지기
+        if (state === 'casting' || state === 'waiting') return;   // 2026-12-21: 기다리는 중 화면 탭은 무시(실패 없음)
         e.preventDefault();
-        if (state === 'fight') { reelHeld = true; }
-        else if (state === 'bite') { hookFish(stateT < 0.55); reelHeld = true; }
+        if (state === 'fight') { reelHeld = true; reelPointerId = e.pointerId; }
+        else if (state === 'bite') { hookFish(stateT < 0.55); reelHeld = true; reelPointerId = e.pointerId; }
         else doAction();
       }, { signal: ac.signal });
-      window.addEventListener('pointerup', function () { reelHeld = false; }, { signal: ac.signal });
-      window.addEventListener('pointercancel', function () { reelHeld = false; }, { signal: ac.signal });
+      window.addEventListener('pointerup', function (e) {
+        if (reelPointerId !== null && e.pointerId === reelPointerId) { reelHeld = false; reelPointerId = null; }
+      }, { signal: ac.signal });
+      window.addEventListener('pointercancel', function (e) {
+        if (reelPointerId !== null && e.pointerId === reelPointerId) { reelHeld = false; reelPointerId = null; }
+      }, { signal: ac.signal });
 
       window.addEventListener('keydown', function (e) {
         if (e.ctrlKey || e.metaKey || e.altKey) return;
