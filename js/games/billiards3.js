@@ -241,9 +241,16 @@
       if (v === null || v === undefined) return '-';
       return '하이런 ' + Arcade.fmtNumber(v);
     },
-    controls: '마우스로 조준 · 큐대를 뒤로 당겼다 놓아 샷 · 방향키/WASD 당점 · 당점 패드',
+    controls: '마우스로 조준(또는 ◀▶ 정밀 조준·Q/E) · 큐대를 뒤로 당겼다 놓아 샷 · 방향키/WASD 당점 · 당점 패드 클릭/드래그',
     mount: function (root) {
       root.innerHTML =
+        '<style>' +
+          /* 2026-12-21: 모바일 정밀 조준 버튼 · 큰 당점 패드 */
+          '.b3-aimbtns{display:flex;gap:8px;align-items:center;justify-content:center}' +
+          '.b3-aimbtn{flex:1 1 0;min-height:46px;border-radius:12px;font-size:14px;font-weight:900}' +
+          '.b3-aimlbl{flex:0 0 auto;font-size:10.5px;font-weight:900;color:#c8d4ff;font-family:var(--mono);letter-spacing:.01em;text-align:center;line-height:1.3}' +
+          '@media (max-width:420px){.b3-spin{width:104px !important;height:104px !important}.b3-power{height:36px}.b3-spininfo{font-size:13px}.b3-aimbtn{min-height:48px;font-size:14.5px}}' +
+        '</style>' +
         '<div class="game-shell">' +
           '<div class="game-head">' +
             '<div>' +
@@ -280,6 +287,11 @@
                   '<span class="b3-spininfo" id="b3-spininfo">무회전 (중앙)</span>' +
                 '</div>' +
               '</div>' +
+              '<div class="b3-aimbtns" role="group" aria-label="조준 미세 조절">' +
+                '<button class="btn b3-aimbtn" type="button" id="b3-aimleft" aria-label="조준 왼쪽으로 미세 조절">◀ 조준</button>' +
+                '<span class="b3-aimlbl" title="꾹 누르면 연속으로 움직여요">미세<br />조정</span>' +
+                '<button class="btn b3-aimbtn" type="button" id="b3-aimright" aria-label="조준 오른쪽으로 미세 조절">조준 ▶</button>' +
+              '</div>' +
               '<div class="b3-modes b3-diffrow" id="b3-diff">' +
                 '<span class="b3-lbl">AI 난이도</span>' +
                 '<button class="btn b3-dif" type="button" data-diff="easy">초급</button>' +
@@ -299,7 +311,7 @@
                 '<button class="btn" type="button" id="b3-new">🔄 새 게임</button>' +
               '</div>' +
             '</div>' +
-            '<p class="b3-hint">마우스로 <b>조준</b> → 큐대를 뒤로 <b>당겼다 놓으면 샷!</b> · 당점 패드 클릭/드래그 · <b>방향키/WASD</b>로 당점 미세 조절 · 당점 가운데 클릭 = 무회전 · <b>살살 칠수록 쿠션에서 회전이 더 크게 꺾여요!</b> · 쿠션 3회 이상 후 두 적구를 맞히면 <b>+1점</b>(첫 적구 전에 쿠션을 먼저 맞히면 <b>쿠션 출발 +2점!</b>) · 못 맞히면 <b>-1점</b>!</p>' +
+            '<p class="b3-hint">당점 가운데 클릭 = <b>무회전</b> · 살살 칠수록 쿠션에서 회전이 크게 꺾여요 · 쿠션 3회 이상 후 두 적구를 맞히면 <b>+1점</b>(첫 적구 전에 쿠션을 먼저 맞히면 <b>쿠션 출발 +2점</b>) · 못 맞히면 <b>-1점</b></p>' +
           '</div>' +
         '</div>';
 
@@ -326,6 +338,8 @@
       var diffEl = $('b3-diff');
       var targetsEl = $('b3-targets');
       var ruleEl = $('b3-rule');
+      var aimLeftBtn = $('b3-aimleft');
+      var aimRightBtn = $('b3-aimright');
 
       var balls = [];
       var mode = 'solo';
@@ -501,6 +515,9 @@
         var c = ctx;
         c.beginPath(); c.ellipse(b.x + 2, b.y + 4, RAD, RAD * 0.9, 0, 0, Math.PI * 2);
         c.fillStyle = 'rgba(0,30,15,.35)'; c.fill();
+        // 2026-12-21: 공 둘레 밝은 링 — 초록 천 위에서 세 공 모두 또렷하게
+        c.beginPath(); c.arc(b.x, b.y, RAD + 2.4, 0, Math.PI * 2);
+        c.fillStyle = 'rgba(255,255,255,.42)'; c.fill();
         var g = c.createRadialGradient(b.x - 4, b.y - 5, 1.5, b.x, b.y, RAD + 1);
         if (b.id === 'cue') { g.addColorStop(0, '#ffffff'); g.addColorStop(0.65, '#f2f5fb'); g.addColorStop(1, '#b9c2d4'); }
         else if (b.id === 'yellow') { g.addColorStop(0, '#fff3a8'); g.addColorStop(0.55, '#ffd23d'); g.addColorStop(1, '#c78a00'); }
@@ -586,17 +603,30 @@
         if (playing) {
           var pr = predict(aimAngle);
           c.save();
-          c.setLineDash([8, 7]);
-          c.lineWidth = 2.5;
-          c.strokeStyle = 'rgba(255,248,200,.92)';
-          c.beginPath();
-          c.moveTo(pr.pts[0].x, pr.pts[0].y);
-          for (var i = 1; i < pr.pts.length; i++) c.lineTo(pr.pts[i].x, pr.pts[i].y);
-          c.stroke();
+          // 2026-12-21: 초록 천 위에서도 선명하게 — 어두운 밑선 + 밝은 점선
+          var traceLine = function () {
+            c.beginPath();
+            c.moveTo(pr.pts[0].x, pr.pts[0].y);
+            for (var i = 1; i < pr.pts.length; i++) c.lineTo(pr.pts[i].x, pr.pts[i].y);
+          };
+          c.lineJoin = 'round'; c.lineCap = 'round';
+          c.setLineDash([11, 9]);
+          c.lineWidth = 6.5; c.strokeStyle = 'rgba(4,28,18,.55)';
+          traceLine(); c.stroke();
+          c.lineWidth = 3.4; c.strokeStyle = 'rgba(255,250,200,.98)';
+          traceLine(); c.stroke();
           c.setLineDash([]);
           if (pr.hit) {
-            c.beginPath(); c.arc(pr.hit.x, pr.hit.y, RAD, 0, Math.PI * 2);
-            c.strokeStyle = 'rgba(255,248,200,.9)'; c.lineWidth = 2; c.stroke();
+            c.beginPath(); c.arc(pr.hit.x, pr.hit.y, RAD + 1, 0, Math.PI * 2);
+            c.lineWidth = 5.5; c.strokeStyle = 'rgba(4,28,18,.5)'; c.stroke();
+            c.beginPath(); c.arc(pr.hit.x, pr.hit.y, RAD + 1, 0, Math.PI * 2);
+            c.strokeStyle = 'rgba(255,250,200,.98)'; c.lineWidth = 2.8; c.stroke();
+            // 맞을 적구에 금색 강조 링
+            var hb = balls[pr.hit.idx];
+            if (hb) {
+              c.beginPath(); c.arc(hb.x, hb.y, RAD + 5, 0, Math.PI * 2);
+              c.strokeStyle = 'rgba(255,214,90,.95)'; c.lineWidth = 2.6; c.stroke();
+            }
           }
           c.restore();
         }
@@ -627,26 +657,26 @@
 
         // 파워 게이지 (드래그한 거리 · 슬라이더와 동기화)
         if (!striking) {
-          var gw = 220, gh = 16, gx = (W - gw) / 2, gy = H - 54;
-          c.fillStyle = 'rgba(10,16,40,.78)';
+          var gw = 320, gh = 20, gx = (W - gw) / 2, gy = H - 58;
+          c.fillStyle = 'rgba(10,16,40,.86)';
           c.beginPath();
-          if (c.roundRect) c.roundRect(gx - 12, gy - 8, gw + 24, gh + 34, 12); else c.rect(gx - 12, gy - 8, gw + 24, gh + 34);
+          if (c.roundRect) c.roundRect(gx - 14, gy - 9, gw + 28, gh + 40, 14); else c.rect(gx - 14, gy - 9, gw + 28, gh + 40);
           c.fill();
-          c.strokeStyle = 'rgba(255,226,122,.9)'; c.lineWidth = 2; c.stroke();
+          c.strokeStyle = 'rgba(255,226,122,.95)'; c.lineWidth = 2.2; c.stroke();
           c.fillStyle = 'rgba(255,255,255,.18)';
           c.beginPath();
-          if (c.roundRect) c.roundRect(gx, gy, gw, gh, 8); else c.rect(gx, gy, gw, gh);
+          if (c.roundRect) c.roundRect(gx, gy, gw, gh, 10); else c.rect(gx, gy, gw, gh);
           c.fill();
           var pg = c.createLinearGradient(gx, 0, gx + gw, 0);
           pg.addColorStop(0, '#4be08a'); pg.addColorStop(0.55, '#ffe27a'); pg.addColorStop(1, '#ff4d6d');
           c.fillStyle = pg;
           c.beginPath();
-          if (c.roundRect) c.roundRect(gx, gy, Math.max(8, gw * power / 100), gh, 8); else c.rect(gx, gy, gw * power / 100, gh);
+          if (c.roundRect) c.roundRect(gx, gy, Math.max(8, gw * power / 100), gh, 10); else c.rect(gx, gy, gw * power / 100, gh);
           c.fill();
           c.fillStyle = '#ffffff';
-          c.font = '900 12px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
+          c.font = '900 19px system-ui, -apple-system, "Apple SD Gothic Neo", sans-serif';
           c.textAlign = 'center'; c.textBaseline = 'middle';
-          c.fillText((drag && drag.pulling ? '놓으면 샷!  파워 ' : '파워 ') + power + '%', W / 2, gy + gh + 9);
+          c.fillText((drag && drag.pulling ? '놓으면 샷!  파워 ' : '파워 ') + power + '%', W / 2, gy + gh + 15);
         }
         c.restore();
       }
@@ -675,11 +705,11 @@
         sctx.lineWidth = 2; sctx.strokeStyle = '#fff'; sctx.stroke();
         // 당점 위치 안내 (위=밀기 · 아래=끌기 · 좌/우=회전) — 공 위에 그려 항상 보이게
         sctx.save();
-        sctx.font = '900 8.5px system-ui, "Apple SD Gothic Neo", sans-serif';
+        sctx.font = '900 11px system-ui, "Apple SD Gothic Neo", sans-serif';
         sctx.textAlign = 'center'; sctx.textBaseline = 'middle';
-        sctx.fillStyle = 'rgba(60,100,215,.72)'; sctx.fillText('밀기', 46, 16);
-        sctx.fillStyle = 'rgba(90,80,140,.7)'; sctx.fillText('끌기', 46, 76);
-        sctx.fillStyle = 'rgba(120,95,40,.7)';
+        sctx.fillStyle = 'rgba(30,70,205,.95)'; sctx.fillText('밀기', 46, 16);
+        sctx.fillStyle = 'rgba(70,55,140,.92)'; sctx.fillText('끌기', 46, 76);
+        sctx.fillStyle = 'rgba(120,80,10,.92)';
         sctx.fillText('좌', 16, 46);
         sctx.fillText('우', 76, 46);
         sctx.restore();
@@ -690,10 +720,11 @@
         var my = Math.abs(spin.y), mx = Math.abs(spin.x);
         if (spin.y > 0.22) { parts.push('밀어치기(상단)'); tips.push('적구를 맞힌 뒤 앞으로 밀려 나갑니다'); }
         else if (spin.y < -0.22) { parts.push('끌어치기(하단)'); tips.push('적구를 맞힌 뒤 수구가 뒤로 끌려옵니다'); }
-        if (spin.x < -0.22) { parts.push('좌회전(시계)'); tips.push('공이 왼쪽→오른쪽(시계 방향)으로 돌며, 쿠션에서 진행 방향 왼쪽으로 꺾이고 오른쪽 쿠션에서는 반사각이 더 길게 뻗습니다 (살살 칠수록 크게)'); }
-        else if (spin.x > 0.22) { parts.push('우회전(반시계)'); tips.push('공이 오른쪽→왼쪽(반시계 방향)으로 돌며, 쿠션에서 진행 방향 오른쪽으로 꺾이고 왼쪽 쿠션에서는 반사각이 더 길게 뻗습니다 (살살 칠수록 크게)'); }
-        if (!parts.length) { spinInfoEl.textContent = '무회전 (중앙)'; return; }
-        spinInfoEl.textContent = parts.join(' · ') + ' (강도 ' + Math.round(Math.max(my, mx) * 100) + '%) — ' + tips.join(' · ');
+        if (spin.x < -0.22) { parts.push('좌회전(시계)'); tips.push('쿠션에서 진행 방향 왼쪽으로 꺾이고 오른쪽 쿠션에서 반사각이 더 길게 뻗습니다 (살살 칠수록 크게)'); }
+        else if (spin.x > 0.22) { parts.push('우회전(반시계)'); tips.push('쿠션에서 진행 방향 오른쪽으로 꺾이고 왼쪽 쿠션에서 반사각이 더 길게 뻗습니다 (살살 칠수록 크게)'); }
+        if (!parts.length) { spinInfoEl.textContent = '무회전 (중앙)'; spinInfoEl.title = ''; return; }
+        spinInfoEl.textContent = parts.join(' · ') + ' · 강도 ' + Math.round(Math.max(my, mx) * 100) + '%';
+        spinInfoEl.title = tips.join(' · ');
       }
 
       function updateRuleLine() {
@@ -983,6 +1014,35 @@
       newBtn.addEventListener('click', function () { newGame(); newBtn.blur(); }, { signal: ac.signal });
       retryBtn.addEventListener('click', function () { newGame(); retryBtn.blur(); }, { signal: ac.signal });
 
+      /* 2026-12-21: 터치·마우스 정밀 조준 버튼 (짧게 = 0.25°, 꾹 누르면 연속 0.6°씩) */
+      function nudgeAim(delta) {
+        if (phase !== 'aim' || over || turn !== 'player') return;
+        aimAngle += delta;
+        draw();
+      }
+      function bindAimHold(btn, dir) {
+        var startT = null, repT = null;
+        function stop() { clearTimeout(startT); clearInterval(repT); startT = repT = null; }
+        btn.addEventListener('pointerdown', function (e) {
+          e.preventDefault();
+          stop();
+          nudgeAim(dir * 0.25 * Math.PI / 180);
+          startT = setTimeout(function () {
+            repT = setInterval(function () { nudgeAim(dir * 0.6 * Math.PI / 180); }, 45);
+          }, 300);
+          try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+        }, { signal: ac.signal });
+        ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture'].forEach(function (t) {
+          btn.addEventListener(t, stop, { signal: ac.signal });
+        });
+        btn.addEventListener('click', function (e) {
+          if (e.detail === 0) nudgeAim(dir * 0.5 * Math.PI / 180);   // 키보드 Enter/Space
+          btn.blur();
+        }, { signal: ac.signal });
+      }
+      bindAimHold(aimLeftBtn, -1);
+      bindAimHold(aimRightBtn, 1);
+
       modesEl.addEventListener('click', function (e) {
         var b = e.target.closest('.b3-opt');
         if (!b) return;
@@ -1034,6 +1094,8 @@
             syncPowerUI(); draw(); e.preventDefault(); return;
           }
           var step = 0.08, moved = true;
+          if (k === 'q' || k === 'Q') { aimAngle -= 0.5 * Math.PI / 180; draw(); e.preventDefault(); return; }
+          if (k === 'e' || k === 'E') { aimAngle += 0.5 * Math.PI / 180; draw(); e.preventDefault(); return; }
           if (k === 'ArrowLeft' || k === 'a' || k === 'A') spin.x = clamp(spin.x - step, -1, 1);
           else if (k === 'ArrowRight' || k === 'd' || k === 'D') spin.x = clamp(spin.x + step, -1, 1);
           else if (k === 'ArrowUp' || k === 'w' || k === 'W') spin.y = clamp(spin.y + step, -1, 1);
