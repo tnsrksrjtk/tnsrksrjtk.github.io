@@ -12,7 +12,7 @@
   /* ── 정적 자산 버전 (index.html의 ?v=20261220j와 같은 값) ──
      게임 스크립트를 동적으로 불러올 때도 같은 버전 쿼리를 붙여
      브라우저 옛 JS 캐시 때문에 이전 버전이 실행되는 일을 막는다. */
-  var ASSET_VER = '20261220j';
+  var ASSET_VER = '20261221new';
   function versionedAsset(url) {
     if (!url || !/\.(js|css)(\?|$)/i.test(url)) return url;
     if (/([?&])v=/.test(url)) return url;
@@ -1281,6 +1281,92 @@
         '<path d="M26 62 l3.5 8 9 .9 -6.6 6 1.9 8.8 -7.8 -4.5 -7.8 4.5 1.9 -8.8 -6.6 -6 9 -.9z" fill="#ffe27a" class="a-spin"/>' +
         '<path d="M214 52 l3 7 7.6 .8 -5.6 5 1.6 7.4 -6.6 -3.8 -6.6 3.8 1.6 -7.4 -5.6 -5 7.6 -.8z" fill="#7df3ff" class="a-pulse"/>' +
       '</svg>',
+    bubblepop:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="bpArtBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3fa"/><stop offset=".55" stop-color="#ffc7e4"/><stop offset="1" stop-color="#c7b3ff"/></linearGradient>' +
+          '<radialGradient id="bpArtBub" cx="36%" cy="32%" r="72%"><stop offset="0" stop-color="#ffffff"/><stop offset=".42" stop-color="#bfeeff" stop-opacity=".75"/><stop offset="1" stop-color="#58b8ff" stop-opacity=".8"/></radialGradient>' +
+          '<linearGradient id="bpArtPlat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd6e8"/><stop offset=".45" stop-color="#ff86b6"/><stop offset="1" stop-color="#c45288"/></linearGradient>' +
+        '</defs>' +
+        '<rect x="3" y="3" width="234" height="134" rx="13" fill="url(#bpArtBg)"/>' +
+        '<circle cx="198" cy="30" r="26" fill="#fff9cf" opacity=".9"/><circle cx="198" cy="30" r="17" fill="#fffbe6"/>' +
+        '<g fill="rgba(255,255,255,.72)"><circle cx="42" cy="30" r="11"/><circle cx="56" cy="24" r="14"/><circle cx="72" cy="31" r="10"/><rect x="33" y="27" width="48" height="13" rx="6.5"/></g>' +
+        '<path d="M3 112 Q50 86 100 104 T200 98 T237 108 V137 H3 Z" fill="#ffd3e6"/>' +
+        '<path d="M3 122 Q70 108 140 118 T237 114 V137 H3 Z" fill="#ffb8d6"/>' +
+        '<g class="a-bob d2">' +
+          '<rect x="24" y="96" width="88" height="14" rx="7" fill="url(#bpArtPlat)" stroke="#fff" stroke-width="2"/>' +
+          '<rect x="32" y="99" width="60" height="3.4" rx="1.7" fill="rgba(255,255,255,.6)"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<ellipse cx="64" cy="95" rx="12" ry="4" fill="rgba(90,40,110,.18)"/>' +
+          '<path d="M50 72 Q36 70 37 58 Q45 64 52 62" fill="#6fd88a" stroke="#2f6b4d" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M56 54 l-4 -9 9 4z M64 50 l1 -10 7 8z" fill="#ffe27a" stroke="#c98a12" stroke-width="1.6" stroke-linejoin="round"/>' +
+          '<ellipse cx="62" cy="80" rx="15" ry="17" fill="#7be495" stroke="#2f6b4d" stroke-width="2.2"/>' +
+          '<ellipse cx="64" cy="83" rx="8.5" ry="10.5" fill="#e9ffe9"/>' +
+          '<path d="M53 68 Q62 74 72 68 Q71 78 63 80 Q54 78 53 68z" fill="#7fd8ff" stroke="#2b7fb8" stroke-width="1.6"/>' +
+          '<circle cx="63" cy="54" r="16" fill="#8ff0a8" stroke="#2f6b4d" stroke-width="2.2"/>' +
+          '<ellipse cx="58" cy="46" rx="6" ry="3" fill="rgba(255,255,255,.6)"/>' +
+          '<circle cx="56" cy="63" r="3" fill="rgba(255,150,185,.75)"/><circle cx="73" cy="63" r="2.6" fill="rgba(255,150,185,.75)"/>' +
+          '<ellipse cx="68" cy="55" rx="5" ry="6" fill="#fff" stroke="#1c4034" stroke-width="1.8"/><ellipse cx="77" cy="55" rx="4.2" ry="5.4" fill="#fff" stroke="#1c4034" stroke-width="1.8"/>' +
+          '<circle cx="69.6" cy="56" r="2.6" fill="#1c4034"/><circle cx="78" cy="56" r="2.2" fill="#1c4034"/><circle cx="70.4" cy="54.8" r="1" fill="#fff"/>' +
+          '<ellipse cx="80" cy="65" rx="4" ry="4.4" fill="#ff9fbd" stroke="#8a2f52" stroke-width="1.6"/>' +
+          '<ellipse cx="52" cy="93" rx="7" ry="4.4" fill="#ffe27a" stroke="#c98a12" stroke-width="1.6"/><ellipse cx="74" cy="93" rx="7" ry="4.4" fill="#ffe27a" stroke="#c98a12" stroke-width="1.6"/>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+          '<circle cx="120" cy="52" r="24" fill="url(#bpArtBub)" stroke="#fff" stroke-width="2.4"/>' +
+          '<path d="M103 45 A20 20 0 0 1 127 33" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>' +
+          '<ellipse cx="112" cy="40" rx="4.4" ry="2.6" transform="rotate(-25 112 40)" fill="#fff"/>' +
+          '<ellipse cx="120" cy="57" rx="13" ry="12" fill="#ff7fb0" stroke="#9c3a68" stroke-width="2"/>' +
+          '<ellipse cx="116" cy="52" rx="4" ry="2.4" fill="rgba(255,255,255,.6)"/>' +
+          '<ellipse cx="116" cy="56" rx="3.4" ry="4" fill="#fff" stroke="#3a2440" stroke-width="1.4"/><ellipse cx="124" cy="56" rx="3.4" ry="4" fill="#fff" stroke="#3a2440" stroke-width="1.4"/>' +
+          '<circle cx="116.8" cy="56.6" r="1.7" fill="#2b1a30"/><circle cx="124.8" cy="56.6" r="1.7" fill="#2b1a30"/>' +
+          '<path d="M118 63 Q120 65.4 122.6 63" fill="none" stroke="#3a2440" stroke-width="1.5" stroke-linecap="round"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<circle cx="172" cy="74" r="15" fill="url(#bpArtBub)" stroke="#fff" stroke-width="2"/>' +
+          '<path d="M161 68 A12 12 0 0 1 179 62" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/>' +
+          '<path d="M173 77 l2 -5 3 3 3 -3 2 5z" fill="#ffd23d" stroke="#a85f00" stroke-width="1.2"/><circle cx="179" cy="75" r="3" fill="#ff4d67"/><ellipse cx="178" cy="73.6" rx="1.2" ry=".8" fill="#fff"/>' +
+        '</g>' +
+        '<g class="a-pulse"><circle cx="210" cy="96" r="10" fill="#ff4d67" stroke="#8a1430" stroke-width="1.8"/><ellipse cx="206" cy="92" rx="3" ry="1.8" transform="rotate(-25 206 92)" fill="rgba(255,255,255,.7)"/><ellipse cx="213" cy="88" rx="4" ry="2.2" transform="rotate(-30 213 88)" fill="#5fcf6a"/></g>' +
+        '<path d="M150 106 l3.6 8.4 9.2 .9 -6.8 6.2 2 9 -8 -4.7 -8 4.7 2 -9 -6.8 -6.2 9.2 -.9z" fill="#ffe27a" stroke="#c98a12" stroke-width="1.4" class="a-spin"/>' +
+        '<g fill="#fff"><path d="M204 42 l2 4.6 5 .5 -3.8 3.4 1.1 4.9 -4.3 -2.5 -4.3 2.5 1.1 -4.9 -3.8 -3.4 5 -.5z" opacity=".9"/></g>' +
+      '</svg>',
+    desertprince:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="dpArtBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd58e"/><stop offset=".48" stop-color="#ff9e6b"/><stop offset="1" stop-color="#6b3f86"/></linearGradient>' +
+          '<linearGradient id="dpArtArch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe2b0"/><stop offset=".5" stop-color="#e0a25c"/><stop offset="1" stop-color="#a8653a"/></linearGradient>' +
+          '<linearGradient id="dpArtFloor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8b878"/><stop offset="1" stop-color="#8a4f2e"/></linearGradient>' +
+          '<radialGradient id="dpArtSun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff8d0"/><stop offset=".6" stop-color="#ffe27a"/><stop offset="1" stop-color="#ffbe45" stop-opacity="0"/></radialGradient>' +
+        '</defs>' +
+        '<rect x="3" y="3" width="234" height="134" rx="13" fill="url(#dpArtBg)"/>' +
+        '<circle cx="56" cy="48" r="38" fill="url(#dpArtSun)" opacity=".85"/><circle cx="56" cy="48" r="19" fill="#fff3b8"/>' +
+        '<g fill="#ffe9a8" opacity=".85"><path d="M20 26 l1.6 3.6 3.8 .4 -3 2.7 .9 3.8 -3.3 -2 -3.3 2 .9 -3.8 -3 -2.7 3.8 -.4z"/><path d="M104 16 l1.4 3 3.2 .3 -2.5 2.3 .8 3.2 -2.9 -1.7 -2.9 1.7 .8 -3.2 -2.5 -2.3 3.2 -.3z"/><circle cx="132" cy="30" r="1.6"/><circle cx="18" cy="60" r="1.4"/></g>' +
+        '<path d="M3 98 Q44 74 88 90 T170 86 T237 96 V137 H3 Z" fill="#e8a25e"/>' +
+        '<path d="M3 110 Q64 94 124 104 T237 100 V137 H3 Z" fill="#c97a4b"/>' +
+        '<g fill="#5b3566" opacity=".8"><path d="M168 104 V78 Q168 66 180 66 Q192 66 192 78 V104 Z"/><path d="M200 104 V84 Q200 76 208 76 Q216 76 216 84 V104 Z"/><path d="M178 68 l2 -8 2 8z M206 76 l2 -7 2 7z"/></g>' +
+        '<g class="a-bob d2"><path d="M196 104 V50 Q196 26 218 26 Q240 26 240 50 V104 Z" fill="url(#dpArtArch)" stroke="#5a3220" stroke-width="2.4"/><path d="M204 104 V54 Q204 38 218 38 Q232 38 232 54 V104 Z" fill="#3a2146"/><path d="M218 26 Q232 26 240 40 Q232 44 224 40 Q220 34 218 26z" fill="#ffd66b" stroke="#a06a00" stroke-width="1.4"/></g>' +
+        '<rect x="3" y="104" width="234" height="33" fill="url(#dpArtFloor)"/>' +
+        '<path d="M3 106 H237" stroke="#ffe4b8" stroke-width="2.4" opacity=".8"/>' +
+        '<g fill="none" stroke="rgba(90,50,32,.45)" stroke-width="1.2"><path d="M24 112 h24 M60 112 h24 M96 112 h24 M132 112 h24"/><path d="M42 122 h24 M78 122 h24 M114 122 h24"/></g>' +
+        '<g class="a-flame"><ellipse cx="168" cy="70" rx="26" ry="20" fill="rgba(255,200,80,.28)"/><path d="M168 80 Q158 70 164 60 Q168 66 168 54 Q176 64 174 70 Q178 74 168 80z" fill="#ffb02e"/><path d="M168 78 Q163 72 167 65 Q170 69 168 78z" fill="#fff3b0"/><rect x="164" y="79" width="8" height="14" rx="3" fill="#5a3220"/></g>' +
+        '<g class="a-bob">' +
+          '<path d="M100 104 Q92 92 86 96 Q94 82 104 84 L110 70 Q120 66 126 76 Q134 74 136 84 Q128 88 124 98 L122 104z" fill="#7a4bd6" stroke="#3c1f78" stroke-width="2" stroke-linejoin="round"/>' +
+          '<ellipse cx="118" cy="86" rx="11" ry="15" fill="#fff1d6" stroke="#5a3220" stroke-width="2.2"/>' +
+          '<path d="M108 92 Q118 98 128 92 L127 98 Q118 103 109 98z" fill="#e0455a" stroke="#7a1c2c" stroke-width="1.4"/>' +
+          '<circle cx="121" cy="64" r="13" fill="#f2c48d" stroke="#5a3220" stroke-width="2.2"/>' +
+          '<path d="M107 60 Q108 46 122 46 Q136 46 136 60 Q130 54 121 55 Q112 54 107 60z" fill="#fff6e6" stroke="#8a6a3a" stroke-width="2"/>' +
+          '<path d="M121 47 Q128 34 136 30 Q132 42 127 49z" fill="#ffd66b" stroke="#a06a00" stroke-width="1.4"/>' +
+          '<circle cx="116" cy="64" r="2" fill="#3a2018"/><circle cx="127" cy="64" r="2" fill="#3a2018"/>' +
+          '<path d="M118 71 Q122 74 126 71" fill="none" stroke="#7a3a20" stroke-width="1.6" stroke-linecap="round"/>' +
+          '<ellipse cx="112" cy="98" rx="7" ry="5" fill="#3b5fc9" stroke="#1c3478" stroke-width="1.8"/><ellipse cx="124" cy="100" rx="8" ry="4.6" fill="#3b5fc9" stroke="#1c3478" stroke-width="1.8"/>' +
+          '<path d="M131 82 Q145 76 152 62 Q156 64 152 72 Q146 84 131 90z" fill="#eef4ff" stroke="#5a6a9a" stroke-width="1.8" stroke-linejoin="round"/>' +
+          '<path d="M136 86 Q144 82 148 74" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>' +
+          '<path d="M129 78 l7 -2 3 5 -7 3z" fill="#ffd66b" stroke="#a06a00" stroke-width="1.4"/>' +
+        '</g>' +
+        '<g class="a-pulse" fill="#ffe27a"><path d="M48 62 l2.4 5.6 6 .6 -4.6 4 1.4 6 -5.2 -3 -5.2 3 1.4 -6 -4.6 -4 6 -.6z"/></g>' +
+        '<rect x="3" y="3" width="234" height="134" rx="13" fill="none" stroke="rgba(255,240,210,.5)" stroke-width="2"/>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -1418,13 +1504,13 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (31종 · 5개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (33종 · 5개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
-    { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'maze', 'crowd', 'shooter', 'defender'] },
+    { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'desertprince', 'maze', 'crowd', 'shooter', 'defender'] },
     { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['freekick', 'homerun', 'pitching', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
     { id: 'board', label: '♟️ 보드 · 카드', tab: '♟️ 보드·카드', ids: ['janggi', 'omok', 'matgo', 'onecard'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'merge', 'tetris' ] },
-    { id: 'strategy', label: '🏰 전략 · 아케이드', tab: '🏰 전략·아케이드', ids: ['tower', 'ageofwar', 'racing', 'sled', 'brick', 'fishing', 'fortress' , 'zombieroad'] }
+    { id: 'strategy', label: '🏰 전략 · 아케이드', tab: '🏰 전략·아케이드', ids: ['tower', 'ageofwar', 'racing', 'sled', 'brick', 'bubblepop', 'fishing', 'fortress' , 'zombieroad'] }
   ];
   var activeGenre = 'all';
 
@@ -1543,7 +1629,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc|ft|zr|tt)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|bp|dp|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc|ft|zr|tt)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
@@ -1682,7 +1768,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 31종';
+    document.title = '동구 아케이드 — 무료 미니게임 33종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
