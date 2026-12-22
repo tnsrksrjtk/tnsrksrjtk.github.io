@@ -20,6 +20,17 @@
   var HORSE = [[-2, -1], [-2, 1], [2, -1], [2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2]];
   var ELEPH = [[-3, -2], [-3, 2], [3, -2], [3, 2], [-2, -3], [-2, 3], [2, -3], [2, 3]];
 
+  /* 상(象) 경로: 직선 1칸 → 대각선 1칸 → 대각선 1칸.
+     직선 1칸(멱)과 중간 대각선 1칸(멱) 두 곳이 모두 비어 있어야 이동·공격할 수 있다. */
+  function elephPathClear(b, r, c, dr, dc) {
+    var sr = r + (Math.abs(dr) === 3 ? sgn(dr) : 0);
+    var sc = c + (Math.abs(dc) === 3 ? sgn(dc) : 0);
+    if (b[sr * COLS + sc]) return false;
+    var mr = sr + sgn(dr), mc = sc + sgn(dc);
+    if (b[mr * COLS + mc]) return false;
+    return true;
+  }
+
   function inBoard(r, c) { return r >= 0 && r < ROWS && c >= 0 && c < COLS; }
   function inPalace(r, c, side) {
     if (c < 3 || c > 5) return false;
@@ -110,9 +121,7 @@
         for (k = 0; k < 8; k++) {
           dr = ELEPH[k][0]; dc = ELEPH[k][1]; nr = r + dr; nc = c + dc;
           if (!inBoard(nr, nc)) continue;
-          var elr = r + (Math.abs(dr) === 3 ? sgn(dr) : 0);
-          var elc = c + (Math.abs(dc) === 3 ? sgn(dc) : 0);
-          if (b[elr * COLS + elc]) continue;
+          if (!elephPathClear(b, r, c, dr, dc)) continue;
           q = b[nr * COLS + nc];
           if (!q || q.s !== side) out.push({ from: idx, to: nr * COLS + nc });
         }
@@ -198,9 +207,8 @@
       if (!inBoard(nr, nc)) continue;
       q = b[nr * COLS + nc];
       if (!q || q.s !== by || q.t !== 'E') continue;
-      var elr = r + dr - (Math.abs(dr) === 3 ? sgn(dr) : 0);
-      var elc = c + dc - (Math.abs(dc) === 3 ? sgn(dc) : 0);
-      if (!b[elr * COLS + elc]) return true;
+      // 공격자(상) 쪽에서 대상 칸으로 향하는 경로의 두 멱 칸을 모두 검사
+      if (elephPathClear(b, nr, nc, -dr, -dc)) return true;
     }
 
     // 궁·사 (궁성 안 직선 + 대각선)
@@ -433,7 +441,7 @@
                 '<button class="btn" type="button" id="jg-new">🔄 새 판</button>' +
               '</div>' +
             '</div>' +
-            '<p class="jg-hint">기물을 누르면 <b>이동 가능한 칸</b>이 표시됩니다 · 초(녹색)가 먼저 두고 한(빨강)은 AI가 둡니다 · 왕이 마주 보면 <b>빅장</b>(상대가 풀지 않으면 무승부) · <span class="kbd">Esc</span>로 선택 취소</p>' +
+            '<p class="jg-hint">기물을 누르면 <b>이동 가능한 칸</b>이 표시됩니다 · 초(녹색)가 먼저 두고 한(빨강)은 AI가 둡니다 · 왕이 마주 보면 <b>빅장</b>(상대가 풀지 않으면 무승부) · 빨간 점선 칸은 두면 왕이 잡히는 <b>자살수</b>라 둘 수 없습니다 · <span class="kbd">Esc</span>로 선택 취소</p>' +
           '</div>' +
         '</div>';
 
@@ -464,7 +472,7 @@
       var formation = 'basic';
       var board = initialBoard(formation);
       var state = {
-        turn: 0, selected: -1, legal: [], lastMove: null,
+        turn: 0, selected: -1, legal: [], suicide: [], suicideFlash: -1, lastMove: null,
         over: false, thinking: false, animating: false, history: [],
         facePending: false, faceCaller: null
       };
@@ -472,7 +480,7 @@
       var anim = null, animRaf = 0;
       var ANIM_DUR = 0.26;
       var mateInfo = null, resultTimer = 0;
-      var bannerTimer = 0;
+      var bannerTimer = 0, suicideFlashTimer = 0;
       var destroyed = false;
       var ac = new AbortController();
 
@@ -520,7 +528,7 @@
         var piece = board[from];
         if (!piece) return false;
         var cap = board[to] || null;
-        state.selected = -1; state.legal = [];
+        state.selected = -1; state.legal = []; state.suicide = []; state.suicideFlash = -1;
         state.history.push({ from: from, to: to, cap: cap });
         anim = { from: from, to: to, piece: piece, cap: cap, t: 0, dur: ANIM_DUR, side: bySide, last: 0, hitSnd: false };
         if (!cap) SND.play('place');   // 나무 말 탁! (잡기는 도착 임팩트에서 울림)
@@ -666,6 +674,32 @@
               c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.8)'; c.stroke();
             }
           }
+          // 자살수 칸: 규칙상 갈 수 있지만 두면 내 왕이 공격받는 자리 → 은은한 빨간 표시
+          for (var si = 0; si < state.suicide.length; si++) {
+            var sr2 = (state.suicide[si].to / COLS) | 0, sc2 = state.suicide[si].to % COLS;
+            var sx = cellX(sc2), sy = cellY(sr2);
+            c.save();
+            c.beginPath(); c.arc(sx, sy, 24, 0, Math.PI * 2);
+            c.fillStyle = 'rgba(232,54,93,.10)'; c.fill();
+            c.setLineDash([5, 4]);
+            c.lineWidth = 2.4; c.strokeStyle = 'rgba(232,54,93,.62)'; c.stroke();
+            c.setLineDash([]);
+            if (!board[state.suicide[si].to]) {
+              c.beginPath();
+              c.moveTo(sx - 7, sy - 7); c.lineTo(sx + 7, sy + 7);
+              c.moveTo(sx + 7, sy - 7); c.lineTo(sx - 7, sy + 7);
+              c.lineWidth = 3; c.lineCap = 'round'; c.strokeStyle = 'rgba(214,31,71,.78)'; c.stroke();
+            }
+            c.restore();
+          }
+          // 자살수 칸을 눌렀을 때 잠깐 빨간 테두리로 강조
+          if (state.suicideFlash >= 0) {
+            var fr2 = (state.suicideFlash / COLS) | 0, fc2 = state.suicideFlash % COLS;
+            c.save();
+            c.beginPath(); c.arc(cellX(fc2), cellY(fr2), 27, 0, Math.PI * 2);
+            c.lineWidth = 5; c.strokeStyle = '#ff2d55'; c.stroke();
+            c.restore();
+          }
         }
 
         // 기물
@@ -810,7 +844,7 @@
         state.facePending = false; state.faceCaller = null;
         if (win) record.w = (record.w || 0) + 1; else record.l = (record.l || 0) + 1;
         Arcade.storage.set(BEST_KEY, record);
-        state.selected = -1; state.legal = [];
+        state.selected = -1; state.legal = []; state.suicide = []; state.suicideFlash = -1;
         mateInfo = buildMateInfo(win);
         updateHud();
         draw();
@@ -842,7 +876,7 @@
         state.over = true;
         state.thinking = false;
         state.facePending = false; state.faceCaller = null;
-        state.selected = -1; state.legal = [];
+        state.selected = -1; state.legal = []; state.suicide = []; state.suicideFlash = -1;
         mateInfo = null;
         updateHud();
         draw();
@@ -865,7 +899,7 @@
       }
 
       function afterMove(bySide) {
-        state.selected = -1; state.legal = [];
+        state.selected = -1; state.legal = []; state.suicide = []; state.suicideFlash = -1;
         if (state.history.length) {
           var h = state.history[state.history.length - 1];
           state.lastMove = { from: h.from, to: h.to };
@@ -912,6 +946,35 @@
         commitMove(m.from, m.to, 0);
       }
 
+      /* 기물 선택: 합법수(state.legal)와, 규칙상으론 갈 수 있지만 두면 내 왕이 잡히는 자살수(state.suicide)를 함께 계산 */
+      function selectPiece(idx) {
+        var pseudo = genPseudo(board, 0, []).filter(function (m) { return m.from === idx; });
+        var legalAll = genMoves(board, 0).filter(function (m) { return m.from === idx; });
+        var legalTo = {};
+        for (var i = 0; i < legalAll.length; i++) legalTo[legalAll[i].to] = true;
+        var suicide = [];
+        for (var j = 0; j < pseudo.length; j++) {
+          if (!legalTo[pseudo[j].to]) suicide.push(pseudo[j]);
+        }
+        state.selected = idx;
+        state.legal = legalAll;
+        state.suicide = suicide;
+        state.suicideFlash = -1;
+      }
+
+      /* 자살수 클릭 안내: 기물은 움직이지 않고 화면에 자살수임을 명확히 알린다 */
+      function showSuicideNotice(idx) {
+        SND.play('check');
+        showBanner('⚠️ 자살수! 왕이 잡히는 자리', 'boss', 2000);
+        state.suicideFlash = idx;
+        clearTimeout(suicideFlashTimer);
+        suicideFlashTimer = setTimeout(function () {
+          state.suicideFlash = -1;
+          if (!destroyed) draw();
+        }, 420);
+        draw();
+      }
+
       function eventToCell(e) {
         var rect = canvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return -1;
@@ -933,15 +996,18 @@
           for (var i = 0; i < state.legal.length; i++) {
             if (state.legal[i].to === idx) { doHumanMove(state.legal[i]); return; }
           }
+          // 자살수 칸: 움직이지 않고 안내만 띄운다 (선택은 유지 → 바로 다른 안전한 칸 선택 가능)
+          for (var si = 0; si < state.suicide.length; si++) {
+            if (state.suicide[si].to === idx) { showSuicideNotice(idx); return; }
+          }
         }
         var p = board[idx];
         if (p && p.s === 0) {
           SND.play('select');
-          state.selected = idx;
-          state.legal = genMoves(board, 0).filter(function (m) { return m.from === idx; });
+          selectPiece(idx);
           draw();
         } else if (state.selected >= 0) {
-          state.selected = -1; state.legal = []; draw();
+          state.selected = -1; state.legal = []; state.suicide = []; state.suicideFlash = -1; draw();
         }
       }
 
@@ -952,7 +1018,7 @@
           var h = state.history.pop();
           board[h.from] = board[h.to]; board[h.to] = h.cap;
         }
-        state.turn = 0; state.selected = -1; state.legal = [];
+        state.turn = 0; state.selected = -1; state.legal = []; state.suicide = []; state.suicideFlash = -1;
         state.lastMove = state.history.length ? state.history[state.history.length - 1] : null;
         state.facePending = facingKings(board);
         state.faceCaller = state.facePending ? 1 : null;
@@ -965,7 +1031,7 @@
         clearTimeout(resultTimer);
         peekBackBtn.hidden = true;
         board = initialBoard(formation);
-        state.turn = 0; state.selected = -1; state.legal = []; state.lastMove = null;
+        state.turn = 0; state.selected = -1; state.legal = []; state.suicide = []; state.suicideFlash = -1; state.lastMove = null;
         state.over = false; state.thinking = false; state.animating = false; state.history = [];
         state.facePending = false; state.faceCaller = null;
         overlay.classList.remove('show');
@@ -1016,7 +1082,7 @@
       retryBtn.addEventListener('click', function () { newGame(); retryBtn.blur(); }, { signal: ac.signal });
 
       window.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && state.selected >= 0) { state.selected = -1; state.legal = []; draw(); }
+        if (e.key === 'Escape' && state.selected >= 0) { state.selected = -1; state.legal = []; state.suicide = []; state.suicideFlash = -1; draw(); }
       }, { signal: ac.signal });
       if (Arcade.setEscGuard) Arcade.setEscGuard(function () { return state && state.selected >= 0; });
 
@@ -1029,6 +1095,7 @@
           if (animRaf) { cancelAnimationFrame(animRaf); animRaf = 0; }
           clearTimeout(bannerTimer);
           clearTimeout(resultTimer);
+          clearTimeout(suicideFlashTimer);
           try { ac.abort(); } catch (e) {}
         }
       };
