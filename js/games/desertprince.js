@@ -11,6 +11,7 @@
   /* ── 상수 ─────────────────────────────────────────── */
   var W = 960, H = 600;
   var BEST_KEY = 'best_desertprince';
+  var SAVE_KEY = 'save_desertprince';
   var TAU = Math.PI * 2;
   var FONT = '"Jua","BM JUA","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
   var MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
@@ -300,7 +301,8 @@
                 '<li><b>Z</b> 곡도 찌르기 · <b>X</b>(누르고 있기) 막기 · <b>↓</b> 난간 놓기</li>' +
                 '<li>난간에 매달리면 <b>Space</b>·<b>↑</b> 로 올라가요!</li>' +
               '</ul>' +
-              '<div class="ov-actions"><button class="btn primary" type="button" id="dp-startbtn">▶ 시작하기</button></div>' +
+              '<p class="ov-resume-sum" id="dp-resumesum" hidden></p>' +
+              '<div class="ov-actions" id="dp-ovactions"><button class="btn primary" type="button" id="dp-resumebtn" hidden>💾 이어하기</button><button class="btn primary" type="button" id="dp-startbtn">▶ 시작하기</button></div>' +
             '</div>' +
           '</div>' +
           '<div class="dp-controls">' +
@@ -326,6 +328,9 @@
     var ovNewRec = $('dp-newrec');
     var ovKeys = $('dp-ovkeys');
     var startBtn = $('dp-startbtn');
+    var resumeBtn = $('dp-resumebtn');
+    var resumeSum = $('dp-resumesum');
+    var ovActions = $('dp-ovactions');
     var scoreEl = $('dp-score');
     var bestEl = $('dp-best');
     var stageEl = $('dp-stage');
@@ -419,10 +424,124 @@
       if (scoreShown === null) ovScore.hidden = true;
       else { ovScore.hidden = false; ovScore.textContent = Arcade.fmtNumber(scoreShown) + '점'; }
       ovNewRec.hidden = !(G.newRec && scoreShown !== null);
+      /* 실패·클리어 오버레이에서는 이어하기 버튼을 보이지 않는다 */
+      if (resumeBtn) resumeBtn.hidden = true;
+      if (resumeSum) { resumeSum.hidden = true; resumeSum.textContent = ''; }
+      if (ovActions) ovActions.classList.remove('has-resume');
+      startBtn.classList.add('primary');
       startBtn.textContent = btnText;
       overlay.classList.add('show');
     }
     function overlayHide() { overlay.classList.remove('show'); }
+
+    /* ── 진행 저장 · 이어하기 ─────────────────────────
+       나가기 전에 저장한 진행을 타이틀 화면의 '이어하기'로 복원한다.
+       최고 점수(BEST_KEY)와는 별도 키(SAVE_KEY)에 저장한다. */
+    function clearSave() { Arcade.storage.remove(SAVE_KEY); }
+    function savedSnapshot() {
+      var sv = Arcade.storage.get(SAVE_KEY, null);
+      return (sv && typeof sv === 'object' && sv.stage !== undefined) ? sv : null;
+    }
+    function getSaveState() {
+      var p = G.player;
+      if (!p) return null;
+      if (G.state === 'clear') {
+        if (G.stageIdx + 1 >= STAGES.length) return null;
+        var ns = G.stageIdx + 1;
+        return {
+          v: 1, freshStage: true, savedAt: Date.now(), stage: ns, score: G.score, stageStartScore: G.score, hp: START_HP,
+          timeLeft: STAGES[ns].time, ambT: 0, camX: 0,
+          player: { x: STAGES[ns].start.x, y: STAGES[ns].start.y, vx: 0, vy: 0, dir: 1, safeX: STAGES[ns].start.x, safeY: STAGES[ns].start.y, invuln: 1.2 },
+          potions: [], guards: [], gates: [], crumbles: []
+        };
+      }
+      return {
+        v: 1, savedAt: Date.now(), stage: G.stageIdx, score: G.score, stageStartScore: G.stageStartScore, hp: G.hp,
+        timeLeft: Math.max(0, G.timeLeft), ambT: G.ambT, camX: G.camX,
+        player: { x: p.px, y: p.py, vx: p.vx, vy: p.vy, dir: p.dir, safeX: p.safe.x, safeY: p.safe.y, invuln: Math.max(0.8, p.invuln) },
+        potions: G.potions.map(function (po) { return po.taken ? 1 : 0; }),
+        guards: G.guards.map(function (gd) { return { x: gd.x, dir: gd.dir, face: gd.face, hp: gd.hp, dead: !!gd.dead }; }),
+        gates: G.gates.map(function (gt) { return { openT: Math.max(0, gt.openT), anim: gt.anim }; }),
+        crumbles: G.solids.filter(function (s) { return s.type === 'crumble'; }).map(function (s) { return { active: s.active !== false, shake: s.shake || 0, respawnT: s.respawnT || 0 }; })
+      };
+    }
+    function saveSummary(sv) {
+      if (!sv) return '';
+      var st = Math.min(Math.max((Number(sv.stage) | 0) + 1, 1), STAGES.length);
+      var out = '스테이지 ' + st + '/' + STAGES.length;
+      if (sv.hp != null && !sv.freshStage) out += ' · ♥' + sv.hp;
+      out += ' · ' + Arcade.fmtNumber(Number(sv.score) || 0) + '점';
+      return out;
+    }
+    function loadSaveState(sv) {
+      if (!sv || typeof sv !== 'object') return false;
+      var si = clamp(Number(sv.stage) | 0, 0, STAGES.length - 1);
+      G.score = Number(sv.score) || 0;
+      G.stageStartScore = Number(sv.stageStartScore) || 0;
+      G.newRec = false;
+      G.win = false;
+      G.best = G.startBest;
+      loadStage(si);
+      if (!sv.freshStage) {
+        G.hp = clamp(Number(sv.hp) || START_HP, 1, MAX_HP);
+        G.timeLeft = Math.max(1, Number(sv.timeLeft) || G.level.time);
+        G.ambT = Number(sv.ambT) || 0;
+        G.camX = Number(sv.camX) || 0;
+        var pts = Array.isArray(sv.potions) ? sv.potions : [];
+        for (var i = 0; i < G.potions.length; i++) G.potions[i].taken = !!pts[i];
+        var gs = Array.isArray(sv.guards) ? sv.guards : [];
+        for (var g = 0; g < G.guards.length && g < gs.length; g++) {
+          var sg = gs[g], gd = G.guards[g];
+          gd.x = clamp(Number(sg.x) || gd.x, gd.minX, gd.maxX);
+          gd.dir = sg.dir < 0 ? -1 : 1;
+          gd.face = sg.face < 0 ? -1 : 1;
+          gd.hp = Math.max(0, Number(sg.hp) || 0) || gd.hp;
+          if (sg.dead) { gd.dead = true; gd.state = 'dead'; gd.deadT = 0; gd.x = Number(sg.x) || gd.x; }
+          else { gd.dead = false; gd.state = 'patrol'; gd.t = 0; gd.alertT = 0; }
+        }
+        var gts = Array.isArray(sv.gates) ? sv.gates : [];
+        for (var k = 0; k < G.gates.length && k < gts.length; k++) {
+          G.gates[k].openT = Math.max(0, Number(gts[k].openT) || 0);
+          G.gates[k].anim = Number(gts[k].anim) || 0;
+        }
+        var crs = Array.isArray(sv.crumbles) ? sv.crumbles : [];
+        var ci = 0;
+        for (var s = 0; s < G.solids.length; s++) {
+          if (G.solids[s].type !== 'crumble') continue;
+          var sc = crs[ci++];
+          if (sc) {
+            G.solids[s].active = sc.active !== false;
+            G.solids[s].shake = Number(sc.shake) || 0;
+            G.solids[s].respawnT = Number(sc.respawnT) || 0;
+          }
+        }
+        var pl = sv.player || {};
+        var p = G.player;
+        p.px = Number(pl.x) || p.px;
+        p.py = Number(pl.y) || p.py;
+        p.vx = 0; p.vy = 0;
+        p.dir = pl.dir < 0 ? -1 : 1;
+        p.onGround = false; p.ground = null; p.hanging = false; p.hang = null; p.climb = null;
+        p.invuln = Math.max(0.8, Number(pl.invuln) || 1.0);
+        p.safe.x = Number(pl.safeX) || p.px;
+        p.safe.y = Number(pl.safeY) || p.py;
+        p.hurtT = 0; p.attackT = 0; p.attackCd = 0; p.block = false; p.jumpBuf = 0; p.coyote = 0;
+      }
+      G.state = 'playing';
+      overlayHide();
+      showBanner('💾 이어서 계속! · STAGE ' + (si + 1) + ' · ' + G.level.name, 1500, '');
+      syncHud();
+      return true;
+    }
+    function updateTitleResumeUi() {
+      var sv = savedSnapshot();
+      var ok = !!sv;
+      if (resumeBtn) resumeBtn.hidden = !ok;
+      if (resumeSum) { resumeSum.hidden = !ok; resumeSum.textContent = ok ? '저장된 진행 · ' + saveSummary(sv) : ''; }
+      if (ovActions) ovActions.classList.toggle('has-resume', ok);
+      if (ok) { startBtn.textContent = '🔄 처음부터'; startBtn.classList.remove('primary'); }
+      else { startBtn.textContent = '▶ 시작하기'; startBtn.classList.add('primary'); }
+    }
 
     function saveBest() {
       if (G.best === null || G.score > G.best) {
@@ -515,7 +634,9 @@
     }
 
     function startGame() {
+      clearSave();
       G.score = 0;
+      G.stageStartScore = 0;
       G.newRec = false;
       G.best = G.startBest;
       G.win = false;
@@ -685,6 +806,7 @@
       G.state = 'over';
       G.win = false;
       G.failed = true;
+      clearSave();
       saveBest();
       syncHud();
       if (reason === 'time') {
@@ -718,6 +840,7 @@
       G.state = 'over';
       G.win = true;
       G.failed = false;
+      clearSave();
       saveBest();
       syncHud();
       overlayShow('👑 탈출 성공!', '사막의 왕자가 5개 스테이지를 모두 탈출했어요! 🎉<br>더 높은 점수에 다시 도전해 보세요.', G.score, '🔄 다시 도전', true);
@@ -2361,6 +2484,12 @@
       else startGame();
       startBtn.blur();
     }, { signal: ac.signal });
+    resumeBtn.addEventListener('click', function () {
+      var sv = savedSnapshot();
+      if (sv && loadSaveState(sv)) { resumeBtn.blur(); return; }
+      updateTitleResumeUi();
+      resumeBtn.blur();
+    }, { signal: ac.signal });
 
     function onKeyDown(e) {
       var c = e.code;
@@ -2413,6 +2542,7 @@
     G.timeLeft = STAGES[0].time;
     G.hp = START_HP;
     syncHud();
+    updateTitleResumeUi();
     G.lastTs = 0;
     G.rafId = window.requestAnimationFrame(frame);
 
@@ -2459,6 +2589,16 @@
         if (G.rafId) window.cancelAnimationFrame(G.rafId);
         try { ac.abort(); } catch (e) {}
         if (window.__DP__) { try { delete window.__DP__; } catch (e2) { window.__DP__ = undefined; } }
+      },
+      save: {
+        key: SAVE_KEY,
+        hasProgress: function () { return G.state === 'playing' || G.state === 'clear'; },
+        getState: getSaveState,
+        summary: saveSummary,
+        load: function (sv) { return loadSaveState(sv); },
+        clear: clearSave,
+        saved: savedSnapshot,
+        wantsEntryPrompt: function () { return false; }
       }
     };
   }

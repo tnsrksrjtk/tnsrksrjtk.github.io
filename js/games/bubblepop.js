@@ -12,6 +12,7 @@
   var W = 480, H = 640;
   var WALL = 14, FLOOR_Y = 604, CEIL = 8;
   var BEST_KEY = 'best_bubblepop';
+  var SAVE_KEY = 'save_bubblepop';
   var TAU = Math.PI * 2;
   var FONT = '"Jua","BM JUA","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 
@@ -253,7 +254,8 @@
                 '<li><b>Z</b> 물방울 발사 · <b>↓</b>+점프 로 발판 아래로 통과</li>' +
                 '<li>가둔 방울 <b>위에서 점프 키를 길게</b> 누르면 타고 올라가요!</li>' +
               '</ul>' +
-              '<div class="ov-actions"><button class="btn primary" type="button" id="bp-startbtn">▶ 시작하기</button></div>' +
+              '<p class="ov-resume-sum" id="bp-resumesum" hidden></p>' +
+              '<div class="ov-actions" id="bp-ovactions"><button class="btn primary" type="button" id="bp-resumebtn" hidden>💾 이어하기</button><button class="btn primary" type="button" id="bp-startbtn">▶ 시작하기</button></div>' +
             '</div>' +
           '</div>' +
           '<div class="bp-controls">' +
@@ -279,6 +281,9 @@
     var ovNewRec = $('bp-newrec');
     var ovKeys = $('bp-ovkeys');
     var startBtn = $('bp-startbtn');
+    var resumeBtn = $('bp-resumebtn');
+    var resumeSum = $('bp-resumesum');
+    var ovActions = $('bp-ovactions');
     var scoreEl = $('bp-score');
     var bestEl = $('bp-best');
     var stageEl = $('bp-stage');
@@ -407,10 +412,153 @@
       var isNew = G.newRec && scoreShown !== null;
       ovNewRec.hidden = !isNew;
       ovNewRec.textContent = '🏆 새 기록!';
+      /* 결과(게임 오버·올클리어) 오버레이에서는 이어하기 버튼을 보이지 않는다 */
+      if (resumeBtn) resumeBtn.hidden = true;
+      if (resumeSum) { resumeSum.hidden = true; resumeSum.textContent = ''; }
+      if (ovActions) ovActions.classList.remove('has-resume');
+      startBtn.classList.add('primary');
       startBtn.textContent = btnText;
       overlay.classList.add('show');
     }
     function overlayHide() { overlay.classList.remove('show'); }
+
+    /* ── 진행 저장 · 이어하기 ─────────────────────────
+       나가기 전에 저장한 진행을 타이틀 화면의 '이어하기'로 그대로 복원한다.
+       최고 점수(BEST_KEY)와는 별도 키(SAVE_KEY)에 저장한다. */
+    function clearSave() { Arcade.storage.remove(SAVE_KEY); }
+    function savedSnapshot() {
+      var sv = Arcade.storage.get(SAVE_KEY, null);
+      return (sv && typeof sv === 'object' && sv.stage !== undefined) ? sv : null;
+    }
+    function getSaveState() {
+      var p = G.player;
+      if (!p) return null;
+      if (G.state === 'clear') {
+        /* 스테이지 클리어 연출 중이면 다음 스테이지 시작 지점으로 저장한다 */
+        if (G.stageIdx + 1 >= STAGES.length) return null;
+        var ns = G.stageIdx + 1;
+        return {
+          v: 1, freshStage: true, savedAt: Date.now(), stage: ns, score: G.score, lives: G.lives,
+          stageTime: 0, chain: 0, chainTimer: 0, chaserOn: false, chaser: null,
+          player: { x: STAGES[ns].startX || 70, y: FLOOR_Y, vx: 0, vy: 0, dir: 1, invuln: 1.2 },
+          monsters: [], bubbles: [], items: []
+        };
+      }
+      return {
+        v: 1, savedAt: Date.now(), stage: G.stageIdx, score: G.score, lives: G.lives, stageTime: G.stageTime,
+        chain: G.chain, chainTimer: G.chainTimer, chaserOn: !!G.chaserOn,
+        chaser: G.chaser ? { x: G.chaser.x, y: G.chaser.y, t: G.chaser.t } : null,
+        player: { x: p.px, y: p.py, vx: p.vx, vy: p.vy, dir: p.dir, invuln: Math.max(0.8, p.invuln) },
+        monsters: G.monsters.map(function (m) {
+          return { type: m.type, x: m.x, y: m.y, vy: m.vy, dir: m.dir, onGround: !!m.onGround, hopT: m.hopT, trapped: !!m.trapped };
+        }),
+        bubbles: G.bubbles.map(function (b) {
+          return {
+            x: b.x, y: b.y, vx: b.vx, vy: b.vy, r: b.r, age: b.age, life: b.life, trapped: !!b.trapped,
+            burstT: b.burstT, wob: b.wob, mIdx: (b.monster ? G.monsters.indexOf(b.monster) : -1)
+          };
+        }),
+        items: G.items.map(function (it) {
+          return { type: it.type.id, x: it.x, y: it.y, vx: it.vx, vy: it.vy, bounces: it.bounces, landed: !!it.landed, life: it.life, anim: it.anim };
+        })
+      };
+    }
+    function saveSummary(sv) {
+      if (!sv) return '';
+      var st = Math.min(Math.max((Number(sv.stage) | 0) + 1, 1), STAGES.length);
+      var out = '스테이지 ' + st + '/' + STAGES.length;
+      if (sv.lives != null && !sv.freshStage) out += ' · ♥' + sv.lives;
+      out += ' · ' + Arcade.fmtNumber(Number(sv.score) || 0) + '점';
+      if (sv.chaserOn && !sv.freshStage) out += ' · 추격 등장';
+      return out;
+    }
+    function loadSaveState(sv) {
+      if (!sv || typeof sv !== 'object') return false;
+      var si = clamp(Number(sv.stage) | 0, 0, STAGES.length - 1);
+      G.score = Number(sv.score) || 0;
+      G.lives = Math.max(1, Number(sv.lives) || 3);
+      G.win = false;
+      G.newRec = false;
+      G.best = G.startBest;
+      loadStage(si);
+      if (!sv.freshStage) {
+        G.stageTime = Math.max(0, Number(sv.stageTime) || 0);
+        G.chain = Number(sv.chain) || 0;
+        G.chainTimer = Number(sv.chainTimer) || 0;
+        var ms = Array.isArray(sv.monsters) ? sv.monsters : [];
+        G.monsters = [];
+        for (var i = 0; i < ms.length; i++) {
+          var s = ms[i], def = M_DEF[s.type] || M_DEF.jelly;
+          G.monsters.push({
+            type: M_DEF[s.type] ? s.type : 'jelly', x: Number(s.x) || 70, y: Number(s.y) || FLOOR_Y,
+            vx: 0, vy: Number(s.vy) || 0, dir: s.dir < 0 ? -1 : 1, r: def.r, speed: def.speed,
+            onGround: s.onGround !== false, hopT: Number(s.hopT) || 0.8, anim: 0,
+            trapped: false, bubble: null, dead: false, hitT: 0
+          });
+        }
+        G.bubbles = [];
+        var bs = Array.isArray(sv.bubbles) ? sv.bubbles : [];
+        for (var j = 0; j < bs.length; j++) {
+          var sb = bs[j];
+          var nb = {
+            x: Number(sb.x) || 0, y: Number(sb.y) || 0, vx: Number(sb.vx) || 0, vy: Number(sb.vy) || 0,
+            r: Number(sb.r) || 18, age: Number(sb.age) || 0, life: Number(sb.life) || 5.2,
+            trapped: false, monster: null, burstT: Number(sb.burstT) || 0, rideT: 0, riding: false,
+            dead: false, wob: Number(sb.wob) || 0
+          };
+          G.bubbles.push(nb);
+          var mi = Number(sb.mIdx);
+          if (sb.trapped && mi >= 0 && mi < G.monsters.length && G.monsters[mi] && !G.monsters[mi].trapped) {
+            nb.trapped = true;
+            nb.monster = G.monsters[mi];
+            nb.burstT = Number(sb.burstT) || 6.6;
+            G.monsters[mi].trapped = true;
+            G.monsters[mi].bubble = nb;
+          }
+        }
+        G.items = [];
+        var its = Array.isArray(sv.items) ? sv.items : [];
+        for (var k = 0; k < its.length; k++) {
+          var si2 = its[k], itype = null;
+          for (var t = 0; t < ITEMS.length; t++) if (ITEMS[t].id === si2.type) { itype = ITEMS[t]; break; }
+          if (!itype) continue;
+          G.items.push({
+            type: itype, x: Number(si2.x) || 0, y: Number(si2.y) || 0, vx: Number(si2.vx) || 0, vy: Number(si2.vy) || 0,
+            bounces: Number(si2.bounces) || 0, landed: !!si2.landed, life: Math.max(1, Number(si2.life) || 6), maxLife: 9.5,
+            dead: false, anim: Number(si2.anim) || 0
+          });
+        }
+        G.particles = [];
+        G.texts = [];
+        G.chaserOn = !!sv.chaserOn;
+        G.chaser = G.chaserOn ? { x: (sv.chaser && Number(sv.chaser.x)) || W / 2, y: (sv.chaser && Number(sv.chaser.y)) || 44, t: (sv.chaser && Number(sv.chaser.t)) || 0, bob: 0 } : null;
+        var pl = sv.player || {};
+        var p = G.player;
+        p.px = clamp(Number(pl.x) || (G.stage.startX || 70), WALL + 14, W - WALL - 14);
+        p.py = Math.min(FLOOR_Y, Number(pl.y) || FLOOR_Y);
+        p.prevPy = p.py;
+        p.vx = 0; p.vy = 0;
+        p.dir = pl.dir < 0 ? -1 : 1;
+        p.grounded = false; p.ground = null; p.riding = null;
+        p.invuln = Math.max(0.8, Number(pl.invuln) || 1.0);
+        p.knockT = 0; p.dropT = 0; p.jumpBuf = 0; p.shootAnim = 0; p.walkT = 0; p.squash = 0;
+        G.clearT = 0;
+      }
+      G.state = 'playing';
+      overlayHide();
+      showBanner('💾 이어서 계속! · STAGE ' + (si + 1) + ' · ' + G.stage.name, 1500, '');
+      syncHud();
+      return true;
+    }
+    function updateTitleResumeUi() {
+      var sv = savedSnapshot();
+      var ok = !!sv;
+      if (resumeBtn) resumeBtn.hidden = !ok;
+      if (resumeSum) { resumeSum.hidden = !ok; resumeSum.textContent = ok ? '저장된 진행 · ' + saveSummary(sv) : ''; }
+      if (ovActions) ovActions.classList.toggle('has-resume', ok);
+      if (ok) { startBtn.textContent = '🔄 처음부터'; startBtn.classList.remove('primary'); }
+      else { startBtn.textContent = '▶ 시작하기'; startBtn.classList.add('primary'); }
+    }
 
     function saveBest() {
       if (G.best === null || G.score > G.best) {
@@ -461,6 +609,7 @@
     }
 
     function startGame() {
+      clearSave();
       G.score = 0;
       G.lives = 3;
       G.win = false;
@@ -634,6 +783,7 @@
     function gameOver() {
       G.state = 'over';
       G.win = false;
+      clearSave();
       saveBest();
       syncHud();
       overlayShow('GAME OVER 💔', '스테이지 ' + (G.stageIdx + 1) + '에서 쓰러졌어요.<br>다음엔 더 높은 콤보에 도전해 보세요!', G.score, '🔄 다시 도전', true);
@@ -669,6 +819,7 @@
     function winGame() {
       G.state = 'over';
       G.win = true;
+      clearSave();
       saveBest();
       syncHud();
       overlayShow('🎉 ALL CLEAR!', '7개 스테이지 완주! 버블 마스터 뽀글이! 🎊<br>최고 점수에 다시 도전해 보세요.', G.score, '🔄 다시 도전', true);
@@ -1856,6 +2007,12 @@
     bindHold(jumpBtn, function () { setJumpHold(true); tapJump(); }, function () { setJumpHold(false); });
 
     startBtn.addEventListener('click', function () { startGame(); startBtn.blur(); }, { signal: ac.signal });
+    resumeBtn.addEventListener('click', function () {
+      var sv = savedSnapshot();
+      if (sv && loadSaveState(sv)) { resumeBtn.blur(); return; }
+      updateTitleResumeUi();
+      resumeBtn.blur();
+    }, { signal: ac.signal });
 
     function onKeyDown(e) {
       var c = e.code;
@@ -1896,6 +2053,7 @@
     G.plats = STAGES[0].plats.map(function (p, idx) { return { x: p[0], y: p[1], w: p[2], h: 16, idx: idx }; });
     G.player = newPlayer(STAGES[0].startX);
     syncHud();
+    updateTitleResumeUi();
     G.lastTs = 0;
     G.rafId = window.requestAnimationFrame(frame);
 
@@ -1944,7 +2102,8 @@
         if (G.monsters.length === 0) stageClear();
       },
       nextStage: function () { if (G.state === 'clear') { G.clearT = 0; } },
-      addLife: function () { G.lives = Math.min(5, G.lives + 1); syncHud(); }
+      addLife: function () { G.lives = Math.min(5, G.lives + 1); syncHud(); },
+      kill: function () { var p = G.player; if (!p) return; p.invuln = 0; G.lives = 1; syncHud(); hitPlayer(0); }
     };
 
     return {
@@ -1953,6 +2112,16 @@
         if (G.rafId) window.cancelAnimationFrame(G.rafId);
         try { ac.abort(); } catch (e) {}
         if (window.__BP__) { try { delete window.__BP__; } catch (e2) { window.__BP__ = undefined; } }
+      },
+      save: {
+        key: SAVE_KEY,
+        hasProgress: function () { return G.state === 'playing' || G.state === 'clear'; },
+        getState: getSaveState,
+        summary: saveSummary,
+        load: function (sv) { return loadSaveState(sv); },
+        clear: clearSave,
+        saved: savedSnapshot,
+        wantsEntryPrompt: function () { return false; }
       }
     };
   }

@@ -9,6 +9,7 @@
   var W = 1200, H = 600, CELL = 40, COLS = 30, ROWS = 15;
   var TAU = Math.PI * 2;
   var BEST_KEY = 'best_td';
+  var SAVE_KEY = 'save_towerdefense';
   var BASE_C0 = 26; // 군사기지 시작 열 (26~29) — 오른쪽 아래 4×3칸
   var BASE_R0 = 12; // 군사기지 시작 행 (12~14)
   var BASE_LIVES = 20; // 기지 HP 최대치
@@ -1859,7 +1860,98 @@
       var destroyed = false;
       var toastTimer = 0;
       var lastStatusText = '';
+      var touched = false;      /* 이번 판에 타워를 지었거나 웨이브를 시작했는지 (나가기 저장 안내용) */
       var ac = new AbortController();
+
+      /* ── 진행 저장 · 이어하기 ─────────────────────────
+         골드·기지 HP·웨이브·타워 배치·적 상황을 별도 키(SAVE_KEY)에 저장한다. */
+      function clearSave() { Arcade.storage.remove(SAVE_KEY); }
+      function savedSnapshot() {
+        var sv = Arcade.storage.get(SAVE_KEY, null);
+        return (sv && typeof sv === 'object' && sv.wave !== undefined) ? sv : null;
+      }
+      function getSaveState() {
+        return {
+          v: 1, savedAt: Date.now(),
+          status: state.status === 'wave' ? 'wave' : 'ready',
+          gold: state.gold, lives: state.lives, wave: state.wave, speed: state.speed, nextId: state.nextId,
+          runNewRecord: !!state.runNewRecord, best: state.best,
+          waveTime: state.waveTime, spawnIdx: state.spawnIdx,
+          towers: state.towers.map(function (t) { return { type: t.type, c: t.c, r: t.r, level: t.level, invested: t.invested }; }),
+          enemies: state.status === 'wave' ? state.enemies.map(function (e) {
+            return { type: e.type, hp: e.hp, maxHp: e.maxHp, gold: e.gold, speed: e.speed, leak: e.leak, r: e.r, dist: e.dist };
+          }) : []
+        };
+      }
+      function saveSummary(sv) {
+        if (!sv) return '';
+        var out = '웨이브 ' + (Number(sv.wave) || 1);
+        if (sv.gold != null) out += ' · ' + Arcade.fmtNumber(sv.gold) + 'G';
+        if (sv.lives != null) out += ' · 기지 ' + sv.lives + 'HP';
+        if (sv.towers && sv.towers.length) out += ' · 타워 ' + sv.towers.length + '개';
+        return out;
+      }
+      function loadSaveState(sv) {
+        if (!sv || typeof sv !== 'object') return false;
+        resetGame();
+        state.gold = Math.max(0, Number(sv.gold) || 0);
+        state.lives = Math.max(1, Number(sv.lives) || BASE_LIVES);
+        state.hpShown = state.lives;
+        state.wave = Math.max(1, Number(sv.wave) || 1);
+        state.speed = Number(sv.speed) === 2 ? 2 : 1;
+        state.runNewRecord = false;
+        state.best = Math.max(Number(state.best) || 0, Number(sv.best) || 0);
+        state.nextId = Math.max(1, Number(sv.nextId) || 1);
+        var tws = Array.isArray(sv.towers) ? sv.towers : [];
+        for (var i = 0; i < tws.length; i++) {
+          var s = tws[i], def = TOWER_DEFS[s.type];
+          if (!def) continue;
+          var cc = clamp(Number(s.c) | 0, 0, COLS - 1), rr2 = clamp(Number(s.r) | 0, 0, ROWS - 1);
+          state.towers.push({
+            id: state.nextId++, type: s.type, c: cc, r: rr2,
+            x: cc * CELL + CELL / 2, y: rr2 * CELL + CELL / 2,
+            level: clamp(Number(s.level) || 1, 1, def.levels.length), cd: 0, angle: -Math.PI / 2,
+            invested: Number(s.invested) || def.cost, recoil: 0, flash: 0,
+            salvoLeft: 0, salvoTimer: 0, missileLeft: 0, missileTimer: 0, beam: null
+          });
+        }
+        if (sv.status === 'wave') {
+          state.status = 'wave';
+          state.spawnEvents = buildWave(state.wave);
+          state.spawnIdx = clamp(Number(sv.spawnIdx) | 0, 0, state.spawnEvents.length);
+          state.waveTime = Math.max(0, Number(sv.waveTime) || 0);
+          var es = Array.isArray(sv.enemies) ? sv.enemies : [];
+          for (var j = 0; j < es.length; j++) {
+            var se = es[j], ed = ENEMY_TYPES[se.type];
+            if (!ed) continue;
+            var en = {
+              id: state.nextId++, type: se.type, hp: Math.max(1, Number(se.hp) || 1), maxHp: Math.max(1, Number(se.maxHp) || 1),
+              speed: Number(se.speed) || ed.speed, gold: Number(se.gold) || ed.gold, leak: Number(se.leak) || ed.leak,
+              r: Number(se.r) || ed.r, dist: Math.max(0, Number(se.dist) || 0), x: 0, y: 0, angle: 0,
+              hitFlash: 0, hpShown: Math.max(1, Number(se.hp) || 1), dead: false
+            };
+            var pp = pointAt(en.dist);
+            en.x = pp.x; en.y = pp.y; en.angle = pp.angle;
+            state.enemies.push(en);
+          }
+        } else {
+          state.status = 'ready';
+        }
+        touched = state.status === 'wave' || state.towers.length > 0 || state.wave > 1;
+        acc = 0;
+        lastTs = 0;
+        updateSpeedBtn();
+        updateWaveBtn();
+        updateHud();
+        updateSelectedPanel();
+        refreshStatusText();
+        showToast('💾 저장한 진행을 이어서 계속합니다');
+        return true;
+      }
+      function hasActiveProgress() {
+        if (state.status === 'over') return false;
+        return state.status === 'wave' || touched || state.towers.length > 0 || state.wave > 1;
+      }
 
       function findTower(id) {
         for (var i = 0; i < state.towers.length; i++) if (state.towers[i].id === id) return state.towers[i];
@@ -2458,6 +2550,7 @@
         SND.play('gameover');
         if (state.status === 'over') return;
         state.status = 'over';
+        clearSave();
         state.buildMode = null;
         state.selectedTowerId = null;
         state.hover = null;
@@ -2472,6 +2565,7 @@
       function startWave() {
         if (state.status !== 'ready') return;
         SND.play('wave');   // 웨이브 시작
+        touched = true;
         state.spawnEvents = buildWave(state.wave);
         state.spawnIdx = 0;
         state.waveTime = 0;
@@ -2510,6 +2604,7 @@
         state.buildMode = null;
         state.selectedTowerId = null;
         state.hover = null;
+        touched = false;
         acc = 0;
         lastTs = 0;
         overlay.classList.remove('show');
@@ -2593,6 +2688,7 @@
             beam: null
           };
           state.towers.push(tower);
+          touched = true;
           SND.play('build');
           addEffect('ring', tower.x, tower.y, CELL * 0.95, 'rgba(255,255,255,.95)');
           addFloat(tower.x, tower.y - 22, '-' + def.cost + 'G', '#fca5a5');
@@ -2628,6 +2724,7 @@
         SND.play('upgrade');
         t.invested += cost;
         t.level += 1;
+        touched = true;
         addEffect('ring', t.x, t.y, CELL * 1.2, 'rgba(251,191,36,.95)');
         addFloat(t.x, t.y - 24, 'Lv.' + t.level, '#fde68a');
         updateHud();
@@ -3189,6 +3286,26 @@
       resetGame();
       // Esc: 선택한 타워/설치 모드가 있을 때는 선택 해제, 없을 때는 공통 일시정지(app.js)
       if (Arcade.setEscGuard) Arcade.setEscGuard(function () { return !!(state.buildMode || state.selectedTowerId); });
+
+      /* ── 테스트 훅 ── */
+      window.__TD__ = {
+        state: function () {
+          return {
+            status: state.status, gold: state.gold, lives: state.lives, wave: state.wave, speed: state.speed,
+            towers: state.towers.map(function (t) { return { type: t.type, c: t.c, r: t.r, level: t.level, invested: t.invested }; }),
+            enemies: state.enemies.length, spawnIdx: state.spawnIdx, spawnEvents: state.spawnEvents.length, waveTime: +state.waveTime.toFixed(2),
+            overlay: overlay.classList.contains('show'), statusText: statusEl.textContent
+          };
+        },
+        build: function (type, c, r) { state.buildMode = type; handleCell({ c: c, r: r }); state.buildMode = null; updateHud(); updateSelectedPanel(); },
+        setGold: function (n) { state.gold = Math.max(0, Number(n) || 0); updateHud(); },
+        setWave: function (n) { state.wave = Math.max(1, Number(n) || 1); updateHud(); refreshStatusText(); },
+        startWave: startWave,
+        damageBase: function (n) { state.lives = Math.max(0, state.lives - (Number(n) || 1)); updateHud(); if (state.lives <= 0) gameOver(); },
+        select: function (c, r) { var t = towerAt(Number(c) | 0, Number(r) | 0); state.selectedTowerId = t ? t.id : null; updateSelectedPanel(); return !!t; },
+        upgrade: upgradeSelected,
+        sell: sellSelected
+      };
       rafId = window.requestAnimationFrame(frame);
 
       return {
@@ -3200,6 +3317,17 @@
           try { ac.abort(); } catch (e) {}
           state.enemies = [];
           state.projectiles = [];
+          if (window.__TD__) { try { delete window.__TD__; } catch (e2) { window.__TD__ = undefined; } }
+        },
+        save: {
+          key: SAVE_KEY,
+          hasProgress: hasActiveProgress,
+          getState: getSaveState,
+          summary: saveSummary,
+          load: function (sv) { return loadSaveState(sv); },
+          clear: clearSave,
+          saved: savedSnapshot,
+          wantsEntryPrompt: function () { return !!savedSnapshot(); }
         }
       };
     }

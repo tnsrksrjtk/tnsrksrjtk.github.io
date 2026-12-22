@@ -17,6 +17,7 @@
   var BEST_KEY = 'best_fishing';
   var DEX_KEY = 'fish_dex';
   var SHOP_KEY = 'fishing_shop';
+  var SAVE_KEY = 'save_fishing';
   var MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
   var SANS = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
   var TAU = Math.PI * 2;
@@ -590,6 +591,68 @@
         doAction();
       }
       function pressUp() { reelHeld = false; }
+
+      /* ── 진행 저장 · 이어하기 ─────────────────────────
+         한 판의 소지금(코인)·배·장비·점수를 별도 키(SAVE_KEY)에 저장해 두고,
+         다음 진입 때 '이어하기'로 그 자리에서 계속한다. (최고 점수·도감은 기존처럼 계속 누적) */
+      function clearSave() { Arcade.storage.remove(SAVE_KEY); }
+      function savedSnapshot() {
+        var sv = Arcade.storage.get(SAVE_KEY, null);
+        return (sv && typeof sv === 'object' && sv.coins !== undefined) ? sv : null;
+      }
+      function getSaveState() {
+        return {
+          v: 1, savedAt: Date.now(), score: score, streak: streak, coins: save.coins, boat: save.boat,
+          owned: (save.owned || []).slice(),
+          items: { rod: save.items.rod || 0, reel: save.items.reel || 0, bait: save.items.bait || 0, sonar: save.items.sonar || 0, magnet: save.items.magnet || 0 }
+        };
+      }
+      function saveSummary(sv) {
+        if (!sv) return '';
+        var b = BOATS[sv.boat] || BOATS[0];
+        var out = b.icon + ' ' + b.name + ' · ' + Arcade.fmtNumber(Number(sv.score) || 0) + '점';
+        if (sv.coins) out += ' · 코인 ' + Arcade.fmtNumber(Number(sv.coins) || 0);
+        var gear = 0;
+        if (sv.items) for (var kk in sv.items) if (sv.items[kk] > 0) gear += sv.items[kk];
+        if (gear > 0) out += ' · 장비 ' + gear + 'Lv';
+        return out;
+      }
+      function loadSaveState(sv) {
+        if (!sv || typeof sv !== 'object') return false;
+        var s = defaultSave();
+        s.coins = Math.max(0, Number(sv.coins) || 0);
+        s.boat = clamp(Number(sv.boat) | 0, 0, BOATS.length - 1);
+        for (var i = 0; i < ITEMS.length; i++) {
+          var it = ITEMS[i];
+          s.items[it.id] = clamp(Number(sv.items && sv.items[it.id]) || 0, 0, it.maxLv);
+        }
+        s.owned = [];
+        var own = Array.isArray(sv.owned) ? sv.owned : [];
+        for (var j = 0; j < BOATS.length; j++) {
+          if (own.indexOf(BOATS[j].id) !== -1) s.owned.push(BOATS[j].id);
+        }
+        if (s.owned.indexOf('rock') === -1) s.owned.unshift('rock');
+        if (s.owned.indexOf(BOATS[s.boat].id) === -1) s.owned.push(BOATS[s.boat].id);
+        save = s;
+        Arcade.storage.set(SHOP_KEY, s);
+        score = Math.max(0, Number(sv.score) || 0);
+        streak = Math.max(0, Number(sv.streak) || 0);
+        result = null;
+        failMsg = '';
+        reelHeld = false;
+        toIdle();
+        resetIdleBobber();
+        updateHud();
+        updateActionBtn();
+        renderShop();
+        showBanner('💾 저장한 낚시를 이어서 계속합니다', '', 1.4);
+        return true;
+      }
+      function hasActiveProgress() {
+        if (score > 0 || save.coins > 0 || save.boat > 0) return true;
+        for (var i = 0; i < ITEMS.length; i++) if ((save.items[ITEMS[i].id] || 0) > 0) return true;
+        return state !== 'idle';
+      }
 
       /* ── 상점 ─────────────────────────────────────── */
       function buyBoat(index) {
@@ -2443,6 +2506,21 @@
       updateHud();
       updateActionBtn();
       resetIdleBobber();
+      window.__FS__ = {
+        state: function () {
+          return {
+            state: state, score: score, streak: streak, coins: save.coins, boat: save.boat, boatName: boatDef().name,
+            owned: (save.owned || []).slice(), items: { rod: save.items.rod || 0, reel: save.items.reel || 0, bait: save.items.bait || 0, sonar: save.items.sonar || 0, magnet: save.items.magnet || 0 },
+            fish: fish ? fish.id : null, fight: !!fight, action: actionBtn.textContent, shopOpen: !shopEl.hidden, dexOpen: !dexEl.hidden
+          };
+        },
+        setScore: function (n) { score = Math.max(0, Number(n) || 0); updateHud(); },
+        setCoins: function (n) { save.coins = Math.max(0, Number(n) || 0); updateHud(); },
+        setBoat: function (i) { var idx = clamp(Number(i) | 0, 0, BOATS.length - 1); if (save.owned.indexOf(BOATS[idx].id) === -1) save.owned.push(BOATS[idx].id); save.boat = idx; resetIdleBobber(); updateHud(); },
+        giveItem: function (id) { if (save.items[id] !== undefined && ITEM_MAP[id]) { save.items[id] = Math.min(ITEM_MAP[id].maxLv, (save.items[id] || 0) + 1); updateHud(); } },
+        cast: function () { doAction(); },
+        toIdle: function () { toIdle(); }
+      };
       rafId = window.requestAnimationFrame(frame);
 
       return {
@@ -2451,6 +2529,17 @@
           if (Arcade.setEscGuard) Arcade.setEscGuard(null);
           if (rafId) window.cancelAnimationFrame(rafId);
           try { ac.abort(); } catch (e) {}
+          if (window.__FS__) { try { delete window.__FS__; } catch (e2) { window.__FS__ = undefined; } }
+        },
+        save: {
+          key: SAVE_KEY,
+          hasProgress: hasActiveProgress,
+          getState: getSaveState,
+          summary: saveSummary,
+          load: function (sv) { return loadSaveState(sv); },
+          clear: clearSave,
+          saved: savedSnapshot,
+          wantsEntryPrompt: function () { return !!savedSnapshot(); }
         }
       };
     }

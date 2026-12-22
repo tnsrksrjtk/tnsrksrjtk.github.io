@@ -11,6 +11,7 @@
   var W = 720, H = 540;          // 넓은 4:3 가로 확장 화면
   var S = 0.045;                 // 논리 좌표 → 월드 배율
   var BEST_KEY = 'best_shooter';
+  var SAVE_KEY = 'save_skywing';
   var WAVES_PER_STAGE = 2;
   var TAU = Math.PI * 2;
 
@@ -3051,6 +3052,7 @@
         SND.play('gameover');
         clearBossBeams();
         state.status = 'over';
+        clearSave();
         var isNew = state.score > state.best;
         if (isNew) { state.best = state.score; storedBest = state.score; Arcade.storage.set(BEST_KEY, state.score); }
         ovTitle.textContent = 'GAME OVER';
@@ -4036,8 +4038,79 @@
         rafId = window.requestAnimationFrame(frame);
       }
 
-      function restart() {
-        // 정리
+      /* ── 진행 저장 · 이어하기 (나가기 전 저장 → 다음 진입 때 이어하기) ──
+         쌓인 탄·적기·아이템은 단순히 지우고, 스테이지·웨이브·점수·기체·무기·라이프를 되살린다.
+         BOSS 중이면 BOSS부터, 클리어 연출 중이면 다음 스테이지부터 시작한다. */
+      function clearSave() { Arcade.storage.remove(SAVE_KEY); }
+      function savedSnapshot() {
+        var sv = Arcade.storage.get(SAVE_KEY, null);
+        return (sv && typeof sv === 'object' && sv.stage !== undefined) ? sv : null;
+      }
+      function getSaveState() {
+        if (!state) return null;
+        if (state.phase === 'clear') {
+          return { v: 1, savedAt: Date.now(), stage: state.stage + 1, phase: 'wave', waveInStage: 1, score: state.score,
+            lives: state.lives, bombs: state.bombs, shield: state.shield, weapon: state.weapon, weaponLv: state.weaponLv, evo: state.evo,
+            px: W / 2, py: H - 96, time: state.time };
+        }
+        return {
+          v: 1, savedAt: Date.now(), stage: state.stage, phase: state.phase, waveInStage: state.waveInStage, wave: state.wave,
+          score: state.score, lives: state.lives, bombs: state.bombs, shield: state.shield,
+          weapon: state.weapon, weaponLv: state.weaponLv, evo: state.evo,
+          px: state.player.x, py: state.player.y, time: state.time
+        };
+      }
+      function saveSummary(sv) {
+        if (!sv) return '';
+        var st = Math.max(1, Number(sv.stage) | 0);
+        var out = '스테이지 ' + st;
+        if (sv.phase === 'boss') out += ' · BOSS';
+        else out += '-' + clamp(Number(sv.waveInStage) | 0 || 1, 1, WAVES_PER_STAGE);
+        if (sv.lives != null) out += ' · 기체 ' + sv.lives;
+        out += ' · ' + Arcade.fmtNumber(Number(sv.score) || 0) + '점';
+        return out;
+      }
+      function loadSaveState(sv) {
+        if (!sv || typeof sv !== 'object') return false;
+        cleanupWorld();
+        overlay.classList.remove('show');
+        hideBanner();
+        state = newState();
+        state.time = Number(sv.time) || 0;
+        state.score = Number(sv.score) || 0;
+        state.lives = Math.max(1, Number(sv.lives) || 3);
+        state.bombs = Math.max(0, Number(sv.bombs) || 0);
+        state.shield = Math.max(0, Number(sv.shield) || 0);
+        state.weapon = WEAPONS[sv.weapon] ? sv.weapon : 'basic';
+        state.weaponLv = clamp(Number(sv.weaponLv) || 1, 1, 3);
+        state.evo = clamp(Number(sv.evo) || 1, 1, 5);
+        state.stage = Math.max(1, Number(sv.stage) || 1);
+        state.best = storedBest;
+        state.player.x = clamp(Number(sv.px) || W / 2, 20, W - 20);
+        state.player.y = clamp(Number(sv.py) || (H - 96), 70, H - 26);
+        state.invuln = 2.2;
+        applyPlayerEvo(state.evo, state.weapon);
+        if (sv.phase === 'boss') {
+          state.phase = 'boss';
+          setTheme(themeForStage(state.stage));
+          spawnBoss(state.stage);
+          banner('💾 이어서 계속! · STAGE ' + state.stage + ' BOSS', 'stage', 1.9);
+        } else if (sv.phase === 'clear') {
+          startStage(state.stage);
+          banner('💾 이어서 계속! · STAGE ' + state.stage, 'stage', 1.9);
+        } else {
+          state.phase = 'wave';
+          state.waveInStage = Math.max(0, (Number(sv.waveInStage) || 1) - 1);
+          setTheme(themeForStage(state.stage));
+          startWave(false);
+          banner('💾 이어서 계속! · STAGE ' + state.stage + ' WAVE ' + state.waveInStage + '/' + WAVES_PER_STAGE, 'stage', 1.9);
+        }
+        updateHud(true);
+        return true;
+      }
+
+      /* ── 정리(새 게임·이어하기 공통) ───────────── */
+      function cleanupWorld() {
         for (var i = 0; i < bullets.length; i++) releaseBulletMesh(bullets[i]);
         bullets.length = 0;
         if (state && state.bombFlight) { scene.remove(state.bombFlight.mesh); }
@@ -4053,6 +4126,11 @@
         if (state && state.boss && state.boss.mesh) scene.remove(state.boss.mesh);
         clearBossBeams();
         fx.clear();
+      }
+
+      function restart() {
+        clearSave();
+        cleanupWorld();
         overlay.classList.remove('show');
         hideBanner();
         state = newState();
@@ -4077,6 +4155,29 @@
       state = newState();
       startStage(1);
       // __SH_HOOK_ANCHOR__
+      function hasActiveProgress() {
+        if (!state || state.status !== 'playing') return false;
+        return state.time > 2.0 || state.score > 0 || state.stage > 1;
+      }
+      window.__SH__ = {
+        state: function () {
+          return {
+            status: state.status, phase: state.phase, stage: state.stage, waveInStage: state.waveInStage, wave: state.wave,
+            score: state.score, lives: state.lives, bombs: state.bombs, shield: state.shield,
+            weapon: state.weapon, weaponLv: state.weaponLv, evo: state.evo,
+            px: Math.round(state.player.x), py: Math.round(state.player.y), time: +state.time.toFixed(2),
+            enemies: enemies.length, ebullets: ebullets.length, powerups: powerups.length,
+            boss: state.boss ? { hp: Math.round(state.boss.hp), maxHp: state.boss.maxHp } : null,
+            overlay: overlay.classList.contains('show'), overlayTitle: ovTitle.textContent,
+            banner: state.banner ? state.banner.text : ''
+          };
+        },
+        setScore: function (n) { state.score = Math.max(0, Number(n) || 0); updateHud(true); },
+        setStage: function (n) { startStage(Math.max(1, Number(n) || 1)); },
+        toBoss: function () { state.waveInStage = WAVES_PER_STAGE; state.queue.length = 0; enemies.length = 0; beginBoss(); },
+        hurt: function () { state.invuln = 0; state.shield = 0; hitPlayer(); },
+        giveWeapon: function (kind) { state.weapon = WEAPONS[kind] ? kind : 'twin'; state.weaponLv = 2; state.evo = 3; applyPlayerEvo(state.evo, state.weapon); updateHud(true); }
+      };
       rafId = window.requestAnimationFrame(function (ts) { lastTs = ts; frame(ts); });
 
       return {
@@ -4086,6 +4187,17 @@
           try { ro.disconnect(); } catch (e) {}
           try { ac.abort(); } catch (e) {}
           renderer.dispose();
+          if (window.__SH__) { try { delete window.__SH__; } catch (e2) { window.__SH__ = undefined; } }
+        },
+        save: {
+          key: SAVE_KEY,
+          hasProgress: hasActiveProgress,
+          getState: getSaveState,
+          summary: saveSummary,
+          load: function (sv) { return loadSaveState(sv); },
+          clear: clearSave,
+          saved: savedSnapshot,
+          wantsEntryPrompt: function () { return !!savedSnapshot(); }
         }
       };
     }
