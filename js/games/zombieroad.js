@@ -1908,20 +1908,21 @@
     return '<div class="zr-drow"><span>' + label + '</span>' + v + '</div>';
   }
 
-  /* ── 업그레이드 카드용 짧은 스탯 상승 배지 (스피드+N · 가속+N 등) ── */
+  /* ── 업그레이드 카드용 짧은 스탯 배지: 레벨별 누적 효과 (Lv.0 = 기본, Lv.N = 1레벨 효과 × N) ── */
   function partGainText(id, isArmor, t) {
-    if (id === 'armor') return (t != null && t <= 0) ? '' : '내구+22 · 방어+5';
+    var L = t == null ? 0 : Math.max(0, Math.floor(t));
+    if (L <= 0) return '기본';
+    if (id === 'armor') return '내구+' + (22 * L) + ' · 방어+' + (5 * L);
     if (isArmor) {
-      if (t != null && t <= 0) return '';   /* 미장착(Lv.0) 카드는 배지 없음 */
-      if (id === 'front') return '방어+15 · 돌파+10';
-      return '방어+15 · 내구+45';
+      if (id === 'front') return '방어+' + (15 * L) + ' · 돌파+' + (10 * L);
+      return '방어+' + (15 * L) + ' · 내구+' + (45 * L);
     }
-    if (id === 'engine') return '스피드+8 · 가속+6';
-    if (id === 'gearbox') return '가속+12 · 돌파+4';
-    if (id === 'wheels') return '접지+10 · 충격-8';
-    if (id === 'boost') return '부스터+25 · 점프+22';
-    if (id === 'fuel') return '연료+16';
-    if (id === 'exhaust') return '스피드+3 · 가속+4';
+    if (id === 'engine') return '스피드+' + (8 * L) + ' · 가속+' + (6 * L);
+    if (id === 'gearbox') return '가속+' + (12 * L) + ' · 돌파+' + (4 * L);
+    if (id === 'wheels') return '접지+' + (10 * L) + ' · 충격-' + (8 * L);
+    if (id === 'boost') return '부스터+' + (25 * L) + ' · 점프+' + (22 * L);
+    if (id === 'fuel') return '연료+' + (16 * L);
+    if (id === 'exhaust') return '스피드+' + (3 * L) + ' · 가속+' + (4 * L);
     return '';
   }
   function carGainText(id) {
@@ -2214,31 +2215,53 @@
     return html;
   }
 
+  /* ── 무기 카드 배지: 각 무기의 실제 피해·연사(보유 무기는 현재 레벨, 미보유는 Lv.1 기준) ── */
+  function weaponGainText(wid, lvl) {
+    var w = WEAPONS[wid]; if (!w) return '';
+    var l = Math.max(1, Math.floor(lvl || 1));
+    function rateTxt(r) { return (r >= 10 ? String(Math.round(r)) : r.toFixed(1)) + '/s'; }
+    var dm = Math.round(w.dmg * wDmgMul(w, l));
+    var rm = w.rate > 0 ? rateTxt(w.rate * wRateMul(w, l)) : '';
+    if (w.kind === 'flame') return '화력 ' + dm + '/s · 사거리 ' + Math.round(w.range);
+    if (w.kind === 'laser') return '화력 ' + dm + '/s · 관통';
+    if (w.kind === 'melee') return '화력 ' + dm + ' · 연사 ' + rm;
+    if (w.pellets) return '화력 ' + dm + '×' + w.pellets + ' · 연사 ' + rm;
+    return '화력 ' + dm + (rm ? ' · 연사 ' + rm : '');
+  }
+
+  /* 무기 카드: 부품 카드(.zr-tcard)와 같은 구도·테두리·버튼·배지로 통일 */
   function weaponCardHtml(wid, idx) {
     var w = WEAPONS[wid], ws = save.weapons[wid];
     var owned = ws.owned, eq = save.weapon === wid && owned;
     var unlocked = weaponUnlocked(wid);
     var viewing = S.shopView && S.shopView.kind === 'weapon' && S.shopView.id === wid;
-    var cls = 'zr-wpn' + (eq ? ' is-eq' : '') + (!owned ? ' is-next' : '') + (viewing ? ' is-view' : '');
-    var tag;
-    if (eq) tag = '장착 중';
-    else if (owned) tag = '보유 Lv.' + ws.lvl;
-    else if (!unlocked) tag = '🔒 이전 무기 먼저';
-    else tag = '🪙 ' + fmtNum(w.cost);
-    var pips = '', maxL = weaponMaxLvl(wid);
-    for (var i = 0; i < maxL; i++) pips += '<i class="' + (owned && i < ws.lvl ? 'on' : '') + '"></i>';
-    var badge = w.gain || '화력+50 · 연사+30';
-    return '<button type="button" class="' + cls + '" data-action="viewWeapon" data-id="' + wid + '">' +
-      '<span class="zr-wi has-thumb">' + thumbHtml('weapon', wid) + '</span>' +
-      '<span class="zr-wm"><b>' + w.name + '</b><span class="zr-gain">' + badge + '</span></span>' +
-      '<span class="zr-ct">' + tag + '</span>' +
-      '<div class="zr-pips">' + pips + '</div>' +
-    '</button>';
+    var cls = 'zr-tcard' + (eq ? ' is-sel' : '') + (owned && !eq ? ' is-owned' : '') + (!owned ? ' is-next' : '') + (viewing ? ' is-view' : '');
+    var foot;
+    if (eq) {
+      foot = '<button type="button" class="zr-buy on" disabled>장착 중 ✓</button>';
+    } else if (owned) {
+      foot = '<button type="button" class="zr-buy" data-action="eqWeapon" data-id="' + wid + '">장착하기</button>';
+    } else if (!unlocked) {
+      foot = '<span class="zr-dnote">🔒 이전 무기 먼저</span>';
+    } else {
+      foot = '<button type="button" class="zr-buy" data-action="buyWeapon" data-id="' + wid + '">🪙 ' + fmtNum(w.cost) + ' 해금·장착</button>';
+      if (save.coins < w.cost) foot += '<span class="zr-tc-tag is-nocoin">🪙 ' + fmtNum(w.cost - save.coins) + ' 더 필요</span>';
+      else foot += '<span class="zr-tc-tag is-buy">구매 가능 ✓</span>';
+    }
+    var lvTxt = owned ? ('Lv.' + ws.lvl) : 'Lv.1';
+    return '<div class="' + cls + '" data-id="' + wid + '" data-kind="weapon">' +
+      '<button type="button" class="zr-tcard-top" data-action="viewWeapon" data-id="' + wid + '" title="상세 스펙 보기">' +
+        '<span class="zr-tc-ic has-thumb">' + thumbHtml('weapon', wid) + '</span>' +
+        '<span class="zr-tc-tx"><b>' + w.name + '</b><span class="zr-gain">' + weaponGainText(wid, owned ? ws.lvl : 1) + '</span></span>' +
+        '<span class="zr-tc-lv">' + lvTxt + '</span>' +
+      '</button>' +
+      '<div class="zr-tc-foot">' + foot + '</div>' +
+    '</div>';
   }
 
   function renderWeaponTab() {
     var html = '<div class="zr-sect"><div class="zr-secttitle"><span>🔫 무기</span><small>새총 → 레이저 9종</small></div>';
-    html += '<div class="zr-wlist">';
+    html += '<div class="zr-tlist">';
     WEAPON_ORDER.forEach(function (wid, i) { html += weaponCardHtml(wid, i); });
     html += '</div></div>';
     if (S.shopView && S.shopView.kind === 'weapon') html += weaponDetailHtml(S.shopView.id);
@@ -3310,7 +3333,7 @@
     if (c.jumpCd > 0) c.jumpCd = Math.max(0, c.jumpCd - dt);
     if (wantJump && !c.jumpLatch && c.jumpCd <= 0 && (c.onGround || c.airTime <= 0.06)) {
       var jmul = clamp(1.18 - 0.13 * ((v.mass || 1) - 0.6), 0.72, 1.12) * (v.jumpMul || 1);   /* 무거운 차일수록 낮게, 슈퍼 탱크는 로켓 점프로 높게 */
-      c.vy = Math.min(c.vy, 0) - 600 * jmul;
+      c.vy = Math.min(c.vy, 0) - 525 * jmul;   /* 2026-12-22: 점프 높이 약 23% 하향 (600→525, 높이 ∝ 속도² → 0.766배) */
       var liftH = Math.max(c.comp[0] || 0, c.comp[1] || 0) + 2;
       c.y -= liftH; c.comp[0] = 0; c.comp[1] = 0; c.contact[0] = false; c.contact[1] = false;
       c.av = c.av * 0.3;
@@ -3418,7 +3441,17 @@
           if (ctrl !== 0) c.av += ctrl * 4.6 * h;
         }
       }
-      if (c.boosting) ay -= 580 * clamp(v.boostMul || 1, 0.85, 1.9);   /* 로켓 부스터가 클수록 더 가볍게 난다 */
+      if (c.boosting) {
+        var bmN = clamp(v.boostMul || 1, 0.85, 1.9);
+        /* 니트로는 차를 하늘로 띄우지 않는다: 지면에 닿아 있을 땐 접지 다운포스로 바퀴를 붙여
+           앞으로 강하게 밀고 나가며, 공중에선 상승 추진 없이 수평으로만 약하게 민다. */
+        if (grounded) {
+          ay += 520 * bmN;
+        } else {
+          c.vx += Math.cos(c.ang) * Math.min(st.boostAccel * 0.32, 420) * h;
+          if (c.vy < 0 && !(c.launchT > 0)) c.vy += 760 * h;   /* 공중 상승 속도를 깎아 과상승 방지 (고가 런치패드 발사 중엔 유지) */
+        }
+      }
       if (grounded) {
         if (c.airTime > 0.13) c.av *= 0.42;
         c.av *= (1 - 2.4 * h);
@@ -3501,9 +3534,10 @@
         var blk = ST.blocks[bi2];
         if (blk.kind === 'overpass' && prevX < blk.lipX && c.x >= blk.lipX && c.y < blk.lipY + 60 && c.vx > 50 && (c.curLayer || 0) === 0) c.ovLipT = 0.55;
         if (blk.kind === 'overpass' && prevX < blk.lipX && c.x >= blk.lipX && c.y < blk.lipY + 48 && c.vx > 200 && c.boosting && (c.curLayer || 0) === 0) {
-          /* 상판 높이(터널 여유 높이)에 맞춰 발사 속도를 계산해 부스트하면 가장 큰 차량도 윗길에 닿도록 */
+          /* 상판 높이(터널 여유 높이)에 맞춰 발사 속도를 계산해 부스트하면 가장 큰 차량도 윗길에 닿도록
+             (공중 부스터 상승 추진을 없앤 뒤에도 닿도록 실제 중력 1800 기준 + 여유) */
           var needJ = NEED_CLEAR + 16 - 70 + 55;
-          var jumpVy = Math.max(640, Math.sqrt(2 * 1350 * needJ));
+          var jumpVy = Math.max(640, Math.sqrt(2 * 1920 * needJ));
           c.vy = Math.min(c.vy, -jumpVy);
           c.canDeck = true;
           c.launchT = 0.4;
@@ -6689,39 +6723,96 @@
     ctx.restore();
   }
 
+  /* ── 헤드라이트 앞면(렌즈) 아트 좌표: 차체가 오른쪽(+x)을 향한다 ──────
+     각 차종의 렌즈가 실제로 그려진 위치(오른쪽 끝, 세로 중심)를 그대로 쓴다. */
+  function headlightLensArt(av) {
+    var s = av.shape, xf = av.len / 2;
+    switch (s) {
+      case 'bike': return { x: 30.5, y: -5 };
+      case 'scooter': return { x: 46.5, y: -6 };
+      case 'moto': return { x: 35.5, y: -12 };
+      case 'compact': return { x: 63, y: -1.5 };
+      case 'sedan': return { x: 75, y: -1 };
+      case 'suv': return { x: 81, y: -2 };
+      case 'muscle': return { x: 83.5, y: -1.5 };
+      case 'super': return { x: 86, y: 1 };
+      case 'pickup': return { x: 87, y: -0.5 };
+      case 'truck': return { x: 110, y: 7.5 };
+      case 'bigtruck': return { x: 126, y: 9 };
+      case 'jeep': return { x: 85, y: -1.5 };
+      case 'apc': return { x: 96.5, y: 0 };
+      case 'tank': return { x: 107.2, y: 4 };
+      case 'buggy': return { x: 64.5, y: -2 };
+      case 'humvee': return { x: 88, y: -5.5 };
+      case 'schoolbus': return { x: xf, y: -7 };
+      case 'firetruck': return { x: xf, y: -7 };
+      case 'miltruck': return { x: 104, y: -5.5 };
+      case 'mlrs': return { x: 96.5, y: 0 };
+      case 'supertank': return { x: 120.5, y: 4 };
+    }
+    return { x: av.len * 0.45, y: 16 - av.bodyH * 0.45 };
+  }
+
+  /* ── 헤드라이트 빔: 렌즈 앞에서 전방(오른쪽)으로 부드럽게 넓어지며 사라지는
+        사다리꼴/원뿔형 빛줄기. 동그란 원형 후광 없이 선형 그라데이션으로 그린다.
+        opts: { len: 아트 단위 길이, power: 밝기 배율, spread: 퍼짐 계수, maxX: 그려질 수 있는 오른쪽 한계 } ── */
+  function drawHeadlightBeam(ctx, av, opts) {
+    opts = opts || {};
+    var lens = headlightLensArt(av);
+    var power = clamp(opts.power == null ? 1 : opts.power, 0.2, 2);
+    var L = opts.len || av.len * 0.72;
+    if (opts.maxX != null) L = Math.min(L, Math.max(6, opts.maxX - lens.x));
+    if (!(L > 5)) return;
+    var x0 = lens.x - 1.5, y0 = lens.y;
+    var x1 = lens.x + L;
+    var h0 = 2.3, h1 = Math.max(4.5, L * (opts.spread || 0.19));
+    var drop = L * 0.05;   /* 도로 쪽으로 살짝 내려가며 비추는 각도 */
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    /* 바깥 빛줄기 */
+    var g = ctx.createLinearGradient(x0, 0, x1, 0);
+    g.addColorStop(0, 'rgba(255,246,196,' + (0.46 * power).toFixed(3) + ')');
+    g.addColorStop(0.28, 'rgba(255,238,164,' + (0.22 * power).toFixed(3) + ')');
+    g.addColorStop(0.65, 'rgba(255,232,140,' + (0.085 * power).toFixed(3) + ')');
+    g.addColorStop(1, 'rgba(255,228,130,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 - h0);
+    ctx.lineTo(x1, y0 - h1 + drop);
+    ctx.lineTo(x1, y0 + h1 + drop);
+    ctx.lineTo(x0, y0 + h0);
+    ctx.closePath(); ctx.fill();
+    /* 안쪽 밝은 심: 렌즈 바로 앞에서 짧게 사라짐 */
+    var x2 = lens.x + L * 0.55;
+    var g2 = ctx.createLinearGradient(x0, 0, x2, 0);
+    g2.addColorStop(0, 'rgba(255,252,226,' + (0.52 * power).toFixed(3) + ')');
+    g2.addColorStop(0.4, 'rgba(255,244,190,' + (0.16 * power).toFixed(3) + ')');
+    g2.addColorStop(1, 'rgba(255,240,170,0)');
+    ctx.fillStyle = g2;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 - h0 * 0.72);
+    ctx.lineTo(x2, y0 - h1 * 0.34 + drop * 0.4);
+    ctx.lineTo(x2, y0 + h1 * 0.34 + drop * 0.4);
+    ctx.lineTo(x0, y0 + h0 * 0.72);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
   function drawHeadlight(ctx, t) {
     var c = S.car, st = S.stats, v = st.v;
     if (!c || !v) return;
     var wxm = curWeather().headlight || 1;
     var inTunnel = (c.curLayer || 0) === 1;
     if (inTunnel) wxm = Math.max(wxm, 1.45);
-    var cosA = Math.cos(c.ang), sinA = Math.sin(c.ang);
-    var lx = v.len * 0.44, ly = 16 - v.bodyH * 0.45;
-    if (v.shape === 'moto') { lx = 30; ly = -12; }
-    else if (v.shape === 'bike') { lx = 27; ly = -6; }
-    else if (v.shape === 'scooter') { lx = 41; ly = -6; }
-    var wx = c.x + lx * cosA - ly * sinA, wy = c.y + lx * sinA + ly * cosA;
-    var a0 = c.ang - 0.05;
-    var len = 220 + 150 * wxm;
-    var k = clamp(wxm, 0.4, 1.7);
+    var av = v.base || v, sc = v.base ? (v.scale || 1) : 1;
+    var power = clamp(wxm, 0.4, 1.7);
+    /* 화면 폭(960) 안에서 차체 뒤 30% 지점에 놓인 차의 앞쪽으로 충분히 뻗는 길이 */
+    var worldLen = clamp(av.len * sc * (1.15 + 1.05 * wxm), 150, 430);
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    var g = ctx.createRadialGradient(wx, wy, 6, wx, wy, len);
-    g.addColorStop(0, 'rgba(255,240,170,' + (0.34 * k).toFixed(2) + ')');
-    g.addColorStop(0.45, 'rgba(255,230,140,' + (0.12 * k).toFixed(2) + ')');
-    g.addColorStop(1, 'rgba(255,230,140,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(wx, wy);
-    var a1 = a0 - 0.2, a2 = a0 + 0.3;
-    ctx.lineTo(wx + Math.cos(a1) * len, wy + Math.sin(a1) * len);
-    ctx.lineTo(wx + Math.cos(a0) * len * 1.04, wy + Math.sin(a0) * len * 1.04 + 16);
-    ctx.lineTo(wx + Math.cos(a2) * len, wy + Math.sin(a2) * len);
-    ctx.closePath(); ctx.fill();
-    ctx.restore();
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.fillStyle = 'rgba(255,240,170,' + (0.5 * k).toFixed(2) + ')'; ctx.beginPath(); ctx.arc(wx, wy, 10, 0, TAU); ctx.fill();
+    ctx.translate(c.x, c.y);
+    ctx.rotate(c.ang);
+    ctx.scale(sc, sc);
+    drawHeadlightBeam(ctx, av, { len: worldLen / sc, power: power, spread: 0.2 });
     ctx.restore();
   }
 
@@ -7004,13 +7095,9 @@
     drawArmor3(ctx, av, stA, t, cA);
     drawDecalLayer(ctx, av);
     drawWeapon(ctx, stA, cA, t);
-    // headlight / taillight glows
+    // taillight glow (헤드라이트는 drawHeadlight의 전방 빔이 담당 — 원형 후광 제거)
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    var smallGlow = (av.shape === 'moto' || av.shape === 'bike' || av.shape === 'scooter');
-    var hlx = av.shape === 'bike' ? 27 : (av.shape === 'scooter' ? 41 : (av.shape === 'moto' ? 30 : av.len * 0.45));
-    var hly = smallGlow ? -8 : 16 - av.bodyH * 0.45;
-    ctx.fillStyle = 'rgba(255,236,160,.55)'; ctx.beginPath(); ctx.arc(hlx, hly, 9, 0, TAU); ctx.fill();
     ctx.fillStyle = 'rgba(255,60,80,.5)'; ctx.beginPath(); ctx.arc(xr + 4, 2 - av.bodyH * 0.25, 7, 0, TAU); ctx.fill();
     ctx.restore();
     ctx.restore();
@@ -7486,13 +7573,15 @@
     S.turretAng = -0.12;
     drawWeapon(ctx, stA, gc, t);
     S.turretAng = oldAng;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    var smallGlow = (av.shape === 'moto' || av.shape === 'bike' || av.shape === 'scooter');
-    var hlx = av.shape === 'bike' ? 27 : (av.shape === 'scooter' ? 41 : (av.shape === 'moto' ? 30 : av.len * 0.45));
-    var hly = smallGlow ? -8 : 16 - av.bodyH * 0.45;
-    ctx.fillStyle = 'rgba(255,236,160,.5)'; ctx.beginPath(); ctx.arc(hlx, hly, 8, 0, TAU); ctx.fill();
-    ctx.restore();
+    /* 헤드라이트: 동그란 후광 대신 렌즈 앞에서 전방(오른쪽)으로 비추는 빔 */
+    var miniThumb = !!(ctx.canvas && ctx.canvas.width > 0 && ctx.canvas.width < 400);
+    var beamMaxX = (ctx.canvas && ctx.canvas.width) ? (ctx.canvas.width - cx) / Math.max(0.01, sc * k) + 1 : null;
+    drawHeadlightBeam(ctx, av, {
+      len: av.len * (miniThumb ? 0.55 : 0.72),
+      power: miniThumb ? 0.85 : 0.92,
+      maxX: beamMaxX,
+      spread: 0.2
+    });
     ctx.restore();
   }
 
@@ -7831,7 +7920,11 @@
     var gc = garageCarFor(st, 0.7);
     var m = weaponMount(v);
     var focus = { x: 14, y: m.y - 6 }, zoom = 1.9;
-    if (wdef.kind === 'melee') { focus = { x: v.len * 0.5 + 12, y: v.axleY - v.bodyH * 0.1 }; zoom = 1.8; }
+    if (wdef.kind === 'melee') {
+      /* 범퍼 배시: 차 앞 범퍼 부착물이 프레임 가운데를 채우도록 다른 무기 썸네일과 균형을 맞춘다 */
+      var gB = bumperGeomArt(v), cyB = (gB.top + gB.bot) / 2;
+      focus = { x: gB.bx + 3, y: cyB + 2 }; zoom = 2.6;
+    }
     var bottomLocal = v.axleY + v.restExt + v.wheelR;
     var k = zoom * (w / 224);
     SAVE_OVERRIDE = pvo;
