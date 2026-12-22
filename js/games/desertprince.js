@@ -16,150 +16,313 @@
   var FONT = '"Jua","BM JUA","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
   var MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
 
-  var GRAV = 1700, RUN = 215, ACC = 2900, FRIC = 3400, JUMP_V = 615, MAX_FALL = 980;
+  var GRAV = 1700, RUN = 215, ACC = 2900, FRIC = 3400, JUMP_V = 640, MAX_FALL = 980;
   var PW = 11, PH = 54;            /* 플레이어 반폭 · 키 */
-  var FLOOR_Y = 540;
-  var MAX_HP = 5, START_HP = 4;
+  var FLOOR_Y = 540;               /* 1층(지하·바닥) */
+  var F2 = 372, F3 = 210;          /* 2층(중간 복도) · 3층(위층 회랑) */
+  var FLOOR_H = 28;                /* 복층 바닥 두께 */
+  var LADDER_UP = 132, LADDER_DOWN = 178;
+  var MAX_HP = 5, MAX_HP_CAP = 7, START_HP = 4;
   var GROUND_SPIKE_Y = 556;
 
-  /* ── 스테이지 데이터 ──────────────────────────────── */
+  /* ── 스테이지 데이터 ──────────────────────────────────
+     grounds: 1층 바닥 구간 [x1,x2] · floors: 위층 바닥 {y, segs:[[x1,x2],..]}
+     plats: 낱개 발판/블록/무너지는 타일(type: stone|block|crumble, chain:'id' 면 연쇄 붕괴 다리)
+     ladders: {x, top, bottom} 사다리 · springs: {x, y, power} 도약 발판
+     movers: {x, y, w, axis:'h'|'v', dist, spd, phase} 움직이는 석판/리프트
+     blades: {type:'saw', x, y, range, spd, phase} | {type:'chopper', x, y, len, amp, spd, phase}
+     gems: 보너스 보석 · elixirs: 황금 물약(최대 체력 +1) · switches: {x, y, gate, hold, mode:'close'}  */
   var STAGES = [
+    /* ── 1. 사막 성문 앞 ─────────────────────────────── */
     {
-      name: '사막 성문 앞', icon: '🏜️', theme: 0, w: 2360, time: 110,
+      name: '사막 성문 앞', icon: '🏜️', theme: 0, w: 2500, time: 125,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 560], [650, 1180], [1280, 1600], [1740, 2360]],
+      grounds: [[0, 520], [620, 1150], [1230, 1660], [1740, 2500]],
+      floors: [
+        { y: F2, segs: [[300, 660], [760, 1180], [1400, 1760], [1860, 2080]] },
+        { y: F3, segs: [[1380, 1720]] }
+      ],
       plats: [
-        { x: 960, y: 478, w: 110, type: 'stone' },
-        { x: 1640, y: 506, w: 68, type: 'crumble' }
+        { x: 1185, y: F2, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 1238, y: F2, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 1291, y: F2, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 1344, y: F2, w: 52, type: 'crumble', chain: 'c1' }
+      ],
+      ladders: [
+        { x: 632, top: F2, bottom: FLOOR_Y },
+        { x: 1752, top: F2, bottom: FLOOR_Y },
+        { x: 1408, top: F3, bottom: F2 }
+      ],
+      springs: [{ x: 250, y: FLOOR_Y, power: 1020 }],
+      movers: [],
+      blades: [
+        { type: 'saw', x: 880, y: F2, range: 70, spd: 1.5, phase: 0 },
+        { type: 'chopper', x: 1630, y: 75, len: 100, amp: 1.5, spd: 1.8, phase: 0.5 }
       ],
       spikes: [
-        { x: 560, w: 90, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1180, w: 100, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1600, w: 140, y: GROUND_SPIKE_Y, h: 44 }
+        { x: 520, w: 100, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 1150, w: 80, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 1660, w: 80, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 1040, w: 56, y: 526, h: 14, type: 'pulse', phase: 0 }
       ],
-      gates: [], switches: [],
-      potions: [{ x: 1015, y: 460 }],
+      gates: [{ id: 'g1', x: 2130, y: 420, w: 24, h: 120 }],
+      switches: [{ x: 1560, y: F2, gate: 'g1', hold: 16 }],
+      potions: [{ x: 800, y: 350 }, { x: 2040, y: 518 }],
+      elixirs: [{ x: 1690, y: 180 }],
+      gems: [{ x: 1450, y: 180 }, { x: 1500, y: 180 }, { x: 1660, y: 180 }],
       guards: [
-        { x: 900, y: FLOOR_Y, minX: 780, maxX: 1080, hp: 2, dir: 1 },
-        { x: 1900, y: FLOOR_Y, minX: 1800, maxX: 2140, hp: 2, dir: -1 }
+        { x: 850, y: FLOOR_Y, minX: 740, maxX: 1010, hp: 2, dir: 1 },
+        { x: 1880, y: FLOOR_Y, minX: 1800, maxX: 2020, hp: 2, dir: -1 },
+        { x: 2240, y: FLOOR_Y, minX: 2170, maxX: 2310, hp: 2, dir: -1 }
       ],
-      exit: { x: 2250, y: FLOOR_Y, w: 64, h: 92 },
+      exit: { x: 2340, y: FLOOR_Y, w: 64, h: 92 },
       palms: [84, 430, 1500, 2190]
     },
+    /* ── 2. 횃불 회랑 ────────────────────────────────── */
     {
-      name: '횃불 회랑', icon: '🕯️', theme: 1, w: 2700, time: 125,
+      name: '횃불 회랑', icon: '🕯️', theme: 1, w: 2900, time: 140,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 700], [790, 1400], [1480, 2200], [2340, 2700]],
+      grounds: [[0, 560], [660, 1120], [1460, 1780], [1860, 2320], [2370, 2900]],
+      floors: [
+        { y: F2, segs: [[980, 1400], [1760, 2820]] },
+        { y: F3, segs: [[1250, 1400], [1900, 2140], [2320, 2680]] }
+      ],
       plats: [
-        { x: 500, y: 452, w: 120, type: 'stone' },
-        { x: 1040, y: 410, w: 130, h: 130, type: 'block' },
-        { x: 1660, y: 458, w: 70, type: 'stone' },
-        { x: 1980, y: 440, w: 120, type: 'stone' },
-        { x: 2240, y: 506, w: 68, type: 'crumble' }
+        { x: 1405, y: F2, w: 56, type: 'crumble', chain: 'c1' },
+        { x: 1463, y: F2, w: 56, type: 'crumble', chain: 'c1' },
+        { x: 1521, y: F2, w: 56, type: 'crumble', chain: 'c1' },
+        { x: 1579, y: F2, w: 56, type: 'crumble', chain: 'c1' },
+        { x: 1637, y: F2, w: 56, type: 'crumble', chain: 'c1' },
+        { x: 1695, y: F2, w: 56, type: 'crumble', chain: 'c1' },
+        { x: 2145, y: F3, w: 42, type: 'crumble', chain: 'c2' },
+        { x: 2189, y: F3, w: 42, type: 'crumble', chain: 'c2' },
+        { x: 2233, y: F3, w: 42, type: 'crumble', chain: 'c2' },
+        { x: 2277, y: F3, w: 42, type: 'crumble', chain: 'c2' }
       ],
-      spikes: [
-        { x: 700, w: 90, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1400, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 2200, w: 140, y: GROUND_SPIKE_Y, h: 44 }
+      ladders: [
+        { x: 988, top: F2, bottom: FLOOR_Y },
+        { x: 1308, top: F3, bottom: F2 },
+        { x: 1868, top: F2, bottom: FLOOR_Y },
+        { x: 1908, top: F3, bottom: F2 },
+        { x: 2472, top: F2, bottom: FLOOR_Y },
+        { x: 2812, top: F2, bottom: FLOOR_Y }
       ],
-      gates: [{ id: 'g1', x: 1750, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 1600, y: FLOOR_Y, gate: 'g1', hold: 9 }],
-      potions: [{ x: 560, y: 434 }, { x: 2040, y: 422 }],
-      guards: [
-        { x: 920, y: FLOOR_Y, minX: 820, maxX: 1028, hp: 2, dir: -1 },
-        { x: 1900, y: FLOOR_Y, minX: 1810, maxX: 2050, hp: 2, dir: 1 }
-      ],
-      exit: { x: 2600, y: FLOOR_Y, w: 64, h: 92 },
-      torches: [120, 460, 800, 1260, 1540, 1870, 2400, 2640]
-    },
-    {
-      name: '아치 홀', icon: '🕌', theme: 2, w: 2950, time: 135,
-      start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 560], [660, 1100], [1420, 1900], [1980, 2450], [2540, 2950]],
-      plats: [
-        { x: 1120, y: 495, w: 64, type: 'stone' },
-        { x: 1210, y: 440, w: 64, type: 'crumble' },
-        { x: 1302, y: 488, w: 62, type: 'stone' },
-        { x: 1680, y: 410, w: 130, h: 130, type: 'block' },
-        { x: 1500, y: 330, w: 110, type: 'stone' },
-        { x: 2600, y: 418, w: 140, type: 'stone' }
+      springs: [],
+      movers: [{ x: 1150, y: 524, w: 90, axis: 'h', dist: 120, spd: 1.4, phase: 0 }],
+      blades: [
+        { type: 'saw', x: 1115, y: F2, range: 55, spd: 1.8, phase: 0 },
+        { type: 'chopper', x: 2060, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.3 },
+        { type: 'chopper', x: 2590, y: 70, len: 100, amp: 1.5, spd: 1.8, phase: 0.8 }
       ],
       spikes: [
         { x: 560, w: 100, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1100, w: 320, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1900, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 2450, w: 90, y: GROUND_SPIKE_Y, h: 44 }
+        { x: 1120, w: 340, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 1780, w: 80, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 2320, w: 50, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 1960, w: 56, y: 526, h: 14, type: 'pulse', phase: 1.1 },
+        { x: 2120, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.3 },
+        { x: 2380, w: 56, y: 358, h: 14, type: 'pulse', phase: 0.5 },
+        { x: 2650, w: 56, y: 358, h: 14, type: 'pulse', phase: 1.2 }
       ],
-      gates: [{ id: 'g1', x: 2200, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 2060, y: FLOOR_Y, gate: 'g1', hold: 9 }],
-      potions: [{ x: 1555, y: 310 }, { x: 2670, y: 396 }],
+      gates: [{ id: 'g1', x: 2030, y: 420, w: 24, h: 120 }],
+      switches: [{ x: 1840, y: F2, gate: 'g1', hold: 14 }],
+      potions: [{ x: 1180, y: 350 }, { x: 2450, y: 518 }],
+      elixirs: [{ x: 2280, y: 518 }],
+      gems: [
+        { x: 1300, y: 178 }, { x: 1360, y: 178 },
+        { x: 1960, y: 178 }, { x: 2060, y: 178 },
+        { x: 2380, y: 178 }, { x: 2480, y: 178 }, { x: 2600, y: 178 },
+        { x: 2200, y: 518 }, { x: 2240, y: 518 }
+      ],
       guards: [
-        { x: 1520, y: FLOOR_Y, minX: 1450, maxX: 1650, hp: 2, dir: 1 },
-        { x: 2320, y: FLOOR_Y, minX: 2250, maxX: 2410, hp: 2, dir: -1 }
+        { x: 850, y: FLOOR_Y, minX: 720, maxX: 1060, hp: 2, dir: 1 },
+        { x: 1240, y: F2, minX: 1170, maxX: 1380, hp: 2, dir: -1 },
+        { x: 2500, y: FLOOR_Y, minX: 2420, maxX: 2640, hp: 2, dir: 1 }
       ],
-      exit: { x: 2860, y: FLOOR_Y, w: 64, h: 92 },
-      torches: [140, 500, 860, 1240, 1700, 2040, 2480, 2800]
+      exit: { x: 2740, y: F2, w: 64, h: 92 },
+      torches: [120, 460, 800, 1260, 1540, 1870, 2400, 2640]
     },
+    /* ── 3. 아치 홀 ──────────────────────────────────── */
     {
-      name: '지하 감옥', icon: '🗝️', theme: 3, w: 3100, time: 140,
+      name: '아치 홀', icon: '🕌', theme: 2, w: 3000, time: 155,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 520], [600, 1050], [1330, 1750], [1840, 2400], [2520, 3100]],
+      grounds: [[0, 530], [610, 1170], [1240, 1400], [2060, 2520], [2590, 3000]],
+      floors: [
+        { y: F2, segs: [[320, 980], [1080, 1400], [1530, 2130], [2225, 2700]] },
+        { y: F3, segs: [[1100, 1500], [1960, 2120]] }
+      ],
       plats: [
-        { x: 1080, y: 495, w: 64, type: 'stone' },
-        { x: 1170, y: 445, w: 60, type: 'crumble' },
-        { x: 1255, y: 495, w: 60, type: 'crumble' },
-        { x: 1980, y: 410, w: 130, h: 130, type: 'block' },
-        { x: 2700, y: 440, w: 120, type: 'stone' }
+        { x: 2130, y: F2, w: 45, type: 'crumble' },
+        { x: 2180, y: F2, w: 45, type: 'crumble' }
+      ],
+      ladders: [
+        { x: 972, top: F2, bottom: FLOOR_Y },
+        { x: 1340, top: F3, bottom: F2 },
+        { x: 2072, top: F2, bottom: FLOOR_Y },
+        { x: 2690, top: F2, bottom: FLOOR_Y },
+        { x: 1968, top: F3, bottom: F2 }
+      ],
+      springs: [],
+      movers: [{ x: 1400, y: 462, w: 130, axis: 'v', dist: 94, spd: 1.3, phase: 0, dwell: true }],
+      blades: [
+        { type: 'saw', x: 1830, y: F2, range: 50, spd: 1.7, phase: 0.2 },
+        { type: 'chopper', x: 2520, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.3 }
       ],
       spikes: [
-        { x: 520, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1050, w: 280, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1750, w: 90, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 2400, w: 120, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1556, w: 64, y: 526, h: 14, type: 'pulse', phase: 0 },
-        { x: 2200, w: 64, y: 526, h: 14, type: 'pulse', phase: 1.3 }
+        { x: 530, w: 80, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 1170, w: 70, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 1440, w: 620, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 2520, w: 70, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 700, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.2 }
       ],
-      gates: [{ id: 'g1', x: 2620, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 2350, y: FLOOR_Y, gate: 'g1', hold: 9 }],
-      potions: [{ x: 2760, y: 418 }],
+      gates: [
+        { id: 'g1', x: 1600, y: 252, w: 24, h: 120 },
+        { id: 'g2', x: 2390, y: 252, w: 24, h: 120, inverted: true }
+      ],
+      switches: [
+        { x: 1200, y: F3, gate: 'g1', hold: 10 },
+        { x: 2660, y: F2, gate: 'g2', hold: 4, mode: 'close' }
+      ],
+      potions: [{ x: 860, y: 350 }, { x: 1260, y: 188 }, { x: 1960, y: 188 }, { x: 2540, y: 518 }, { x: 2680, y: 518 }],
+      elixirs: [{ x: 2636, y: 350 }],
+      gems: [
+        { x: 500, y: 350 }, { x: 620, y: 350 }, { x: 740, y: 350 },
+        { x: 2000, y: 188 }, { x: 2050, y: 188 }, { x: 2100, y: 188 },
+        { x: 2360, y: 518 }, { x: 2400, y: 518 }, { x: 2440, y: 518 },
+        { x: 2450, y: 350 }, { x: 2560, y: 350 }
+      ],
       guards: [
-        { x: 800, y: FLOOR_Y, minX: 680, maxX: 1000, hp: 2, dir: 1 },
-        { x: 1430, y: FLOOR_Y, minX: 1350, maxX: 1530, hp: 2, dir: -1 },
-        { x: 2830, y: FLOOR_Y, minX: 2700, maxX: 2960, hp: 2, dir: 1 }
+        { x: 850, y: FLOOR_Y, minX: 740, maxX: 1080, hp: 2, dir: 1 },
+        { x: 1990, y: F2, minX: 1880, maxX: 2070, hp: 2, dir: -1 },
+        { x: 2340, y: FLOOR_Y, minX: 2260, maxX: 2440, hp: 3, dir: 1 },
+        { x: 2800, y: FLOOR_Y, minX: 2700, maxX: 2880, hp: 3, dir: -1 }
       ],
-      exit: { x: 3005, y: FLOOR_Y, w: 64, h: 92 },
+      exit: { x: 2900, y: FLOOR_Y, w: 64, h: 92 },
+      torches: [140, 500, 860, 1240, 1700, 2040, 2480, 2800]
+    },
+    /* ── 4. 지하 감옥 ────────────────────────────────── */
+    {
+      name: '지하 감옥', icon: '🗝️', theme: 3, w: 3200, time: 165,
+      start: { x: 70, y: FLOOR_Y },
+      grounds: [[0, 480], [580, 1040], [1120, 1560], [1640, 1900], [2020, 2100], [2180, 2640], [2720, 3200]],
+      floors: [
+        { y: F2, segs: [[520, 1000], [1200, 1700], [1792, 1900], [2020, 2600], [2680, 3100]] },
+        { y: F3, segs: [[600, 900], [1340, 1880], [2080, 2190], [2800, 3140]] }
+      ],
+      plats: [
+        { x: 1700, y: F2, w: 44, type: 'crumble' },
+        { x: 1748, y: F2, w: 44, type: 'crumble' }
+      ],
+      ladders: [
+        { x: 992, top: F2, bottom: FLOOR_Y },
+        { x: 1692, top: F2, bottom: FLOOR_Y },
+        { x: 1872, top: F3, bottom: F2 },
+        { x: 2092, top: F3, bottom: F2 },
+        { x: 2812, top: F3, bottom: F2 },
+        { x: 3092, top: F2, bottom: FLOOR_Y }
+      ],
+      springs: [{ x: 450, y: FLOOR_Y, power: 1170 }],
+      movers: [
+        { x: 1058, y: F2, w: 84, axis: 'h', dist: 124, spd: 1.5, phase: 0 },
+        { x: 1895, y: 462, w: 130, axis: 'v', dist: 90, spd: 1.35, phase: 0.25, dwell: true }
+      ],
+      blades: [
+        { type: 'chopper', x: 1450, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0 },
+        { type: 'chopper', x: 1700, y: 70, len: 100, amp: 1.5, spd: 1.8, phase: 0.3 }
+      ],
+      spikes: [
+        { x: 480, w: 100, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 1040, w: 80, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 1560, w: 80, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 2100, w: 80, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 2640, w: 80, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 780, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.3 },
+        { x: 2300, w: 56, y: 526, h: 14, type: 'pulse', phase: 0 },
+        { x: 2560, w: 56, y: 526, h: 14, type: 'pulse', phase: 1.0 },
+        { x: 2520, w: 56, y: 358, h: 14, type: 'pulse', phase: 0.6 },
+        { x: 880, w: 56, y: 358, h: 14, type: 'pulse', phase: 0.9 }
+      ],
+      gates: [{ id: 'g1', x: 2310, y: 252, w: 24, h: 120 }],
+      switches: [{ x: 2150, y: F3, gate: 'g1', hold: 6 }],
+      potions: [{ x: 1260, y: 350 }, { x: 1660, y: 518 }, { x: 2760, y: 350 }, { x: 2220, y: 518 }, { x: 2900, y: 188 }],
+      elixirs: [{ x: 1760, y: 188 }],
+      gems: [
+        { x: 1720, y: 518 }, { x: 1820, y: 518 },
+        { x: 1400, y: 188 }, { x: 1560, y: 188 }, { x: 1840, y: 188 },
+        { x: 2260, y: 518 }, { x: 2380, y: 518 }, { x: 2520, y: 518 },
+        { x: 2840, y: 188 }, { x: 2960, y: 188 },
+        { x: 2820, y: 350 }, { x: 2920, y: 350 }
+      ],
+      guards: [
+        { x: 850, y: FLOOR_Y, minX: 740, maxX: 1010, hp: 2, dir: 1 },
+        { x: 1640, y: F2, minX: 1560, maxX: 1690, hp: 2, dir: -1 },
+        { x: 1780, y: FLOOR_Y, minX: 1700, maxX: 1860, hp: 2, dir: 1 },
+        { x: 2900, y: F2, minX: 2740, maxX: 3040, hp: 3, dir: -1 },
+        { x: 2980, y: F3, minX: 2900, maxX: 3030, hp: 3, dir: -1 },
+        { x: 2840, y: FLOOR_Y, minX: 2760, maxX: 3000, hp: 2, dir: 1 }
+      ],
+      exit: { x: 3060, y: F3, w: 64, h: 92 },
       torches: [130, 430, 700, 1200, 1600, 1930, 2450, 2960]
     },
+    /* ── 5. 왕좌의 탑 ────────────────────────────────── */
     {
-      name: '왕좌의 탑', icon: '👑', theme: 4, w: 3360, time: 150,
+      name: '왕좌의 탑', icon: '👑', theme: 4, w: 3400, time: 175,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 500], [600, 1000], [1320, 1700], [1790, 2250], [2380, 3360]],
+      grounds: [[0, 500], [600, 1060], [1140, 1560], [2040, 2520], [2600, 3400]],
+      floors: [
+        { y: F2, segs: [[520, 1000], [1120, 1420], [1780, 2090], [2450, 3360]] },
+        { y: F3, segs: [[640, 960], [1150, 1560], [2300, 2900], [3000, 3340]] }
+      ],
       plats: [
-        { x: 1035, y: 495, w: 60, type: 'stone' },
-        { x: 1120, y: 445, w: 60, type: 'crumble' },
-        { x: 1205, y: 495, w: 60, type: 'crumble' },
-        { x: 1560, y: 410, w: 130, h: 130, type: 'block' },
-        { x: 2000, y: 410, w: 130, h: 130, type: 'block' },
-        { x: 2290, y: 506, w: 68, type: 'crumble' },
-        { x: 2900, y: 432, w: 130, type: 'stone' }
+        { x: 1424, y: F2, w: 56, type: 'crumble', chain: 'c1' },
+        { x: 1482, y: F2, w: 56, type: 'crumble', chain: 'c1' },
+        { x: 1540, y: F2, w: 56, type: 'crumble', chain: 'c1' },
+        { x: 1598, y: F2, w: 56, type: 'crumble', chain: 'c1' },
+        { x: 1656, y: F2, w: 56, type: 'crumble', chain: 'c1' },
+        { x: 1714, y: F2, w: 56, type: 'crumble', chain: 'c1' }
+      ],
+      ladders: [
+        { x: 732, top: F3, bottom: F2 },
+        { x: 1160, top: F3, bottom: F2 },
+        { x: 2472, top: F3, bottom: F2 },
+        { x: 3092, top: F3, bottom: F2 },
+        { x: 3348, top: F2, bottom: FLOOR_Y }
+      ],
+      springs: [{ x: 440, y: FLOOR_Y, power: 1020 }],
+      movers: [{ x: 2218, y: F2, w: 90, axis: 'h', dist: 158, spd: 1.1, phase: 0 }],
+      blades: [
+        { type: 'chopper', x: 1400, y: 70, len: 100, amp: 1.5, spd: 1.8, phase: 0.5 },
+        { type: 'chopper', x: 2650, y: 70, len: 100, amp: 1.5, spd: 1.8, phase: 0.2 },
+        { type: 'saw', x: 2200, y: FLOOR_Y, range: 50, spd: 1.7, phase: 0.6 }
       ],
       spikes: [
         { x: 500, w: 100, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1000, w: 320, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1700, w: 90, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 2250, w: 130, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1860, w: 64, y: 526, h: 14, type: 'pulse', phase: 0 }
+        { x: 1060, w: 80, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 1560, w: 480, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 2520, w: 80, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 2140, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.2 },
+        { x: 2700, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.8 },
+        { x: 2900, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.35 },
+        { x: 2780, w: 56, y: 358, h: 14, type: 'pulse', phase: 0.5 }
       ],
-      gates: [{ id: 'g1', x: 2640, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 2470, y: FLOOR_Y, gate: 'g1', hold: 9 }],
-      potions: [{ x: 2965, y: 410 }],
+      gates: [{ id: 'g1', x: 1900, y: 252, w: 24, h: 120 }],
+      switches: [{ x: 1270, y: F3, gate: 'g1', hold: 12 }],
+      potions: [{ x: 1160, y: 350 }, { x: 2800, y: 188 }, { x: 2480, y: 518 }, { x: 3170, y: 518 }],
+      elixirs: [{ x: 900, y: 178 }],
+      gems: [
+        { x: 700, y: 178 }, { x: 780, y: 178 }, { x: 820, y: 178 },
+        { x: 1200, y: 178 }, { x: 1330, y: 178 },
+        { x: 2380, y: 178 }, { x: 2440, y: 178 }, { x: 2720, y: 178 }, { x: 2820, y: 178 },
+        { x: 2100, y: 518 }, { x: 2230, y: 518 }, { x: 2380, y: 518 },
+        { x: 2640, y: 518 }, { x: 2780, y: 518 }
+      ],
       guards: [
-        { x: 1420, y: FLOOR_Y, minX: 1350, maxX: 1530, hp: 2, dir: 1 },
-        { x: 2190, y: FLOOR_Y, minX: 2150, maxX: 2235, hp: 3, dir: -1 },
-        { x: 2770, y: FLOOR_Y, minX: 2700, maxX: 2870, hp: 3, dir: -1 },
-        { x: 3120, y: FLOOR_Y, minX: 3050, maxX: 3190, hp: 3, dir: 1 }
+        { x: 2430, y: FLOOR_Y, minX: 2350, maxX: 2490, hp: 2, dir: -1 },
+        { x: 3020, y: FLOOR_Y, minX: 2920, maxX: 3160, hp: 3, dir: -1 },
+        { x: 3150, y: F2, minX: 2980, maxX: 3300, hp: 3, dir: -1 },
+        { x: 3170, y: F3, minX: 3080, maxX: 3240, hp: 3, dir: -1 }
       ],
-      exit: { x: 3260, y: FLOOR_Y, w: 64, h: 92 },
+      exit: { x: 3260, y: F3, w: 64, h: 92 },
       torches: [150, 470, 820, 1160, 1500, 1880, 2300, 2600, 3020, 3240]
     }
   ];
@@ -208,7 +371,7 @@
       '.dp-ovkeys b{display:inline-block;font-family:' + MONO + ';font-size:9.5px;font-weight:900;background:#fff4dc;border:1.5px solid #e0a25c;border-bottom-width:2px;color:#3a1c10;border-radius:5px;padding:0 4px;margin:0 1px}',
       '.dp-ovkeys[hidden]{display:none!important}',
       '.dp-controls{width:100%;max-width:960px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}',
-      '.dp-movepad{grid-column:1 / span 3;display:grid;grid-template-columns:1fr 1fr;gap:7px}',
+      '.dp-movepad{grid-column:1 / span 3;display:grid;grid-template-columns:1fr 1fr 0.78fr;gap:7px}',
       '.dp-btn{min-height:52px;padding:6px 6px;border-radius:14px;font-family:' + FONT + ';font-weight:900;font-size:15px;line-height:1.15;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;white-space:nowrap}',
       '.dp-arrow{font-size:22px}',
       '.dp-jump{background:linear-gradient(180deg,#ffe88f 0%,#ffc83d 50%,#ff9f1c 100%);border-color:#fff0c0;color:#2a1502;box-shadow:0 4px 0 #8a4a00}',
@@ -260,10 +423,10 @@
     emoji: '🗡️',
     theme: 'desertprince',
     tags: ['액션', '플랫포머', '클래식'],
-    desc: '터번과 망토의 사막 왕자가 제한 시간 안에 성채 던전을 탈출! 달리기·도약 점프·난간 매달리기, 무너지는 발판과 가시 함정, 발판 스위치로 여는 철창 문, 체력 물약, 경비병과의 막기·찌르기 칼싸움을 뚫고 5개 스테이지를 탈출하세요.',
+    desc: '터번과 망토의 사막 왕자가 3층 성채(지하 함정·2층 복도·3층 회랑)를 탈출! 사다리·난간 매달리기로 위아래를 오르내리고, 스프링 도약·움직이는 석판 리프트·뒤에서부터 무너지는 연쇄 다리·왕복 초퍼와 톱날·상층 스위치로 여는 철창 문·황금 물약을 뚫고 5개 스테이지를 탈출하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    controls: '←→/AD 달리기 · Space·↑ 도약 점프(난간에선 오르기) · Z 곡도 찌르기 · X 막기 · ↓ 내려가기 · Esc 일시정지',
+    controls: '←→/AD 달리기 · Space·↑ 도약 점프(난간에선 오르기) · ↑↓ 사다리 오르내리기 · Z 곡도 찌르기 · X 막기 · ↓ 난간 놓기 · Esc 일시정지',
     mount: function (root) {
       injectStyle();
       return mountGame(root);
@@ -293,13 +456,14 @@
             '<div class="ac-banner" id="dp-banner" aria-live="polite"></div>' +
             '<div class="result-overlay show" id="dp-overlay" role="dialog" aria-label="동구 사막의 왕자 시작">' +
               '<h3 id="dp-ovtitle">🗡️ 동구 사막의 왕자</h3>' +
-              '<p id="dp-ovsub">제한 시간 안에 성채를 탈출하세요!<br>난간에 매달리면 점프(↑)로 올라가고, X로 막고 Z로 찌릅니다.</p>' +
+              '<p id="dp-ovsub">제한 시간 안에 3층 성채를 탈출하세요!<br>사다리는 ↑↓, 난간은 점프(↑)로 올라가고, X로 막고 Z로 찌릅니다.</p>' +
               '<div class="new-record" id="dp-newrec" hidden>🏆 새 기록!</div>' +
               '<div class="big" id="dp-ovscore" hidden>0</div>' +
               '<ul class="dp-ovkeys" id="dp-ovkeys">' +
                 '<li><b>← →</b> / <b>A D</b> 달리기 · <b>Space</b>·<b>↑</b> 도약 점프</li>' +
-                '<li><b>Z</b> 곡도 찌르기 · <b>X</b>(누르고 있기) 막기 · <b>↓</b> 난간 놓기</li>' +
-                '<li>난간에 매달리면 <b>Space</b>·<b>↑</b> 로 올라가요!</li>' +
+                '<li><b>↑ ↓</b> 사다리 오르기·내려가기 · <b>↓</b> 난간 놓기</li>' +
+                '<li><b>Z</b> 곡도 찌르기 · <b>X</b>(누르고 있기) 막기</li>' +
+                '<li>난간에 매달리면 <b>Space</b>·<b>↑</b> 로 올라가요! 스프링은 밟으면 위층으로!</li>' +
               '</ul>' +
               '<p class="ov-resume-sum" id="dp-resumesum" hidden></p>' +
               '<div class="ov-actions" id="dp-ovactions"><button class="btn primary" type="button" id="dp-resumebtn" hidden>💾 이어하기</button><button class="btn primary" type="button" id="dp-startbtn">▶ 시작하기</button></div>' +
@@ -309,12 +473,13 @@
             '<div class="dp-movepad">' +
               '<button class="btn dp-btn dp-arrow" type="button" id="dp-left" aria-label="왼쪽으로 달리기">◀</button>' +
               '<button class="btn dp-btn dp-arrow" type="button" id="dp-right" aria-label="오른쪽으로 달리기">▶</button>' +
+              '<button class="btn dp-btn dp-arrow" type="button" id="dp-down" aria-label="아래로 내려가기 · 사다리 내려가기">⬇</button>' +
             '</div>' +
             '<button class="btn dp-btn dp-jump" type="button" id="dp-jump" aria-label="점프 · 난간 오르기">⤒ 점프</button>' +
             '<button class="btn dp-btn dp-atk" type="button" id="dp-atk" aria-label="곡도 찌르기">🗡️ 찌르기</button>' +
             '<button class="btn dp-btn dp-blk" type="button" id="dp-blk" aria-label="막기">🛡️ 막기</button>' +
           '</div>' +
-          '<p class="dp-hint">PC: <kbd>←</kbd><kbd>→</kbd> 달리기 · <kbd>Space</kbd> 점프(난간에선 오르기) · <kbd>Z</kbd> 찌르기 · <kbd>X</kbd> 막기 · <kbd>↓</kbd> 내려가기 · <kbd>Esc</kbd> 일시정지</p>' +
+          '<p class="dp-hint">PC: <kbd>←</kbd><kbd>→</kbd> 달리기 · <kbd>Space</kbd> 점프(난간에선 오르기) · <kbd>↑</kbd><kbd>↓</kbd> 사다리 오르내리기 · <kbd>Z</kbd> 찌르기 · <kbd>X</kbd> 막기 · <kbd>Esc</kbd> 일시정지</p>' +
         '</div>' +
       '</div>';
 
@@ -338,7 +503,7 @@
     var timePill = $('dp-timepill');
     var timeVal = $('dp-time');
     var bannerEl = $('dp-banner');
-    var leftBtn = $('dp-left'), rightBtn = $('dp-right'), jumpBtn = $('dp-jump'), atkBtn = $('dp-atk'), blkBtn = $('dp-blk');
+    var leftBtn = $('dp-left'), rightBtn = $('dp-right'), downBtn = $('dp-down'), jumpBtn = $('dp-jump'), atkBtn = $('dp-atk'), blkBtn = $('dp-blk');
 
     var dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(W * dpr);
@@ -354,18 +519,24 @@
       failed: false,
       stageIdx: 0,
       level: null,
-      solids: [],                     /* 충돌 사각형 (바닥 · 돌 · 블록 · 무너지는 발판 · 철창) */
+      solids: [],                     /* 충돌 사각형 (바닥 · 복층 바닥 · 돌 · 블록 · 무너지는 발판 · 철창 · 리프트) */
       spikes: [],
       gates: [],
       switches: [],
       potions: [],
+      elixirs: [],                    /* 황금 물약 (최대 체력 +1) */
+      gems: [],                       /* 보너스 보석 */
+      ladders: [],                    /* 사다리 */
+      springs: [],                    /* 스프링 도약 발판 */
+      movers: [],                     /* 움직이는 석판(충돌체는 solids 안의 type:'mover') */
+      blades: [],                     /* 왕복 톱날 · 초퍼 */
       guards: [],
       particles: [],
       texts: [],
       camX: 0,
       ambT: 0,
       score: 0, stageStartScore: 0,
-      hp: START_HP,
+      hp: START_HP, maxHp: MAX_HP,
       timeLeft: 0,
       lastTickSec: -1,
       bannerT: 0,
@@ -391,7 +562,7 @@
     }
     function heartsStr() {
       var s = '';
-      for (var i = 0; i < MAX_HP; i++) s += i < G.hp ? '♥' : '♡';
+      for (var i = 0; i < G.maxHp; i++) s += i < G.hp ? '♥' : '♡';
       return s;
     }
     function syncHud() {
@@ -449,19 +620,21 @@
         if (G.stageIdx + 1 >= STAGES.length) return null;
         var ns = G.stageIdx + 1;
         return {
-          v: 1, freshStage: true, savedAt: Date.now(), stage: ns, score: G.score, stageStartScore: G.score, hp: START_HP,
+          v: 2, freshStage: true, savedAt: Date.now(), stage: ns, score: G.score, stageStartScore: G.score, hp: START_HP, maxHp: G.maxHp,
           timeLeft: STAGES[ns].time, ambT: 0, camX: 0,
           player: { x: STAGES[ns].start.x, y: STAGES[ns].start.y, vx: 0, vy: 0, dir: 1, safeX: STAGES[ns].start.x, safeY: STAGES[ns].start.y, invuln: 1.2 },
-          potions: [], guards: [], gates: [], crumbles: []
+          potions: [], elixirs: [], gems: [], guards: [], gates: [], crumbles: []
         };
       }
       return {
-        v: 1, savedAt: Date.now(), stage: G.stageIdx, score: G.score, stageStartScore: G.stageStartScore, hp: G.hp,
+        v: 2, savedAt: Date.now(), stage: G.stageIdx, score: G.score, stageStartScore: G.stageStartScore, hp: G.hp, maxHp: G.maxHp,
         timeLeft: Math.max(0, G.timeLeft), ambT: G.ambT, camX: G.camX,
         player: { x: p.px, y: p.py, vx: p.vx, vy: p.vy, dir: p.dir, safeX: p.safe.x, safeY: p.safe.y, invuln: Math.max(0.8, p.invuln) },
         potions: G.potions.map(function (po) { return po.taken ? 1 : 0; }),
+        elixirs: G.elixirs.map(function (el) { return el.taken ? 1 : 0; }),
+        gems: G.gems.map(function (gm) { return gm.taken ? 1 : 0; }),
         guards: G.guards.map(function (gd) { return { x: gd.x, dir: gd.dir, face: gd.face, hp: gd.hp, dead: !!gd.dead }; }),
-        gates: G.gates.map(function (gt) { return { openT: Math.max(0, gt.openT), anim: gt.anim }; }),
+        gates: G.gates.map(function (gt) { return { open: !!gt.open, timer: Math.max(0, gt.timer), closedT: Math.max(0, gt.closedT), anim: gt.anim }; }),
         crumbles: G.solids.filter(function (s) { return s.type === 'crumble'; }).map(function (s) { return { active: s.active !== false, shake: s.shake || 0, respawnT: s.respawnT || 0 }; })
       };
     }
@@ -473,59 +646,109 @@
       out += ' · ' + Arcade.fmtNumber(Number(sv.score) || 0) + '점';
       return out;
     }
+    /* 저장 위치가 지금 맵에서 설 수 있는 자리인지 확인 (구버전·변경된 맵 세이브 대비) */
+    function resumePosOk(x, y) {
+      if (!isFinite(x) || !isFinite(y) || !G.level) return false;
+      if (x < 16 + PW || x > G.level.w - 16 - PW || y < PH + 6 || y > 588) return false;
+      var i;
+      for (i = 0; i < G.solids.length; i++) {
+        var s = G.solids[i];
+        if (!isSolidActive(s)) continue;
+        if (x + PW > s.x + 1 && x - PW < s.x + s.w - 1 && y > s.y + 1 && y - PH < s.y + s.h - 1) return false;
+      }
+      for (i = 0; i < G.solids.length; i++) {
+        var s2 = G.solids[i];
+        if (!isSolidActive(s2)) continue;
+        if (s2.y >= y - 2 && s2.y - y < 130 && x + PW - 2 > s2.x && x - PW + 2 < s2.x + s2.w) return true;
+      }
+      for (i = 0; i < G.ladders.length; i++) {
+        var ld = G.ladders[i];
+        if (Math.abs(x - ld.x) <= 16 && y >= ld.top - 2 && y <= ld.bottom + 6) return true;
+      }
+      return false;
+    }
     function loadSaveState(sv) {
       if (!sv || typeof sv !== 'object') return false;
       var si = clamp(Number(sv.stage) | 0, 0, STAGES.length - 1);
+      var isV2 = Number(sv.v) >= 2;
       G.score = Number(sv.score) || 0;
       G.stageStartScore = Number(sv.stageStartScore) || 0;
       G.newRec = false;
       G.win = false;
       G.best = G.startBest;
+      G.maxHp = MAX_HP;
       loadStage(si);
       if (!sv.freshStage) {
-        G.hp = clamp(Number(sv.hp) || START_HP, 1, MAX_HP);
+        var def = STAGES[si];
+        G.maxHp = isV2 ? clamp(Number(sv.maxHp) || MAX_HP, MAX_HP, MAX_HP_CAP) : MAX_HP;
+        G.hp = clamp(Number(sv.hp) || START_HP, 1, G.maxHp);
         G.timeLeft = Math.max(1, Number(sv.timeLeft) || G.level.time);
         G.ambT = Number(sv.ambT) || 0;
         G.camX = Number(sv.camX) || 0;
-        var pts = Array.isArray(sv.potions) ? sv.potions : [];
-        for (var i = 0; i < G.potions.length; i++) G.potions[i].taken = !!pts[i];
-        var gs = Array.isArray(sv.guards) ? sv.guards : [];
-        for (var g = 0; g < G.guards.length && g < gs.length; g++) {
-          var sg = gs[g], gd = G.guards[g];
-          gd.x = clamp(Number(sg.x) || gd.x, gd.minX, gd.maxX);
-          gd.dir = sg.dir < 0 ? -1 : 1;
-          gd.face = sg.face < 0 ? -1 : 1;
-          gd.hp = Math.max(0, Number(sg.hp) || 0) || gd.hp;
-          if (sg.dead) { gd.dead = true; gd.state = 'dead'; gd.deadT = 0; gd.x = Number(sg.x) || gd.x; }
-          else { gd.dead = false; gd.state = 'patrol'; gd.t = 0; gd.alertT = 0; }
-        }
-        var gts = Array.isArray(sv.gates) ? sv.gates : [];
-        for (var k = 0; k < G.gates.length && k < gts.length; k++) {
-          G.gates[k].openT = Math.max(0, Number(gts[k].openT) || 0);
-          G.gates[k].anim = Number(gts[k].anim) || 0;
-        }
-        var crs = Array.isArray(sv.crumbles) ? sv.crumbles : [];
-        var ci = 0;
-        for (var s = 0; s < G.solids.length; s++) {
-          if (G.solids[s].type !== 'crumble') continue;
-          var sc = crs[ci++];
-          if (sc) {
-            G.solids[s].active = sc.active !== false;
-            G.solids[s].shake = Number(sc.shake) || 0;
-            G.solids[s].respawnT = Number(sc.respawnT) || 0;
-          }
-        }
-        var pl = sv.player || {};
         var p = G.player;
-        p.px = Number(pl.x) || p.px;
-        p.py = Number(pl.y) || p.py;
-        p.vx = 0; p.vy = 0;
-        p.dir = pl.dir < 0 ? -1 : 1;
+        if (isV2) {
+          var pts = Array.isArray(sv.potions) ? sv.potions : [];
+          for (var i = 0; i < G.potions.length; i++) G.potions[i].taken = !!pts[i];
+          var els = Array.isArray(sv.elixirs) ? sv.elixirs : [];
+          for (var e = 0; e < G.elixirs.length; e++) G.elixirs[e].taken = !!els[e];
+          var gms = Array.isArray(sv.gems) ? sv.gems : [];
+          for (var m = 0; m < G.gems.length; m++) G.gems[m].taken = !!gms[m];
+          var gs = Array.isArray(sv.guards) ? sv.guards : [];
+          for (var g = 0; g < G.guards.length && g < gs.length; g++) {
+            var sg = gs[g], gd = G.guards[g];
+            gd.x = clamp(Number(sg.x) || gd.x, gd.minX, gd.maxX);
+            gd.dir = sg.dir < 0 ? -1 : 1;
+            gd.face = sg.face < 0 ? -1 : 1;
+            gd.hp = Math.max(0, Number(sg.hp) || 0) || gd.hp;
+            if (sg.dead) { gd.dead = true; gd.state = 'dead'; gd.deadT = 0; gd.x = Number(sg.x) || gd.x; }
+            else { gd.dead = false; gd.state = 'patrol'; gd.t = 0; gd.alertT = 0; }
+          }
+          var gts = Array.isArray(sv.gates) ? sv.gates : [];
+          for (var k = 0; k < G.gates.length && k < gts.length; k++) {
+            var st = gts[k], gt = G.gates[k];
+            if (!st) continue;
+            if (gt.inverted) { gt.closedT = Math.max(0, Number(st.closedT) || 0); }
+            else { gt.open = !!st.open; gt.timer = Math.max(0, Number(st.timer) || 0); }
+            gt.anim = Number(st.anim);
+            if (!isFinite(gt.anim)) gt.anim = gt.inverted ? 1 : 0;
+          }
+          var crs = Array.isArray(sv.crumbles) ? sv.crumbles : [];
+          var ci = 0;
+          for (var s = 0; s < G.solids.length; s++) {
+            if (G.solids[s].type !== 'crumble') continue;
+            var sc = crs[ci++];
+            if (sc) {
+              G.solids[s].active = sc.active !== false;
+              G.solids[s].shake = Number(sc.shake) || 0;
+              G.solids[s].respawnT = Number(sc.respawnT) || 0;
+              G.solids[s].chainDelay = -1;
+            } else {
+              G.solids[s].active = true;
+              G.solids[s].chainDelay = -1;
+            }
+          }
+          var pl = sv.player || {};
+          var px = Number(pl.x), py = Number(pl.y);
+          if (resumePosOk(px, py)) {
+            p.px = px; p.py = py;
+            p.safe.x = resumePosOk(Number(pl.safeX), Number(pl.safeY)) ? Number(pl.safeX) : px;
+            p.safe.y = p.safe.x === Number(pl.safeX) ? Number(pl.safeY) : py;
+          } else {
+            p.px = def.start.x; p.py = def.start.y;
+            p.safe.x = def.start.x; p.safe.y = def.start.y;
+          }
+          p.vx = 0; p.vy = 0;
+          p.dir = pl.dir < 0 ? -1 : 1;
+          p.invuln = Math.max(0.8, Number(pl.invuln) || 1.0);
+        } else {
+          /* v1(복층 개편 전) 세이브: 점수·체력·시간만 살리고 위치/기믹은 새 스테이지 시작 지점에서 안전하게 시작 */
+          p.px = def.start.x; p.py = def.start.y;
+          p.safe.x = def.start.x; p.safe.y = def.start.y;
+          G.camX = 0;
+        }
         p.onGround = false; p.ground = null; p.hanging = false; p.hang = null; p.climb = null;
-        p.invuln = Math.max(0.8, Number(pl.invuln) || 1.0);
-        p.safe.x = Number(pl.safeX) || p.px;
-        p.safe.y = Number(pl.safeY) || p.py;
-        p.hurtT = 0; p.attackT = 0; p.attackCd = 0; p.block = false; p.jumpBuf = 0; p.coyote = 0;
+        p.onLadder = null;
+        p.hurtT = 0; p.attackT = 0; p.attackCd = 0; p.block = false; p.jumpBuf = 0; p.coyote = 0; p.onSpike = false;
       }
       G.state = 'playing';
       overlayHide();
@@ -561,25 +784,69 @@
       };
       G.level = L;
       G.solids = [];
-      /* 바닥 구간 */
+      G.gates = [];
+      G.switches = [];
+      G.potions = [];
+      G.elixirs = [];
+      G.gems = [];
+      G.ladders = [];
+      G.springs = [];
+      G.movers = [];
+      G.blades = [];
+      G.chains = {};
+      G.messageT = 0;
+      /* 1층 바닥 구간 */
       for (var gi = 0; gi < def.grounds.length; gi++) {
         var gseg = def.grounds[gi];
         G.solids.push({ x: gseg[0], y: FLOOR_Y, w: gseg[1] - gseg[0], h: 60, type: 'ground' });
       }
-      /* 발판·블록 */
+      /* 2층·3층 복층 바닥 */
+      var floors = def.floors || [];
+      for (var fi = 0; fi < floors.length; fi++) {
+        var fl = floors[fi];
+        for (var si2 = 0; si2 < fl.segs.length; si2++) {
+          var fs = fl.segs[si2];
+          G.solids.push({ x: fs[0], y: fl.y, w: fs[1] - fs[0], h: FLOOR_H, type: 'floor' });
+        }
+      }
+      /* 발판·블록·무너지는 타일 */
       for (var pi = 0; pi < def.plats.length; pi++) {
         var pd = def.plats[pi];
         var isBlock = pd.type === 'block';
+        var order = 0;
+        if (pd.chain) {
+          G.chains[pd.chain] = G.chains[pd.chain] || { order: 0, triggered: false };
+          order = G.chains[pd.chain].order++;
+        }
         G.solids.push({
           x: pd.x, y: pd.y, w: pd.w, h: isBlock ? (pd.h || 130) : 16,
-          type: isBlock ? 'block' : pd.type, active: true, shake: 0, respawnT: 0, standing: false, hx: 0
+          type: isBlock ? 'block' : pd.type, active: true, shake: 0, respawnT: 0, standing: false, hx: 0,
+          chain: pd.chain || null, order: order, chainDelay: -1
         });
+      }
+      /* 사다리 */
+      for (var li = 0; li < (def.ladders || []).length; li++) {
+        var ld = def.ladders[li];
+        G.ladders.push({ x: ld.x, top: ld.top, bottom: ld.bottom, w: 30 });
+      }
+      /* 스프링 도약 발판 */
+      for (var spi = 0; spi < (def.springs || []).length; spi++) {
+        var spd0 = def.springs[spi];
+        G.springs.push({ x: spd0.x, y: spd0.y, power: spd0.power || 1020, anim: 0 });
+      }
+      /* 움직이는 석판 · 리프트 */
+      for (var mi = 0; mi < (def.movers || []).length; mi++) {
+        var md = def.movers[mi];
+        var mvSolid = { x: md.x, y: md.y, w: md.w, h: 16, type: 'mover', active: true, baseX: md.x, baseY: md.y, dist: md.dist || 0, spd: md.spd || 1, phase: md.phase || 0, axis: md.axis || 'h', dwell: !!md.dwell };
+        G.solids.push(mvSolid);
+        G.movers.push(mvSolid);
       }
       /* 철창 문 (충돌체) */
       var gateMap = {};
-      for (var g2 = 0; g2 < def.gates.length; g2++) {
+      for (var g2 = 0; g2 < (def.gates || []).length; g2++) {
         var gd = def.gates[g2];
-        var gate = { id: gd.id, x: gd.x, y: gd.y, w: gd.w, h: gd.h, openT: 0, hold: 9, anim: 0 };
+        var inv = !!gd.inverted;
+        var gate = { id: gd.id, x: gd.x, y: gd.y, w: gd.w, h: gd.h, inverted: inv, open: !inv, timer: 0, closedT: 0, hold: 9, mode: 'open', anim: inv ? 1 : 0 };
         G.gates.push(gate);
         var solidGate = { x: gd.x, y: gd.y, w: gd.w, h: gd.h, type: 'gate', gate: gate, active: true };
         gate.solid = solidGate;
@@ -590,15 +857,21 @@
       G.spikes = def.spikes.map(function (sd) {
         return { x: sd.x, y: sd.y, w: sd.w, h: sd.h, type: sd.type || 'static', phase: sd.phase || 0, up: true, anim: 1 };
       });
-      /* 스위치 */
-      G.switches = def.switches.map(function (sw) {
-        return { x: sw.x, y: sw.y, gate: gateMap[sw.gate], hold: sw.hold || 9, flash: 0, wasOn: false };
+      /* 발판 스위치 */
+      G.switches = (def.switches || []).map(function (sw) {
+        var gate = gateMap[sw.gate];
+        var mode = sw.mode || 'open';
+        if (gate) { gate.hold = sw.hold || 9; gate.mode = mode; }
+        return { x: sw.x, y: sw.y, gate: gate, hold: sw.hold || 9, mode: mode, flash: 0, wasOn: false };
       });
-      for (var si = 0; si < G.switches.length; si++) {
-        G.gates[si] && (G.gates[si].hold = G.switches[si].hold);
-      }
-      /* 물약 */
+      /* 물약 · 황금 물약 · 보석 */
       G.potions = def.potions.map(function (po) { return { x: po.x, y: po.y, taken: false, bob: rand(0, 6) }; });
+      G.elixirs = (def.elixirs || []).map(function (el) { return { x: el.x, y: el.y, taken: false, bob: rand(0, 6) }; });
+      G.gems = (def.gems || []).map(function (gm) { return { x: gm.x, y: gm.y, taken: false, bob: rand(0, 6) }; });
+      /* 왕복 칼날 함정 (톱날 · 초퍼) */
+      G.blades = (def.blades || []).map(function (bd) {
+        return { type: bd.type || 'saw', x: bd.x, y: bd.y, range: bd.range || 0, len: bd.len || 100, amp: bd.amp || 0.8, spd: bd.spd || 1.8, phase: bd.phase || 0, bx: bd.x, by: bd.y, ang: 0 };
+      });
       /* 경비병 */
       G.guards = def.guards.map(function (gd2) {
         return {
@@ -610,6 +883,7 @@
       G.particles = [];
       G.texts = [];
       G.camX = 0;
+      G.ambT = 0;
       G.timeLeft = def.time;
       G.lastTickSec = -1;
       G.clearT = 0;
@@ -618,7 +892,7 @@
       G.player = {
         px: def.start.x, py: def.start.y, vx: 0, vy: 0, dir: 1,
         onGround: true, ground: null, coyote: 0, jumpBuf: 0, jumping: false,
-        hang: null, hanging: false, hangCd: 0, climb: null,
+        hang: null, hanging: false, hangCd: 0, climb: null, onLadder: null,
         attackT: 0, attackCd: 0, attackHit: false, block: false,
         invuln: 1.0, hurtT: 0, runT: 0, blinkT: 2, squash: 0,
         safe: { x: def.start.x, y: def.start.y }, onSpike: false
@@ -640,6 +914,7 @@
       G.newRec = false;
       G.best = G.startBest;
       G.win = false;
+      G.maxHp = MAX_HP;
       loadStage(0);
     }
 
@@ -659,10 +934,20 @@
     }
 
     /* ── 충돌 판정 ────────────────────────────────── */
+    function gateIsOpen(gt) { return gt.inverted ? gt.closedT <= 0 : (gt.open && gt.timer > 0); }
     function isSolidActive(s) {
-      if (s.type === 'gate') return s.gate.openT <= 0;
+      if (s.type === 'gate') return !gateIsOpen(s.gate);
       if (s.type === 'crumble') return s.active;
       return true;
+    }
+    function ladderAt(p, dir) {
+      for (var i = 0; i < G.ladders.length; i++) {
+        var L = G.ladders[i];
+        if (Math.abs(p.px - L.x) > 16) continue;
+        if (dir === 'up' && p.py > L.top + 4 && p.py <= L.bottom + 6) return L;
+        if (dir === 'down' && p.py >= L.top - 2 && p.py < L.bottom - 2) return L;
+      }
+      return null;
     }
     function collideX(p) {
       for (var i = 0; i < G.solids.length; i++) {
@@ -776,7 +1061,7 @@
       p.invuln = 1.5;
       p.hurtT = 0.32;
       G.hurtFlash = 0.32;
-      p.hanging = false; p.hang = null; p.climb = null; p.attackT = 0;
+      p.hanging = false; p.hang = null; p.climb = null; p.attackT = 0; p.onLadder = null;
       p.vx = (p.px >= srcX ? 1 : -1) * 210;
       p.vy = -280;
       p.onGround = false; p.ground = null;
@@ -796,7 +1081,7 @@
         syncHud();
         if (G.hp <= 0) { stageFail('hp'); return; }
       }
-      p.hanging = false; p.hang = null; p.climb = null; p.attackT = 0;
+      p.hanging = false; p.hang = null; p.climb = null; p.attackT = 0; p.onLadder = null;
       p.px = p.safe.x; p.py = p.safe.y; p.vx = 0; p.vy = 0;
       p.onGround = true; p.ground = null; p.hurtT = 0.2;
       floatText(p.px, p.py - 64, '함정!', '#ff8a9a', 16);
@@ -858,18 +1143,24 @@
       if (G.timeLeft <= 10 && sec !== G.lastTickSec) { G.lastTickSec = sec; SND.play('tick'); }
 
       updatePlayer(dt);
+      updateMovers(dt);
       updateSolids(dt);
       updateGates(dt);
       updateSwitches(dt);
+      updateSprings(dt);
+      updateBlades(dt);
       updateSpikes(dt);
       updatePotions(dt);
+      updateGems(dt);
+      updateElixirs(dt);
       updateGuards(dt);
       updateExit();
       updateFx(dt);
 
-      /* 카메라 */
-      var target = clamp(p.px - W * 0.36, 0, Math.max(0, G.level.w - W));
-      G.camX += (target - G.camX) * Math.min(1, dt * 7);
+      /* 카메라: 진행 방향·속도만큼 앞을 미리 보여줘 위층/아래층과 다음 장애물이 한눈에 들어오게 */
+      var look = clamp(p.vx * 0.55, -150, 150) + p.dir * 95;
+      var target = clamp(p.px - W * 0.44 + look, 0, Math.max(0, G.level.w - W));
+      G.camX += (target - G.camX) * Math.min(1, dt * (Math.abs(p.vx) > 40 || p.onLadder ? 8 : 5.5));
       if (Math.abs(target - G.camX) < 0.3) G.camX = target;
       syncHud();
     }
@@ -906,6 +1197,26 @@
         }
         return;
       }
+      /* 사다리 타기 (↑ 오르기 · ↓ 내려가기) */
+      if (p.onLadder) {
+        var lad = p.onLadder;
+        if (p.invuln > 0) p.invuln -= dt;
+        if (p.hurtT > 0) p.hurtT -= dt;
+        if (p.squash > 0) p.squash -= dt;
+        p.blinkT -= dt; if (p.blinkT <= 0) p.blinkT = rand(1.8, 4.5);
+        p.hanging = false; p.hang = null;
+        p.vx = 0; p.vy = 0; p.onGround = false; p.ground = null;
+        G.attackQueued = false;
+        if (G.jumpQueued) { G.jumpQueued = false; p.onLadder = null; jumpNow(p); return; }
+        var lspd = keys.up ? -LADDER_UP : (keys.down ? LADDER_DOWN : 0);
+        if (lspd !== 0) { p.py += lspd * dt; p.runT += dt * 3.4; p.dir = 1; }
+        if (p.py <= lad.top) {
+          p.py = lad.top; p.onLadder = null; p.onGround = true; p.ground = null; p.vx = 0; p.vy = 0; p.squash = 0.14;
+        } else if (p.py >= lad.bottom) {
+          p.py = lad.bottom; p.onLadder = null; p.onGround = true; p.ground = null; p.vx = 0; p.vy = 0;
+        }
+        return;
+      }
       if (p.invuln > 0) p.invuln -= dt;
       if (p.hurtT > 0) p.hurtT -= dt;
       if (p.hangCd > 0) p.hangCd -= dt;
@@ -932,6 +1243,16 @@
         if (keys.down) { releaseHang(p, 140); return; }
         if ((hg.side === 'L' && keys.left) || (hg.side === 'R' && keys.right)) { releaseHang(p, 40); return; }
         return;
+      }
+
+      /* 사다리 잡기: 위층에서 ↓ / 아래에서 ↑ */
+      if (keys.down && p.onGround) {
+        var dl = ladderAt(p, 'down');
+        if (dl) { p.onLadder = dl; p.onGround = false; p.ground = null; p.vx = 0; p.vy = 0; p.py += 2; SND.play('click'); return; }
+      }
+      if (keys.up) {
+        var ul = ladderAt(p, 'up');
+        if (ul) { p.onLadder = ul; p.onGround = false; p.ground = null; p.vx = 0; p.vy = 0; SND.play('click'); return; }
       }
 
       var mv = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
@@ -1017,35 +1338,75 @@
 
       /* 스프링쿨러 같은 체크: 안전 지점 기록 */
       p.onSpike = false;
-      if (p.onGround && p.ground && p.ground.type !== 'crumble' && p.invuln <= 0 && p.hurtT <= 0) {
+      if (p.onGround && p.ground && p.ground.type !== 'crumble' && p.ground.type !== 'mover' && p.ground.type !== 'gate' && p.invuln <= 0 && p.hurtT <= 0) {
         p.safe.x = p.px; p.safe.y = p.py;
       }
     }
 
     function updateSolids(dt) {
       var p = G.player;
-      for (var i = 0; i < G.solids.length; i++) {
-        var s = G.solids[i];
+      var i, s;
+      /* 연쇄 붕괴 다리: 한 타일이라도 밟으면 순서대로 우르르 무너져 내림 */
+      for (i = 0; i < G.solids.length; i++) {
+        s = G.solids[i];
+        if (s.type !== 'crumble' || !s.active || !s.chain) continue;
+        if (p.onGround && p.ground === s && G.chains[s.chain] && !G.chains[s.chain].triggered) {
+          G.chains[s.chain].triggered = true;
+          SND.play('rock');
+          showBanner('💥 다리가 무너져 내려요! 달려!', 1100, 'boss');
+          for (var j = 0; j < G.solids.length; j++) {
+            var t = G.solids[j];
+            if (t.type === 'crumble' && t.active && t.chain === s.chain) {
+              t.chainDelay = 0.34 + 0.30 * t.order;
+              spawnParticles(t.x + t.w / 2, t.y + 4, '#c98a52', 4, 70);
+            }
+          }
+        }
+      }
+      for (i = 0; i < G.solids.length; i++) {
+        s = G.solids[i];
         if (s.type !== 'crumble') continue;
         if (s.active) {
-          s.standing = !!(p.onGround && p.ground === s);
-          if (s.standing) {
-            s.shake += dt;
-            if (s.shake >= 0.5) {
-              s.active = false;
-              s.shake = 0;
-              s.respawnT = 4.6;
-              s.standing = false;
-              SND.play('rock');
-              spawnParticles(s.x + s.w / 2, s.y + 6, '#c98a52', 12, 150);
-              for (var k = 0; k < 3; k++) G.particles.push({ x: s.x + rand(6, s.w - 6), y: s.y + 8, vx: rand(-30, 30), vy: rand(60, 180), life: 0.8, max: 0.8, col: '#b07646', size: rand(4, 7), grav: 700, star: false });
+          if (s.chain) {
+            if (s.chainDelay >= 0) {
+              s.chainDelay -= dt;
+              s.shake = clamp(1 - s.chainDelay / 0.55, 0.2, 1);
+              if (s.chainDelay <= 0) {
+                s.active = false; s.chainDelay = -1; s.shake = 0; s.respawnT = 4.6; s.standing = false;
+                SND.play('rock');
+                spawnParticles(s.x + s.w / 2, s.y + 6, '#c98a52', 10, 140);
+                for (var k2 = 0; k2 < 3; k2++) G.particles.push({ x: s.x + rand(6, s.w - 6), y: s.y + 8, vx: rand(-30, 30), vy: rand(60, 180), life: 0.8, max: 0.8, col: '#b07646', size: rand(4, 7), grav: 700, star: false });
+              }
             }
-          } else s.shake = Math.max(0, s.shake - dt * 2);
+          } else {
+            s.standing = !!(p.onGround && p.ground === s);
+            if (s.standing) {
+              s.shake += dt;
+              if (s.shake >= 0.5) {
+                s.active = false;
+                s.shake = 0;
+                s.respawnT = 4.6;
+                s.standing = false;
+                SND.play('rock');
+                spawnParticles(s.x + s.w / 2, s.y + 6, '#c98a52', 12, 150);
+                for (var k = 0; k < 3; k++) G.particles.push({ x: s.x + rand(6, s.w - 6), y: s.y + 8, vx: rand(-30, 30), vy: rand(60, 180), life: 0.8, max: 0.8, col: '#b07646', size: rand(4, 7), grav: 700, star: false });
+              }
+            } else s.shake = Math.max(0, s.shake - dt * 2);
+          }
         } else {
           s.respawnT -= dt;
           if (s.respawnT <= 0 && !playerOverlapsSolid(s)) {
             s.active = true;
             s.shake = 0;
+            s.chainDelay = -1;
+            if (s.chain && G.chains[s.chain]) {
+              var allBack = true;
+              for (var q = 0; q < G.solids.length; q++) {
+                var t2 = G.solids[q];
+                if (t2.type === 'crumble' && t2.chain === s.chain && !t2.active) { allBack = false; break; }
+              }
+              if (allBack) G.chains[s.chain].triggered = false;
+            }
             SND.play('spawn');
             spawnParticles(s.x + s.w / 2, s.y + 4, '#ffe2b0', 6, 90);
           }
@@ -1054,18 +1415,27 @@
     }
 
     function updateGates(dt) {
+      var p = G.player;
       for (var i = 0; i < G.gates.length; i++) {
         var gt = G.gates[i];
-        if (gt.openT > 0) {
-          gt.openT -= dt;
-          if (gt.openT <= 0) {
+        var touching = overlap(p.px - PW + 2, p.py - PH, PW * 2 - 4, PH, gt.x + 3, gt.y, gt.w - 6, gt.h);
+        if (gt.inverted) {
+          if (gt.closedT > 0) {
+            gt.closedT -= dt;
+            if (gt.closedT <= 0) {
+              if (touching) gt.closedT = 0.12;
+              else { gt.closedT = 0; SND.play('open'); }
+            }
+          }
+        } else if (gt.open) {
+          gt.timer -= dt;
+          if (gt.timer <= 0) {
             /* 플레이어가 문틈에 끼어 있으면 조금 더 열어 둠 */
-            var p = G.player;
-            if (overlap(p.px - PW, p.py - PH, PW * 2, PH, gt.x - 2, gt.y, gt.w + 4, gt.h)) gt.openT = 0.12;
-            else { gt.openT = 0; SND.play('tick'); }
+            if (touching) gt.timer = 0.12;
+            else { gt.open = false; gt.timer = 0; SND.play('tick'); }
           }
         }
-        gt.anim += ((gt.openT > 0 ? 1 : 0) - gt.anim) * Math.min(1, dt * 12);
+        gt.anim += ((gateIsOpen(gt) ? 1 : 0) - gt.anim) * Math.min(1, dt * 12);
       }
     }
 
@@ -1076,14 +1446,130 @@
         if (sw.flash > 0) sw.flash -= dt;
         if (!sw.gate) continue;
         var on = p.onGround && Math.abs(p.px - sw.x) < 26 && Math.abs(p.py - sw.y) < 6;
-        if (on && sw.gate.openT <= 0) {
-          sw.gate.openT = sw.hold;
+        if (sw.mode === 'close') {
+          if (on && sw.gate.closedT <= 0) {
+            sw.gate.closedT = sw.hold;
+            sw.flash = 0.5;
+            SND.play('open'); SND.play('flag');
+            floatText(sw.x, sw.y - 46, '철커덕! 문 닫힘 (' + sw.hold + '초)', '#ffb36b', 16);
+            showBanner('🔒 발판을 밟아 철창 문이 닫혔어요! (' + sw.hold + '초 뒤 열림)', 1300, 'boss');
+            spawnParticles(sw.x, sw.y - 8, '#ffb36b', 10, 130);
+          }
+        } else if (on && !gateIsOpen(sw.gate)) {
+          sw.gate.open = true;
+          sw.gate.timer = sw.hold;
           sw.flash = 0.5;
-          SND.play('open');
-          SND.play('flag');
-          floatText(sw.x, sw.y - 46, '철창 문 열림!', '#ffe27a', 17);
-          showBanner('🔓 철창 문이 열렸어요! (' + sw.hold + '초)', 1300, '');
+          SND.play('open'); SND.play('flag');
+          floatText(sw.x, sw.y - 46, sw.hold <= 6 ? '철창 문 열림! 빨리!' : '철창 문 열림!', '#ffe27a', 17);
+          showBanner((sw.hold <= 6 ? '⚡ ' : '🔓 ') + '철창 문이 열렸어요! (' + sw.hold + '초)', 1300, '');
           spawnParticles(sw.x, sw.y - 8, '#ffe27a', 10, 130);
+        }
+      }
+    }
+
+    /* ── 움직이는 석판 · 리프트 ───────────────────── */
+    function updateMovers(dt) {
+      var p = G.player;
+      for (var i = 0; i < G.movers.length; i++) {
+        var s = G.movers[i];
+        var ph = G.ambT * s.spd + s.phase;
+        var off;
+        if (s.dwell) {
+          /* 도착 지점에서 잠시 머무는 엘리베이터식 왕복 */
+          var p2 = ((ph / TAU) % 1 + 1) % 1, u;
+          if (p2 < 0.10) u = 0;
+          else if (p2 < 0.40) { var dk = (p2 - 0.10) / 0.30; u = dk * dk * (3 - 2 * dk); }
+          else if (p2 < 0.58) u = 1;
+          else if (p2 < 0.88) { var dk2 = (p2 - 0.58) / 0.30; u = 1 - dk2 * dk2 * (3 - 2 * dk2); }
+          else u = 0;
+          off = (u * 2 - 1) * s.dist;
+        } else {
+          off = Math.sin(ph) * s.dist;
+        }
+        var nx = s.baseX + (s.axis === 'h' ? off : 0);
+        var ny = s.baseY + (s.axis === 'v' ? off : 0);
+        var dx = nx - s.x, dy = ny - s.y;
+        s.x = nx; s.y = ny;
+        if (p.onGround && p.ground === s) { p.px += dx; p.py += dy; }
+      }
+    }
+
+    /* ── 스프링 도약 발판 ─────────────────────────── */
+    function updateSprings(dt) {
+      var p = G.player;
+      for (var i = 0; i < G.springs.length; i++) {
+        var sp = G.springs[i];
+        if (sp.anim > 0) sp.anim = Math.max(0, sp.anim - dt * 3.0);
+        if (p.onGround && p.hurtT <= 0 && Math.abs(p.px - sp.x) < 22 && Math.abs(p.py - sp.y) < 6) {
+          p.vy = -sp.power;
+          p.onGround = false; p.ground = null; p.coyote = 0; p.jumping = false;
+          p.squash = -0.22;
+          sp.anim = 1;
+          SND.play('jump'); SND.play('bounce');
+          spawnParticles(sp.x, sp.y - 6, '#ffe27a', 10, 170, 200);
+        }
+      }
+    }
+
+    /* ── 왕복 칼날 함정 (톱날 · 초퍼) ─────────────── */
+    function bladePos(b) {
+      if (b.type === 'saw') {
+        b.bx = b.x + Math.sin(G.ambT * b.spd + b.phase) * b.range;
+        b.by = b.y - 22;
+        b.ang = G.ambT * 9;
+      } else {
+        b.ang = Math.sin(G.ambT * b.spd + b.phase) * b.amp;
+        b.bx = b.x + Math.sin(b.ang) * b.len;
+        b.by = b.y + Math.cos(b.ang) * b.len;
+      }
+    }
+    function updateBlades(dt) {
+      var p = G.player;
+      for (var i = 0; i < G.blades.length; i++) {
+        var b = G.blades[i];
+        bladePos(b);
+        if (G.state !== 'playing' || p.invuln > 0) continue;
+        var cx = clamp(b.bx, p.px - PW, p.px + PW), cy = clamp(b.by, p.py - PH, p.py);
+        var ddx = b.bx - cx, ddy = b.by - cy;
+        var rad = b.type === 'saw' ? 19 : 20;
+        if (ddx * ddx + ddy * ddy < rad * rad) {
+          damagePlayer(b.bx);
+          if (G.state !== 'playing') return;
+        }
+      }
+    }
+
+    function updateGems(dt) {
+      var p = G.player;
+      for (var i = 0; i < G.gems.length; i++) {
+        var gm = G.gems[i];
+        if (gm.taken) continue;
+        gm.bob += dt;
+        if (Math.abs(p.px - gm.x) < 24 && Math.abs((p.py - 28) - gm.y) < 34) {
+          gm.taken = true;
+          addScore(500);
+          floatText(gm.x, gm.y - 24, '보석 +500', '#8ff0ff', 17);
+          spawnParticles(gm.x, gm.y, '#8ff0ff', 12, 170);
+          SND.play('pickup');
+        }
+      }
+    }
+    function updateElixirs(dt) {
+      var p = G.player;
+      for (var i = 0; i < G.elixirs.length; i++) {
+        var el = G.elixirs[i];
+        if (el.taken) continue;
+        el.bob += dt;
+        if (Math.abs(p.px - el.x) < 24 && Math.abs((p.py - 28) - el.y) < 34) {
+          el.taken = true;
+          if (G.maxHp < MAX_HP_CAP) G.maxHp++;
+          G.hp = G.maxHp;
+          addScore(300);
+          floatText(el.x, el.y - 26, '황금 물약! 최대 체력 +1 ♥', '#ffe27a', 18);
+          showBanner('✨ 황금 물약! 최대 체력이 늘었어요 ♥' + G.maxHp, 1400, 'clear');
+          spawnParticles(el.x, el.y, '#ffe27a', 16, 200);
+          SND.play('score');
+          syncHud();
         }
       }
     }
@@ -1094,8 +1580,8 @@
       for (var i = 0; i < G.spikes.length; i++) {
         var sp = G.spikes[i];
         if (sp.type === 'pulse') {
-          var cyc = 2.6, ph = ((G.ambT + sp.phase) % cyc);
-          var up = ph < 1.1;
+          var cyc = 2.8, ph = ((G.ambT + sp.phase) % cyc);
+          var up = ph < 1.0;
           sp.up = up;
           sp.anim += ((up ? 1 : 0) - sp.anim) * Math.min(1, dt * 14);
           if (!up) continue;
@@ -1115,7 +1601,7 @@
         po.bob += dt;
         if (Math.abs(p.px - po.x) < 24 && Math.abs((p.py - 28) - po.y) < 32) {
           po.taken = true;
-          if (G.hp < MAX_HP) {
+          if (G.hp < G.maxHp) {
             G.hp++;
             floatText(po.x, po.y - 26, '체력 +1 ♥', '#7bffb0', 18);
           } else {
@@ -1268,10 +1754,14 @@
       g.translate(-Math.round(G.camX), 0);
       drawWorldDecor(g, theme, G.ambT);
       drawSolids(g, theme, G.ambT);
+      drawLadders(g, G.ambT);
+      drawSprings(g, G.ambT);
       drawSpikes(g, G.ambT);
       drawGates(g, G.ambT);
       drawSwitches(g, G.ambT);
+      drawGems(g, G.ambT);
       drawPotion(g, theme, G.ambT);
+      drawBlades(g, theme, G.ambT);
       drawExit(g, G.ambT);
       drawGuards(g, G.ambT);
       drawPrince(g, G.ambT);
@@ -1572,7 +2062,7 @@
         for (var j = 0; j < L.torches.length; j++) {
           var tx = L.torches[j];
           if (tx < viewL - 80 || tx > viewR + 80) continue;
-          drawTorch(g, tx, 252, t, j, theme);
+          drawTorch(g, tx, 300, t, j, theme);
         }
       }
       /* 무너지는 발판 아래 먼지 없음 — 발판 자체에서 표현 */
@@ -1688,10 +2178,86 @@
         rr(g, x + w - 10, y + 14, 10, 26, 5); g.fill(); g.stroke();
         g.restore();
       }
+      /* 2층·3층 복층 바닥 (둥근 석판 회랑) */
+      for (i = 0; i < G.solids.length; i++) {
+        var sf = G.solids[i];
+        if (sf.type !== 'floor') continue;
+        var fx = sf.x, fy = sf.y, fw = sf.w, fh = sf.h;
+        g.save();
+        /* 아래쪽 그림자 */
+        g.fillStyle = 'rgba(10,4,18,.32)';
+        rr(g, fx + 3, fy + 9, fw, fh, 10); g.fill();
+        /* 몸통 */
+        var fgr = g.createLinearGradient(0, fy, 0, fy + fh);
+        fgr.addColorStop(0, pc.hi); fgr.addColorStop(0.35, pc.main); fgr.addColorStop(1, pc.dark);
+        g.fillStyle = fgr;
+        rr(g, fx, fy, fw, fh, 10); g.fill();
+        g.strokeStyle = pc.edge; g.lineWidth = 2.6;
+        rr(g, fx + 1, fy + 1, fw - 2, fh - 2, 9); g.stroke();
+        /* 윗면 반짝 하이라이트 */
+        g.strokeStyle = 'rgba(255,255,255,.62)'; g.lineWidth = 2.4; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(fx + 8, fy + 4.4); g.lineTo(fx + fw - 8, fy + 4.4); g.stroke();
+        /* 아랫면 둥근 장식 (코벨) */
+        g.fillStyle = pc.dark; g.strokeStyle = pc.edge; g.lineWidth = 1.6;
+        for (var dx2 = fx + 22; dx2 < fx + fw - 26; dx2 += 46) {
+          rr(g, dx2, fy + fh - 6, 16, 9, 4.5); g.fill(); g.stroke();
+        }
+        /* 벽돌 줄눈 */
+        g.strokeStyle = pc.line; g.lineWidth = 1.8;
+        for (var jx = fx + 34; jx < fx + fw - 16; jx += 52) {
+          g.beginPath(); g.moveTo(jx, fy + 7); g.lineTo(jx, fy + fh - 8); g.stroke();
+        }
+        /* 옆 끝 기둥 머리 */
+        g.fillStyle = pc.hi; g.strokeStyle = pc.edge; g.lineWidth = 2;
+        rr(g, fx - 3, fy, 12, fh + 4, 5); g.fill(); g.stroke();
+        rr(g, fx + fw - 9, fy, 12, fh + 4, 5); g.fill(); g.stroke();
+        g.restore();
+      }
+      /* 움직이는 석판 · 리프트 */
+      for (i = 0; i < G.movers.length; i++) {
+        var mv = G.movers[i];
+        var mx = mv.x, my = mv.y, mw = mv.w;
+        g.save();
+        /* 이동 궤적 안내 */
+        g.strokeStyle = 'rgba(255,230,160,.42)'; g.lineWidth = 2; g.setLineDash([5, 6]);
+        if (mv.axis === 'h') {
+          g.beginPath(); g.moveTo(mv.baseX - mv.dist + 6, my + 3); g.lineTo(mv.baseX + mv.dist + mw - 6, my + 3); g.stroke();
+        } else {
+          g.beginPath(); g.moveTo(mx + 4, mv.baseY - mv.dist); g.lineTo(mx + 4, mv.baseY + mv.dist + 16); g.stroke();
+          g.beginPath(); g.moveTo(mx + mw - 4, mv.baseY - mv.dist); g.lineTo(mx + mw - 4, mv.baseY + mv.dist + 16); g.stroke();
+        }
+        g.setLineDash([]);
+        /* 그림자 */
+        g.fillStyle = 'rgba(10,4,18,.3)';
+        rr(g, mx + 3, my + 8, mw, 16, 8); g.fill();
+        /* 금테 두른 마법 석판 */
+        var mg = g.createLinearGradient(0, my, 0, my + 16);
+        mg.addColorStop(0, '#fff0c8'); mg.addColorStop(0.45, '#e0a95e'); mg.addColorStop(1, '#8a5230');
+        g.fillStyle = mg;
+        rr(g, mx, my, mw, 16, 8); g.fill();
+        g.strokeStyle = '#3a1f14'; g.lineWidth = 2.6; rr(g, mx + 1, my + 1, mw - 2, 14, 7); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.65)'; g.lineWidth = 2; rr(g, mx + 4, my + 4, mw - 8, 8, 4); g.stroke();
+        /* 가운데 마법 보석 */
+        var mgx = mx + mw / 2, mgy = my + 8;
+        g.fillStyle = 'rgba(120,240,255,.3)'; circle(g, mgx, mgy, 15 + Math.sin(t * 5) * 2); g.fill();
+        g.fillStyle = '#7fe9ff'; g.strokeStyle = '#175a70'; g.lineWidth = 1.6;
+        drawStarShape(g, mgx, mgy, 6.5, 3, 4); g.fill(); g.stroke();
+        /* 진행 방향 화살표 */
+        g.fillStyle = 'rgba(255,240,180,' + (0.55 + 0.35 * Math.sin(t * 6)) + ')';
+        if (mv.axis === 'h') {
+          var ax0 = mx + mw - 20;
+          g.beginPath(); g.moveTo(ax0, mgy - 4); g.lineTo(ax0 + 7, mgy); g.lineTo(ax0, mgy + 4); g.closePath(); g.fill();
+          g.beginPath(); g.moveTo(ax0 + 8, mgy - 4); g.lineTo(ax0 + 15, mgy); g.lineTo(ax0 + 8, mgy + 4); g.closePath(); g.fill();
+        } else {
+          var ay0 = my - 9;
+          g.beginPath(); g.moveTo(mgx - 5, ay0 + 5); g.lineTo(mgx, ay0 - 4); g.lineTo(mgx + 5, ay0 + 5); g.closePath(); g.fill();
+        }
+        g.restore();
+      }
       /* 플랫폼 · 블록 · 무너지는 발판 */
       for (i = 0; i < G.solids.length; i++) {
         var s2 = G.solids[i];
-        if (s2.type === 'ground' || s2.type === 'gate') continue;
+        if (s2.type === 'ground' || s2.type === 'gate' || s2.type === 'floor' || s2.type === 'mover') continue;
         if (s2.type === 'crumble' && !s2.active) {
           /* 흐릿한 재생성 표시 */
           g.save();
@@ -1830,6 +2396,7 @@
       var pc = platColors(G.level.theme);
       for (var i = 0; i < G.gates.length; i++) {
         var gt = G.gates[i];
+        var open = gateIsOpen(gt);
         g.save();
         /* 문틀 (위쪽 아치형 상인방 + 양쪽 기둥) */
         g.fillStyle = pc.main; g.strokeStyle = pc.edge; g.lineWidth = 2.4;
@@ -1843,34 +2410,39 @@
           var bx = gt.x + 2 + b * ((gt.w - 4) / 3);
           var yTop = gt.y - lift, yBot = gt.y + gt.h - lift;
           var barG = g.createLinearGradient(bx - 3, 0, bx + 3, 0);
-          barG.addColorStop(0, '#6a7098'); barG.addColorStop(0.5, '#d8dcf0'); barG.addColorStop(1, '#6a7098');
+          if (gt.inverted) { barG.addColorStop(0, '#8a6a3a'); barG.addColorStop(0.5, '#ffe6a8'); barG.addColorStop(1, '#8a6a3a'); }
+          else { barG.addColorStop(0, '#6a7098'); barG.addColorStop(0.5, '#d8dcf0'); barG.addColorStop(1, '#6a7098'); }
           g.fillStyle = barG;
           rr(g, bx - 3, yTop, 6, yBot - yTop, 3); g.fill();
           g.strokeStyle = '#2c2c4a'; g.lineWidth = 1.6; rr(g, bx - 3, yTop, 6, yBot - yTop, 3); g.stroke();
           /* 바닥 뾰족 장식 */
-          g.fillStyle = '#c8cce8'; g.strokeStyle = '#2c2c4a';
+          g.fillStyle = gt.inverted ? '#ffe6a8' : '#c8cce8'; g.strokeStyle = '#2c2c4a';
           g.beginPath(); g.moveTo(bx - 4, yBot); g.lineTo(bx, yBot + 8); g.lineTo(bx + 4, yBot); g.closePath(); g.fill(); g.stroke();
         }
         /* 가로대 */
-        g.fillStyle = '#8f94bc'; g.strokeStyle = '#2c2c4a'; g.lineWidth = 1.6;
+        g.fillStyle = gt.inverted ? '#c9985a' : '#8f94bc'; g.strokeStyle = '#2c2c4a'; g.lineWidth = 1.6;
         for (var hb = 0; hb < 3; hb++) {
           var hy = gt.y + 22 + hb * 38 - lift;
           rr(g, gt.x - 3, hy - 3, gt.w + 6, 6, 3); g.fill(); g.stroke();
         }
         g.restore();
         /* 자물쇠 표시 (닫혀 있을 때) */
-        if (gt.openT <= 0) {
+        if (!open) {
           g.globalAlpha = 0.9;
           g.fillStyle = '#ffd66b'; g.strokeStyle = '#8a5a10'; g.lineWidth = 2;
           circle(g, gt.x + gt.w / 2, gt.y + 58, 10); g.fill(); g.stroke();
           g.fillStyle = '#5a3220'; circle(g, gt.x + gt.w / 2, gt.y + 58, 3.4); g.fill();
         }
         g.restore();
-        /* 열린 동안 남은 시간 막대 */
-        if (gt.openT > 0) {
-          var ratio = clamp(gt.openT / gt.hold, 0, 1);
-          g.fillStyle = 'rgba(20,8,20,.55)'; rr(g, gt.x - 8, gt.y - 42, gt.w + 16, 8, 4); g.fill();
-          g.fillStyle = '#7bffb0'; rr(g, gt.x - 6, gt.y - 40, (gt.w + 12) * ratio, 4, 2); g.fill();
+        /* 남은 시간 막대 (열림 유지 / 닫힘 유지) */
+        if (!gt.inverted && open) {
+          var ratio = clamp(gt.timer / gt.hold, 0, 1);
+          g.fillStyle = 'rgba(20,8,20,.55)'; rr(g, gt.x - 8, gt.y - 44, gt.w + 16, 9, 4.5); g.fill();
+          g.fillStyle = ratio < 0.34 ? '#ffb36b' : '#7bffb0'; rr(g, gt.x - 6, gt.y - 42, (gt.w + 12) * ratio, 5, 2.5); g.fill();
+        } else if (gt.inverted && !open) {
+          var ratio2 = clamp(gt.closedT / gt.hold, 0, 1);
+          g.fillStyle = 'rgba(20,8,20,.55)'; rr(g, gt.x - 8, gt.y - 44, gt.w + 16, 9, 4.5); g.fill();
+          g.fillStyle = '#ff8a6b'; rr(g, gt.x - 6, gt.y - 42, (gt.w + 12) * ratio2, 5, 2.5); g.fill();
         }
       }
     }
@@ -1878,22 +2450,199 @@
     function drawSwitches(g, t) {
       for (var i = 0; i < G.switches.length; i++) {
         var sw = G.switches[i];
-        var active = sw.gate && sw.gate.openT > 0;
+        var active = sw.gate && (sw.mode === 'close' ? sw.gate.closedT > 0 : gateIsOpen(sw.gate));
         g.save();
         /* 받침 */
-        g.fillStyle = '#7a4a32'; g.strokeStyle = '#3a1f14'; g.lineWidth = 2;
+        g.fillStyle = sw.mode === 'close' ? '#5a2f4a' : '#7a4a32'; g.strokeStyle = '#3a1f14'; g.lineWidth = 2;
         rr(g, sw.x - 26, sw.y - 8, 52, 10, 5); g.fill(); g.stroke();
-        /* 금빛 버튼 */
+        /* 버튼 (밟으면 눌림) */
         var by = sw.y - 10 - (active ? 0 : 4);
         var bg = g.createRadialGradient(sw.x - 6, by - 4, 2, sw.x, by + 2, 22);
-        bg.addColorStop(0, '#fff6c8'); bg.addColorStop(0.5, '#ffd66b'); bg.addColorStop(1, '#d08a10');
+        if (sw.mode === 'close') { bg.addColorStop(0, '#ffe0e8'); bg.addColorStop(0.5, '#ff8aa0'); bg.addColorStop(1, '#b03a5a'); }
+        else if (sw.hold <= 6) { bg.addColorStop(0, '#fff0c8'); bg.addColorStop(0.5, '#ffb04d'); bg.addColorStop(1, '#d06a10'); }
+        else { bg.addColorStop(0, '#fff6c8'); bg.addColorStop(0.5, '#ffd66b'); bg.addColorStop(1, '#d08a10'); }
         g.fillStyle = bg; g.strokeStyle = '#8a5a10'; g.lineWidth = 2.4;
         ellipse(g, sw.x, by + 2, 18, 10, 0); g.fill(); g.stroke();
         /* 보석 */
-        g.fillStyle = active ? '#7bffb0' : '#ff4d67';
+        g.fillStyle = active ? (sw.mode === 'close' ? '#ff8a6b' : '#7bffb0') : (sw.mode === 'close' ? '#ffd0d8' : '#ff4d67');
         circle(g, sw.x, by, 6); g.fill();
         g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 2;
         g.beginPath(); g.arc(sw.x, by, 9 + Math.sin(t * 5) * 1.5, 0, TAU); g.stroke();
+        /* 빠른 스위치(<=6초)는 ⚡ 표시 */
+        if (sw.mode !== 'close' && sw.hold <= 6) {
+          g.font = '900 13px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.lineWidth = 3.5; g.strokeStyle = 'rgba(40,14,6,.85)'; g.lineJoin = 'round';
+          g.strokeText('⚡빨리!', sw.x, sw.y - 34);
+          g.fillStyle = '#ffd66b'; g.fillText('⚡빨리!', sw.x, sw.y - 34);
+        }
+        g.restore();
+      }
+    }
+
+    /* ── 사다리 ───────────────────────────────────── */
+    function drawLadders(g, t) {
+      for (var i = 0; i < G.ladders.length; i++) {
+        var L = G.ladders[i];
+        var top = L.top, bot = L.bottom + 2;
+        g.save();
+        /* 뒤쪽 나무 기둥 2개 */
+        for (var s = -1; s <= 1; s += 2) {
+          var rx = L.x + s * 13;
+          g.strokeStyle = '#3a1f14'; g.lineWidth = 9; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(rx, top - 8); g.lineTo(rx, bot); g.stroke();
+          g.strokeStyle = '#a86a3c'; g.lineWidth = 5;
+          g.beginPath(); g.moveTo(rx, top - 8); g.lineTo(rx, bot); g.stroke();
+          g.strokeStyle = 'rgba(255,220,170,.5)'; g.lineWidth = 1.6;
+          g.beginPath(); g.moveTo(rx - 1.4, top - 4); g.lineTo(rx - 1.4, bot - 4); g.stroke();
+        }
+        /* 발판 가로대 */
+        for (var ry = top + 12; ry < bot - 4; ry += 21) {
+          g.strokeStyle = '#3a1f14'; g.lineWidth = 8; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(L.x - 13, ry); g.lineTo(L.x + 13, ry); g.stroke();
+          g.strokeStyle = '#ffd88a'; g.lineWidth = 4.4;
+          g.beginPath(); g.moveTo(L.x - 12, ry); g.lineTo(L.x + 12, ry); g.stroke();
+        }
+        /* 꼭대기 안내 표시 (↑ / ↓) */
+        var pulse = 0.55 + 0.45 * Math.sin(t * 4 + i);
+        g.globalAlpha = pulse;
+        g.fillStyle = '#fff4c8'; g.strokeStyle = '#3a1f14'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(L.x, top - 18); g.lineTo(L.x + 8, top - 6); g.lineTo(L.x - 8, top - 6); g.closePath(); g.fill(); g.stroke();
+        g.globalAlpha = 1;
+        g.restore();
+      }
+    }
+
+    /* ── 스프링 도약 발판 ─────────────────────────── */
+    function drawSprings(g, t) {
+      for (var i = 0; i < G.springs.length; i++) {
+        var sp = G.springs[i];
+        var sq = sp.anim;                       /* 누른 직후 1 → 0 */
+        var padY = sp.y - 10 + sq * 6;
+        g.save();
+        /* 바람 기둥 (위로 솟는 화살표 물결) */
+        var topH = Math.min(210, sp.power * 0.2);
+        for (var k = 0; k < 4; k++) {
+          var ph = ((t * 2.2 + k * 0.26) % 1);
+          var wy = sp.y - 26 - ph * topH;
+          var wa = Math.sin(ph * Math.PI) * 0.5;
+          g.strokeStyle = 'rgba(180,240,255,' + wa + ')'; g.lineWidth = 3; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(sp.x - 9, wy + 7); g.lineTo(sp.x, wy); g.lineTo(sp.x + 9, wy + 7); g.stroke();
+        }
+        /* 받침 그림자 */
+        g.fillStyle = 'rgba(20,8,20,.3)'; ellipse(g, sp.x, sp.y, 24, 5, 0); g.fill();
+        /* 스프링 코일 */
+        g.strokeStyle = '#5a3a1a'; g.lineWidth = 2.4; g.lineJoin = 'round';
+        g.beginPath();
+        for (var c = 0; c <= 6; c++) {
+          var cy = sp.y - 2 - (c / 6) * (sp.y - padY - 3);
+          var cx = sp.x + (c % 2 === 0 ? -13 : 13);
+          if (c === 0) g.moveTo(cx, cy); else g.lineTo(cx, cy);
+        }
+        g.stroke();
+        /* 둥근 빨강·금색 도약 발판 */
+        var pg = g.createLinearGradient(0, padY - 12, 0, padY + 3);
+        pg.addColorStop(0, '#fff0c0'); pg.addColorStop(0.4, '#ffb44d'); pg.addColorStop(1, '#d8455a');
+        g.fillStyle = pg; g.strokeStyle = '#3a1f14'; g.lineWidth = 2.6;
+        ellipse(g, sp.x, padY, 24, 10, 0); g.fill(); g.stroke();
+        g.fillStyle = 'rgba(255,255,255,.65)';
+        ellipse(g, sp.x - 7, padY - 3.4, 9, 3.2, -0.15); g.fill();
+        g.fillStyle = '#fff8dc';
+        drawStarShape(g, sp.x + 8, padY - 1, 4.6, 2, 4); g.fill();
+        g.restore();
+      }
+    }
+
+    /* ── 왕복 칼날 함정 (톱날 · 초퍼) ─────────────── */
+    function drawBlades(g, theme, t) {
+      for (var i = 0; i < G.blades.length; i++) {
+        var b = G.blades[i];
+        bladePos(b);
+        g.save();
+        if (b.type === 'saw') {
+          /* 바닥 레일 */
+          var ry = b.y - 2;
+          g.strokeStyle = 'rgba(40,20,14,.55)'; g.lineWidth = 5; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(b.x - b.range, ry); g.lineTo(b.x + b.range, ry); g.stroke();
+          g.strokeStyle = 'rgba(255,220,160,.75)'; g.lineWidth = 2; g.setLineDash([7, 6]);
+          g.beginPath(); g.moveTo(b.x - b.range, ry); g.lineTo(b.x + b.range, ry); g.stroke(); g.setLineDash([]);
+          /* 양끝 스토퍼 */
+          g.fillStyle = '#ffd66b'; g.strokeStyle = '#3a1f14'; g.lineWidth = 2;
+          circle(g, b.x - b.range, ry - 4, 5); g.fill(); g.stroke();
+          circle(g, b.x + b.range, ry - 4, 5); g.fill(); g.stroke();
+          /* 회전 톱날 */
+          g.translate(b.bx, b.by);
+          g.fillStyle = 'rgba(20,8,20,.28)'; ellipse(g, 2, 20, 20, 5, 0); g.fill();
+          g.save(); g.rotate(b.ang);
+          for (var k = 0; k < 10; k++) {
+            var a = k / 10 * TAU;
+            g.fillStyle = '#d8dcf0'; g.strokeStyle = '#3a4066'; g.lineWidth = 1.6;
+            g.beginPath();
+            g.moveTo(Math.cos(a - 0.18) * 15, Math.sin(a - 0.18) * 15);
+            g.lineTo(Math.cos(a) * 23 + Math.cos(a + 0.5) * 3, Math.sin(a) * 23 + Math.sin(a + 0.5) * 3);
+            g.lineTo(Math.cos(a + 0.18) * 15, Math.sin(a + 0.18) * 15);
+            g.closePath(); g.fill(); g.stroke();
+          }
+          var dg = g.createRadialGradient(-5, -5, 2, 0, 0, 16);
+          dg.addColorStop(0, '#ffffff'); dg.addColorStop(0.55, '#c8cce8'); dg.addColorStop(1, '#7a82b0');
+          g.fillStyle = dg; g.strokeStyle = '#2c2c4a'; g.lineWidth = 2.2;
+          circle(g, 0, 0, 15); g.fill(); g.stroke();
+          g.restore();
+          g.fillStyle = '#ffd66b'; g.strokeStyle = '#8a5a10'; g.lineWidth = 1.8;
+          circle(g, 0, 0, 5); g.fill(); g.stroke();
+        } else {
+          /* 천장에 매달린 초퍼(왕복 칼날) */
+          g.strokeStyle = 'rgba(60,40,30,.85)'; g.lineWidth = 5; g.setLineDash([5, 5]);
+          g.beginPath(); g.moveTo(b.x, 0); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]);
+          /* 회전축 금장 브래킷 */
+          g.fillStyle = '#ffd66b'; g.strokeStyle = '#3a1f14'; g.lineWidth = 2.2;
+          circle(g, b.x, b.y, 8); g.fill(); g.stroke();
+          /* 흔들리는 막대 */
+          g.translate(b.x, b.y);
+          g.rotate(-b.ang);
+          g.strokeStyle = '#3a1f14'; g.lineWidth = 8; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, b.len - 6); g.stroke();
+          g.strokeStyle = '#a86a3c'; g.lineWidth = 4.4;
+          g.beginPath(); g.moveTo(0, 0); g.lineTo(0, b.len - 8); g.stroke();
+          /* 초승달 도끼날 */
+          g.translate(0, b.len);
+          var ag = g.createLinearGradient(-22, 0, 22, 0);
+          ag.addColorStop(0, '#7a82b0'); ag.addColorStop(0.5, '#ffffff'); ag.addColorStop(1, '#7a82b0');
+          g.fillStyle = ag; g.strokeStyle = '#2c2c4a'; g.lineWidth = 2.4; g.lineJoin = 'round';
+          g.beginPath();
+          g.moveTo(-24, -6);
+          g.quadraticCurveTo(0, 18, 24, -6);
+          g.quadraticCurveTo(12, 4, 0, 4);
+          g.quadraticCurveTo(-12, 4, -24, -6);
+          g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = '#ffd66b'; g.strokeStyle = '#8a5a10'; g.lineWidth = 1.8;
+          circle(g, 0, -7, 6); g.fill(); g.stroke();
+          g.strokeStyle = 'rgba(255,255,255,.9)'; g.lineWidth = 2; g.lineCap = 'round';
+          g.beginPath(); g.arc(0, -6, 17, 0.25, 2.9); g.stroke();
+        }
+        g.restore();
+      }
+    }
+
+    /* ── 보너스 보석 ──────────────────────────────── */
+    function drawGems(g, t) {
+      for (var i = 0; i < G.gems.length; i++) {
+        var gm = G.gems[i];
+        if (gm.taken) continue;
+        var bob = Math.sin(t * 3.2 + gm.bob) * 3;
+        g.save();
+        g.translate(gm.x, gm.y + bob);
+        var gl = g.createRadialGradient(0, 0, 2, 0, 0, 26);
+        gl.addColorStop(0, 'rgba(130,240,255,.45)'); gl.addColorStop(1, 'rgba(130,240,255,0)');
+        g.fillStyle = gl; circle(g, 0, 0, 26); g.fill();
+        g.rotate(Math.sin(t * 1.6 + gm.bob) * 0.22);
+        g.fillStyle = '#7fe9ff'; g.strokeStyle = '#175a70'; g.lineWidth = 2.2; g.lineJoin = 'round';
+        g.beginPath();
+        g.moveTo(0, -13); g.lineTo(10, -3); g.lineTo(0, 13); g.lineTo(-10, -3); g.closePath();
+        g.fill(); g.stroke();
+        g.fillStyle = 'rgba(255,255,255,.75)';
+        g.beginPath(); g.moveTo(0, -13); g.lineTo(10, -3); g.lineTo(0, -1); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.9)';
+        drawStarShape(g, 8, -10, 4, 1.6, 4); g.fill();
         g.restore();
       }
     }
@@ -1928,6 +2677,40 @@
         g.beginPath(); g.arc(0, 2, 10, Math.PI * 1.05, Math.PI * 1.45); g.stroke();
         g.fillStyle = 'rgba(255,255,255,.9)';
         drawStarShape(g, 12, -14, 4, 1.6, 4); g.fill();
+        g.restore();
+      }
+      /* 황금 물약 (최대 체력 +1) */
+      for (var e = 0; e < G.elixirs.length; e++) {
+        var el = G.elixirs[e];
+        if (el.taken) continue;
+        var ebob = Math.sin(t * 3.2 + el.bob) * 3.5;
+        g.save();
+        g.translate(el.x, el.y + ebob);
+        var egl = g.createRadialGradient(0, 0, 4, 0, 0, 42);
+        egl.addColorStop(0, 'rgba(255,225,110,.6)'); egl.addColorStop(0.5, 'rgba(255,200,80,.22)'); egl.addColorStop(1, 'rgba(255,200,80,0)');
+        g.fillStyle = egl; circle(g, 0, 0, 42); g.fill();
+        /* 회전 빛살 */
+        g.save(); g.rotate(t * 1.4);
+        g.fillStyle = 'rgba(255,244,190,.4)';
+        for (var r = 0; r < 4; r++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -3); g.lineTo(30, 0); g.lineTo(0, 3); g.closePath(); g.fill(); }
+        g.restore();
+        /* 유리병 몸통 */
+        g.fillStyle = 'rgba(255,250,220,.55)'; g.strokeStyle = '#6a4a10'; g.lineWidth = 2.6;
+        circle(g, 0, 2, 16); g.fill(); g.stroke();
+        g.save(); circle(g, 0, 2, 14); g.clip();
+        g.fillStyle = '#ffd23d'; g.fillRect(-15, 0, 30, 20);
+        g.fillStyle = '#fff3b0'; rr(g, -11, 1, 22, 5, 2.5); g.fill();
+        g.restore();
+        /* 목 · 금마개 */
+        g.fillStyle = 'rgba(255,252,235,.6)'; g.strokeStyle = '#6a4a10'; g.lineWidth = 2.2;
+        rr(g, -5, -18, 10, 10, 3); g.fill(); g.stroke();
+        g.fillStyle = '#ffe06b'; rr(g, -7, -25, 14, 9, 4); g.fill(); g.stroke();
+        /* 하이라이트 · 별 */
+        g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 2.6; g.lineCap = 'round';
+        g.beginPath(); g.arc(0, 2, 11, Math.PI * 1.05, Math.PI * 1.45); g.stroke();
+        g.fillStyle = '#fffbe0';
+        drawStarShape(g, 13, -15, 5.5, 2.2, 4); g.fill();
+        drawStarShape(g, -14, 12, 3.6, 1.5, 4); g.fill();
         g.restore();
       }
     }
@@ -2164,6 +2947,12 @@
         drawInvulnRing(g, p, t);
         return;
       }
+      if (p.onLadder) {
+        drawPrinceLadder(g, p, t);
+        g.restore();
+        drawInvulnRing(g, p, t);
+        return;
+      }
 
       g.scale(p.dir, 1);
       if (p.squash > 0) g.scale(1 + p.squash * 0.35, 1 - p.squash * 0.4);
@@ -2365,6 +3154,53 @@
       ellipse(g, 0, -58.4, 5.4, 4.4, 0); g.fill(); g.stroke();
     }
 
+    function drawPrinceLadder(g, p, t) {
+      /* 사다리를 잡고 오르내리는 자세: 사다리를 향해 몸을 붙이고 팔·다리가 번갈아 오름 */
+      var ol = '#3a1c12';
+      var skin = '#f2c48d', tunic = '#fff1d6', sash = '#e0455a', pants = '#3b5fc9', boot = '#7a4a2a';
+      var cape = '#7a4bd6', turban = '#fff8ec', gold = '#ffd66b';
+      var climbPh = p.runT * 7.5;
+      var alt = Math.sin(climbPh);
+      var armL = alt * 8, armR = -alt * 8, legL = -alt * 6, legR = alt * 6;
+      g.scale(1, 1);
+      /* 망토 */
+      g.fillStyle = cape; g.strokeStyle = '#3c1f78'; g.lineWidth = 2.4; g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(-6, -44);
+      g.quadraticCurveTo(-18, -32, -14, -10);
+      g.quadraticCurveTo(-7, -6, -4, -16);
+      g.closePath(); g.fill(); g.stroke();
+      /* 다리 (가로대를 번갈아 딛음) */
+      drawLimb(g, -3, -24, -6, -13 + legL * 0.5, 8.5, pants, ol);
+      drawLimb(g, -6, -13 + legL * 0.5, -5, -4 + legL, 7.5, pants, ol);
+      ellipse(g, -3, -2 + legL, 7.5, 4.2, 0); g.fillStyle = boot; g.fill(); g.strokeStyle = ol; g.lineWidth = 2; g.stroke();
+      drawLimb(g, 3, -24, 6, -13 + legR * 0.5, 8.5, pants, ol);
+      drawLimb(g, 6, -13 + legR * 0.5, 5, -4 + legR, 7.5, pants, ol);
+      ellipse(g, 7, -2 + legR, 7.5, 4.2, 0); g.fill(); g.stroke();
+      /* 몸통 */
+      g.fillStyle = tunic; g.strokeStyle = ol; g.lineWidth = 2.4;
+      rr(g, -9, -44, 18, 24, 8); g.fill(); g.stroke();
+      g.fillStyle = sash; rr(g, -9.5, -29, 19, 6, 3); g.fill(); g.strokeStyle = ol; g.lineWidth = 2; rr(g, -9.5, -29, 19, 6, 3); g.stroke();
+      /* 머리 */
+      g.fillStyle = skin; g.strokeStyle = ol; g.lineWidth = 2.4;
+      circle(g, 1, -52, 10); g.fill(); g.stroke();
+      g.fillStyle = '#2a1410'; circle(g, 5, -53, 2); g.fill();
+      g.strokeStyle = ol; g.lineWidth = 1.8; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(3, -48.4); g.lineTo(8, -49); g.stroke();
+      g.fillStyle = turban; g.strokeStyle = '#8a6a3a'; g.lineWidth = 2.2;
+      ellipse(g, 0, -59, 12.5, 7.6, -0.08); g.fill(); g.stroke();
+      ellipse(g, 3, -63, 9, 5.6, 0.14); g.fill(); g.stroke();
+      g.fillStyle = gold; rr(g, -9, -57, 21, 4, 2); g.fill();
+      g.fillStyle = '#ff8a5c'; g.strokeStyle = '#8a3a1a'; g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(-3, -65); g.quadraticCurveTo(-13, -76, -7, -84); g.quadraticCurveTo(3, -76, 1, -65); g.closePath(); g.fill(); g.stroke();
+      /* 팔 (가로대를 번갈아 잡음) */
+      drawLimb(g, -4, -41, -9 + armL * 0.4, -55 - armL * 0.5, 6.4, skin, ol);
+      drawLimb(g, 4, -41, 9 + armR * 0.4, -55 - armR * 0.5, 6.4, skin, ol);
+      g.fillStyle = skin; g.strokeStyle = ol; g.lineWidth = 2;
+      ellipse(g, -9 + armL * 0.4, -56 - armL * 0.5, 4.8, 4, 0); g.fill(); g.stroke();
+      ellipse(g, 9 + armR * 0.4, -56 - armR * 0.5, 4.8, 4, 0); g.fill(); g.stroke();
+    }
+
     function drawPrinceClimb(g, p, t) {
       var c = p.climb;
       var k = clamp(c.t / c.dur, 0, 1);
@@ -2458,6 +3294,7 @@
       if (G.state !== 'playing') return;
       var p = G.player;
       if (p && p.hanging) { G.keys.up = true; return; }
+      if (p && p.onLadder) { G.keys.up = true; return; }
       G.jumpQueued = true;
     }
     function bindHold(btn, onDown, onUp) {
@@ -2475,7 +3312,13 @@
     }
     bindHold(leftBtn, function () { G.keys.left = true; }, function () { G.keys.left = false; });
     bindHold(rightBtn, function () { G.keys.right = true; }, function () { G.keys.right = false; });
-    bindHold(jumpBtn, function () { G.keys.jumpHeld = true; tapJump(); }, function () { G.keys.jumpHeld = false; });
+    bindHold(downBtn, function () { G.keys.down = true; }, function () { G.keys.down = false; });
+    bindHold(jumpBtn, function () {
+      G.keys.jumpHeld = true;
+      var p = G.player;
+      if (p && (p.hanging || p.onLadder || (p.onGround && ladderAt(p, 'up')))) { G.keys.up = true; return; }
+      tapJump();
+    }, function () { G.keys.jumpHeld = false; G.keys.up = false; });
     bindHold(atkBtn, function () { if (G.state === 'playing') G.attackQueued = true; });
     bindHold(blkBtn, function () { G.keys.block = true; }, function () { G.keys.block = false; });
 
@@ -2504,10 +3347,17 @@
       if (c === 'ArrowLeft' || c === 'KeyA') { G.keys.left = true; e.preventDefault(); }
       else if (c === 'ArrowRight' || c === 'KeyD') { G.keys.right = true; e.preventDefault(); }
       else if (c === 'ArrowDown' || c === 'KeyS') { G.keys.down = true; e.preventDefault(); }
-      else if (c === 'Space' || c === 'ArrowUp' || c === 'KeyW') {
+      else if (c === 'Space') {
         e.preventDefault();
         G.keys.jumpHeld = true;
         if (G.player && G.player.hanging) G.keys.up = true;
+        else if (!e.repeat) G.jumpQueued = true;
+      } else if (c === 'ArrowUp' || c === 'KeyW') {
+        e.preventDefault();
+        G.keys.jumpHeld = true;
+        var p = G.player;
+        /* 난간·사다리에서는 ↑ = 오르기, 그 밖에는 점프 */
+        if (p && (p.hanging || p.onLadder || (p.onGround && ladderAt(p, 'up')))) G.keys.up = true;
         else if (!e.repeat) G.jumpQueued = true;
       } else if (c === 'KeyZ') {
         e.preventDefault();
@@ -2537,10 +3387,11 @@
       palms: STAGES[0].palms, torches: [], exit: STAGES[0].exit
     };
     G.solids = STAGES[0].grounds.map(function (gseg) { return { x: gseg[0], y: FLOOR_Y, w: gseg[1] - gseg[0], h: 60, type: 'ground' }; });
-    G.player = { px: 70, py: FLOOR_Y, vx: 0, vy: 0, dir: 1, onGround: true, ground: null, invuln: 99, hanging: false, climb: null, block: false, attackT: 0, runT: 0, blinkT: 2, squash: 0, hurtT: 0, jumpBuf: 0, coyote: 0, hangCd: 0, attackCd: 0, attackHit: false, jumping: false, safe: { x: 70, y: FLOOR_Y } };
+    G.player = { px: 70, py: FLOOR_Y, vx: 0, vy: 0, dir: 1, onGround: true, ground: null, invuln: 99, hanging: false, climb: null, onLadder: null, block: false, attackT: 0, runT: 0, blinkT: 2, squash: 0, hurtT: 0, jumpBuf: 0, coyote: 0, hangCd: 0, attackCd: 0, attackHit: false, jumping: false, safe: { x: 70, y: FLOOR_Y } };
     G.gates = []; G.switches = []; G.potions = []; G.guards = []; G.spikes = [];
+    G.elixirs = []; G.gems = []; G.ladders = []; G.springs = []; G.movers = []; G.blades = []; G.chains = {};
     G.timeLeft = STAGES[0].time;
-    G.hp = START_HP;
+    G.hp = START_HP; G.maxHp = MAX_HP;
     syncHud();
     updateTitleResumeUi();
     G.lastTs = 0;
@@ -2551,20 +3402,28 @@
       state: function () {
         var p = G.player;
         return {
-          state: G.state, win: G.win, stage: G.stageIdx + 1, score: G.score, hp: G.hp, maxHp: MAX_HP,
+          state: G.state, win: G.win, stage: G.stageIdx + 1, score: G.score, hp: G.hp, maxHp: G.maxHp,
           timeLeft: Math.max(0, G.timeLeft), overlay: overlay.classList.contains('show'), overlayTitle: ovTitle.textContent,
           banner: bannerEl.textContent, best: G.best, failed: !!G.failed,
           cam: Math.round(G.camX), levelW: G.level ? G.level.w : 0,
           player: p ? {
             x: Math.round(p.px), y: Math.round(p.py), vx: Math.round(p.vx), vy: Math.round(p.vy), dir: p.dir,
-            onGround: !!p.onGround, hanging: !!p.hanging, climbing: !!p.climb, block: !!p.block,
+            onGround: !!p.onGround, hanging: !!p.hanging, climbing: !!p.climb, onLadder: !!p.onLadder, block: !!p.block,
             attacking: p.attackT > 0, invuln: p.invuln > 0, safeX: Math.round(p.safe.x), safeY: Math.round(p.safe.y)
           } : null,
           guards: G.guards.map(function (gd) { return { x: Math.round(gd.x), y: Math.round(gd.y), hp: gd.hp, state: gd.state, face: gd.face, dead: gd.dead }; }),
-          gates: G.gates.map(function (gt) { return { id: gt.id, x: gt.x, y: gt.y, openT: +gt.openT.toFixed(2), anim: +gt.anim.toFixed(2) }; }),
-          switches: G.switches.map(function (sw) { return { x: sw.x, y: sw.y }; }),
+          gates: G.gates.map(function (gt) { return { id: gt.id, x: gt.x, y: gt.y, inverted: !!gt.inverted, open: gateIsOpen(gt), timer: +gt.timer.toFixed(2), closedT: +gt.closedT.toFixed(2), anim: +gt.anim.toFixed(2) }; }),
+          switches: G.switches.map(function (sw) { return { x: sw.x, y: sw.y, mode: sw.mode, hold: sw.hold }; }),
           potions: G.potions.map(function (po) { return { x: po.x, y: po.y, taken: po.taken }; }),
-          crumbles: G.solids.filter(function (s) { return s.type === 'crumble'; }).map(function (s) { return { x: s.x, y: s.y, w: s.w, active: s.active, shake: +s.shake.toFixed(2), respawnT: +s.respawnT.toFixed(2) }; }),
+          elixirs: G.elixirs.map(function (el) { return { x: el.x, y: el.y, taken: el.taken }; }),
+          gems: G.gems.map(function (gm) { return { x: gm.x, y: gm.y, taken: gm.taken }; }),
+          ladders: G.ladders.map(function (ld) { return { x: ld.x, top: ld.top, bottom: ld.bottom }; }),
+          springs: G.springs.map(function (sp) { return { x: sp.x, y: sp.y, power: sp.power }; }),
+          movers: G.movers.map(function (mv) { return { x: Math.round(mv.x), y: Math.round(mv.y), w: mv.w, axis: mv.axis, baseX: mv.baseX, baseY: mv.baseY, dist: mv.dist }; }),
+          blades: G.blades.map(function (bd) { var phv = G.ambT * bd.spd + bd.phase; var vel = bd.type === 'chopper' ? Math.cos(bd.ang) * Math.cos(phv) : Math.cos(phv); return { type: bd.type, x: Math.round(bd.bx), y: Math.round(bd.by), ang: +bd.ang.toFixed(2), vel: +vel.toFixed(3), range: bd.range, cx: bd.x, cy: bd.y, len: bd.len, amp: bd.amp, spd: bd.spd, half: bd.type === 'chopper' ? Math.sin(bd.amp) * bd.len : bd.range }; }),
+          spikes: G.spikes.map(function (sp) { var rem = 0; if (sp.type === 'pulse') { var ph = ((G.ambT + sp.phase) % 2.8); rem = ph < 1.0 ? 1.0 - ph : 2.8 - ph; } return { x: sp.x, y: sp.y, w: sp.w, type: sp.type, up: sp.up, rem: +rem.toFixed(2) }; }),
+          crumbles: G.solids.filter(function (s) { return s.type === 'crumble'; }).map(function (s) { return { x: s.x, y: s.y, w: s.w, active: s.active, shake: +s.shake.toFixed(2), respawnT: +s.respawnT.toFixed(2), chain: s.chain || null, order: s.order, chainDelay: +s.chainDelay.toFixed(2) }; }),
+          chains: Object.keys(G.chains).map(function (k) { return { id: k, triggered: G.chains[k].triggered }; }),
           exit: G.level ? G.level.exit : null
         };
       },
@@ -2572,14 +3431,14 @@
       retry: retryStage,
       setPlayer: function (x, y) {
         var p = G.player;
-        p.hanging = false; p.hang = null; p.climb = null; p.attackT = 0;
+        p.hanging = false; p.hang = null; p.climb = null; p.attackT = 0; p.onLadder = null;
         p.px = x; p.py = y; p.vx = 0; p.vy = 0; p.onGround = false; p.ground = null;
       },
       setTime: function (t) { G.timeLeft = Math.max(0, Number(t) || 0); },
       setStage: function (i) { if (G.state === 'playing' || G.state === 'clear' || G.state === 'over') { G.failed = false; G.state = 'playing'; overlayHide(); loadStage(clamp(i | 0, 0, STAGES.length - 1)); } },
       camera: function (x) { G.camX = clamp(x, 0, Math.max(0, G.level.w - W)); },
       stageInfo: function () {
-        return STAGES.map(function (s) { return { name: s.name, w: s.w, time: s.time, guards: s.guards.length, plats: s.plats.length, switches: s.switches.length, gates: s.gates.length, potions: s.potions.length, crypto: false }; });
+        return STAGES.map(function (s) { return { name: s.name, w: s.w, time: s.time, guards: s.guards.length, plats: s.plats.length, switches: s.switches.length, gates: s.gates.length, potions: s.potions.length, ladders: (s.ladders || []).length, springs: (s.springs || []).length, movers: (s.movers || []).length, blades: (s.blades || []).length, gems: (s.gems || []).length, elixirs: (s.elixirs || []).length, floors: s.floors, grounds: s.grounds, platsDef: s.plats, laddersDef: s.ladders, springsDef: s.springs, moversDef: s.movers, bladesDef: s.blades, spikesDef: s.spikes, gatesDef: s.gates, switchesDef: s.switches, exit: s.exit, start: s.start }; });
       }
     };
 
