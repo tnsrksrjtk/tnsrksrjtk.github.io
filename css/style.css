@@ -4058,3 +4058,61 @@ body.game-zoomed .td-footer{max-width:min(100%, calc((100dvh - 230px) * 2)) !imp
 @media (max-width:859px) and (orientation:landscape){
   body.game-zoomed .td-stage-wrap,#game-view:fullscreen .td-stage-wrap{max-width:min(100%, max(220px, calc((100dvh - 150px) * 2)))}
 }
+
+/* ── 2026-12-22: 저장하고 나가기 · 이어하기 안내 모달 ── */
+.save-modal-overlay{
+  position:fixed;inset:0;z-index:420;display:none;align-items:center;justify-content:center;padding:16px;
+  background:rgba(6,9,24,.74);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  box-sizing:border-box;overflow-y:auto;
+}
+.save-modal-overlay.show{display:flex;animation:fadeIn .16s ease}
+.save-modal-card{
+  width:100%;max-width:380px;text-align:center;padding:22px 20px 18px;border-radius:20px;box-sizing:border-box;
+  background:linear-gradient(180deg,#fffdf5 0%,#fff1d0 100%);border:3px solid #1c2258;color:#1c2258;
+  box-shadow:0 8px 0 #10174d,0 18px 34px rgba(0,0,0,.5);
+}
+.save-modal-ico{font-size:40px;line-height:1;margin-bottom:4px}
+.save-modal-card h3{margin:0 0 8px;font-size:21px;font-weight:900;letter-spacing:-.02em;color:#1c2258;line-height:1.25;word-break:keep-all}
+.save-modal-game{margin:0 0 6px;font-size:14px;font-weight:900;color:#243070;line-height:1.3}
+.save-modal-sum{
+  margin:0 0 14px;display:inline-block;max-width:100%;padding:5px 12px;border-radius:999px;
+  background:#1c2258;color:#ffe27a;font-size:13px;font-weight:900;line-height:1.35;letter-spacing:.01em;
+  box-sizing:border-box;word-break:keep-all;
+}
+.save-modal-sum[hidden]{display:none}
+.save-modal-actions{display:flex;flex-direction:column;gap:9px;margin-top:4px}
+.save-modal-row{display:flex;gap:8px}
+.save-modal-row .btn{flex:1 1 0;min-width:0}
+.save-modal-actions .btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:50px;padding:10px 14px;border-radius:13px;border:2px solid #1c2258;
+  font-weight:900;font-size:14.5px;line-height:1.2;letter-spacing:-.01em;cursor:pointer;white-space:nowrap;
+  background:linear-gradient(180deg,#ffffff,#e7ecff);color:#1c2258;box-shadow:0 4px 0 #1c2258;
+  transition:transform .08s ease,box-shadow .08s ease,filter .12s ease;
+}
+.save-modal-actions .btn:hover{filter:brightness(1.05);border-color:#1c2258}
+.save-modal-actions .btn:active{transform:translateY(2px);box-shadow:0 2px 0 #1c2258}
+.save-modal-actions .btn.primary{background:linear-gradient(180deg,#ffe88f 0%,#ffc83d 48%,#ff9f1c 100%);border-color:#fff0c0;color:#1c1226;box-shadow:0 4px 0 #9a5600}
+.save-modal-actions .btn.primary:hover{filter:brightness(1.04);border-color:#fff0c0}
+.save-modal-actions .btn.primary:active{box-shadow:0 2px 0 #9a5600}
+.save-modal-actions .btn.go{background:linear-gradient(180deg,#d6ecff 0%,#86bdf2 52%,#3a8fe8 100%);border-color:#eaf4ff;color:#08203a;box-shadow:0 4px 0 #173a66}
+.save-modal-actions .btn.go:hover{filter:brightness(1.04);border-color:#eaf4ff}
+.save-modal-actions .btn.go:active{box-shadow:0 2px 0 #173a66}
+.save-modal-actions .btn:focus-visible{outline:3px solid #ff7ad1;outline-offset:2px}
+@media (max-width:420px){
+  .save-modal-card{padding:18px 14px 14px}
+  .save-modal-card h3{font-size:18.5px}
+  .save-modal-sum{font-size:12.5px}
+  .save-modal-row{flex-direction:column;gap:9px}
+  .save-modal-actions .btn{min-height:50px;font-size:14px;width:100%}
+}
+/* 결과 오버레이(타이틀 화면) 안의 이어하기 요약 줄 */
+.result-overlay .ov-resume-sum{
+  display:inline-block;margin:0 0 10px;max-width:100%;padding:5px 12px;border-radius:999px;box-sizing:border-box;
+  background:rgba(255,226,122,.16);border:1.5px solid rgba(255,226,122,.72);color:#ffe27a;
+  font-size:12.5px;font-weight:900;line-height:1.35;letter-spacing:.01em;word-break:keep-all;
+}
+.result-overlay .ov-resume-sum[hidden]{display:none}
+.result-overlay .ov-actions.has-resume{flex-direction:column;align-items:stretch;width:100%;max-width:270px;gap:8px}
+.result-overlay .ov-actions.has-resume .btn{width:100%}
+.result-overlay .ov-actions .btn[hidden]{display:none}
