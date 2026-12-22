@@ -1,4 +1,5 @@
-/* 동구 아케이드 — 게임 1: 현대 타워 디펜스 (2026-12-20 4차 개편: 30×15 와이드 전장 · 교차로 3곳 미로 경로 · 외계 생체 괴물 군단 · 유도탄 추적 버그 수정 · 하단 슬림 타워 독) */
+/* 동구 아케이드 — 게임 1: 현대 타워 디펜스 (2026-12-20 4차 개편: 30×15 와이드 전장 · 교차로 3곳 미로 경로 · 외계 생체 괴물 군단 · 유도탄 추적 버그 수정 · 하단 슬림 타워 독)
+   2026-12-22: 밝은 주간(낮) 팔레트 전면 개편 · 1×→2×→3× 배속 · PC 전장 확대(주입 CSS) */
 (function () {
   'use strict';
 
@@ -276,10 +277,10 @@
     ctx.save();
     ctx.translate(x, y);
     if (rot) ctx.rotate(rot);
-    ctx.fillStyle = '#b9965c';
+    ctx.fillStyle = '#e6c98b';
     rr(ctx, -rw / 2, -rh / 2, rw, rh, rh * 0.45); ctx.fill();
-    ctx.strokeStyle = '#5a4a26'; ctx.lineWidth = 1.2; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,240,200,.28)';
+    ctx.strokeStyle = '#826a3a'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,252,232,.55)';
     rr(ctx, -rw / 2 + 1.5, -rh / 2 + 1, rw - 3, rh * 0.32, rh * 0.2); ctx.fill();
     ctx.restore();
   }
@@ -287,27 +288,27 @@
     // 기둥 + 따뜻한 가로등 불빛 (정적 레이어)
     ctx.save();
     ctx.translate(x, y);
-    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.fillStyle = 'rgba(24,60,26,.22)';
     ctx.beginPath(); ctx.ellipse(2, 12, 9, 4, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.strokeStyle = '#44566b'; ctx.lineWidth = 3; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(0, 12); ctx.lineTo(0, -8); ctx.quadraticCurveTo(0, -14, 7, -14); ctx.stroke();
     var lg = ctx.createRadialGradient(7, -13, 1, 7, -13, 26);
-    lg.addColorStop(0, 'rgba(255,236,170,.55)'); lg.addColorStop(0.35, 'rgba(255,210,110,.22)'); lg.addColorStop(1, 'rgba(255,210,110,0)');
+    lg.addColorStop(0, 'rgba(255,244,190,.42)'); lg.addColorStop(0.35, 'rgba(255,226,140,.16)'); lg.addColorStop(1, 'rgba(255,226,140,0)');
     ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(7, -13, 26, 0, TAU); ctx.fill();
     ctx.fillStyle = '#fff3b0';
     rr(ctx, 3.5, -16, 8, 5, 2); ctx.fill();
-    ctx.strokeStyle = '#231a06'; ctx.lineWidth = 1.1; ctx.stroke();
+    ctx.strokeStyle = '#5c4a24'; ctx.lineWidth = 1.1; ctx.stroke();
     ctx.restore();
   }
   function drawTerrainCell(ctx, c, r) {
     var x = c * CELL, y = r * CELL, cx = x + CELL / 2, cy = y + CELL / 2;
     var h = hash2(c, r);
     // 기본 흙·풀 바닥 (둥근 유기적 패치)
-    var shade = 0.82 + hash2(c + 31, r + 17) * 0.3;
-    ctx.fillStyle = 'rgb(' + Math.round(40 * shade) + ',' + Math.round(62 * shade) + ',' + Math.round(30 * shade) + ')';
+    var shade = 0.90 + hash2(c + 31, r + 17) * 0.18;
+    ctx.fillStyle = 'rgb(' + Math.round(122 * shade) + ',' + Math.round(176 * shade) + ',' + Math.round(92 * shade) + ')';
     rr(ctx, x + 1, y + 1, CELL - 2, CELL - 2, 10); ctx.fill();
     // 풀숲 결
-    ctx.strokeStyle = 'rgba(140,190,90,.20)'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(222,248,184,.5)'; ctx.lineWidth = 1.4; ctx.lineCap = 'round';
     for (var g = 0; g < 4; g++) {
       var gx = x + 8 + hash2(c * 3 + g, r * 7 + g) * 24;
       var gy = y + 12 + hash2(c * 5 + g, r * 3 + g) * 20;
@@ -320,10 +321,10 @@
         var rx = x + 12 + hash2(c + k * 7, r + 3) * 18;
         var ry = y + 14 + hash2(c + 5, r + k * 9) * 16;
         var rr2 = 7 + hash2(c + k, r + k) * 4;
-        ctx.fillStyle = 'rgba(0,0,0,.3)';
+        ctx.fillStyle = 'rgba(24,60,26,.22)';
         ctx.beginPath(); ctx.ellipse(rx + 1.5, ry + rr2 * 0.55, rr2, rr2 * 0.5, 0, 0, TAU); ctx.fill();
         var rg = ctx.createLinearGradient(rx, ry - rr2, rx, ry + rr2);
-        rg.addColorStop(0, '#aab5c2'); rg.addColorStop(0.55, '#6f7b8a'); rg.addColorStop(1, '#3b4552');
+        rg.addColorStop(0, '#e6edf3'); rg.addColorStop(0.55, '#b3c0cd'); rg.addColorStop(1, '#8493a2');
         ctx.fillStyle = rg;
         ctx.beginPath();
         ctx.moveTo(rx - rr2, ry + rr2 * 0.35);
@@ -332,35 +333,35 @@
         ctx.lineTo(rx + rr2, ry - rr2 * 0.05);
         ctx.lineTo(rx + rr2 * 0.7, ry + rr2 * 0.6);
         ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#222b37'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.strokeStyle = '#526170'; ctx.lineWidth = 1.5; ctx.stroke();
       }
     } else if (h < 0.42) {
       // 침엽수·덤불 지대
       for (var t = 0; t < 2; t++) {
         var tx = x + 12 + t * 15 + (hash2(c + t, r) - 0.5) * 5;
         var ty = y + 26 - t * 5;
-        ctx.fillStyle = 'rgba(0,0,0,.32)';
+        ctx.fillStyle = 'rgba(24,60,26,.22)';
         ctx.beginPath(); ctx.ellipse(tx + 2, ty + 7, 8, 3.4, 0, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#3f2a18';
+        ctx.fillStyle = '#6b4a2a';
         rr(ctx, tx - 1.6, ty - 2, 3.2, 10, 1); ctx.fill();
         for (var lv = 0; lv < 3; lv++) {
           var lw = 9 - lv * 2.2, ly = ty - 2 - lv * 6;
-          ctx.fillStyle = lv === 2 ? '#4f8a3f' : lv === 1 ? '#3a6e30' : '#2c5527';
+          ctx.fillStyle = lv === 2 ? '#84c95e' : lv === 1 ? '#65a84a' : '#4b8a3a';
           ctx.beginPath(); ctx.moveTo(tx, ly - 9); ctx.lineTo(tx + lw, ly + 2); ctx.lineTo(tx - lw, ly + 2); ctx.closePath(); ctx.fill();
-          ctx.strokeStyle = '#16290f'; ctx.lineWidth = 1.1; ctx.stroke();
+          ctx.strokeStyle = '#27491a'; ctx.lineWidth = 1.1; ctx.stroke();
         }
       }
     } else if (h < 0.56) {
       // 포탄 구덩이
-      ctx.fillStyle = 'rgba(15,12,8,.55)';
+      ctx.fillStyle = 'rgba(150,124,84,.78)';
       ctx.beginPath(); ctx.ellipse(cx, cy + 1, 13, 8.5, 0.2, 0, TAU); ctx.fill();
-      ctx.strokeStyle = 'rgba(170,150,110,.35)'; ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(252,242,208,.9)'; ctx.lineWidth = 2.5;
       ctx.beginPath(); ctx.ellipse(cx, cy + 1, 13, 8.5, 0.2, 0, TAU); ctx.stroke();
-      ctx.fillStyle = 'rgba(0,0,0,.35)';
+      ctx.fillStyle = 'rgba(105,84,52,.6)';
       ctx.beginPath(); ctx.ellipse(cx + 1, cy + 2.5, 8, 4.6, 0.2, 0, TAU); ctx.fill();
     } else if (h < 0.72) {
       // 철조망·방어 자재
-      ctx.strokeStyle = 'rgba(200,214,230,.55)'; ctx.lineWidth = 1.4;
+      ctx.strokeStyle = 'rgba(255,255,255,.92)'; ctx.lineWidth = 1.4;
       for (var w = 0; w < 3; w++) {
         var wy = y + 12 + w * 5;
         ctx.beginPath();
@@ -370,19 +371,19 @@
         }
         ctx.stroke();
       }
-      ctx.fillStyle = '#7d8896';
-      for (var ps = 0; ps < 2; ps++) { rr(ctx, x + 7 + ps * 23, y + 9, 3.4, 24, 1.5); ctx.fill(); ctx.strokeStyle = '#1b2430'; ctx.lineWidth = 1; ctx.stroke(); }
+      ctx.fillStyle = '#ccd6e1';
+      for (var ps = 0; ps < 2; ps++) { rr(ctx, x + 7 + ps * 23, y + 9, 3.4, 24, 1.5); ctx.fill(); ctx.strokeStyle = '#5b6876'; ctx.lineWidth = 1; ctx.stroke(); }
       drawSandbag(ctx, x + 27, y + 28, 13, 7, 0.1);
       drawSandbag(ctx, x + 14, y + 29, 13, 7, -0.1);
     } else if (h < 0.84) {
       // 대전차 철갑 장애물 + 모래주머니
-      ctx.fillStyle = 'rgba(0,0,0,.3)';
+      ctx.fillStyle = 'rgba(24,60,26,.22)';
       ctx.beginPath(); ctx.ellipse(cx + 1, cy + 9, 12, 4, 0, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#8d99a8'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+      ctx.strokeStyle = '#d6dfe9'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(cx - 9, cy + 6); ctx.lineTo(cx + 9, cy - 7); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(cx - 9, cy - 7); ctx.lineTo(cx + 9, cy + 6); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(cx, cy - 10); ctx.lineTo(cx, cy + 7); ctx.stroke();
-      ctx.strokeStyle = '#2a3442'; ctx.lineWidth = 1.2;
+      ctx.strokeStyle = '#4d5d6c'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(cx - 9, cy + 6); ctx.lineTo(cx + 9, cy - 7); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(cx - 9, cy - 7); ctx.lineTo(cx + 9, cy + 6); ctx.stroke();
       drawSandbag(ctx, cx - 12, cy + 12, 12, 6, 0.05);
@@ -392,52 +393,52 @@
       drawSandbag(ctx, cx - 10, cy + 4, 15, 7.5, 0.08);
       drawSandbag(ctx, cx + 9, cy + 5, 15, 7.5, -0.06);
       drawSandbag(ctx, cx - 1, cy - 5, 15, 7.5, 0.02);
-      ctx.fillStyle = '#5b6b3c'; rr(ctx, cx + 6, cy - 12, 12, 10, 2); ctx.fill();
-      ctx.strokeStyle = '#232b14'; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.fillStyle = '#c8b06a'; rr(ctx, cx + 6, cy - 8.4, 12, 2.2, 1); ctx.fill();
+      ctx.fillStyle = '#8aa05e'; rr(ctx, cx + 6, cy - 12, 12, 10, 2); ctx.fill();
+      ctx.strokeStyle = '#42522a'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = '#f0da94'; rr(ctx, cx + 6, cy - 8.4, 12, 2.2, 1); ctx.fill();
     }
   }
   function drawBunkerPad(ctx, c, r) {
     var x = c * CELL, y = r * CELL;
     var h = hash2(c + 7, r + 11);
     // 그림자
-    ctx.fillStyle = 'rgba(0,0,0,.42)';
+    ctx.fillStyle = 'rgba(24,62,32,.26)';
     rr(ctx, x + 5, y + 6, CELL - 9, CELL - 9, 7); ctx.fill();
     // 옆면(두께)
-    ctx.fillStyle = '#3f4a59';
+    ctx.fillStyle = '#a3b5a8';
     rr(ctx, x + 4, y + 4, CELL - 8, CELL - 8, 6); ctx.fill();
-    // 콘크리트 상판
+    // 밝은 콘크리트 상판 (연회색·민트 톤)
     var g = ctx.createLinearGradient(0, y + 2, 0, y + CELL - 8);
-    g.addColorStop(0, h > 0.5 ? '#b4c0ce' : '#aab6c5');
-    g.addColorStop(0.5, h > 0.5 ? '#8794a4' : '#7e8b9b');
-    g.addColorStop(1, '#5d6979');
+    g.addColorStop(0, h > 0.5 ? '#f0f5ee' : '#e8efe7');
+    g.addColorStop(0.5, h > 0.5 ? '#dfe8dd' : '#d7e2d7');
+    g.addColorStop(1, '#c4d3c6');
     ctx.fillStyle = g;
     rr(ctx, x + 4, y + 2, CELL - 8, CELL - 9, 6); ctx.fill();
-    ctx.strokeStyle = '#232d3d'; ctx.lineWidth = 1.7; ctx.stroke();
+    ctx.strokeStyle = '#42705a'; ctx.lineWidth = 1.7; ctx.stroke();
     // 상단 하이라이트
-    ctx.strokeStyle = 'rgba(255,255,255,.42)'; ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.2;
     rr(ctx, x + 6, y + 4, CELL - 12, CELL - 14, 4); ctx.stroke();
     // 안쪽 포탑 좌대 홈
-    ctx.fillStyle = 'rgba(24,34,48,.28)';
+    ctx.fillStyle = 'rgba(60,98,78,.14)';
     rr(ctx, x + 9, y + 7, CELL - 18, CELL - 20, 5); ctx.fill();
-    ctx.strokeStyle = 'rgba(15,22,32,.55)'; ctx.lineWidth = 1.1;
+    ctx.strokeStyle = 'rgba(56,96,76,.5)'; ctx.lineWidth = 1.1;
     rr(ctx, x + 9, y + 7, CELL - 18, CELL - 20, 5); ctx.stroke();
     // 코너 볼트 4개
-    ctx.fillStyle = '#d3dbe6';
+    ctx.fillStyle = '#ffffff';
     var bolts = [[x + 7.6, y + 5.6], [x + CELL - 7.6, y + 5.6], [x + 7.6, y + CELL - 13.4], [x + CELL - 7.6, y + CELL - 13.4]];
     for (var b = 0; b < 4; b++) { ctx.beginPath(); ctx.arc(bolts[b][0], bolts[b][1], 1.35, 0, TAU); ctx.fill(); }
-    // 위험 표시 줄무늬 (아래쪽 띠에 노랑/검정 짧은 사선)
+    // 민트 포인트 띠 (아래쪽 띠)
     ctx.save();
     ctx.beginPath(); rr(ctx, x + 9, y + CELL - 12, CELL - 18, 4.6, 2); ctx.clip();
-    ctx.fillStyle = '#e6b93a';
+    ctx.fillStyle = '#7ad6ae';
     ctx.fillRect(x + 8, y + CELL - 12, CELL - 16, 5);
-    ctx.strokeStyle = '#1b1b1b'; ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#2f6b56'; ctx.lineWidth = 2.2;
     for (var s = -12; s < 34; s += 6) {
       ctx.beginPath(); ctx.moveTo(x + 8 + s, y + CELL - 7); ctx.lineTo(x + 14 + s, y + CELL - 12); ctx.stroke();
     }
     ctx.restore();
     // 중앙 십자 표식
-    ctx.strokeStyle = 'rgba(230,240,255,.35)'; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = '#2f6b56'; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.moveTo(x + CELL / 2 - 3, y + CELL / 2 - 5); ctx.lineTo(x + CELL / 2 + 3, y + CELL / 2 - 5);
     ctx.moveTo(x + CELL / 2, y + CELL / 2 - 8); ctx.lineTo(x + CELL / 2, y + CELL / 2 - 2); ctx.stroke();
   }
@@ -445,14 +446,14 @@
   /* ── 배경 (정적 레이어) ───────────────────────── */
   function paintBackground(ctx) {
     var bg = ctx.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#26331d'); bg.addColorStop(0.5, '#1c2817'); bg.addColorStop(1, '#121b10');
+    bg.addColorStop(0, '#8ecb6c'); bg.addColorStop(0.5, '#7cbb5b'); bg.addColorStop(1, '#6ba94d');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     // 흙·자갈 노이즈
     var n;
     for (n = 0; n < 900; n++) {
       var nx = hash2(n * 3 + 1, n * 7 + 2) * W;
       var ny = hash2(n * 5 + 4, n * 11 + 8) * H;
-      ctx.fillStyle = n % 3 === 0 ? 'rgba(150,180,110,.07)' : 'rgba(0,0,0,.10)';
+      ctx.fillStyle = n % 3 === 0 ? 'rgba(238,255,204,.10)' : 'rgba(30,72,26,.07)';
       ctx.beginPath(); ctx.arc(nx, ny, 1 + (n % 3), 0, TAU); ctx.fill();
     }
 
@@ -480,15 +481,15 @@
       ctx.lineCap = 'round';
       ctx.stroke();
     }
-    pathStroke(CELL - 2, 'rgba(0,0,0,.52)', 5);        // 도로 그림자
-    pathStroke(CELL - 1, '#8f9aaa', 0);                 // 콘크리트 연석
-    pathStroke(CELL - 5, '#e7edf6', 0);                 // 흰 가장자리선
-    pathStroke(CELL - 9, '#3b4350', 0);                 // 아스팔트
-    pathStroke(CELL - 17, 'rgba(84,94,110,.45)', 0);    // 중앙 마모 차선
+    pathStroke(CELL - 2, 'rgba(24,58,30,.32)', 5);      // 도로 그림자
+    pathStroke(CELL - 1, '#c9d3dc', 0);                 // 콘크리트 연석
+    pathStroke(CELL - 5, '#ffffff', 0);                 // 흰 가장자리선
+    pathStroke(CELL - 9, '#7e8892', 0);                 // 아스팔트 (밝은 회색)
+    pathStroke(CELL - 17, 'rgba(196,206,216,.32)', 0);  // 중앙 마모 차선
     // 중앙 노란 점선
     ctx.save();
     ctx.setLineDash([11, 11]);
-    pathStroke(2.6, 'rgba(255,214,90,.9)', 0);
+    pathStroke(3, 'rgba(255,226,98,.98)', 0);
     ctx.restore();
     // 타이어 자국·유류 얼룩
     var steps = Math.floor(PATH.total / 24);
@@ -499,7 +500,7 @@
       var off = side * 6 + (((i * 37) % 5) - 2);
       var ppx = pt.x + Math.cos(pt.angle + Math.PI / 2) * off;
       var ppy = pt.y + Math.sin(pt.angle + Math.PI / 2) * off;
-      ctx.fillStyle = (i % 5 === 0) ? 'rgba(20,18,12,.28)' : 'rgba(22,28,38,.26)';
+      ctx.fillStyle = (i % 5 === 0) ? 'rgba(96,84,58,.16)' : 'rgba(100,110,124,.18)';
       ctx.beginPath(); ctx.ellipse(ppx, ppy, 3.4, 1.9, pt.angle, 0, TAU); ctx.fill();
     }
     // 진행 방향 화살표 (유도 표식)
@@ -508,7 +509,7 @@
       ctx.save();
       ctx.translate(ap.x, ap.y);
       ctx.rotate(ap.angle);
-      ctx.fillStyle = 'rgba(255,238,180,.62)';
+      ctx.fillStyle = 'rgba(255,248,210,.96)';
       ctx.beginPath(); ctx.moveTo(9, 0); ctx.lineTo(-4, -6.4); ctx.lineTo(-4, -2.4); ctx.lineTo(-10, -2.4);
       ctx.lineTo(-10, 2.4); ctx.lineTo(-4, 2.4); ctx.lineTo(-4, 6.4); ctx.closePath(); ctx.fill();
       ctx.restore();
@@ -519,9 +520,9 @@
       var cx = cr.x, cy = cr.y;
       // 노란 중앙 격자 박스
       ctx.save();
-      ctx.strokeStyle = 'rgba(255,214,60,.9)'; ctx.lineWidth = 2.2;
+      ctx.strokeStyle = 'rgba(255,226,74,.98)'; ctx.lineWidth = 2.2;
       rr(ctx, cx - 15, cy - 15, 30, 30, 3); ctx.stroke();
-      ctx.strokeStyle = 'rgba(255,214,60,.55)'; ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(255,226,74,.88)'; ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(cx - 14, cy - 6); ctx.lineTo(cx - 6, cy - 14);
       ctx.moveTo(cx - 14, cy + 6); ctx.lineTo(cx + 6, cy - 14);
@@ -533,7 +534,7 @@
       for (var arm = -1; arm <= 1; arm += 2) {
         var bx0 = cx + arm * 27 - 4.5;
         for (var z = 0; z < 5; z++) {
-          ctx.fillStyle = 'rgba(240,246,255,.88)';
+          ctx.fillStyle = '#ffffff';
           rr(ctx, bx0, cy - 15 + z * 6.2, 9, 3.2, 1); ctx.fill();
         }
       }
@@ -541,7 +542,7 @@
       for (var arm2 = -1; arm2 <= 1; arm2 += 2) {
         var by0 = cy + arm2 * 27 - 4.5;
         for (var z2 = 0; z2 < 5; z2++) {
-          ctx.fillStyle = 'rgba(240,246,255,.88)';
+          ctx.fillStyle = '#ffffff';
           rr(ctx, cx - 15 + z2 * 6.2, by0, 3.2, 9, 1); ctx.fill();
         }
       }
@@ -563,22 +564,22 @@
     (function () {
       ctx.save();
       ctx.translate(2, 60);
-      ctx.fillStyle = 'rgba(0,0,0,.5)';
+      ctx.fillStyle = 'rgba(24,48,16,.32)';
       ctx.beginPath(); ctx.ellipse(6, 4, 26, 22, 0, 0, TAU); ctx.fill();
       // 생체 점막 테두리
       var pg = ctx.createRadialGradient(6, 0, 3, 6, 0, 26);
-      pg.addColorStop(0, '#c084fc'); pg.addColorStop(0.45, '#6b21a8'); pg.addColorStop(1, '#2e1065');
+      pg.addColorStop(0, '#dcb8fe'); pg.addColorStop(0.45, '#9333ea'); pg.addColorStop(1, '#581c87');
       ctx.fillStyle = pg;
       ctx.beginPath(); ctx.ellipse(6, 0, 22, 19, 0, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#1e0b2e'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.strokeStyle = '#3b0764'; ctx.lineWidth = 2.4; ctx.stroke();
       // 구멍 속 (산성 초록 발광)
       var hg = ctx.createRadialGradient(6, 1, 1, 6, 1, 15);
-      hg.addColorStop(0, '#d9f99d'); hg.addColorStop(0.45, '#4d7c0f'); hg.addColorStop(1, '#14210a');
+      hg.addColorStop(0, '#ecfccb'); hg.addColorStop(0.45, '#65a30d'); hg.addColorStop(1, '#3f6212');
       ctx.fillStyle = hg;
       ctx.beginPath(); ctx.ellipse(6, 1, 13.5, 11.5, 0, 0, TAU); ctx.fill();
-      ctx.strokeStyle = '#14210a'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.strokeStyle = '#365314'; ctx.lineWidth = 1.8; ctx.stroke();
       // 이빨·가시
-      ctx.fillStyle = '#e7dcc0';
+      ctx.fillStyle = '#fffbe8';
       for (var k = 0; k < 8; k++) {
         var a = k / 8 * TAU + 0.3;
         var tx = 6 + Math.cos(a) * 15.5, ty = 1 + Math.sin(a) * 13;
@@ -587,10 +588,10 @@
         ctx.lineTo(6 + Math.cos(a) * 8.5, 1 + Math.sin(a) * 7.4);
         ctx.lineTo(tx + Math.sin(a) * 2.6, ty - Math.cos(a) * 2.6);
         ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#5a4a2a'; ctx.lineWidth = 1; ctx.stroke();
+        ctx.strokeStyle = '#7a6234'; ctx.lineWidth = 1; ctx.stroke();
       }
       // 주변 덩굴
-      ctx.strokeStyle = '#7e22ce'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 3; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(2, -16); ctx.quadraticCurveTo(10, -26, 24, -20); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(0, 16); ctx.quadraticCurveTo(12, 24, 26, 17); ctx.stroke();
       ctx.restore();
@@ -601,12 +602,12 @@
 
     // 7) 어둡게 비네트 + 테두리
     var vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.45, W / 2, H / 2, W * 0.72);
-    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.34)');
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(20,58,22,.12)');
     ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = 'rgba(255,214,120,.5)';
+    ctx.strokeStyle = 'rgba(255,255,255,.62)';
     ctx.lineWidth = 3;
     rr(ctx, 1.5, 1.5, W - 3, H - 3, 10); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,.18)';
+    ctx.strokeStyle = 'rgba(255,255,255,.4)';
     ctx.lineWidth = 1.5;
     rr(ctx, 5, 5, W - 10, H - 10, 8); ctx.stroke();
   }
@@ -615,26 +616,26 @@
     var bx = BASE_C0 * CELL, by = BASE_R0 * CELL; // 1040, 480 (4×3칸 = 160×120)
     var bw = W - bx, bh = H - by;
     // 외벽 그림자·기초
-    ctx.fillStyle = 'rgba(0,0,0,.45)';
+    ctx.fillStyle = 'rgba(24,58,30,.28)';
     rr(ctx, bx - 4, by - 1, bw + 6, bh + 4, 10); ctx.fill();
     // 콘크리트 기지 바닥
     var bg2 = ctx.createLinearGradient(0, by, 0, H);
-    bg2.addColorStop(0, '#94a0b1'); bg2.addColorStop(1, '#697483');
+    bg2.addColorStop(0, '#e6edf4'); bg2.addColorStop(1, '#b8c5d2');
     rr(ctx, bx, by, bw, bh, 8);
     ctx.fillStyle = bg2; ctx.fill();
-    ctx.strokeStyle = '#111a2c'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.strokeStyle = '#3b4e62'; ctx.lineWidth = 3; ctx.stroke();
     // 바닥 격자
-    ctx.strokeStyle = 'rgba(26,38,62,.20)'; ctx.lineWidth = 1.4;
+    ctx.strokeStyle = 'rgba(60,86,112,.16)'; ctx.lineWidth = 1.4;
     for (var gx = bx + 12; gx < W - 4; gx += 22) { ctx.beginPath(); ctx.moveTo(gx, by + 4); ctx.lineTo(gx, H - 4); ctx.stroke(); }
     for (var gy = by + 14; gy < H - 4; gy += 22) { ctx.beginPath(); ctx.moveTo(bx + 4, gy); ctx.lineTo(W - 4, gy); ctx.stroke(); }
     // 위쪽 방호벽 + 철조망 기둥
-    ctx.fillStyle = '#59657a';
+    ctx.fillStyle = '#95a4b7';
     rr(ctx, bx + 2, by - 8, bw - 2, 12, 5); ctx.fill();
-    ctx.strokeStyle = '#141d30'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.strokeStyle = '#33475c'; ctx.lineWidth = 2.2; ctx.stroke();
     for (var p = bx + 12; p < W - 6; p += 20) {
-      ctx.fillStyle = '#cbd5e1'; rr(ctx, p - 2, by - 17, 4, 11, 1.5); ctx.fill();
+      ctx.fillStyle = '#eef3f8'; rr(ctx, p - 2, by - 17, 4, 11, 1.5); ctx.fill();
     }
-    ctx.strokeStyle = 'rgba(232,242,255,.72)'; ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1.2;
     for (var w = 0; w < 2; w++) {
       ctx.beginPath();
       for (var wx = bx + 10; wx <= W - 8; wx += 6) {
@@ -645,20 +646,20 @@
     }
     // 기지 안 진입로 (정문 y=540 → 지휘소 정문)
     var gateY = 13 * CELL + CELL / 2;
-    ctx.fillStyle = '#2f3844';
+    ctx.fillStyle = '#677481';
     rr(ctx, bx - 2, gateY - 19, 30, 38, 7); ctx.fill();
-    ctx.fillStyle = '#586373';
+    ctx.fillStyle = '#8e99a6';
     rr(ctx, bx, gateY - 16, 26, 32, 5); ctx.fill();
     ctx.save();
     ctx.setLineDash([6, 6]);
-    ctx.strokeStyle = 'rgba(255,214,90,.85)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255,226,96,.98)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(bx + 6, gateY); ctx.lineTo(HQ_DOOR.x - 14, gateY); ctx.stroke();
     ctx.restore();
     // 정문 기둥 (경로가 들어오는 y=540)
     for (var s = -1; s <= 1; s += 2) {
-      ctx.fillStyle = '#cbd5e1';
+      ctx.fillStyle = '#eef3f8';
       rr(ctx, bx - 8, gateY + s * 23 - 8, 13, 16, 3); ctx.fill();
-      ctx.strokeStyle = '#141d30'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = '#33475c'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = (s < 0) ? '#ef4444' : '#2946b8';
       ctx.beginPath(); ctx.arc(bx - 1.5, gateY + s * 23 - 11, 3.2, 0, TAU); ctx.fill();
     }
@@ -672,27 +673,27 @@
 
     // ── 지휘소 본부 건물 (HQ) ──
     var hx = 1124, hy = 527, hw = 44, hh = 55;
-    ctx.fillStyle = 'rgba(10,18,34,.55)';
+    ctx.fillStyle = 'rgba(24,58,30,.30)';
     rr(ctx, hx - 1, hy + 3, hw + 4, hh + 2, 6); ctx.fill(); // 그림자
     var hg = ctx.createLinearGradient(0, hy, 0, hy + hh);
-    hg.addColorStop(0, '#eef2f8'); hg.addColorStop(1, '#b9c5d6');
+    hg.addColorStop(0, '#ffffff'); hg.addColorStop(1, '#d6e0ec');
     ctx.fillStyle = hg;
     rr(ctx, hx, hy, hw, hh, 5); ctx.fill();
-    ctx.strokeStyle = '#141d30'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.strokeStyle = '#33475c'; ctx.lineWidth = 2.4; ctx.stroke();
     // 지붕
-    ctx.fillStyle = '#3f6044';
+    ctx.fillStyle = '#5c9164';
     rr(ctx, hx - 4, hy - 8, hw + 8, 12, 4); ctx.fill();
-    ctx.strokeStyle = '#141d30'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#33475c'; ctx.lineWidth = 2; ctx.stroke();
     // 창문
-    ctx.fillStyle = '#7df3ff';
+    ctx.fillStyle = '#46d0ea';
     for (var hwin = 0; hwin < 2; hwin++) {
       rr(ctx, hx + 13 + hwin * 15, hy + 9, 10, 8, 2); ctx.fill();
-      ctx.strokeStyle = '#141d30'; ctx.lineWidth = 1.3; ctx.stroke();
+      ctx.strokeStyle = '#33475c'; ctx.lineWidth = 1.3; ctx.stroke();
     }
     // 정문 (왼쪽 벽 — 적이 공격해 오는 곳) + 위험 줄무늬
-    ctx.fillStyle = '#25314c';
+    ctx.fillStyle = '#4c5f7c';
     rr(ctx, hx - 2, hy + 15, 10, 24, 3); ctx.fill();
-    ctx.strokeStyle = '#141d30'; ctx.lineWidth = 1.7; ctx.stroke();
+    ctx.strokeStyle = '#33475c'; ctx.lineWidth = 1.7; ctx.stroke();
     ctx.fillStyle = '#ffd166';
     for (var hz = 0; hz < 3; hz++) { rr(ctx, hx - 1, hy + 18 + hz * 7, 8, 2.8, 1.2); ctx.fill(); }
     // HQ 표시
@@ -701,25 +702,25 @@
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('HQ', hx + 27, hy + 38);
     // 옥상 안테나·경고등 받침
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(hx + 8, hy - 8); ctx.lineTo(hx + 8, hy - 20); ctx.stroke();
     ctx.beginPath(); ctx.arc(hx + 8, hy - 21, 2.6, 0, TAU); ctx.fillStyle = '#ff5a5a'; ctx.fill();
 
     // 레이더 타워 받침 (기지 왼쪽 아래)
-    ctx.fillStyle = '#4a5875';
+    ctx.fillStyle = '#7e8da1';
     rr(ctx, 1052, 557, 28, 34, 5); ctx.fill();
-    ctx.strokeStyle = '#141d30'; ctx.lineWidth = 2.2; ctx.stroke();
-    ctx.fillStyle = '#7df3ff';
+    ctx.strokeStyle = '#33475c'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = '#46d0ea';
     rr(ctx, 1057, 563, 18, 7, 2); ctx.fill();
-    ctx.fillStyle = '#36435e';
+    ctx.fillStyle = '#5e6f88';
     rr(ctx, 1058, 574, 16, 12, 2); ctx.fill();
-    ctx.strokeStyle = '#141d30'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.strokeStyle = '#33475c'; ctx.lineWidth = 1.4; ctx.stroke();
 
     // 헬기 착륙장 (H) — 기지 아래 중앙
     var padX = 1108, padY = 579;
-    ctx.fillStyle = '#3f4a59';
+    ctx.fillStyle = '#6b7988';
     ctx.beginPath(); ctx.arc(padX, padY, 16.5, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 2.2;
     ctx.beginPath(); ctx.arc(padX, padY, 14, 0, TAU); ctx.stroke();
     ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.lineCap = 'round';
     ctx.beginPath();
@@ -732,10 +733,10 @@
     // 보급 상자 더미 (오른쪽 아래 구석)
     for (var cb = 0; cb < 2; cb++) {
       var cbx = 1174 + (cb % 2) * 11, cby = 578 + Math.floor(cb / 2) * 10;
-      ctx.fillStyle = cb ? '#6b7d47' : '#5b6b3c';
+      ctx.fillStyle = cb ? '#9ab16b' : '#8aa05e';
       rr(ctx, cbx, cby, 10, 9, 2); ctx.fill();
-      ctx.strokeStyle = '#20280f'; ctx.lineWidth = 1.2; ctx.stroke();
-      ctx.fillStyle = '#c8b06a'; rr(ctx, cbx, cby + 3.4, 10, 1.8, 1); ctx.fill();
+      ctx.strokeStyle = '#42522a'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.fillStyle = '#f0da94'; rr(ctx, cbx, cby + 3.4, 10, 1.8, 1); ctx.fill();
     }
     // 모래주머니 방어선 (맨 아래 둘레)
     for (var sb = 0; sb < 8; sb++) {
@@ -749,12 +750,12 @@
         if (!isBuildCell(c, r)) continue;
         var x = c * CELL, y = r * CELL;
         rr(ctx, x + 5, y + 3, CELL - 10, CELL - 12, 7);
-        ctx.fillStyle = 'rgba(74,222,128,.22)';
+        ctx.fillStyle = 'rgba(34,197,94,.24)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(167,243,208,.98)';
-        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = '#15803d';
+        ctx.lineWidth = 2.4;
         ctx.stroke();
-        ctx.fillStyle = 'rgba(220,255,230,.85)';
+        ctx.fillStyle = 'rgba(240,255,245,.95)';
         ctx.beginPath(); ctx.arc(x + CELL / 2, y + CELL / 2 - 4, 3.4, 0, TAU); ctx.fill();
       }
     }
@@ -812,7 +813,7 @@
     }
 
     // 드롭 섀도
-    ctx.fillStyle = 'rgba(8,14,34,.44)';
+    ctx.fillStyle = 'rgba(22,54,26,.26)';
     ctx.beginPath(); ctx.ellipse(2, 13, 18, 8, 0, 0, TAU); ctx.fill();
 
     // 공용 중장갑 요새 좌대 (2026-12-20 4차: 팔각 철콘크리트 벙커 베이스 + 볼트 + 팀 컬러 링)
@@ -825,11 +826,11 @@
     }
     ctx.closePath();
     var bg = ctx.createLinearGradient(0, -10, 0, 18);
-    bg.addColorStop(0, '#66748f'); bg.addColorStop(0.45, '#38475f'); bg.addColorStop(1, '#1a2437');
+    bg.addColorStop(0, '#9db2ce'); bg.addColorStop(0.45, '#617898'); bg.addColorStop(1, '#3a5574');
     ctx.fillStyle = bg; ctx.fill();
-    ctx.strokeStyle = '#0a1220'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#1e3149'; ctx.lineWidth = 2; ctx.stroke();
     // 상단 베벨 하이라이트
-    ctx.strokeStyle = 'rgba(200,222,255,.4)'; ctx.lineWidth = 1.2;
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.2;
     ctx.beginPath();
     for (oi = 0; oi < 8; oi++) {
       oa = oi / 8 * TAU + Math.PI / 8;
@@ -838,7 +839,7 @@
     }
     ctx.closePath(); ctx.stroke();
     // 코너 볼트 8개
-    ctx.fillStyle = '#d7e0ec';
+    ctx.fillStyle = '#ffffff';
     for (oi = 0; oi < 8; oi++) {
       oa = oi / 8 * TAU + Math.PI / 8;
       ctx.beginPath(); ctx.arc(Math.cos(oa) * 14.2, 3.5 + Math.sin(oa) * 10.4, 1.35, 0, TAU); ctx.fill();
@@ -851,10 +852,10 @@
     ctx.restore();
     // 포탑 회전 좌대
     var tg0 = ctx.createLinearGradient(-11, -4, 11, 12);
-    tg0.addColorStop(0, '#96a3bb'); tg0.addColorStop(1, '#2b3850');
+    tg0.addColorStop(0, '#cad7ea'); tg0.addColorStop(1, '#506788');
     ctx.fillStyle = tg0;
     ctx.beginPath(); ctx.ellipse(0, 3, 10.2, 7, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(8,14,30,.8)'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(22,44,68,.85)'; ctx.lineWidth = 1.5; ctx.stroke();
     if (lvl >= 2) {
       ctx.strokeStyle = lvl >= 3 ? '#ffd166' : '#e3ecff';
       ctx.lineWidth = lvl >= 3 ? 2.2 : 1.6;
@@ -1250,7 +1251,7 @@
 
     // 바닥 그림자
     ctx.save();
-    ctx.fillStyle = 'rgba(4,8,16,.36)';
+    ctx.fillStyle = 'rgba(22,58,26,.25)';
     if (air) { ctx.beginPath(); ctx.ellipse(e.x + 2, e.y + 13, e.r * 0.78, e.r * 0.3, 0, 0, TAU); ctx.fill(); }
     else { ctx.beginPath(); ctx.ellipse(e.x + 2, e.y + e.r * 0.72, e.r * 1.02, e.r * 0.42, 0, 0, TAU); ctx.fill(); }
     ctx.restore();
@@ -1729,8 +1730,26 @@
     desc: '위아래·교차로 3곳으로 꼬인 미로 전장을 몰려오는 외계 생체 괴물 군단! 한 줄 설치 패드에 보병 · 미사일병 · 탱크 · 자주포 · MLRS · 레이저 · 유도 미사일을 배치해 군사기지를 지켜라!',
     bestKey: BEST_KEY,
     formatBest: function (v) { return '웨이브 ' + v; },
-    controls: '1~7 타워 선택 · Space 웨이브 시작 · F 배속 · U 업그레이드 · Esc 해제 · 클릭 설치',
+    controls: '1~7 타워 선택 · Space 웨이브 시작 · F 배속(1·2·3×) · U 업그레이드 · Esc 해제 · 클릭 설치',
     mount: function (root) {
+      // 2026-12-22: PC 전장 확대(상하 여백 활용) + 밝은 주간 프레임 — 이 게임에만 적용되는 주입 스타일
+      if (!document.getElementById('td-bright-style')) {
+        var bstyle = document.createElement('style');
+        bstyle.id = 'td-bright-style';
+        bstyle.textContent =
+          '@media (min-width:860px){' +
+            'body.in-game:not(.game-zoomed) #game-view:not(:fullscreen) .td-stage-wrap{max-width:min(100%, calc((100dvh - 306px) * 2))}' +
+            'body.in-game:not(.game-zoomed) #game-view:not(:fullscreen) .td-shop{max-width:min(100%, calc((100dvh - 306px) * 2))}' +
+            'body.in-game:not(.game-zoomed) #game-view:not(:fullscreen) .td-footer{max-width:min(100%, calc((100dvh - 306px) * 2))}' +
+            'body.in-game #game-view:has(.td-root) .td-stage-wrap{background:#e9f2e5;border-color:#2f7a57;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 12px 26px rgba(18,60,38,.28)}' +
+            'body.in-game #game-view:has(.td-root) .td-shop-btn.poor{opacity:.66}' +
+            'body.in-game #game-view:has(.td-root) .td-shop-btn.poor .ts-name{color:#46527a}' +
+          '}' +
+          '.td-root .td-stage-wrap{background:#e9f2e5;border-color:#2f7a57}' +
+          '.td-root .td-shop-btn.poor{opacity:.66}' +
+          '.td-root .td-shop-btn.poor .ts-name{color:#46527a}';
+        document.head.appendChild(bstyle);
+      }
       var shopHtml = '';
       for (var oi = 0; oi < TOWER_ORDER.length; oi++) {
         var td = TOWER_DEFS[TOWER_ORDER[oi]];
@@ -1759,7 +1778,7 @@
               '<div class="td-status" id="td-status">웨이브 1 준비 완료</div>' +
               '<div class="td-topbtns">' +
                 '<button class="btn" type="button" id="td-reset">🔄 새 게임</button>' +
-                '<button class="btn" type="button" id="td-speed" aria-label="게임 속도 전환">▶ 1배속</button>' +
+                '<button class="btn" type="button" id="td-speed" aria-label="게임 속도 전환 (1·2·3배속)">▶ 1배속</button>' +
                 '<button class="btn primary" type="button" id="td-wavebtn">웨이브 1 시작 ▶</button>' +
               '</div>' +
             '</div>' +
@@ -1786,7 +1805,7 @@
                   '<button class="btn" type="button" id="td-sell">판매</button>' +
                 '</div>' +
               '</div>' +
-              '<p class="td-hint" id="td-hint">타워 선택 → 초록색 콘크리트 설치 패드 클릭 배치 · 1~7 타워 · Space 웨이브 · F 배속 · U 업그레이드 · Esc 해제</p>' +
+              '<p class="td-hint" id="td-hint">타워 선택 → 초록색 콘크리트 설치 패드 클릭 배치 · 1~7 타워 · Space 웨이브 · F 배속(1·2·3×) · U 업그레이드 · Esc 해제</p>' +
             '</div>' +
           '</div>' +
         '</div>';
@@ -1898,7 +1917,7 @@
         state.lives = Math.max(1, Number(sv.lives) || BASE_LIVES);
         state.hpShown = state.lives;
         state.wave = Math.max(1, Number(sv.wave) || 1);
-        state.speed = Number(sv.speed) === 2 ? 2 : 1;
+        var svSp = Number(sv.speed); state.speed = (svSp === 2 || svSp === 3) ? svSp : 1;
         state.runNewRecord = false;
         state.best = Math.max(Number(state.best) || 0, Number(sv.best) || 0);
         state.nextId = Math.max(1, Number(sv.nextId) || 1);
@@ -2041,9 +2060,10 @@
       }
 
       function updateSpeedBtn() {
-        speedBtn.textContent = state.speed === 2 ? '⏩ 2배속' : '▶ 1배속';
-        speedBtn.setAttribute('aria-pressed', state.speed === 2 ? 'true' : 'false');
-        speedBtn.classList.toggle('accent', state.speed === 2);
+        speedBtn.textContent = state.speed === 3 ? '⚡ 3배속' : state.speed === 2 ? '⏩ 2배속' : '▶ 1배속';
+        speedBtn.setAttribute('aria-pressed', state.speed > 1 ? 'true' : 'false');
+        speedBtn.classList.toggle('accent', state.speed > 1);
+        speedBtn.setAttribute('aria-label', '게임 속도 전환 (현재 ' + state.speed + '배속 · 누르면 ' + (state.speed === 3 ? 1 : state.speed + 1) + '배속)');
       }
 
       function updateSelectedPanel() {
@@ -2053,7 +2073,7 @@
           hintEl.hidden = false;
           hintEl.textContent = state.buildMode
             ? '설치할 초록색 콘크리트 패드를 눌러 주세요. (짝수 행 한 줄씩 배치 · 타워 버튼을 다시 누르면 취소)'
-            : '타워 선택 → 초록색 콘크리트 설치 패드 클릭 배치 · 1~7 타워 · Space 웨이브 · F 배속 · U 업그레이드 · Esc 해제';
+            : '타워 선택 → 초록색 콘크리트 설치 패드 클릭 배치 · 1~7 타워 · Space 웨이브 · F 배속(1·2·3×) · U 업그레이드 · Esc 해제';
           return;
         }
         selPanel.hidden = false;
@@ -2616,7 +2636,7 @@
       }
 
       function toggleSpeed() {
-        state.speed = state.speed === 2 ? 1 : 2;
+        state.speed = state.speed === 1 ? 2 : state.speed === 2 ? 3 : 1;
         acc = 0;
         updateSpeedBtn();
       }
@@ -2842,12 +2862,12 @@
         ctx.save();
         ctx.translate(1066, 563);
         var ra = time * 1.8;
-        ctx.fillStyle = '#cbd5e1';
+        ctx.fillStyle = '#eef3f8';
         ctx.beginPath(); ctx.ellipse(0, 0, 14, 5.4, ra, 0, TAU); ctx.fill();
-        ctx.strokeStyle = '#16203a'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.strokeStyle = 'rgba(125,243,255,.75)'; ctx.lineWidth = 1.4;
+        ctx.strokeStyle = '#33475c'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.strokeStyle = 'rgba(20,170,205,.85)'; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ra) * 14, Math.sin(ra) * 5.4); ctx.stroke();
-        ctx.fillStyle = '#7df3ff';
+        ctx.fillStyle = '#20b8d8';
         ctx.beginPath(); ctx.arc(0, 0, 2.6, 0, TAU); ctx.fill();
         ctx.restore();
         // 경고등 점멸 (지휘소 지붕 안테나 위)
@@ -2855,7 +2875,7 @@
         ctx.fillStyle = 'rgba(255,80,80,' + bl.toFixed(2) + ')';
         ctx.beginPath(); ctx.arc(1132, 505, 4, 0, TAU); ctx.fill();
         // 지휘소 창문 불빛 맥박
-        ctx.fillStyle = 'rgba(125,243,255,' + (0.65 + 0.3 * Math.sin(time * 2.2)).toFixed(2) + ')';
+        ctx.fillStyle = 'rgba(30,190,220,' + (0.65 + 0.3 * Math.sin(time * 2.2)).toFixed(2) + ')';
         rr(ctx, 1137, 536, 10, 8, 2); ctx.fill();
         rr(ctx, 1152, 536, 10, 8, 2); ctx.fill();
         // 기지 피격 번쩍임 · 충격파
@@ -2885,7 +2905,7 @@
         ctx.save();
         // 3D 판넬
         var pg = ctx.createLinearGradient(0, y, 0, y + h);
-        pg.addColorStop(0, '#1d2a55'); pg.addColorStop(1, '#0b1230');
+        pg.addColorStop(0, '#2c4379'); pg.addColorStop(1, '#16244d');
         rr(ctx, x, y, w, h, 9); ctx.fillStyle = pg; ctx.fill();
         ctx.lineWidth = 2.2;
         ctx.strokeStyle = flash > 0 ? 'rgba(255,110,110,' + (0.55 + 0.45 * flash).toFixed(2) + ')' : 'rgba(125,243,255,.85)';
@@ -2904,7 +2924,7 @@
         ctx.fillText(hp + ' / ' + maxLives, x + w - 7, y + 11);
         // HP 바 트랙
         var bx2 = x + 6, bw2 = w - 12, by2 = y + 18, bh2 = 13;
-        rr(ctx, bx2, by2, bw2, bh2, 6.5); ctx.fillStyle = '#070b1c'; ctx.fill();
+        rr(ctx, bx2, by2, bw2, bh2, 6.5); ctx.fillStyle = '#0f1936'; ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,.2)'; ctx.lineWidth = 1; ctx.stroke();
         // 방금 잃은 HP 잔상 (천천히 줄어드는 붉은 바)
         var shown = clamp(state.hpShown / maxLives, 0, 1);
@@ -2955,7 +2975,7 @@
         var shk = state.shake > 0 ? Math.min(1, state.shake / 0.28) : 0;
         ctx.save();
         if (shk > 0) {
-          ctx.fillStyle = '#19266a'; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = '#2f6f8f'; ctx.fillRect(0, 0, W, H);
           ctx.translate(Math.sin(state.simTime * 95) * 5 * shk, Math.cos(state.simTime * 81) * 4 * shk);
         }
         ctx.drawImage(bgLayer, 0, 0, W, H);
@@ -2964,7 +2984,7 @@
         for (var cl = 0; cl < 3; cl++) {
           var clx = ((state.simTime * (10 + cl * 5) + cl * 320) % (W + 360)) - 180;
           var cly = 120 + cl * 190;
-          ctx.fillStyle = 'rgba(8,16,4,.10)';
+          ctx.fillStyle = 'rgba(26,62,24,.07)';
           ctx.beginPath(); ctx.ellipse(clx, cly, 130, 48, 0, 0, TAU); ctx.fill();
           ctx.beginPath(); ctx.ellipse(clx + 66, cly + 18, 76, 30, 0, 0, TAU); ctx.fill();
         }
@@ -3271,13 +3291,13 @@
         if (state.status !== 'over') {
           acc += dt * state.speed;
           var steps = 0;
-          while (acc >= STEP && steps < 14) {
+          while (acc >= STEP && steps < 20) {
             step(STEP);
             acc -= STEP;
             steps++;
             if (state.status === 'over') break;
           }
-          if (steps >= 14) acc = 0;
+          if (steps >= 20) acc = 0;
         }
         refreshStatusText();
         draw();
