@@ -850,12 +850,13 @@
   };
 
   /* ── 스테이지 5종: 1~3 기본, 4 붉은 황무지 고속도로(5,500m), 5 최종 군사 대피소(7,500m) ── */
+  /* 2026-12-22 zr11: 4·5스테이지 점프대 rampRise를 90~104→74~86 / 96~110→78~90으로 살짝 낮춰 가장 느린 경차(부품 0단계)도 부스트+점프로 모든 계곡을 넘도록 조정 */
   var STAGES = [
     { n: 1, goalM: 1500, seed: 2911, clearBonus: 100, wave: { runner: 0.16, brute: 0.0, alpha: 0 }, speedMul: 1.0, gap: [190, 240], rampRise: [56, 70], hill: [70, 110], climb: [112, 134], hpMul: 1.0, hordeBonus: 0, heavy: 0, name: '황폐한 도시 외곽', short: '도시 외곽' },
     { n: 2, goalM: 2500, seed: 2922, clearBonus: 200, wave: { runner: 0.24, brute: 0.09, alpha: 0 }, speedMul: 1.12, gap: [270, 330], rampRise: [70, 84], hill: [95, 140], climb: [158, 180], hpMul: 1.0, hordeBonus: 0, heavy: 0.08, name: '무너진 고속도로', short: '고속도로' },
     { n: 3, goalM: 4000, seed: 2933, clearBonus: 350, wave: { runner: 0.30, brute: 0.15, alpha: 0 }, speedMul: 1.25, gap: [330, 410], rampRise: [84, 98], hill: [110, 165], climb: [205, 227], hpMul: 1.0, hordeBonus: 1, heavy: 0.22, name: '봉쇄된 교외 도로', short: '교외 도로' },
-    { n: 4, goalM: 5500, seed: 2944, clearBonus: 650, wave: { runner: 0.30, brute: 0.24, alpha: 0.012 }, speedMul: 1.36, gap: [365, 440], rampRise: [90, 104], hill: [125, 185], climb: [236, 262], hpMul: 1.14, hordeBonus: 2, heavy: 0.52, name: '붉은 황무지 고속도로', short: '황무지 고속도로' },
-    { n: 5, goalM: 7500, seed: 2955, clearBonus: 1000, wave: { runner: 0.30, brute: 0.28, alpha: 0.022 }, speedMul: 1.46, gap: [372, 442], rampRise: [96, 110], hill: [140, 205], climb: [272, 300], hpMul: 1.16, hordeBonus: 1, heavy: 0.72, name: '최종 군사 대피소 탈출 기지', short: '탈출 기지', final: true }
+    { n: 4, goalM: 5500, seed: 2944, clearBonus: 650, wave: { runner: 0.30, brute: 0.24, alpha: 0.012 }, speedMul: 1.36, gap: [365, 440], rampRise: [74, 86], hill: [125, 185], climb: [236, 262], hpMul: 1.14, hordeBonus: 2, heavy: 0.52, name: '붉은 황무지 고속도로', short: '황무지 고속도로' },
+    { n: 5, goalM: 7500, seed: 2955, clearBonus: 1000, wave: { runner: 0.30, brute: 0.28, alpha: 0.022 }, speedMul: 1.46, gap: [372, 442], rampRise: [78, 90], hill: [140, 205], climb: [272, 300], hpMul: 1.16, hordeBonus: 1, heavy: 0.72, name: '최종 군사 대피소 탈출 기지', short: '탈출 기지', final: true }
   ];
   function isFinalStage(n) { return !!(STAGES[n - 1] && STAGES[n - 1].final); }
 
@@ -3333,7 +3334,7 @@
     if (c.jumpCd > 0) c.jumpCd = Math.max(0, c.jumpCd - dt);
     if (wantJump && !c.jumpLatch && c.jumpCd <= 0 && (c.onGround || c.airTime <= 0.06)) {
       var jmul = clamp(1.18 - 0.13 * ((v.mass || 1) - 0.6), 0.72, 1.12) * (v.jumpMul || 1);   /* 무거운 차일수록 낮게, 슈퍼 탱크는 로켓 점프로 높게 */
-      c.vy = Math.min(c.vy, 0) - 525 * jmul;   /* 2026-12-22: 점프 높이 약 23% 하향 (600→525, 높이 ∝ 속도² → 0.766배) */
+      c.vy = Math.min(c.vy, 0) - 575 * jmul;   /* 2026-12-22 zr11: 점프 높이 재상향 (600→525→575, 높이 ∝ 속도² → 525 대비 1.20배). 전 18차종 × 전 스테이지 점프 도달 검증값 */
       var liftH = Math.max(c.comp[0] || 0, c.comp[1] || 0) + 2;
       c.y -= liftH; c.comp[0] = 0; c.comp[1] = 0; c.contact[0] = false; c.contact[1] = false;
       c.av = c.av * 0.3;
@@ -3449,7 +3450,7 @@
           ay += 520 * bmN;
         } else {
           c.vx += Math.cos(c.ang) * Math.min(st.boostAccel * 0.32, 420) * h;
-          if (c.vy < 0 && !(c.launchT > 0)) c.vy += 760 * h;   /* 공중 상승 속도를 깎아 과상승 방지 (고가 런치패드 발사 중엔 유지) */
+          if (c.vy < 0 && !(c.launchT > 0) && !c.jumped) c.vy += 760 * h;   /* 공중 상승 속도를 깎아 과상승 방지 (고가 런치패드 발사 중·점프 상승 구간은 유지: 부스트를 켠 채 점프해도 점프 높이가 깎이지 않게) */
         }
       }
       if (grounded) {
