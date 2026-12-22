@@ -13,7 +13,7 @@
   var DEFAULT_TARGET = 10;        // 2026-12-19: 목표 점수제 (10 / 20 / 30점)
   var SCORE_STEP = 1;             // 일반 쓰리쿠션 성공 1회 = +1점
   var BANK_BONUS = 2;             // 첫 적구를 맞히기 전에 쿠션을 먼저 맞히고(쿠션 출발) 성공 = +2점
-  var MISS_PENALTY = 1;           // 못 맞히거나 쿠션 부족(득점 실패) = -1점
+  var MISS_PENALTY = 0;           // 2026-12-22: 3구는 미스 감점 없음 — 공 1개만 맞힘·쿠션 3회 미만·못 맞힘 모두 0점, 이닝만 교대
   var TARGET_OPTIONS = [10, 20, 30];
   var BEST_KEY = 'best_billiards3';
 
@@ -235,7 +235,7 @@
     emoji: '🎱',
     theme: 'billiards',
     tags: ['당구', '스포츠'],
-    desc: '3쿠션 정통 규칙! 목표 10·20·30점 · 쓰리쿠션 성공 +1점(쿠션을 먼저 맞히고 성공하면 +2점!) · 미스는 -1점. 당점(회전)과 파워, AI 대전까지.',
+    desc: '3쿠션 정통 규칙! 목표 10·20·30점 · 쓰리쿠션 성공 +1점(쿠션을 먼저 맞히고 성공하면 +2점!) · 미스는 감점 없이 0점(이닝 교대). 당점(회전)과 파워, AI 대전까지.',
     bestKey: BEST_KEY,
     formatBest: function (v) {
       if (v === null || v === undefined) return '-';
@@ -255,7 +255,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>🎱 3구 당구</h1>' +
-              '<p class="sub">3쿠션 정통 규칙 · 목표 10·20·30점 · 쓰리쿠션 성공 +1점(쿠션 출발 +2점) · 미스 -1점!</p>' +
+              '<p class="sub">3쿠션 정통 규칙 · 목표 10·20·30점 · 쓰리쿠션 성공 +1점(쿠션 출발 +2점) · 미스 0점(이닝 교대)!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">내 점수</span><span class="val" id="b3-score">0</span></div>' +
@@ -304,14 +304,14 @@
                 '<button class="btn b3-tg" type="button" data-tg="20">20점</button>' +
                 '<button class="btn b3-tg" type="button" data-tg="30">30점</button>' +
               '</div>' +
-              '<p class="b3-rule" id="b3-rule">목표 10점 · 성공 +1점(쿠션 출발 +2점) · 미스 -1점 · 마무리 샷은 쿠션 필수!</p>' +
+              '<p class="b3-rule" id="b3-rule">목표 10점 · 성공 +1점(쿠션 출발 +2점) · 실패/미스 0점(이닝 교대) · 마무리 샷은 쿠션 필수!</p>' +
               '<div class="b3-modes" id="b3-modes">' +
                 '<button class="btn b3-opt is-active" type="button" data-mode="solo">혼자 도전</button>' +
                 '<button class="btn b3-opt" type="button" data-mode="ai">AI 대전</button>' +
                 '<button class="btn" type="button" id="b3-new">🔄 새 게임</button>' +
               '</div>' +
             '</div>' +
-            '<p class="b3-hint">당점 가운데 클릭 = <b>무회전</b> · 살살 칠수록 쿠션에서 회전이 크게 꺾여요 · 쿠션 3회 이상 후 두 적구를 맞히면 <b>+1점</b>(첫 적구 전에 쿠션을 먼저 맞히면 <b>쿠션 출발 +2점</b>) · 못 맞히면 <b>-1점</b></p>' +
+            '<p class="b3-hint">당점 가운데 클릭 = <b>무회전</b> · 살살 칠수록 쿠션에서 회전이 크게 꺾여요 · 쿠션 3회 이상 후 두 적구를 맞히면 <b>+1점</b>(첫 적구 전에 쿠션을 먼저 맞히면 <b>쿠션 출발 +2점</b>) · 못 맞히거나 쿠션 3회 미만이면 <b>0점</b>(이닝 교대)</p>' +
           '</div>' +
         '</div>';
 
@@ -730,7 +730,7 @@
       function updateRuleLine() {
         if (!ruleEl) return;
         var finishZone = Math.max(scoreP, mode === 'ai' ? scoreA : 0) >= targetScore - BANK_BONUS;
-        ruleEl.innerHTML = '목표 <b>' + targetScore + '점</b> · 성공 <b>+1점</b>(쿠션 출발 <b>+2점</b>) · 실패/미스 <b>-1점</b> · ' +
+        ruleEl.innerHTML = '목표 <b>' + targetScore + '점</b> · 성공 <b>+1점</b>(쿠션 출발 <b>+2점</b>) · 실패/미스 <b>0점</b>(이닝 교대) · ' +
           (finishZone
             ? '<b class="b3-finish">🏁 마무리 구간! 마지막 득점은 반드시 쿠션을 동반해야 승리!</b>'
             : '마무리 샷은 쿠션 필수');
@@ -806,10 +806,11 @@
         var isFinishShot = points > 0 && (scoreNow + points >= targetScore);
         var finishOk = !isFinishShot || ((shot && shot.cushions) || 0) >= 1;
         if (isFinishShot && !finishOk) {
+          // 2026-12-22: 3구는 미스 감점 없음(MISS_PENALTY=0) — 마무리 실패도 0점, 이닝만 교대
           SND.play('wrong');
           if (turn === 'player') { scoreP = Math.max(0, scoreP - MISS_PENALTY); run = 0; }
           else scoreA = Math.max(0, scoreA - MISS_PENALTY);
-          showBanner((turn === 'ai' ? 'AI ' : '') + '🏁 마무리 실패! 쿠션 없이 끝낼 수 없어요 · -' + MISS_PENALTY + '점', 'boss', 1400);
+          showBanner((turn === 'ai' ? 'AI ' : '') + '🏁 마무리 실패! 쿠션 없이 끝낼 수 없어요 · 0점 (이닝 교대)', 'boss', 1400);
           if (mode === 'solo') { innings++; phase = 'aim'; updateHud(); }
           else if (turn === 'player') { turn = 'ai'; updateHud(); scheduleAI(850); }
           else { turn = 'player'; innings++; phase = 'aim'; updateHud(); }
@@ -839,10 +840,11 @@
           var reason = (!shot || !shot.hitY || !shot.hitR)
             ? '적구 미스'
             : ('쿠션 부족 ' + (shot.secondCushions >= 0 ? shot.secondCushions : 0) + '/3');
+          // 2026-12-22: 3구는 미스 감점 없음(MISS_PENALTY=0) — 적구 1개만·쿠션 부족·못 맞힘 모두 0점, 이닝만 교대
           if (turn === 'player') { scoreP = Math.max(0, scoreP - MISS_PENALTY); run = 0; }
           else scoreA = Math.max(0, scoreA - MISS_PENALTY);
           SND.play('wrong');
-          showBanner((turn === 'ai' ? 'AI ' : '') + '-' + MISS_PENALTY + '점! ' + reason, 'boss', 1000);
+          showBanner((turn === 'ai' ? 'AI ' : '') + reason + ' · 0점 (이닝 교대)', 'boss', 1000);
           if (mode === 'solo') {
             innings++;
             phase = 'aim';
