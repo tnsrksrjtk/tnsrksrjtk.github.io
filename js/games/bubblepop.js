@@ -344,7 +344,7 @@
         px: x, py: FLOOR_Y, prevPy: FLOOR_Y, vx: 0, vy: 0, dir: 1,
         grounded: true, ground: null, riding: null,
         invuln: 1.2, shootAnim: 0, walkT: 0, jumpBuf: 0, dropT: 0,
-        blinkT: 0, squash: 0
+        blinkT: 0, squash: 0, knockT: 0
       };
     }
 
