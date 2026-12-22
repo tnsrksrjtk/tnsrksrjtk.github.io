@@ -12,7 +12,7 @@
   /* ── 정적 자산 버전 (index.html의 ?v=20261220j와 같은 값) ──
      게임 스크립트를 동적으로 불러올 때도 같은 버전 쿼리를 붙여
      브라우저 옛 JS 캐시 때문에 이전 버전이 실행되는 일을 막는다. */
-  var ASSET_VER = '20261221new';
+  var ASSET_VER = '20261222sv1';
   function versionedAsset(url) {
     if (!url || !/\.(js|css)(\?|$)/i.test(url)) return url;
     if (/([?&])v=/.test(url)) return url;
@@ -47,6 +47,9 @@
       } catch (e) {
         return false;
       }
+    },
+    remove: function (key) {
+      try { localStorage.removeItem(PREFIX + key); } catch (e) {}
     }
   };
 
@@ -1471,6 +1474,181 @@
     if (pauseState.overlay) pauseState.overlay.classList.remove('show');
   }
 
+  /* ── 저장하고 나가기 · 이어하기 안내 모달 ─────────────
+     진행 중인 게임에서 나가려 하면 "현재 진행을 저장할까요?" 모달을 띄우고,
+     저장된 진행이 있는 게임에 들어가면 "이어하기 / 처음부터" 안내를 띄운다.
+     각 게임은 mount() 반환값의 save 훅(key·hasProgress·getState·summary·load·clear·saved·wantsEntryPrompt)으로 연결한다. */
+  var saveModal = { open: false, kind: null, el: null, hooks: null, saved: null, snapshot: null, pendingHash: '#/', hashRevertOk: true };
+  var leaveBypass = false;
+
+  function currentSaveHooks() {
+    return (currentGame && currentGame.save) ? currentGame.save : null;
+  }
+  function gameLabel(id) {
+    var d = registry.get(id);
+    return d ? ((d.emoji ? d.emoji + ' ' : '') + d.title) : String(id);
+  }
+  /* 모달이 떠 있는 동안 게임 루프를 멈춘다(공통 일시정지와 같은 장치, 일시정지 오버레이는 숨김) */
+  function holdGameForModal() {
+    if (!currentId || currentId === 'home') return;
+    if (pauseState.on) {
+      if (pauseState.overlay) pauseState.overlay.classList.remove('show');
+      return;
+    }
+    pauseState.on = true;
+    pauseState.start = monoNow();
+    document.body.classList.add('game-paused');
+    if (pauseState.overlay) pauseState.overlay.classList.remove('show');
+  }
+  function ensureSaveModal() {
+    if (saveModal.el) return saveModal.el;
+    var ov = document.createElement('div');
+    ov.id = 'save-modal';
+    ov.className = 'save-modal-overlay';
+    ov.hidden = true;
+    ov.innerHTML =
+      '<div class="save-modal-card" role="dialog" aria-modal="true" aria-labelledby="save-modal-title">' +
+        '<div class="save-modal-ico" id="save-modal-ico" aria-hidden="true">💾</div>' +
+        '<h3 id="save-modal-title"></h3>' +
+        '<p class="save-modal-game" id="save-modal-game"></p>' +
+        '<p class="save-modal-sum" id="save-modal-sum"></p>' +
+        '<div class="save-modal-actions" id="save-modal-actions"></div>' +
+      '</div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
+      if (!btn || !ov.contains(btn)) return;
+      var act = btn.getAttribute('data-act');
+      if (act === 'save') doSaveAndLeave();
+      else if (act === 'skip') doLeaveWithoutSave();
+      else if (act === 'stay') doStayInGame();
+      else if (act === 'resume') doResumeEntry();
+      else if (act === 'fresh') doFreshStart();
+    });
+    saveModal.el = ov;
+    return ov;
+  }
+  function closeSaveModal() {
+    saveModal.open = false;
+    saveModal.kind = null;
+    if (saveModal.el) {
+      saveModal.el.classList.remove('show');
+      saveModal.el.hidden = true;
+    }
+  }
+  function fillSaveModal(kind, ico, title, game, sum, actionsHtml) {
+    var ov = ensureSaveModal();
+    $('save-modal-ico').textContent = ico;
+    $('save-modal-title').textContent = title;
+    $('save-modal-game').textContent = game;
+    $('save-modal-sum').textContent = sum || '';
+    $('save-modal-sum').hidden = !sum;
+    $('save-modal-actions').innerHTML = actionsHtml;
+    ov.setAttribute('data-kind', kind);
+    ov.hidden = false;
+    ov.classList.add('show');
+    return ov;
+  }
+  function showExitModal(targetId, targetHash) {
+    var hooks = currentSaveHooks();
+    if (!hooks) return;
+    var snap = null, sum = '';
+    try { snap = hooks.getState ? hooks.getState() : null; } catch (e) { if (window.console) console.error(e); }
+    try { sum = (snap && hooks.summary) ? hooks.summary(snap) : ''; } catch (e2) { sum = ''; }
+    saveModal.open = true;
+    saveModal.kind = 'exit';
+    saveModal.hooks = hooks;
+    saveModal.saved = null;
+    saveModal.snapshot = snap;
+    saveModal.pendingHash = targetHash || '#/';
+    holdGameForModal();
+    fillSaveModal('exit', '💾', '현재 진행을 저장할까요?', gameLabel(currentId), sum,
+      '<button class="btn primary sm-save" type="button" data-act="save">💾 저장하고 나가기</button>' +
+      '<div class="save-modal-row">' +
+        '<button class="btn sm-skip" type="button" data-act="skip">그냥 나가기</button>' +
+        '<button class="btn go sm-stay" type="button" data-act="stay">▶ 계속하기</button>' +
+      '</div>');
+    gaEvent('exit_prompt', { game_id: currentId });
+    window.setTimeout(function () {
+      var el = saveModal.el && saveModal.el.querySelector('[data-act="stay"]');
+      if (el && saveModal.open) { try { el.focus({ preventScroll: true }); } catch (e3) {} }
+    }, 40);
+  }
+  function showResumeModal(def, hooks, saved) {
+    var sum = '';
+    try { sum = (hooks && hooks.summary) ? hooks.summary(saved) : ''; } catch (e) { sum = ''; }
+    saveModal.open = true;
+    saveModal.kind = 'resume';
+    saveModal.hooks = hooks;
+    saveModal.saved = saved;
+    saveModal.snapshot = null;
+    holdGameForModal();
+    fillSaveModal('resume', '💾', '저장된 게임이 있어요', (def.emoji ? def.emoji + ' ' : '') + def.title, sum,
+      '<button class="btn primary sm-resume" type="button" data-act="resume">▶ 이어하기</button>' +
+      '<button class="btn sm-fresh" type="button" data-act="fresh">🔄 처음부터</button>');
+    gaEvent('resume_prompt', { game_id: def.id });
+    window.setTimeout(function () {
+      var el = saveModal.el && saveModal.el.querySelector('[data-act="resume"]');
+      if (el && saveModal.open) { try { el.focus({ preventScroll: true }); } catch (e3) {} }
+    }, 40);
+  }
+  function doStayInGame() {
+    if (!saveModal.open) return;
+    var gid = currentId;
+    closeSaveModal();
+    if (!saveModal.hashRevertOk && currentId && currentId !== 'home' && location.hash !== '#/' + currentId) {
+      history.replaceState(null, '', '#/' + currentId);
+    }
+    saveModal.hashRevertOk = true;
+    resumeGame();
+    gaEvent('exit_prompt_stay', { game_id: gid });
+  }
+  /* 저장/포기 선택 후 실제로 이동한다. 주소가 이미 목표와 같으면(히스토리 복원 실패 등) route()를 직접 부른다 */
+  function leaveTo(target) {
+    leaveBypass = true;
+    if ((location.hash || '') === target) route();
+    else location.hash = target;
+  }
+  function doSaveAndLeave() {
+    if (!saveModal.open) return;
+    var gid = currentId;
+    var hooks = saveModal.hooks;
+    try {
+      var st = saveModal.snapshot || (hooks && hooks.getState ? hooks.getState() : null);
+      if (hooks && hooks.key && st) {
+        storage.set(hooks.key, st);
+        gaEvent('progress_save', { game_id: gid });
+      }
+    } catch (e) { if (window.console) console.error(e); }
+    var target = saveModal.pendingHash || '#/';
+    closeSaveModal();
+    leaveTo(target);
+  }
+  function doLeaveWithoutSave() {
+    if (!saveModal.open) return;
+    var gid = currentId;
+    var target = saveModal.pendingHash || '#/';
+    closeSaveModal();
+    gaEvent('exit_prompt_skip', { game_id: gid });
+    leaveTo(target);
+  }
+  function doResumeEntry() {
+    if (!saveModal.open) return;
+    var hooks = saveModal.hooks, saved = saveModal.saved, gid = currentId;
+    closeSaveModal();
+    try { if (hooks && hooks.load && saved) hooks.load(saved); } catch (e) { if (window.console) console.error(e); }
+    resumeGame();
+    gaEvent('progress_resume', { game_id: gid });
+  }
+  function doFreshStart() {
+    if (!saveModal.open) return;
+    var hooks = saveModal.hooks, gid = currentId;
+    closeSaveModal();
+    try { if (hooks && hooks.clear) hooks.clear(); } catch (e) {}
+    resumeGame();
+    gaEvent('progress_fresh', { game_id: gid });
+  }
+
   var Arcade = window.Arcade = {
     assetVersion: ASSET_VER,
     versionedAsset: versionedAsset,
@@ -1666,6 +1844,7 @@
   }
 
   function teardown() {
+    closeSaveModal();
     resetPause();
     Arcade.escGuard = null;
     if (currentGame && typeof currentGame.destroy === 'function') {
@@ -1837,6 +2016,13 @@
     }
     placeGuide();
     updateFsBtn();
+    /* 저장된 진행이 있으면 타이틀 없이 바로 시작하는 게임에 "이어하기 / 처음부터" 안내를 띄운다 */
+    var sh = currentSaveHooks();
+    if (sh && sh.wantsEntryPrompt) {
+      var savedState = null;
+      try { savedState = sh.wantsEntryPrompt() ? sh.saved() : null; } catch (e2) { savedState = null; }
+      if (savedState) showResumeModal(def, sh, savedState);
+    }
   }
 
   function route() {
@@ -1851,6 +2037,24 @@
     if (!registry.has(id)) id = 'home';
 
     if (id === currentId) return;
+
+    /* 진행 중인 게임에서 나가려 하면(홈·다른 게임·뒤로가기) 먼저 저장할지 묻는다 */
+    if (!leaveBypass && currentId && currentId !== 'home' && currentGame && currentGame.save) {
+      var hasProg = false;
+      try { hasProg = !!currentGame.save.hasProgress(); } catch (e) { hasProg = false; }
+      if (hasProg) {
+        var targetHash = (id === 'home') ? '#/' : ('#/' + id);
+        saveModal.hashRevertOk = true;
+        try { history.replaceState(null, '', '#/' + currentId); } catch (e2) { saveModal.hashRevertOk = false; }
+        if (saveModal.hashRevertOk && location.hash !== '#/' + currentId) {
+          /* replaceState가 조용히 무시된 경우: 현재 주소를 유지 */
+          saveModal.hashRevertOk = false;
+        }
+        showExitModal(id, targetHash);
+        return;
+      }
+    }
+    leaveBypass = false;
 
     exitZoom();
     teardown();
@@ -1913,6 +2117,16 @@
     }
     // Esc: 게임 중에는 일시정지/재개 (전 게임 공통, 캡처 단계에서 먼저 처리)
     window.addEventListener('keydown', function (e) {
+      /* 저장/이어하기 모달이 떠 있으면: Esc = 계속하기(닫기), 다른 게임 키 입력은 막는다 */
+      if (saveModal.open) {
+        if (e.key === 'Escape' && saveModal.kind === 'exit') {
+          e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+          doStayInGame();
+        } else if (pauseState.on) {
+          e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+        }
+        return;
+      }
       if (e.key !== 'Escape') {
         if (pauseState.on) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); }
         return;
