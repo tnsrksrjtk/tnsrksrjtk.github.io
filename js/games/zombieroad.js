@@ -257,8 +257,8 @@
       '.zr-rgrid div{background:rgba(255,255,255,.08);border:1px solid rgba(160,190,255,.28);border-radius:10px;padding:4px 6px;text-align:center}',
       '.zr-rgrid span{display:block;font-size:9.5px;font-weight:800;color:#9fb0dd;letter-spacing:.03em}',
       '.zr-rgrid b{display:block;font-family:var(--mono);font-size:15px;font-weight:900;color:#ffe27a}',
-      '.zr-ov-card .ov-actions{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:2px}',
-      '.zr-ov-card .ov-actions .btn{min-height:40px;font-size:12px;padding:6px 10px;flex:1 1 auto}',
+      '.zr-ov-card .ov-actions{display:flex;flex-direction:column;gap:7px;justify-content:center;width:100%;margin-top:4px}',
+      '.zr-ov-card .ov-actions .btn{width:100%;min-height:46px;font-size:13.5px;padding:8px 10px;border-radius:10px;flex:0 0 auto}',
       '.zr-ov-card .new-record{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:999px;background:#ffd23d;color:#3a1a04;font-size:11.5px;font-weight:900}',
       '@media (max-width:859px){',
       '  body.in-game #game-view:has(.zr-root) .hud .pill{padding:3px 6px;min-width:0}',
@@ -310,7 +310,7 @@
       '  .zr-gstats{grid-template-columns:repeat(2,minmax(0,1fr))}',
       '  .zr-etd-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}',
       '  .zr-banner{font-size:14px;white-space:normal;text-align:center;width:92%}',
-      '  .zr-ov{padding:5px}',
+      '  .zr-ov{position:fixed;inset:0;z-index:60;padding:12px}',
       '  .zr-ov-card{padding:8px 9px 8px;border-radius:12px}',
       '  .zr-ov-card h3{font-size:15px;margin-bottom:2px}',
       '  .zr-ovsub{font-size:10.5px;margin-bottom:4px}',
@@ -320,7 +320,8 @@
       '  .zr-rgrid div{padding:3px 4px}',
       '  .zr-rgrid span{font-size:8px}',
       '  .zr-rgrid b{font-size:12px}',
-      '  .zr-ov-card .ov-actions .btn{min-height:34px;font-size:10.5px;padding:4px 7px}',
+      '  .zr-ov-card .ov-actions{gap:6px}',
+      '  .zr-ov-card .ov-actions .btn{min-height:44px;font-size:13px;padding:7px 8px}',
       '  .zr-ov-card .new-record{margin-bottom:4px;font-size:10px}',
       '  .zr-hint{font-size:9px}',
       '}',
@@ -371,15 +372,15 @@
   /* ── 도색 상점 10종 (red=기본 무료 · 나머지는 코인으로 구매·장착) ──────── */
   var PAINTS = {
     red:    { name: '빨강 (기본)', main: '#df3a3a', light: '#ff8f7a', dark: '#8b1b24', rim: '#ffd28a', cost: 0 },
-    blue:   { name: '블루',   main: '#2f7cf6', light: '#8fd4ff', dark: '#123a8f', rim: '#bfe6ff', cost: 120 },
-    yellow: { name: '옐로우', main: '#f2bd2a', light: '#fff08a', dark: '#966408', rim: '#fff7c2', cost: 220 },
-    green:  { name: '네온 그린', main: '#22e06a', light: '#b6ffb0', dark: '#0a7a3a', rim: '#d8ffcf', cost: 340 },
-    white:  { name: '화이트', main: '#eef3fa', light: '#ffffff', dark: '#9fb0c8', rim: '#ffffff', cost: 460 },
-    black:  { name: '다크 블랙', main: '#2c313d', light: '#77819a', dark: '#0c0f17', rim: '#8f9ab5', cost: 600 },
-    purple: { name: '퍼플',   main: '#8b4de0', light: '#d3a8ff', dark: '#3f1e7a', rim: '#e6ccff', cost: 760 },
-    camo:   { name: '군용 카모', main: '#5d6d3b', light: '#93a761', dark: '#2d381d', rim: '#c9d69a', cost: 900 },
-    metal:  { name: '메탈릭', main: '#b7c2d1', light: '#ffffff', dark: '#586377', rim: '#eef6ff', cost: 1050 },
-    gold:   { name: '골드',   main: '#e8b62a', light: '#fff1a8', dark: '#8a5a08', rim: '#fff3b0', cost: 1500 },
+    blue:   { name: '블루',   main: '#2f7cf6', light: '#8fd4ff', dark: '#123a8f', rim: '#bfe6ff', cost: 24 },
+    yellow: { name: '옐로우', main: '#f2bd2a', light: '#fff08a', dark: '#966408', rim: '#fff7c2', cost: 44 },
+    green:  { name: '네온 그린', main: '#22e06a', light: '#b6ffb0', dark: '#0a7a3a', rim: '#d8ffcf', cost: 68 },
+    white:  { name: '화이트', main: '#eef3fa', light: '#ffffff', dark: '#9fb0c8', rim: '#ffffff', cost: 92 },
+    black:  { name: '다크 블랙', main: '#2c313d', light: '#77819a', dark: '#0c0f17', rim: '#8f9ab5', cost: 120 },
+    purple: { name: '퍼플',   main: '#8b4de0', light: '#d3a8ff', dark: '#3f1e7a', rim: '#e6ccff', cost: 152 },
+    camo:   { name: '군용 카모', main: '#5d6d3b', light: '#93a761', dark: '#2d381d', rim: '#c9d69a', cost: 180 },
+    metal:  { name: '메탈릭', main: '#b7c2d1', light: '#ffffff', dark: '#586377', rim: '#eef6ff', cost: 210 },
+    gold:   { name: '골드',   main: '#e8b62a', light: '#fff1a8', dark: '#8a5a08', rim: '#fff3b0', cost: 300 },
     ghost:  { name: '실루엣', main: '#3a4761', light: '#55678a', dark: '#1c2538', rim: '#60718f', cost: 0 }
   };
   var PAINT_ORDER = ['red', 'blue', 'yellow', 'green', 'white', 'black', 'purple', 'camo', 'metal', 'gold'];
@@ -387,15 +388,15 @@
   /* ── 차량 문양(데칼) 상점 7종 (none=기본 무료) ─────────────────────── */
   var DECALS = {
     none:      { name: '없음', cost: 0, desc: '문양 없이 깔끔한 민짜 차체' },
-    stripe:    { name: '레이싱 스트라이프', cost: 180, desc: '차체를 가로지르는 쌍줄 레이싱 스트라이프' },
-    star:      { name: '별 · 군용 마크', cost: 340, desc: '군용 별 엠블럼과 스텐실 마크' },
-    shark:     { name: '상어 이빨', cost: 460, desc: '전투기 스타일의 날카로운 상어 입과 이빨' },
-    lightning: { name: '번개', cost: 560, desc: '차체를 가르는 노란 번개 볼트' },
-    flame:     { name: '불꽃', cost: 680, desc: '뒤에서 앞으로 치솟는 화염 문양' },
-    skull:     { name: '해골', cost: 820, desc: '교차 뼈 위의 해골 엠블럼' },
-    eagle:     { name: '독수리', cost: 980, desc: '날개를 활짝 편 독수리 엠블럼' },
-    lion:      { name: '사자', cost: 1150, desc: '왕관을 쓴 사자 갈기 엠블럼' },
-    tiger:     { name: '호랑이', cost: 1350, desc: '줄무늬가 선명한 호랑이 얼굴 엠블럼' }
+    stripe:    { name: '레이싱 스트라이프', cost: 36, desc: '차체를 가로지르는 쌍줄 레이싱 스트라이프' },
+    star:      { name: '별 · 군용 마크', cost: 68, desc: '군용 별 엠블럼과 스텐실 마크' },
+    shark:     { name: '상어 이빨', cost: 92, desc: '전투기 스타일의 날카로운 상어 입과 이빨' },
+    lightning: { name: '번개', cost: 112, desc: '차체를 가르는 노란 번개 볼트' },
+    flame:     { name: '불꽃', cost: 136, desc: '뒤에서 앞으로 치솟는 화염 문양' },
+    skull:     { name: '해골', cost: 164, desc: '교차 뼈 위의 해골 엠블럼' },
+    eagle:     { name: '독수리', cost: 196, desc: '날개를 활짝 편 독수리 엠블럼' },
+    lion:      { name: '사자', cost: 230, desc: '왕관을 쓴 사자 갈기 엠블럼' },
+    tiger:     { name: '호랑이', cost: 270, desc: '줄무늬가 선명한 호랑이 얼굴 엠블럼' }
   };
   var DECAL_ORDER = ['none', 'stripe', 'star', 'shark', 'lightning', 'flame', 'skull', 'eagle', 'lion', 'tiger'];
 
@@ -571,7 +572,8 @@
   };
   var VEH_ORDER = ['compact', 'sedan', 'suv', 'buggy', 'muscle', 'super', 'pickup', 'humvee', 'truck', 'jeep', 'schoolbus', 'bigtruck', 'firetruck', 'miltruck', 'apc', 'mlrs', 'tank', 'supertank'];
   function vehIdx(id) { return VEH_ORDER.indexOf(id); }
-  function vehUnlocked(id) { var i = vehIdx(id); return i <= 0 || (i > 0 && save.owned.indexOf(VEH_ORDER[i - 1]) >= 0); }
+  /* 차량 구매 선행 조건 없음: 코인만 충분하면 어떤 차량이든 바로 구매·장착할 수 있다 */
+  function vehUnlocked(id) { return !!VEHICLES[id]; }
 
   /* ── 부품 6종 (《Earn to Die》 스타일 · 5단계 강화) ──────────────────── */
   var PART_COSTS = [45, 110, 230, 420, 700];
@@ -655,8 +657,8 @@
       { icon: '🛡️', name: '스파이크 램 바', desc: '고철을 용접한 스파이크 램 바' },
       { icon: '🛡️', name: '헤비 스틸 범퍼', desc: '두꺼운 강철 범퍼' },
       { icon: '⚔️', name: '스파이크 배시 범퍼', desc: '가시가 박힌 강철 배시 범퍼' },
-      { icon: '⚙️', name: '데몰리션 배시 바', desc: '건물 철거용 배시 바를 달았다' },
-      { icon: '🪓', name: '블레이드 세이버 범퍼', desc: '좀비를 베어내는 절단 나이프 범퍼' }
+      { icon: '⚙️', name: '데몰리션 배시 플레이트', desc: '건물 철거용 배시 판을 범퍼에 덧댔다' },
+      { icon: '🛡️', name: '타이탄 램 아머', desc: '두꺼운 강판을 겹겹이 댄 최종 프론트 아머' }
     ],
     side: [
       { icon: '🚫', name: '없음', desc: '측면 장갑 없음 — 매달린 좀비에게 그대로 물린다' },
@@ -689,9 +691,18 @@
       desc: '작은 돌멩이를 쏘는 시작 무기. 사거리가 짧아요.', stat: '연사 2.0/s · 피해 11 · 사거리 300'
     },
     blade: {
-      id: 'blade', icon: '🔪', name: '전면 칼 (범퍼 블레이드)', kind: 'melee', cost: 110, upBase: 100,
-      range: 66, rate: 3.0, dmg: 32, projSpeed: 0, spread: 0, sfx: 'whoosh', spin: false, ammo: 0,
-      desc: '범퍼 앞에 단 강철 칼날. 탄약 없이 부딪히는 좀비를 베어낸다.', stat: '연사 3.0/s · 피해 32 · 근접 · 탄약 무한'
+      id: 'blade', icon: '🛡️', name: '범퍼 배시', kind: 'melee', cost: 110, upBase: 120, maxLvl: 5, dmgStep: 0.35, rateStep: 0.2,
+      range: 46, rate: 3.0, dmg: 32, projSpeed: 0, spread: 0, sfx: 'whoosh', spin: false, ammo: 0,
+      gain: '공격+35 · 연사+20',
+      desc: '차 앞 범퍼에 딱 붙여 다는 중장비·매드맥스 스타일 배시 부착물. 탄약 없이 부딪히는 좀비를 갈아버린다.',
+      stat: '연사 3.0/s · 피해 32 · 근접 · 탄약 무한',
+      tiers: [
+        { icon: '🛡️', name: '강철 범퍼 가드', desc: '폐강철을 범퍼에 덧댄 두꺼운 강철 가드' },
+        { icon: '⚔️', name: '톱니 스파이크 범퍼', desc: '앞면에 톱니 가시를 박은 스파이크 범퍼' },
+        { icon: '🚜', name: '헤비 도저 불도저', desc: '유압 암으로 버틴 중장비 불도저 삽' },
+        { icon: '⚙️', name: '회전 톱날 범퍼', desc: '고속 회전하는 강철 톱날을 단 절단 범퍼' },
+        { icon: '👑', name: '풀 아머 램 범퍼', desc: '장갑 강판과 램 프롱을 풀 장착한 최종 범퍼' }
+      ]
     },
     pistol: {
       id: 'pistol', icon: '🔫', name: '권총', kind: 'bullet', cost: 300, upBase: 230,
@@ -722,14 +733,30 @@
       id: 'missile', icon: '🚀', name: '유도 미사일', kind: 'missile', cost: 3600, upBase: 2700,
       range: 780, rate: 0.85, dmg: 185, aoe: 125, projSpeed: 620, spread: 0.05, sfx: 'missile', spin: false, ammo: 6,
       desc: '좀비를 스스로 추적해 폭발하는 유도탄.', stat: '연사 0.85/s · 폭발 피해 185 · 범위 125'
+    },
+    laser: {
+      id: 'laser', icon: '⚡', name: '레이저 캐논', kind: 'laser', cost: 4600, upBase: 3400,
+      range: 560, rate: 0, dmg: 110, projSpeed: 0, spread: 0.012, sfx: 'laser', spin: false, ammo: 70, drain: 13,
+      gain: '관통 · 공격+50',
+      desc: '앞좌석 지붕 포탑에서 뿜어내는 관통 레이저 빔. 일직선 위의 좀비를 모조리 태워버린다.',
+      stat: '초당 피해 110 · 관통 빔 · 사거리 560'
     }
   };
-  var WEAPON_ORDER = ['slingshot', 'blade', 'pistol', 'shotgun', 'flamer', 'gatling', 'cannon', 'missile'];
+  var WEAPON_ORDER = ['slingshot', 'blade', 'pistol', 'shotgun', 'flamer', 'gatling', 'cannon', 'missile', 'laser'];
   var WEAPON_MAX = 3;
-  function weaponUnlocked(id) { var i = WEAPON_ORDER.indexOf(id); return i <= 0 || (i > 0 && save.weapons[WEAPON_ORDER[i - 1]].owned); }
+  function weaponMaxLvl(id) { var w = WEAPONS[id]; return (w && w.maxLvl) || WEAPON_MAX; }
+  function wDmgMul(w, lvl) { var step = (w && w.dmgStep != null) ? w.dmgStep : 0.5; return 1 + step * (Math.max(1, lvl || 1) - 1); }
+  function wRateMul(w, lvl) { var step = (w && w.rateStep != null) ? w.rateStep : 0.3; return 1 + step * (Math.max(1, lvl || 1) - 1); }
+  function weaponTierName(wid, lvl) {
+    var w = WEAPONS[wid]; if (!w || !w.tiers) return '';
+    var t = w.tiers[clamp(Math.floor(Number(lvl) || 1) - 1, 0, w.tiers.length - 1)];
+    return t ? t.name : '';
+  }
+  function weaponUnlocked(id) { return !!WEAPONS[id]; }
   function weaponUpgradeCost(id, nextLvl) {
     var w = WEAPONS[id];
     var c = (w.upBase != null ? w.upBase : w.cost);
+    if (weaponMaxLvl(id) > WEAPON_MAX) return Math.round(c * (0.8 + 0.6 * (nextLvl - 2)));
     return Math.round(c * (nextLvl === 2 ? 0.8 : 1.4));
   }
   function weaponAmmoMax(id, lvl) {
@@ -738,6 +765,71 @@
   }
   function weaponAmmoLabel(id, lvl) { var w = WEAPONS[id]; if (!w) return ''; return w.kind === 'melee' ? '무한' : (weaponAmmoMax(id, lvl) + '발'); }
 
+  /* ── 파츠 장착 위치(아트 좌표) ─────────────────────────────────────
+     앞 범퍼 앞 = 배시 부착물 · 보닛(후드) 위 = 노출형 엔진 ·
+     앞좌석 지붕(루프 앞쪽) 위 = 무기 포탑 · 뒷좌석 지붕(루프 뒤쪽) 위 = 부스터 ── */
+  var WEAPON_MOUNT = {
+    compact: { x: 5, y: -33, barrel: 20 },
+    sedan: { x: 8, y: -29, barrel: 22 },
+    suv: { x: 10, y: -32, barrel: 22 },
+    buggy: { x: 2, y: -45, barrel: 18 },
+    muscle: { x: 4, y: -25, barrel: 24 },
+    super: { x: 2, y: -22, barrel: 24 },
+    pickup: { x: 10, y: -28, barrel: 22 },
+    humvee: { x: 30, y: -39, barrel: 24 },
+    truck: { x: 68, y: -33, barrel: 24 },
+    bigtruck: { x: 78, y: -49, barrel: 24 },
+    jeep: { x: 8, y: -27, barrel: 22 },
+    schoolbus: { x: 82, y: -41, barrel: 24 },
+    firetruck: { x: 84, y: -42, barrel: 24 },
+    miltruck: { x: 56, y: -38, barrel: 24 },
+    apc: { x: 20, y: -24, barrel: 24 },
+    mlrs: { x: 6, y: -55, barrel: 22 },
+    tank: { x: 10, y: -40, barrel: 24 },
+    supertank: { x: 12, y: -47, barrel: 24 }
+  };
+  /* 보닛(후드) 위 노출형 엔진: 장착점(표면 y)과 후드 경사각(rad, +면 앞쪽이 낮아짐) */
+  var ENGINE_MOUNT = {
+    compact: { x: 40, y: -10.5, a: 0.10 },
+    sedan: { x: 50, y: -9, a: 0.08 },
+    suv: { x: 50, y: -9.3, a: 0.07 },
+    buggy: { x: 42, y: -7, a: 0.04 },
+    muscle: { x: 46, y: -7.1, a: 0.04 },
+    super: { x: 46, y: -7, a: 0.07 },
+    pickup: { x: 48, y: -9.3, a: 0.06 },
+    humvee: { x: 74, y: -12, a: 0.22 },
+    truck: { x: 72, y: -33, a: 0.20 },
+    bigtruck: { x: 80, y: -49.5, a: 0.06 },
+    jeep: { x: 48, y: -10, a: 0.02 },
+    schoolbus: { x: 84, y: -41, a: 0.05 },
+    firetruck: { x: 86, y: -42, a: 0.05 },
+    miltruck: { x: 52, y: -37.5, a: 0.10 },
+    apc: { x: 50, y: -16.5, a: 0.31 },
+    mlrs: { x: 60, y: -16, a: 0.30 },
+    tank: { x: 72, y: -13.5, a: 0.28 },
+    supertank: { x: 84, y: -14.5, a: 0.28 }
+  };
+  /* 뒷좌석 지붕(루프 뒤쪽) 위 부스터: 왼쪽(뒤꼭지) 끝 장착점과 경사각(t, -면 뒤쪽이 낮아짐) */
+  var BOOSTER_MOUNT = {
+    compact: { x: -29, y: -33, t: 0 },
+    sedan: { x: -22, y: -29, t: 0 },
+    suv: { x: -32, y: -31.5, t: 0 },
+    buggy: { x: -19, y: -45, t: 0 },
+    muscle: { x: -14, y: -25, t: 0 },
+    super: { x: -18, y: -21.5, t: 0 },
+    pickup: { x: -10, y: -27.5, t: 0 },
+    humvee: { x: -22, y: -38.5, t: 0 },
+    truck: { x: 16, y: -33, t: 0 },
+    jeep: { x: -26, y: -26.5, t: 0 },
+    schoolbus: { x: -70, y: -41, t: 0 },
+    bigtruck: { x: 10, y: -50, t: 0 },
+    firetruck: { x: -46, y: -42, t: 0 },
+    miltruck: { x: 20, y: -38, t: 0 },
+    apc: { x: -38, y: -24, t: 0 },
+    mlrs: { x: -84, y: -42, t: -0.16 },
+    tank: { x: -102, y: -7, t: -0.31 },
+    supertank: { x: -116, y: -8.5, t: -0.32 }
+  };
   /* ── 좀비 4종 ───────────────────────────────────────────────────── */
   var ZTYPES = {
     walker: { id: 'walker', name: '일반 좀비', hp: 26, speed: 42, dps: 2.2, reward: 2, r: 16, h: 50, crush: 150, shake: 380, crushMul: 1.0, crushDmg: 0.8, gem: 0 },
@@ -887,16 +979,11 @@
         var nid = WEAPONS[oid] ? oid : (legacy[oid] || null);
         if (!nid) return;
         var ix = WEAPON_ORDER.indexOf(nid);
-        var lv = clamp(Math.floor(Number(w.lvl) || 1), 1, WEAPON_MAX);
+        var lv = clamp(Math.floor(Number(w.lvl) || 1), 1, weaponMaxLvl(nid));
         d.weapons[nid].owned = true;
         d.weapons[nid].lvl = Math.max(d.weapons[nid].lvl || 0, lv);
         if (ix > bestW) { bestW = ix; bestLvl = lv; }
       });
-      /* 순차 해금: 가장 뒤 무기까지 앞의 무기도 모두 보유 */
-      for (var wi = 0; wi <= bestW; wi++) {
-        var wid = WEAPON_ORDER[wi];
-        if (!d.weapons[wid].owned) { d.weapons[wid].owned = true; d.weapons[wid].lvl = 1; }
-      }
       if (bestW >= 0 && WEAPON_ORDER[bestW]) d.weapons[WEAPON_ORDER[bestW]].lvl = Math.max(d.weapons[WEAPON_ORDER[bestW]].lvl, bestLvl);
       if (s.weapon) {
         var eq = WEAPONS[s.weapon] ? s.weapon : (legacy[s.weapon] || null);
@@ -980,6 +1067,23 @@
   }
   function armorRoofExtra(lv) { lv = clamp(Math.floor(lv || 0), 0, 5); return [0, 2, 4, 6, 9, 17][lv]; }
   /* 차량이 원점 위로 차지하는 아트 높이(루프·장갑·배기 스택·무기 포탑 최대) — 아트 단위 */
+  /* ── 파츠 높이 계산(천장 여유 보장용): Lv.5 보닛 위 엔진 · Lv.5 뒷좌석 부스터 ── */
+  var ENGINE_PEAKS = [0, 20, 24, 28, 36, 32];
+  function engineScaleArt(v) { return clamp(v.len / 190, 0.66, 1.2); }
+  function boosterScaleArt(v) { return clamp(v.len / 200, 0.62, 1.22); }
+  function boosterDimsArt(v, lv) {
+    var sB = boosterScaleArt(v);
+    if (lv >= 4) {
+      var rkH = clamp(v.bodyH * 0.22, 9, 18) * clamp(sB + 0.15, 0.78, 1.25);
+      var rkL = (26 + lv * 3) * sB;
+      var nR = lv >= 5 ? 2 : 1;
+      return { h: nR * rkH + (nR - 1) * 2 + 1.5, len: rkL, rkH: rkH, rkL: rkL, n: nR };
+    }
+    var tkH = clamp(v.bodyH * 0.3, 10, 20) * clamp(sB + 0.15, 0.78, 1.3);
+    var tkW = (18 + lv * 3) * sB;
+    var nT = lv >= 3 ? 2 : 1;
+    return { h: tkH + 1.5, len: nT * (tkW + 2), tkH: tkH, tkW: tkW, n: nT };
+  }
   function vehicleArtTopArt(bv) {
     var ext = vehicleDrawExtent(bv);
     var top = ext.top;
@@ -989,7 +1093,19 @@
     var sc = clamp(bv.len / 170, 0.72, 1.45);
     top = Math.max(top, -(bt + 10 * sc - 30 * sc) + 8);          /* Lv.5 스택 배기 + 플래퍼 */
     var m = weaponMountBase(bv);
-    top = Math.max(top, -m.y + 22);                               /* 지붕 포탑/무기 */
+    top = Math.max(top, -m.y + 22);                               /* 앞좌석 지붕 위 무기 포탑 최대 */
+    var em = ENGINE_MOUNT[s];
+    if (em) {
+      var sE = engineScaleArt(bv), ea = em.a || 0, eh = ENGINE_PEAKS[5] * sE, ehw = 27 * sE;
+      var et = em.y + (-ehw) * Math.sin(ea) - eh * Math.cos(ea);
+      top = Math.max(top, -et);                                   /* 보닛 위 노출 엔진 최대 */
+    }
+    var bm = BOOSTER_MOUNT[s];
+    if (bm) {
+      var bd = boosterDimsArt(bv, 5), btl = bm.t || 0;
+      var bTopY = bm.y + (btl < 0 ? bd.len * Math.sin(btl) : 0) - bd.h * Math.cos(btl);
+      top = Math.max(top, -bTopY);                                /* 뒷좌석 지붕 위 부스터 최대 */
+    }
     return top;
   }
   function vehicleTopOf(v) {
@@ -1038,8 +1154,8 @@
       weapon: wdef,
       weaponLvl: wlvl,
       weaponAmmo: wdef ? (wdef.kind === 'melee' ? -1 : weaponAmmoMax(sv.weapon, wlvl)) : 0,
-      weaponDmgMul: wdef ? (1 + 0.5 * (wlvl - 1)) : 1,
-      weaponRateMul: wdef ? (1 + 0.3 * (wlvl - 1)) : 1
+      weaponDmgMul: wdef ? wDmgMul(wdef, wlvl) : 1,
+      weaponRateMul: wdef ? wRateMul(wdef, wlvl) : 1
     };
   }
 
@@ -1611,9 +1727,9 @@
                 '</div>' +
                 '<div class="new-record" id="zr-newrec" hidden>🏆 신기록!</div>' +
                 '<div class="ov-actions">' +
-                  '<button class="btn primary" id="zr-ragain" type="button">🔁 다시 도전</button>' +
                   '<button class="btn" id="zr-rnext" type="button" hidden>▶ 다음 스테이지</button>' +
-                  '<button class="btn" id="zr-rgarage" type="button">🔧 정비소에서 업그레이드</button>' +
+                  '<button class="btn primary" id="zr-rgarage" type="button">🔧 정비소(창고)로 가기</button>' +
+                  '<button class="btn" id="zr-ragain" type="button">🔁 계속 도전</button>' +
                 '</div>' +
               '</div>' +
             '</div>' +
@@ -1850,24 +1966,15 @@
     var v = VEHICLES[id];
     var owned = save.owned.indexOf(id) >= 0, sel = save.car === id;
     var idx = vehIdx(id);
-    var unlocked = idx <= 0 || (idx > 0 && save.owned.indexOf(VEH_ORDER[idx - 1]) >= 0);
+    var unlocked = vehUnlocked(id);
     var prevV = idx > 0 ? VEHICLES[VEH_ORDER[idx - 1]] : null;
-    var cur = getStats(), nxt = statsFor({ car: id });
-    var rows = dRow('최고속도', Math.round(cur.maxSpeed / 10) + 'km/h', Math.round(nxt.maxSpeed / 10) + 'km/h') +
-      dRow('등판 가속', Math.round(cur.accel), Math.round(nxt.accel)) +
-      dRow('접지력', cur.grip.toFixed(2), nxt.grip.toFixed(2)) +
-      dRow('내구도', cur.hpMax, nxt.hpMax) +
-      dRow('연료량', Math.round(cur.fuelMax), Math.round(nxt.fuelMax)) +
-      dRow('돌파력', Math.round(cur.hitPower), Math.round(nxt.hitPower));
     var foot;
     if (sel) foot = '<button type="button" class="zr-buy on" disabled>선택 중 ✓</button>';
     else if (owned) foot = '<button type="button" class="zr-buy" data-action="selcar" data-id="' + id + '">이 차량으로 장착 (무료)</button>';
     else if (!unlocked) foot = '<span class="zr-dnote">🔒 ' + (prevV ? prevV.name + '을(를) 먼저 해금하면 열려요' : '이전 차량을 먼저 해금하면 열려요') + '</span>';
     else foot = '<button type="button" class="zr-buy" data-action="buycar" data-id="' + id + '">🪙 ' + fmtNum(v.cost) + ' 해금·장착</button>' + shortNoteHtml(v.cost);
     return '<div class="zr-detail" data-detail="car:' + id + '">' +
-      '<div class="zr-dhead"><span>' + v.emoji + ' ' + v.name + ' 상세 스펙</span><small>' + (owned ? (sel ? '선택 중' : '보유') : (unlocked ? '🪙 ' + fmtNum(v.cost) : '🔒 잠김')) + '</small><button type="button" class="zr-dclose" data-action="closeView" aria-label="닫기">✕</button></div>' +
-      '<p class="zr-ddesc">' + v.tag + ' · 지금 타는 차량 대비(현재 부품·장갑 적용)</p>' +
-      '<div class="zr-drows">' + rows + '</div>' +
+      '<div class="zr-dhead"><span>' + v.emoji + ' ' + v.name + '</span><small>' + (owned ? (sel ? '선택 중' : '보유') : (unlocked ? '🪙 ' + fmtNum(v.cost) : '🔒 잠김')) + '</small><button type="button" class="zr-dclose" data-action="closeView" aria-label="닫기">✕</button></div>' +
       '<div class="zr-dfoot">' + foot + '</div>' +
     '</div>';
   }
@@ -1912,12 +2019,9 @@
     var foot;
     if (t === lvl) foot = '<button type="button" class="zr-buy on" disabled>' + (armorLook && lvl === 0 ? 'Lv.0 미장착' : '장착 중 ✓') + '</button>';
     else if (t < lvl) foot = '<button type="button" class="zr-buy on" disabled>보유 중 · Lv.' + t + '</button>';
-    else if (t === lvl + 1) {
-      var cost = PART_COSTS[lvl];
-      foot = '<button type="button" class="zr-buy" data-action="buyPart" data-id="' + p.id + '">' + (armorLook && lvl === 0 ? 'Lv.1 장착' : 'Lv.' + (lvl + 1) + (armorLook ? ' 장착' : ' 업그레이드')) + ' · 🪙 ' + fmtNum(cost) + '</button>' + shortNoteHtml(cost);
-    } else {
-      var nT = partTier(p.id, lvl + 1, false) || { name: '' };
-      foot = '<span class="zr-dnote">🔒 Lv.' + (lvl + 1) + ' ' + nT.name + '을(를) 먼저 장착하면 열려요</span>';
+    else {
+      var cost = PART_COSTS[t - 1];
+      foot = '<button type="button" class="zr-buy" data-action="buyPart" data-id="' + p.id + '" data-tier="' + t + '">' + (armorLook && lvl === 0 ? 'Lv.' + t + ' 장착' : 'Lv.' + t + (armorLook ? ' 장착' : ' 업그레이드')) + ' · 🪙 ' + fmtNum(cost) + '</button>' + shortNoteHtml(cost);
     }
     return '<div class="zr-detail" data-detail="part:' + p.id + ':' + t + '">' +
       '<div class="zr-dhead"><span>' + tT.icon + ' ' + tT.name + ' <em style="font-style:normal;opacity:.75">(' + p.name + ' Lv.' + t + ')</em></span><small>' + (t === lvl ? (armorLook && lvl === 0 ? 'Lv.0 미장착' : '장착 중') : (t < lvl ? '보유' : (t === lvl + 1 ? '다음 단계' : '🔒 잠김'))) + '</small><button type="button" class="zr-dclose" data-action="closeView" aria-label="닫기">✕</button></div>' +
@@ -1941,12 +2045,9 @@
     var foot;
     if (t === lvl) foot = '<button type="button" class="zr-buy on" disabled>' + (lvl === 0 ? 'Lv.0 미장착' : '장착 중 ✓') + '</button>';
     else if (t < lvl) foot = '<button type="button" class="zr-buy on" disabled>보유 중 · Lv.' + t + '</button>';
-    else if (t === lvl + 1) {
-      var cost = ARMOR_COSTS[lvl];
-      foot = '<button type="button" class="zr-buy" data-action="buyArmor" data-id="' + p.id + '">' + (lvl === 0 ? 'Lv.1 장착' : 'Lv.' + (lvl + 1) + ' 장착') + ' · 🪙 ' + fmtNum(cost) + '</button>' + shortNoteHtml(cost);
-    } else {
-      var nT = partTier(p.id, lvl + 1, true) || { name: '' };
-      foot = '<span class="zr-dnote">🔒 Lv.' + (lvl + 1) + ' ' + nT.name + '을(를) 먼저 장착하면 열려요</span>';
+    else {
+      var cost = ARMOR_COSTS[t - 1];
+      foot = '<button type="button" class="zr-buy" data-action="buyArmor" data-id="' + p.id + '" data-tier="' + t + '">' + (lvl === 0 ? 'Lv.' + t + ' 장착' : 'Lv.' + t + ' 장착') + ' · 🪙 ' + fmtNum(cost) + '</button>' + shortNoteHtml(cost);
     }
     return '<div class="zr-detail" data-detail="armor:' + p.id + ':' + t + '">' +
       '<div class="zr-dhead"><span>' + tT.icon + ' ' + tT.name + ' <em style="font-style:normal;opacity:.75">(' + p.name + ' Lv.' + t + ')</em></span><small>' + (t === lvl ? (lvl === 0 ? 'Lv.0 미장착' : '장착 중') : (t < lvl ? '보유' : (t === lvl + 1 ? '다음 단계' : '🔒 잠김'))) + '</small><button type="button" class="zr-dclose" data-action="closeView" aria-label="닫기">✕</button></div>' +
@@ -1959,16 +2060,17 @@
     var w = WEAPONS[wid], ws = save.weapons[wid];
     var idx = WEAPON_ORDER.indexOf(wid);
     var owned = ws.owned, eq = save.weapon === wid && owned;
-    var unlocked = idx <= 0 || save.weapons[WEAPON_ORDER[idx - 1]].owned;
+    var unlocked = weaponUnlocked(wid);
     var prevW = idx > 0 ? WEAPONS[WEAPON_ORDER[idx - 1]] : null;
     var lvl = owned ? ws.lvl : 0;
-    var maxed = owned && lvl >= WEAPON_MAX;
+    var maxLvl = weaponMaxLvl(wid);
+    var maxed = owned && lvl >= maxLvl;
     var curLvl = owned ? lvl : 1;
-    var nxtLvl = owned ? Math.min(WEAPON_MAX, lvl + 1) : 1;
+    var nxtLvl = owned ? Math.min(maxLvl, lvl + 1) : 1;
     function spec(l) {
-      var dm = w.dmg * (1 + 0.5 * (l - 1)), rm = w.rate * (1 + 0.3 * (l - 1));
+      var dm = w.dmg * wDmgMul(w, l), rm = w.rate * wRateMul(w, l);
       var dmgTxt;
-      if (w.kind === 'flame') dmgTxt = Math.round(dm) + '/s';
+      if (w.kind === 'flame' || w.kind === 'laser') dmgTxt = Math.round(dm) + '/s';
       else if (w.kind === 'melee') dmgTxt = Math.round(dm) + ' (근접)';
       else if (w.pellets) dmgTxt = Math.round(dm) + '×' + w.pellets;
       else dmgTxt = String(Math.round(dm));
@@ -1979,6 +2081,10 @@
     if (!owned) rows = dRow('Lv.1 피해', a.dmg) + dRow('Lv.1 연사', a.rate) + dRow('Lv.1 탄약', a.ammo);
     else if (!maxed) rows = dRow('피해', a.dmg, b.dmg) + dRow('연사', a.rate, b.rate) + dRow('탄약', a.ammo, b.ammo);
     else rows = dRow('피해 (MAX)', a.dmg) + dRow('연사', a.rate) + dRow('탄약', a.ammo);
+    if (w.tiers) {
+      var tierCur = w.tiers[clamp(curLvl - 1, 0, w.tiers.length - 1)], tierNxt = maxed ? null : w.tiers[clamp(nxtLvl - 1, 0, w.tiers.length - 1)];
+      rows = dRow('Lv.' + curLvl + ' 형태', tierCur.name, tierNxt ? tierNxt.name : null) + rows;
+    }
     var foot = '';
     if (!owned) {
       if (!unlocked) foot = '<span class="zr-dnote">🔒 ' + (prevW ? prevW.name + '을(를) 먼저 해금하면 열려요' : '이전 무기를 먼저 해금하면 열려요') + '</span>';
@@ -1999,13 +2105,12 @@
       '<div class="zr-dfoot">' + foot + '</div>' +
     '</div>';
   }
-
   function carCardHtml(carId, idx) {
     var v = VEHICLES[carId];
     var owned = save.owned.indexOf(carId) >= 0;
     var sel = save.car === carId;
     var prev = idx > 0 ? VEH_ORDER[idx - 1] : null;
-    var prevOwned = !prev || save.owned.indexOf(prev) >= 0;
+    var prevOwned = true;   /* 차량 선행 잠금 없음 — 코인만 있으면 바로 구매 */
     var viewing = S.shopView && S.shopView.kind === 'car' && S.shopView.id === carId;
     var cls = 'zr-car' + (sel ? ' is-sel' : '') + (owned ? ' is-owned' : '') + (!owned ? ' is-locked' : '') + (!owned && prevOwned ? ' is-next' : '') + (viewing ? ' is-view' : '');
     var tag;
@@ -2015,26 +2120,16 @@
     else tag = '🪙 ' + fmtNum(v.cost);
     return '<button type="button" class="' + cls + '" data-action="viewCar" data-id="' + carId + '">' +
       '<span class="zr-ce has-thumb">' + thumbHtml('car', carId) + '</span>' +
-      '<span class="zr-ci"><b>' + v.name + '</b><span class="zr-gain">' + carGainText(carId) + '</span></span>' +
+      '<span class="zr-ci"><b>' + v.name + '</b></span>' +
       '<span class="zr-ct">' + tag + '</span>' +
     '</button>';
   }
 
   function renderGarageTab() {
-    var st = getStats(), v = st.v;
     var html = '<div class="zr-sect"><div class="zr-secttitle"><span>🚗 차량</span><small>경차 → 슈퍼 탱크 18종</small></div><div class="zr-carlist">';
     VEH_ORDER.forEach(function (id, i) { html += carCardHtml(id, i); });
     html += '</div></div>';
     if (S.shopView && S.shopView.kind === 'car') html += carDetailHtml(S.shopView.id);
-    html += '<div class="zr-sect"><div class="zr-secttitle"><span>📊 ' + v.emoji + ' ' + v.name + ' 성능</span><small>' + Math.round(st.maxSpeed / 10) + 'km/h</small></div>' +
-      '<div class="zr-stats zr-gstats">' +
-        statBar('최고속도', st.maxSpeed, 1400, 'b2', Math.round(st.maxSpeed / 10) + 'km/h') +
-        statBar('등판 가속', st.accel, 1400, 'b1', Math.round(st.accel)) +
-        statBar('접지력', st.grip, 1.9, 'b2', st.grip.toFixed(2)) +
-        statBar('내구도', st.hpMax, 700, 'b4', st.hpMax) +
-        statBar('연료량', st.fuelMax, 230, 'b3', Math.round(st.fuelMax)) +
-        statBar('돌파력', st.hitPower, 260, 'b1', Math.round(st.hitPower)) +
-      '</div></div>';
     html += '<div class="zr-sect"><div class="zr-secttitle"><span>🌤️ 시간대 · 날씨</span><small>' + (save.weather === 'auto' ? '자동 순환 (Day마다 낮→밤→눈→비)' : '고정 선택') + '</small></div><div class="zr-wxbtns">' +
       '<button type="button" class="zr-wxbtn' + (save.weather === 'auto' ? ' is-active' : '') + '" data-action="setWeather" data-id="auto">🔄 자동</button>';
     WEATHER_ORDER.forEach(function (wid) {
@@ -2069,19 +2164,18 @@
     var kind = isArmor ? 'armor' : 'part';
     var sv = S.shopView;
     var viewing = sv && sv.kind === kind && sv.id === p.id && (sv.tier || 0) === t;
-    var cls = 'zr-tcard' + (sel ? ' is-sel' : '') + (owned && !sel ? ' is-owned' : '') + (next ? ' is-next' : '') + (t > lvl + 1 ? ' is-locked' : '') + (viewing ? ' is-view' : '');
+    var cls = 'zr-tcard' + (sel ? ' is-sel' : '') + (owned && !sel ? ' is-owned' : '') + ((next || t > lvl) ? ' is-next' : '') + (viewing ? ' is-view' : '');
     var foot;
     if (sel) {
       foot = '<button type="button" class="zr-buy on" disabled>' + (armorLook && t === 0 ? '미장착 (기본)' : '장착 중 ✓') + '</button>';
     } else if (owned) {
       foot = '<span class="zr-tc-tag is-owned">보유 ✓ Lv.' + t + '</span>';
-    } else if (next) {
+    } else {
+      /* 선행 잠금 없음: 코인만 있으면 원하는 단계를 바로 구매·장착 */
       var buyTxt = (t === 1 ? 'Lv.1 장착' : 'Lv.' + t + ' 업그레이드');
-      foot = '<button type="button" class="zr-buy" data-action="' + (isArmor ? 'buyArmor' : 'buyPart') + '" data-id="' + p.id + '">' + buyTxt + ' · 🪙 ' + fmtNum(cost) + '</button>';
+      foot = '<button type="button" class="zr-buy" data-action="' + (isArmor ? 'buyArmor' : 'buyPart') + '" data-id="' + p.id + '" data-tier="' + t + '">' + buyTxt + ' · 🪙 ' + fmtNum(cost) + '</button>';
       if (save.coins < cost) foot += '<span class="zr-tc-tag is-nocoin">🪙 ' + fmtNum(cost - save.coins) + ' 더 필요</span>';
       else foot += '<span class="zr-tc-tag is-buy">구매 가능 ✓</span>';
-    } else {
-      foot = '<span class="zr-tc-tag">🔒 Lv.' + (lvl + 1) + ' 먼저</span>';
     }
     return '<div class="' + cls + '" data-id="' + p.id + '" data-tier="' + t + '" data-kind="' + kind + '">' +
       '<button type="button" class="zr-tcard-top" data-action="' + (isArmor ? 'viewArmor' : 'viewPart') + '" data-id="' + p.id + '" data-tier="' + t + '" title="상세 스펙 보기">' +
@@ -2123,26 +2217,27 @@
   function weaponCardHtml(wid, idx) {
     var w = WEAPONS[wid], ws = save.weapons[wid];
     var owned = ws.owned, eq = save.weapon === wid && owned;
-    var unlocked = idx <= 0 || save.weapons[WEAPON_ORDER[idx - 1]].owned;
+    var unlocked = weaponUnlocked(wid);
     var viewing = S.shopView && S.shopView.kind === 'weapon' && S.shopView.id === wid;
-    var cls = 'zr-wpn' + (eq ? ' is-eq' : '') + (!owned ? ' is-locked' : '') + (!owned && unlocked ? ' is-next' : '') + (viewing ? ' is-view' : '');
+    var cls = 'zr-wpn' + (eq ? ' is-eq' : '') + (!owned ? ' is-next' : '') + (viewing ? ' is-view' : '');
     var tag;
     if (eq) tag = '장착 중';
     else if (owned) tag = '보유 Lv.' + ws.lvl;
     else if (!unlocked) tag = '🔒 이전 무기 먼저';
     else tag = '🪙 ' + fmtNum(w.cost);
-    var pips = '';
-    for (var i = 0; i < WEAPON_MAX; i++) pips += '<i class="' + (owned && i < ws.lvl ? 'on' : '') + '"></i>';
+    var pips = '', maxL = weaponMaxLvl(wid);
+    for (var i = 0; i < maxL; i++) pips += '<i class="' + (owned && i < ws.lvl ? 'on' : '') + '"></i>';
+    var badge = w.gain || '화력+50 · 연사+30';
     return '<button type="button" class="' + cls + '" data-action="viewWeapon" data-id="' + wid + '">' +
       '<span class="zr-wi has-thumb">' + thumbHtml('weapon', wid) + '</span>' +
-      '<span class="zr-wm"><b>' + w.name + '</b><span class="zr-gain">화력+50 · 연사+30</span></span>' +
+      '<span class="zr-wm"><b>' + w.name + '</b><span class="zr-gain">' + badge + '</span></span>' +
       '<span class="zr-ct">' + tag + '</span>' +
       '<div class="zr-pips">' + pips + '</div>' +
     '</button>';
   }
 
   function renderWeaponTab() {
-    var html = '<div class="zr-sect"><div class="zr-secttitle"><span>🔫 무기</span><small>새총 → 미사일 8종</small></div>';
+    var html = '<div class="zr-sect"><div class="zr-secttitle"><span>🔫 무기</span><small>새총 → 레이저 9종</small></div>';
     html += '<div class="zr-wlist">';
     WEAPON_ORDER.forEach(function (wid, i) { html += weaponCardHtml(wid, i); });
     html += '</div></div>';
@@ -2193,15 +2288,15 @@
       } else { els.glast.hidden = true; els.glast.textContent = ''; }
     }
     var hints = {
-      garage: '카드를 누르면 상세 스펙 비교 · 코인이 모자라도 구경 OK!',
-      engine: '⚙️ 엔진 · 싼 것부터 순차 강화 · 카드를 누르면 스펙 비교',
-      gearbox: '🔧 미션 · 싼 것부터 순차 강화 · 카드를 누르면 스펙 비교',
-      wheels: '🛞 바퀴 · 싼 것부터 순차 강화 · 카드를 누르면 스펙 비교',
-      boost: '🔥 부스터 · 어떤 차량이든 🚀 로켓 부스터까지!',
-      fuel: '⛽ 연료 · 싼 것부터 순차 강화 · 카드를 누르면 스펙 비교',
-      exhaust: '💨 배기관 · 싼 것부터 순차 강화 · 배기 연기·불꽃이 단계별로!',
-      armor: '🛡️ 장갑 · 처음엔 미장착(Lv.0) · 카드를 누르면 스펙 비교',
-      weapon: '🔫 무기 · 한 번에 1종 장착 · 카드를 누르면 스펙 비교',
+      garage: '차량 카드를 누르면 선택·구매 · 코인이 모자라도 구경 OK!',
+      engine: '⚙️ 엔진 · 코인만 있으면 원하는 단계를 바로 구매!',
+      gearbox: '🔧 미션 · 코인만 있으면 원하는 단계를 바로 구매!',
+      wheels: '🛞 바퀴 · 코인만 있으면 원하는 단계를 바로 구매!',
+      boost: '🔥 부스터 · 코인만 있으면 로켓 부스터까지 바로 구매!',
+      fuel: '⛽ 연료 · 코인만 있으면 원하는 단계를 바로 구매!',
+      exhaust: '💨 배기관 · 코인만 있으면 원하는 단계를 바로 구매!',
+      armor: '🛡️ 장갑 · 코인만 있으면 원하는 단계를 바로 구매!',
+      weapon: '🔫 무기 · 한 번에 1종 장착 · 코인만 있으면 레이저까지 바로 구매!',
       livery: '🎨 꾸미기 · 카드를 누르면 차고에서 미리보기 · 🪙 코인으로 구매·장착 (꾸미기용)'
     };
     if (els.hint) els.hint.innerHTML = hints[S.activeTab] || hints.garage;
@@ -2370,7 +2465,7 @@
     S.pickups = clonePickups();
     S.obstacles = cloneObstacles();
     S.bossRef = null; S.showBossBar = false;
-    S.turretAng = 0; S.aimWorld = 0; S.fireFlash = 0; S.flameOn = false;
+    S.turretAng = 0; S.aimWorld = 0; S.fireFlash = 0; S.flameOn = false; S.laserOn = false; S.laserBeam = null; S.laserSfxT = 0;
     S.car = makeCarObj(S.stats.v, S.stats);
     var prevSt = save.stats[escapeStage(ST.meta.n)];
     S.run = {
@@ -2476,7 +2571,7 @@
     els.newrec.hidden = !isRecord || distM <= 0;
     if (isRecord && distM > 0) els.newrec.textContent = '🏆 신기록! ' + fmtNum(distM) + 'm' + (prevBestM > 0 ? ' (어제보다 +' + fmtNum(distM - prevBestM) + 'm)' : '');
     els.rnext.hidden = !(clear && meta.n < STAGES.length);
-    els.rnext.textContent = '▶ 스테이지 ' + (meta.n + 1) + ' 도전';
+    els.rnext.textContent = '▶ 다음 스테이지 ' + (meta.n + 1) + ' 도전';
     els.result.classList.add('show');
     SND.play(clear ? 'fanfare' : (R.sfx || 'lose'));
     if (clear) {
@@ -2486,14 +2581,9 @@
     } else {
       showBanner(R.title, 'bad', 1800);
     }
-    /* Earn to Die 루프: 결과 요약을 1.8초(클리어 2.3초) 보여준 뒤 자동으로 정비소(상점)로 전환 */
+    /* 결과 화면은 버튼 클릭으로만 이동한다 — 자동 전환 타이머 없음 */
     S.lastRun = { day: S.run.day || save.day, distM: distM, kills: S.run.kills, total: total, coins: earnCoins, bonus: distBonus + clearBonus, clear: clear, reason: reason, stage: meta.n, record: isRecord };
-    clearTimeout(S.autoShopTimer);
-    S.autoShopTimer = setTimeout(function () {
-      S.autoShopTimer = 0;
-      if (!S.mounted || S.destroyed || S.mode !== 'ended') return;
-      gotoGarage(true);
-    }, clear ? 2300 : 1800);
+    clearTimeout(S.autoShopTimer); S.autoShopTimer = 0;
     renderPanel();
     updateHud();
   }
@@ -2748,15 +2838,18 @@
       if (!part) return;
       var lvl = save.parts[id] || 0;
       if (lvl >= PART_MAX) return;
-      var cost = PART_COSTS[lvl];
-      if (save.coins < cost) { S.shopView = { kind: 'part', id: id, tier: lvl + 1 }; SND.play('wrong'); renderPanel(); showBanner(shortText(cost), 'bad', 2000); return; }
+      /* 선행 잠금 없음: 원하는 단계 tier를 바로 구매·장착 (미지정이면 다음 단계) */
+      var wantT = (tier != null && isFinite(Number(tier))) ? clamp(Math.floor(Number(tier) || 0), 1, PART_MAX) : lvl + 1;
+      if (wantT <= lvl) return;
+      var cost = PART_COSTS[wantT - 1];
+      if (save.coins < cost) { S.shopView = { kind: 'part', id: id, tier: wantT }; SND.play('wrong'); renderPanel(); showBanner(shortText(cost), 'bad', 2000); return; }
       save.coins -= cost;
-      save.parts[id] = lvl + 1;
-      S.shopView = { kind: 'part', id: id, tier: lvl + 1 };
+      save.parts[id] = wantT;
+      S.shopView = { kind: 'part', id: id, tier: wantT };
       saveGame();
       SND.play('upgrade');
-      var ntP = partTier(id, lvl + 1, false) || part;
-      showBanner(ntP.icon + ' ' + ntP.name + ' 장착! (' + part.name + ' Lv.' + (lvl + 1) + ')', 'good', 1500);
+      var ntP = partTier(id, wantT, false) || part;
+      showBanner(ntP.icon + ' ' + ntP.name + ' 장착! (' + part.name + ' Lv.' + wantT + ')', 'good', 1500);
       if (S.mode === 'garage') resetIdleCar();
       renderPanel(); updateHud();
       return;
@@ -2790,15 +2883,17 @@
       if (!save.armorParts) save.armorParts = { front: 0, side: 0, rear: 0 };
       var alvl = save.armorParts[id] || 0;
       if (alvl >= PART_MAX) return;
-      var acost = ARMOR_COSTS[alvl];
-      if (save.coins < acost) { S.shopView = { kind: 'armor', id: id, tier: alvl + 1 }; SND.play('wrong'); renderPanel(); showBanner(shortText(acost), 'bad', 2000); return; }
+      var awant = (tier != null && isFinite(Number(tier))) ? clamp(Math.floor(Number(tier) || 0), 1, PART_MAX) : alvl + 1;
+      if (awant <= alvl) return;
+      var acost = ARMOR_COSTS[awant - 1];
+      if (save.coins < acost) { S.shopView = { kind: 'armor', id: id, tier: awant }; SND.play('wrong'); renderPanel(); showBanner(shortText(acost), 'bad', 2000); return; }
       save.coins -= acost;
-      save.armorParts[id] = alvl + 1;
-      S.shopView = { kind: 'armor', id: id, tier: alvl + 1 };
+      save.armorParts[id] = awant;
+      S.shopView = { kind: 'armor', id: id, tier: awant };
       saveGame();
       SND.play('upgrade');
-      var ntA = partTier(id, alvl + 1, true) || apart;
-      showBanner(ntA.icon + ' ' + ntA.name + ' 장착! (' + apart.name + ' Lv.' + (alvl + 1) + ')', 'good', 1500);
+      var ntA = partTier(id, awant, true) || apart;
+      showBanner(ntA.icon + ' ' + ntA.name + ' 장착! (' + apart.name + ' Lv.' + awant + ')', 'good', 1500);
       if (S.mode === 'garage') resetIdleCar();
       else if (S.car) {
         var nst = getStats(); S.stats = nst;
@@ -2854,7 +2949,7 @@
     if (action === 'upWeapon') {
       var ww = WEAPONS[id]; if (!ww) return;
       var ww2 = save.weapons[id];
-      if (!ww2.owned || ww2.lvl >= WEAPON_MAX) return;
+      if (!ww2.owned || ww2.lvl >= weaponMaxLvl(id)) return;
       var uc = weaponUpgradeCost(id, ww2.lvl + 1);
       if (save.coins < uc) { S.shopView = { kind: 'weapon', id: id }; SND.play('wrong'); renderPanel(); showBanner(shortText(uc), 'bad', 2000); return; }
       save.coins -= uc;
@@ -3041,26 +3136,9 @@
 
   /* ── 차량 물리 ──────────────────────────────────────────────────── */
   function weaponMountBase(bv) {
-    var bt = (bv.axleY + 5) - bv.bodyH;
-    switch (bv.shape) {
-      case 'bike': return { x: 12, y: -26, barrel: 12 };
-      case 'scooter': return { x: 14, y: -30, barrel: 14 };
-      case 'moto': return { x: 22, y: -36, barrel: 16 };
-      case 'compact': return { x: -4, y: bt - 4, barrel: 20 };
-      case 'sedan': return { x: -6, y: bt - 4, barrel: 22 };
-      case 'suv': return { x: -8, y: bt - 7, barrel: 22 };
-      case 'muscle': return { x: 0, y: bt - 2, barrel: 24 };
-      case 'super': return { x: -6, y: bt - 2, barrel: 24 };
-      case 'pickup': return { x: -14, y: bt - 3, barrel: 22 };
-      case 'truck': return { x: -14, y: bt - 5, barrel: 24 };
-      case 'bigtruck': return { x: -26, y: bt - 5, barrel: 24 };
-      case 'jeep': return { x: -10, y: bt - 3, barrel: 22 };
-      case 'apc': return { x: -4, y: bt - 5, barrel: 24 };
-      case 'tank': return { x: -8, y: bt - 24, barrel: 24 };
-      case 'mlrs': return { x: 22, y: bt - 14, barrel: 22 };
-      case 'supertank': return { x: 4, y: bt - 14, barrel: 24 };
-    }
-    return { x: 0, y: bt - 4, barrel: 20 };
+    var m = WEAPON_MOUNT[bv.shape];
+    if (m) return { x: m.x, y: m.y, barrel: m.barrel };
+    return { x: 0, y: (bv.axleY + 5) - bv.bodyH, barrel: 20 };
   }
   function weaponMount(v) {
     var k = v.base ? (v.scale || 1) : 1;
@@ -3635,15 +3713,18 @@
     if (c.recoil > 0) c.recoil = Math.max(0, c.recoil - dt * 6);
     S.fireFlash = Math.max(0, S.fireFlash - dt * 5);
     S.flameOn = false;
+    S.laserOn = false;
+    S.laserBeam = null;
     if (!w) return;
     var cl0 = c.curLayer || 0, v0 = st.v;
-    /* 전면 칼(근접 무기): 탄약 없이 앞쪽에 닿은 좀비를 베고 장애물도 깎는다 */
+    /* 범퍼 배시(근접 부착물): 범퍼에 붙은 가시·도저·톱날·램으로 닿은 좀비를 갈고 장애물도 깎는다 */
     if (w.kind === 'melee') {
       S.turretAng = rotateTowards(S.turretAng, 0, 12 * dt);
       S.aimWorld = c.ang;
       if (c.weaponCd > 0) return;
-      var reach = v0.len * 0.5 + w.range;
-      var x0 = c.x + v0.len * 0.22, x1 = c.x + reach;
+      var wlvM = Math.max(1, st.weaponLvl || 1);
+      var reach = v0.len * 0.5 + (w.range || 46) + (wlvM - 1) * 4;
+      var x0 = c.x + v0.len * 0.30, x1 = c.x + reach;
       var topY = c.y - v0.bodyH - 34, botY = c.y + v0.axleY + v0.restExt + 20;
       var hitAny = false;
       var mdmg = w.dmg * st.weaponDmgMul;
@@ -3682,7 +3763,7 @@
     var px = c.x + mount.x * cosA - mount.y * sinA;
     var py = c.y + mount.x * sinA + mount.y * cosA;
     var range = w.range;
-    var best = null, bestD = 1e9;
+    var best = null, bestD = 1e9, farZ = null, farX = -1e9;
     for (var i = 0; i < S.zombies.length; i++) {
       var z = S.zombies[i];
       if (!z.alive) continue;
@@ -3697,13 +3778,15 @@
       var zy = z.y - t.h * 0.62;
       var d = Math.hypot(z.x - px, zy - py);
       if (d < range + 34 && d < bestD) { bestD = d; best = z; }
+      if (z.x > c.x + 50 && z.x < c.x + range && z.x > farX) { farX = z.x; farZ = z; }
     }
-    if (best) {
-      var bt = ZTYPES[best.type];
-      var tx = best.cling ? best.clingX : best.x;
-      var ty = best.cling ? best.clingY : (best.y - bt.h * 0.62);
+    var aimZ = (w.kind === 'laser' && farZ) ? farZ : best;
+    if (aimZ) {
+      var bt = ZTYPES[aimZ.type];
+      var tx = aimZ.cling ? aimZ.clingX : aimZ.x;
+      var ty = aimZ.cling ? aimZ.clingY : (aimZ.y - bt.h * (w.kind === 'laser' ? 0.35 : 0.62));
       var aim = Math.atan2(ty - py, tx - px);
-      var rel = clamp(angNorm(aim - c.ang), -1.2, 1.05);
+      var rel = clamp(angNorm(aim - c.ang), w.kind === 'laser' ? -0.85 : -1.2, w.kind === 'laser' ? 0.5 : 1.05);
       S.turretAng = rotateTowards(S.turretAng, rel, 9 * dt);
     } else {
       S.turretAng = rotateTowards(S.turretAng, -0.07, 6 * dt);
@@ -3748,6 +3831,77 @@
       c.flameAcc = (c.flameAcc || 0) + dt * 66;
       while (c.flameAcc >= 1) { c.flameAcc -= 1; spawnFlameParticle(nozX, nozY, S.aimWorld, w.spread); }
       if (Math.random() < dt * 10) SND.play('whoosh');
+      return;
+    }
+    if (w.kind === 'laser') {
+      /* 레이저 캐논(앞좌석 지붕 포탑): 직선 광선으로 일직선 위 좀비를 관통해 지속 피해 */
+      if (!manual && bestD > range + 26) return;
+      if (!best && !manual) return;
+      S.laserOn = true;
+      c.ammo = Math.max(0, c.ammo - dt * (w.drain || 13));
+      var ldx = Math.cos(S.aimWorld), ldy = Math.sin(S.aimWorld);
+      var lx0 = px + ldx * (mount.barrel + 8), ly0 = py + ldy * (mount.barrel + 8);
+      var maxLen = range;
+      /* 지면에 닿으면 빔 끝 */
+      for (var gd = 16; gd <= maxLen; gd += 14) {
+        var gx2 = lx0 + ldx * gd, gy2 = ly0 + ldy * gd;
+        var gyL = layerY(cl, gx2);
+        if (!isNaN(gyL) && gy2 >= gyL) { maxLen = gd; break; }
+      }
+      /* 장애물에 닿으면 그 앞에서 멈추고 장애물을 태운다 */
+      var obsHit = null, obsLen = maxLen;
+      for (var lo = 0; lo < S.obstacles.length; lo++) {
+        var lob = S.obstacles[lo];
+        if (lob.broken || (lob.layer || 0) !== cl) continue;
+        var ox1 = lob.x - lob.w * 0.5, ox2 = lob.x + lob.w * 0.5, oy1 = lob.y - lob.h, oy2 = lob.y + 4;
+        var tmin = 0, tmax = obsLen, hitBox = true;
+        if (Math.abs(ldx) < 1e-6) { if (lx0 < ox1 || lx0 > ox2) hitBox = false; }
+        else { var ta = (ox1 - lx0) / ldx, tb = (ox2 - lx0) / ldx; if (ta > tb) { var tw = ta; ta = tb; tb = tw; } tmin = Math.max(tmin, ta); tmax = Math.min(tmax, tb); if (tmin > tmax) hitBox = false; }
+        if (hitBox) {
+          if (Math.abs(ldy) < 1e-6) { if (ly0 < oy1 || ly0 > oy2) hitBox = false; }
+          else { var tc = (oy1 - ly0) / ldy, td = (oy2 - ly0) / ldy; if (tc > td) { var tw2 = tc; tc = td; td = tw2; } tmin = Math.max(tmin, tc); tmax = Math.min(tmax, td); if (tmin > tmax) hitBox = false; }
+        }
+        if (hitBox && tmin < obsLen) { obsLen = tmin; obsHit = lob; }
+      }
+      if (obsHit) maxLen = Math.max(0, obsLen);
+      var dpsL = w.dmg * st.weaponDmgMul;
+      var lhit = 0;
+      for (var lzi = 0; lzi < S.zombies.length; lzi++) {
+        var lz = S.zombies[lzi];
+        if (!lz.alive || (lz.layer || 0) !== cl) continue;
+        var lzt = ZTYPES[lz.type];
+        var lzx = lz.cling ? lz.clingX : lz.x, lzy = (lz.cling ? lz.clingY : lz.y - lzt.h * 0.55);
+        var lhitZ = false;
+        if (!lz.cling) {
+          /* 몸통 상·중·하 3점 검사: 레이저 빔이 좀비 몸에 닿는지 (관통) */
+          var lpts = [0.8, 0.55, 0.3];
+          for (var lp = 0; lp < 3 && !lhitZ; lp++) {
+            var lpy = lz.y - lzt.h * lpts[lp];
+            var rx = lzx - lx0, ry = lpy - ly0;
+            var proj = rx * ldx + ry * ldy;
+            if (proj < -lzt.r || proj > maxLen + lzt.r) continue;
+            if (Math.abs(-rx * ldy + ry * ldx) <= lzt.r + 6) lhitZ = true;
+          }
+        } else {
+          var rxc = lzx - lx0, ryc = lzy - ly0;
+          var projc = rxc * ldx + ryc * ldy;
+          if (projc > -lzt.r && projc < maxLen + lzt.r && Math.abs(-rxc * ldy + ryc * ldx) <= lzt.r + 6) lhitZ = true;
+        }
+        if (lhitZ) {
+          damageZombie(lz, dpsL * dt, 'laser');
+          lhit++;
+          if (Math.random() < dt * 26) {
+            spawnSpark(lzx - ldx * lzt.r * 0.5 + (Math.random() - 0.5) * 10, lzy + (Math.random() - 0.5) * lzt.h * 0.4, 2, '#ff9fb6');
+            spawnSmoke(lzx, lzy, -ldx * 30 + (Math.random() - 0.5) * 20, -30 - Math.random() * 30, 4 + Math.random() * 3, 0.3, 'rgba(120,100,110,');
+          }
+        }
+      }
+      if (obsHit) damageObstacle(obsHit, dpsL * dt * 0.55);
+      S.laserBeam = { x0: lx0, y0: ly0, x1: lx0 + ldx * maxLen, y1: ly0 + ldy * maxLen, layer: cl, hit: lhit };
+      c.recoil = Math.max(c.recoil, 0.15);
+      S.cam.shake = Math.max(S.cam.shake, 1.2);
+      S.laserSfxT = (S.laserSfxT || 0) - dt;
+      if (S.laserSfxT <= 0) { S.laserSfxT = 0.12; ZRAudio.play('laser'); }
       return;
     }
     if (c.weaponCd > 0) return;
@@ -5081,23 +5235,40 @@
     return { x: v * v * p0.x + 2 * u * v * p1.x + u * u * p2.x, y: v * v * p0.y + 2 * u * v * p1.y + u * u * p2.y };
   }
   var ART_MOTOS = { bike: 1, scooter: 1, moto: 1 };
+  /* 문양(데칼) 안전 구역: 차량 옆면 도어/차체 영역 안에만 딱 들어가게 — 창문(유리)·바퀴·외곽선 침범 금지 */
+  var DECAL_ZONE = {
+    compact:   { x0: -22, x1: 22, y0: -11, y1: 13 },
+    sedan:     { x0: -27, x1: 27, y0: -9, y1: 15 },
+    suv:       { x0: -29, x1: 29, y0: -9, y1: 16 },
+    buggy:     { x0: -21, x1: 21, y0: -9, y1: 14 },
+    muscle:    { x0: -34, x1: 34, y0: -7, y1: 15 },
+    super:     { x0: -36, x1: 36, y0: -7, y1: 14 },
+    pickup:    { x0: -16, x1: 30, y0: -9, y1: 16 },
+    humvee:    { x0: -28, x1: 28, y0: -16, y1: 17 },
+    truck:     { x0: -42, x1: 42, y0: -8, y1: 18 },
+    jeep:      { x0: -27, x1: 27, y0: -8, y1: 15 },
+    schoolbus: { x0: -46, x1: 46, y0: -15, y1: 18 },
+    bigtruck:  { x0: -52, x1: 52, y0: -12, y1: 20 },
+    firetruck: { x0: -43, x1: 43, y0: -14, y1: 19 },
+    miltruck:  { x0: -42, x1: 42, y0: -12, y1: 19 },
+    apc:       { x0: -40, x1: 40, y0: -19, y1: 4 },
+    mlrs:      { x0: -34, x1: 34, y0: -14, y1: 4 },
+    tank:      { x0: -46, x1: 46, y0: -18, y1: 4 },
+    supertank: { x0: -50, x1: 50, y0: -18, y1: 4 }
+  };
   function drawDecal(ctx, v, dc, paintId) {
     if (!dc || dc === 'none' || !DECALS[dc]) return;
     var s = v.shape;
     if (ART_MOTOS[s]) return;
-    var L = v.len / 2, by = v.axleY + 5;
-    var roofY = roofYOfArt(v);
-    var H = by - roofY;
-    var y0 = roofY + H * 0.335, y1 = by - 3;
-    var hh = y1 - y0;
-    if (hh < 9) return;
-    var x0 = -L + 4, ww = v.len - 8;
+    var dz = DECAL_ZONE[s];
+    if (!dz) return;
+    var x0 = dz.x0, y0 = dz.y0, ww = dz.x1 - dz.x0, hh = dz.y1 - dz.y0;
+    if (ww < 12 || hh < 9) return;
+    var y1 = y0 + hh;
     var pal = decalPal(paintId);
     var cx = x0 + ww * 0.5, cy = y0 + hh * 0.5;
-    var isEmb = (dc === 'star' || dc === 'skull' || dc === 'eagle' || dc === 'lion' || dc === 'tiger');
     ctx.save();
-    if (isEmb) rr(ctx, x0, y0 - 5, ww, hh + 10, Math.min(8, hh * 0.3));
-    else rr(ctx, x0, y0, ww, hh, Math.min(7, hh * 0.3));
+    rr(ctx, x0, y0, ww, hh, Math.min(6, hh * 0.3));
     ctx.clip();
     if (dc === 'stripe') {
       var bw = Math.max(2.6, hh * 0.155), gap = Math.max(1.4, hh * 0.055);
@@ -5139,7 +5310,7 @@
       tongue(x0 + ww * 0.12, ww * 0.32, hh * 0.56, hh * 0.24, '#ffe04d', false);
       tongue(x0 + ww * 0.30, ww * 0.32, hh * 0.44, hh * 0.20, '#ffe04d', false);
     } else if (dc === 'star') {
-      var Rs = Math.min(hh * 0.58, 21);
+      var Rs = Math.min(hh * 0.42, ww * 0.42, 21);
       drawEmblemDisc(ctx, cx, cy, Rs, '#ffd23d');
       ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, Rs * 0.84, 0, TAU); ctx.clip();
       drawStarShape(ctx, cx, cy, Rs * 0.78, Rs * 0.32);
@@ -5174,7 +5345,7 @@
         ctx.beginPath(); ctx.moveTo(la.x, la.y); ctx.lineTo(lb.x, lb.y); ctx.lineTo((la.x + lb.x) / 2 - 2, (la.y + lb.y) / 2 - hh * 0.19); ctx.closePath(); ctx.fill(); ctx.stroke();
       }
     } else if (dc === 'skull') {
-      var Rk = Math.min(hh * 0.58, 21);
+      var Rk = Math.min(hh * 0.42, ww * 0.42, 21);
       drawEmblemDisc(ctx, cx, cy, Rk, '#e6edf8');
       ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, Rk * 0.84, 0, TAU); ctx.clip();
       ctx.strokeStyle = '#eef3ff'; ctx.lineWidth = Math.max(2.2, Rk * 0.17); ctx.lineCap = 'round';
@@ -5189,7 +5360,7 @@
       for (var tk = -1; tk <= 1; tk++) { ctx.beginPath(); ctx.moveTo(cx + tk * Rk * 0.14, cy + Rk * 0.34); ctx.lineTo(cx + tk * Rk * 0.14, cy + Rk * 0.58); ctx.stroke(); }
       ctx.restore();
     } else if (dc === 'eagle') {
-      var Re = Math.min(hh * 0.58, 22);
+      var Re = Math.min(hh * 0.42, ww * 0.42, 22);
       drawEmblemDisc(ctx, cx, cy, Re, '#ffd23d');
       ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, Re * 0.84, 0, TAU); ctx.clip();
       ctx.lineJoin = 'round';
@@ -5213,7 +5384,7 @@
       ctx.fillStyle = '#0b0e18'; ctx.beginPath(); ctx.arc(cx + Re * 0.10, cy - Re * 0.38, Re * 0.045, 0, TAU); ctx.fill();
       ctx.restore();
     } else if (dc === 'lion') {
-      var Rl = Math.min(hh * 0.54, 20);
+      var Rl = Math.min(hh * 0.40, ww * 0.40, 20);
       for (var mi = 0; mi < 12; mi++) {
         var ma = mi * TAU / 12 - Math.PI / 2, ma2 = ma + TAU / 24, ma3 = ma - TAU / 24;
         var ro = Rl * (mi % 2 ? 1.02 : 1.14), ri = Rl * 0.62;
@@ -5244,7 +5415,7 @@
       ctx.moveTo(cx - Rl * 0.34, cy - Rl * 0.56); ctx.lineTo(cx - Rl * 0.40, cy - Rl * 0.96); ctx.lineTo(cx - Rl * 0.15, cy - Rl * 0.76); ctx.lineTo(cx, cy - Rl * 1.02); ctx.lineTo(cx + Rl * 0.15, cy - Rl * 0.76); ctx.lineTo(cx + Rl * 0.40, cy - Rl * 0.96); ctx.lineTo(cx + Rl * 0.34, cy - Rl * 0.56);
       ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (dc === 'tiger') {
-      var Rt = Math.min(hh * 0.58, 21);
+      var Rt = Math.min(hh * 0.42, ww * 0.42, 21);
       ctx.lineJoin = 'round';
       [-1, 1].forEach(function (sd) {
         ctx.fillStyle = '#e07a12'; ctx.strokeStyle = pal.outline; ctx.lineWidth = Math.max(1.2, Rt * 0.07);
@@ -5465,11 +5636,11 @@
       armPlate(ctx, xf - 4, by - H * 0.52, 10, H * 0.52 + 12, 3, 'dark', 2.4);
       ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.strokeStyle = '#070b14'; ctx.lineWidth = 8;
-      ctx.beginPath(); ctx.moveTo(xf + 6, by - H * 0.44); ctx.lineTo(xf + 18, by - H * 0.44); ctx.lineTo(xf + 18, by - H * 0.06); ctx.lineTo(xf + 6, by - H * 0.06); ctx.moveTo(xf + 8, by - H * 0.25); ctx.lineTo(xf + 18, by - H * 0.25); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(xf + 4, by - H * 0.44); ctx.lineTo(xf + 11, by - H * 0.44); ctx.lineTo(xf + 11, by - H * 0.06); ctx.lineTo(xf + 4, by - H * 0.06); ctx.moveTo(xf + 5, by - H * 0.25); ctx.lineTo(xf + 11, by - H * 0.25); ctx.stroke();
       ctx.strokeStyle = '#9eacbf'; ctx.lineWidth = 4.2;
-      ctx.beginPath(); ctx.moveTo(xf + 6, by - H * 0.44); ctx.lineTo(xf + 18, by - H * 0.44); ctx.lineTo(xf + 18, by - H * 0.06); ctx.lineTo(xf + 6, by - H * 0.06); ctx.moveTo(xf + 8, by - H * 0.25); ctx.lineTo(xf + 18, by - H * 0.25); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(xf + 4, by - H * 0.44); ctx.lineTo(xf + 11, by - H * 0.44); ctx.lineTo(xf + 11, by - H * 0.06); ctx.lineTo(xf + 4, by - H * 0.06); ctx.moveTo(xf + 5, by - H * 0.25); ctx.lineTo(xf + 11, by - H * 0.25); ctx.stroke();
       ctx.restore();
-      for (var sk = 0; sk < 4; sk++) armSpike(ctx, xf + 18, by - H * 0.44 + (H * 0.38) * (sk / 3), 12, 4.2, 1);
+      for (var sk = 0; sk < 4; sk++) armSpike(ctx, xf + 11, by - H * 0.44 + (H * 0.38) * (sk / 3), 7, 4.0, 1);
       armPlate(ctx, xr - 9, by - H * 0.46, 10, H * 0.46 + 9, 3, 'dark', 2.2);
       armSpike(ctx, xr - 9, by - H * 0.30, 10, 4, -1); armSpike(ctx, xr - 9, by - H * 0.10, 10, 4, -1);
     }
@@ -5502,16 +5673,16 @@
       for (var so = 0; so <= nSlat; so += 2) { var sox = sx0 + (sx1 - sx0) * (so / nSlat); ctx.fillRect(sox - 2, sy0 - 5, 4, 5); ctx.fillRect(sox - 2, sy1, 4, 5); }
       ctx.restore();
       ctx.save();
-      var rg = ctx.createLinearGradient(xf - 4, 0, xf + 30, 0);
+      var rg = ctx.createLinearGradient(xf - 4, 0, xf + 16, 0);
       rg.addColorStop(0, '#b7c4d8'); rg.addColorStop(0.45, '#7a8a9f'); rg.addColorStop(1, '#333d4f');
       ctx.fillStyle = rg;
       ctx.beginPath();
-      ctx.moveTo(xf - 6, by - H * 0.54); ctx.lineTo(xf + 22, by - H * 0.46); ctx.lineTo(xf + 27, by - H * 0.08); ctx.lineTo(xf + 15, by + 11); ctx.lineTo(xf - 6, by + 7); ctx.closePath();
+      ctx.moveTo(xf - 6, by - H * 0.54); ctx.lineTo(xf + 10, by - H * 0.48); ctx.lineTo(xf + 13, by - H * 0.08); ctx.lineTo(xf + 8, by + 10); ctx.lineTo(xf - 6, by + 7); ctx.closePath();
       ctx.fill(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 2.8; ctx.lineJoin = 'round'; ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(xf - 2, by - H * 0.50, 20, 3);
-      armHazard(ctx, xf + 8, by - H * 0.16, 16, 6, '#e8b62a', '#151a26');
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(xf - 2, by - H * 0.50, 10, 3);
+      armHazard(ctx, xf + 1, by - H * 0.16, 10, 6, '#e8b62a', '#151a26');
       ctx.restore();
-      for (var rs = 0; rs < 4; rs++) armSpike(ctx, xf + 24, by - H * 0.44 + (H * 0.40) * (rs / 3), 16, 5.2, 1);
+      for (var rs = 0; rs < 4; rs++) armSpike(ctx, xf + 10, by - H * 0.44 + (H * 0.40) * (rs / 3), 7, 4.2, 1);
       armRivets(ctx, xf - 4, xf - 4, by - H * 0.40, 1, 2.1); armRivets(ctx, xf - 4, xf - 4, by - H * 0.06, 1, 2.1);
       ctx.save(); ctx.strokeStyle = '#2c3444'; ctx.lineWidth = 4; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(xf - L * 0.30, by - H * 0.50); ctx.lineTo(xf + 4, by - H * 0.34); ctx.stroke();
@@ -5561,20 +5732,20 @@
       armHazard(ctx, -L * 0.90, by + 1, 20, 6, '#e8b62a', '#141926');
       armHazard(ctx, L * 0.90 - 20, by + 1, 20, 6, '#e8b62a', '#141926');
       ctx.save();
-      var wg = ctx.createLinearGradient(xf - 10, 0, xf + 44, 0);
+      var wg = ctx.createLinearGradient(xf - 10, 0, xf + 22, 0);
       wg.addColorStop(0, '#c9d6e8'); wg.addColorStop(0.30, '#8897ad'); wg.addColorStop(0.65, '#4b576e'); wg.addColorStop(1, '#232b3c');
       ctx.fillStyle = wg;
       ctx.beginPath();
-      ctx.moveTo(xf - 10, by - H * 0.62); ctx.lineTo(xf + 30, by - H * 0.54); ctx.lineTo(xf + 44, by - H * 0.10); ctx.lineTo(xf + 32, by + 16); ctx.lineTo(xf - 10, by + 9); ctx.closePath();
+      ctx.moveTo(xf - 10, by - H * 0.62); ctx.lineTo(xf + 14, by - H * 0.56); ctx.lineTo(xf + 19, by - H * 0.10); ctx.lineTo(xf + 14, by + 15); ctx.lineTo(xf - 10, by + 9); ctx.closePath();
       ctx.fill(); ctx.strokeStyle = '#060a12'; ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.stroke();
       ctx.strokeStyle = 'rgba(10,14,24,.65)'; ctx.lineWidth = 2.2;
       [0.22, 0.5, 0.76].forEach(function (rv) {
-        ctx.beginPath(); ctx.moveTo(xf - 4, by - H * 0.58 + H * 0.62 * rv); ctx.lineTo(xf + 34, by - H * 0.50 + H * 0.55 * rv); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(xf - 4, by - H * 0.58 + H * 0.62 * rv); ctx.lineTo(xf + 13, by - H * 0.52 + H * 0.58 * rv); ctx.stroke();
       });
-      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(xf - 4, by - H * 0.58, 32, 3.4);
-      armHazard(ctx, xf + 4, by - H * 0.22, 34, 7, '#e8b62a', '#141926');
+      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(xf - 4, by - H * 0.58, 15, 3.4);
+      armHazard(ctx, xf + 2, by - H * 0.24, 14, 7, '#e8b62a', '#141926');
       ctx.restore();
-      for (var wt = 0; wt < 5; wt++) armSpike(ctx, xf + 36, by - H * 0.52 + (H * 0.60) * (wt / 4), 20, 6.2, 1);
+      for (var wt = 0; wt < 5; wt++) armSpike(ctx, xf + 14, by - H * 0.52 + (H * 0.60) * (wt / 4), 8, 5, 1);
       ctx.save();
       [0.34, 0.66].forEach(function (py) {
         ctx.lineCap = 'round';
@@ -6234,29 +6405,162 @@
     ctx.restore();
   }
 
+  /* ── 앞 범퍼 부착물(배시 무기): 길게 튀어나온 창 대신 범퍼에 딱 붙는 중장비 부착물 ──
+     Lv.1 강철 범퍼 가드 → Lv.2 톱니 스파이크 → Lv.3 헤비 도저 불도저 → Lv.4 회전 톱날 → Lv.5 풀 아머 램 ── */
+  var BUMPER_FRONT = {
+    compact: 64, sedan: 76, suv: 84, buggy: 66, muscle: 88, super: 91, pickup: 85, humvee: 88,
+    truck: 109, jeep: 83, schoolbus: 118, bigtruck: 125, firetruck: 114, miltruck: 106,
+    apc: 104, mlrs: 104, tank: 115, supertank: 131
+  };
+  function bumperGeomArt(v) {
+    var by = v.axleY + 5;
+    var top = by - clamp(v.bodyH * 0.62, 18, 40);
+    var bot = by + 5;
+    var bx = BUMPER_FRONT[v.shape] != null ? BUMPER_FRONT[v.shape] : v.len * 0.5 - 2;
+    return { bx: bx, top: top, bot: bot, by: by, h: bot - top };
+  }
+  function drawBumperAttach(ctx, v, lv, c, t) {
+    lv = clamp(Math.floor(lv || 1), 1, 5);
+    var g0 = bumperGeomArt(v), bx = g0.bx, top = g0.top, bot = g0.bot, h = g0.h, cy = (top + bot) / 2;
+    var kd = clamp(v.len / 170, 0.75, 1.35);
+    ctx.save();
+    ctx.translate(bx, 0);
+    function rivet(x, y, r) {
+      r = r || 1.7;
+      ctx.fillStyle = '#141b2b'; ctx.beginPath(); ctx.arc(x, y, r + 0.8, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#e9f1ff'; ctx.beginPath(); ctx.arc(x - 0.4, y - 0.5, r, 0, TAU); ctx.fill();
+    }
+    function haz(x, y, w, hh) {
+      if (w <= 0 || hh <= 0) return;
+      ctx.save(); rr(ctx, x, y, w, hh, 1.4); ctx.clip();
+      ctx.fillStyle = '#e8b62a'; ctx.fillRect(x, y, w, hh);
+      ctx.fillStyle = '#151a26';
+      for (var i = -hh; i < w + hh; i += 7) {
+        ctx.beginPath(); ctx.moveTo(x + i, y + hh); ctx.lineTo(x + i + 3.4, y + hh); ctx.lineTo(x + i + 3.4 + hh, y); ctx.lineTo(x + i + hh, y); ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    }
+    /* 차체-범퍼 연결 브라켓 (뒤에 먼저 그림) */
+    ctx.fillStyle = '#2a3145'; ctx.strokeStyle = '#070b14'; ctx.lineWidth = 1.8;
+    var st1 = h * 0.2, st2 = h * 0.68;
+    rr(ctx, -8 * kd, top + st1, 11 * kd, Math.max(4.5, h * 0.13), 2); ctx.fill(); ctx.stroke();
+    rr(ctx, -8 * kd, top + st2, 11 * kd, Math.max(4.5, h * 0.13), 2); ctx.fill(); ctx.stroke();
+    if (lv === 1) {
+      /* Lv.1 강철 범퍼 가드: 두꺼운 강철 빔 + 리벳 */
+      var d1 = 8 * kd;
+      var sg1 = ctx.createLinearGradient(0, top, 0, bot);
+      sg1.addColorStop(0, '#f2f7ff'); sg1.addColorStop(0.32, '#a9b8cf'); sg1.addColorStop(0.72, '#5f6d86'); sg1.addColorStop(1, '#2f3850');
+      ctx.beginPath();
+      ctx.moveTo(-2, top); ctx.lineTo(d1, top + 1.5); ctx.lineTo(d1 + 2, top + 6); ctx.lineTo(d1 + 2, bot - 6); ctx.lineTo(d1, bot - 1.5); ctx.lineTo(-2, bot);
+      ctx.closePath(); ctx.fillStyle = sg1; ctx.fill(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.fillStyle = 'rgba(16,22,36,.4)'; ctx.fillRect(d1 * 0.3, top + 4, d1 * 0.34, h - 8);
+      ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(0.5, top + 2.4, d1 - 2, 2);
+      for (var r1 = 0; r1 < 4; r1++) rivet(d1 * 0.82, top + 7 + r1 * (h - 14) / 3);
+    } else if (lv === 2) {
+      /* Lv.2 톱니 스파이크 범퍼: 강철 빔 + 톱니 가시 + 위험 표시띠 */
+      var d2 = 9 * kd, nSp = 6;
+      for (var i2 = 0; i2 < nSp; i2++) {
+        var sy = top + 3 + (h - 6) * (i2 + 0.5) / nSp;
+        var hf = Math.min(4.4, (h - 6) / nSp * 0.48);
+        ctx.beginPath(); ctx.moveTo(d2, sy - hf); ctx.lineTo(d2 + 9.5 * kd, sy); ctx.lineTo(d2, sy + hf); ctx.closePath();
+        ctx.fillStyle = '#eaf0fc'; ctx.fill(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 1.8; ctx.lineJoin = 'round'; ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.beginPath(); ctx.moveTo(d2 + 1, sy - hf * 0.5); ctx.lineTo(d2 + 6.5 * kd, sy - 0.4); ctx.lineTo(d2 + 1, sy); ctx.closePath(); ctx.fill();
+      }
+      var sg2 = ctx.createLinearGradient(0, top, 0, bot);
+      sg2.addColorStop(0, '#f4f8ff'); sg2.addColorStop(0.3, '#aebdd3'); sg2.addColorStop(0.7, '#5c6a83'); sg2.addColorStop(1, '#2b3449');
+      ctx.beginPath(); ctx.moveTo(-2, top); ctx.lineTo(d2, top + 1.5); ctx.lineTo(d2 + 2, top + 6); ctx.lineTo(d2 + 2, bot - 6); ctx.lineTo(d2, bot - 1.5); ctx.lineTo(-2, bot); ctx.closePath();
+      ctx.fillStyle = sg2; ctx.fill(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.stroke();
+      haz(0.5, cy - h * 0.14, d2 + 1, h * 0.28);
+      for (var r2 = 0; r2 < 3; r2++) rivet(d2 - 2.2, top + 7 + r2 * (h - 14) / 2, 1.4);
+    } else if (lv === 3) {
+      /* Lv.3 헤비 도저 불도저: 유압 암 + 큼직한 불도저 삽 */
+      var d3 = 16 * kd;
+      ctx.strokeStyle = '#394054'; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-8 * kd, top + h * 0.26); ctx.lineTo(1, top + h * 0.24); ctx.moveTo(-8 * kd, top + h * 0.72); ctx.lineTo(1, top + h * 0.74); ctx.stroke();
+      ctx.strokeStyle = '#c9d2e0'; ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.moveTo(-2, top + h * 0.26); ctx.lineTo(2, top + h * 0.25); ctx.moveTo(-2, top + h * 0.72); ctx.lineTo(2, top + h * 0.73); ctx.stroke();
+      var bg3 = ctx.createLinearGradient(0, top - 3, 0, bot + 3);
+      bg3.addColorStop(0, '#f6faff'); bg3.addColorStop(0.28, '#b9c7dc'); bg3.addColorStop(0.62, '#6b7992'); bg3.addColorStop(1, '#283148');
+      ctx.beginPath();
+      ctx.moveTo(-1, top - 2); ctx.quadraticCurveTo(d3 * 0.72, top - 0.5, d3, top + 5);
+      ctx.lineTo(d3 + 2.5, cy); ctx.lineTo(d3 - 1, bot - 5);
+      ctx.quadraticCurveTo(d3 * 0.72, bot - 1, -1, bot + 2); ctx.closePath();
+      ctx.fillStyle = bg3; ctx.fill(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke();
+      ctx.strokeStyle = 'rgba(12,18,30,.45)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(2, top + h * 0.3); ctx.lineTo(d3 * 0.82, top + h * 0.31); ctx.moveTo(2, top + h * 0.68); ctx.lineTo(d3 * 0.86, top + h * 0.67); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.beginPath(); ctx.moveTo(0, top); ctx.quadraticCurveTo(d3 * 0.66, top + 1.5, d3 - 1, top + 6.5); ctx.lineTo(d3 - 2.5, top + 4.2); ctx.quadraticCurveTo(d3 * 0.62, top + 3.4, 0, top + 2.2); ctx.closePath(); ctx.fill();
+      haz(d3 - 5.4, top + 7, 4.6, h - 14);
+      for (var r3 = 0; r3 < 4; r3++) rivet(d3 * 0.36, top + 6 + r3 * (h - 12) / 3, 1.6);
+    } else if (lv === 4) {
+      /* Lv.4 회전 톱날 범퍼: 강철 빔 + 좌우 회전 톱날 2장 */
+      var d4 = 8 * kd;
+      var sg4 = ctx.createLinearGradient(0, top, 0, bot);
+      sg4.addColorStop(0, '#eef3fc'); sg4.addColorStop(0.32, '#9aabc4'); sg4.addColorStop(0.72, '#4f5d76'); sg4.addColorStop(1, '#242c40');
+      ctx.beginPath(); ctx.moveTo(-2, top); ctx.lineTo(d4, top + 1.5); ctx.lineTo(d4 + 2, top + 6); ctx.lineTo(d4 + 2, bot - 6); ctx.lineTo(d4, bot - 1.5); ctx.lineTo(-2, bot); ctx.closePath();
+      ctx.fillStyle = sg4; ctx.fill(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.stroke();
+      haz(1, cy - 2.2, d4 - 1, 4.4);
+      var sr = clamp(h * 0.33, 8, 20);
+      var saws = [{ y: cy - sr * 0.72, ph: 0 }, { y: cy + sr * 0.72, ph: 0.4 }];
+      for (var si4 = 0; si4 < saws.length; si4++) {
+        var sx4 = d4 - 0.5 + sr * 0.42, sy4 = saws[si4].y;
+        ctx.save(); ctx.translate(sx4, sy4); ctx.rotate(t * 7.5 + saws[si4].ph + (c && c.recoil ? c.recoil * 2.4 : 0));
+        var sg4b = ctx.createRadialGradient(-sr * 0.3, -sr * 0.3, sr * 0.1, 0, 0, sr);
+        sg4b.addColorStop(0, '#ffffff'); sg4b.addColorStop(0.55, '#c9d5e8'); sg4b.addColorStop(1, '#63718a');
+        ctx.fillStyle = sg4b; ctx.beginPath();
+        for (var k4 = 0; k4 < 20; k4++) {
+          var a4 = k4 * Math.PI / 10, rad4 = (k4 % 2 === 0) ? sr : sr * 0.76;
+          if (k4 === 0) ctx.moveTo(Math.cos(a4) * rad4, Math.sin(a4) * rad4); else ctx.lineTo(Math.cos(a4) * rad4, Math.sin(a4) * rad4);
+        }
+        ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 1.9; ctx.lineJoin = 'round'; ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, 0, sr * 0.46, 0, TAU); ctx.fillStyle = '#3d475e'; ctx.fill(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#ffd23d'; ctx.beginPath(); ctx.arc(0, 0, sr * 0.17, 0, TAU); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.arc(0, 0, sr * 0.58, Math.PI * 1.05, Math.PI * 1.5); ctx.stroke();
+        ctx.restore();
+      }
+      for (var r4 = 0; r4 < 3; r4++) rivet(3.2, top + 6 + r4 * (h - 12) / 2, 1.4);
+    } else {
+      /* Lv.5 풀 아머 램 범퍼: 강판 + 램 프롱 + 황금 트림 + 적색 경고등 */
+      var d5 = 12 * kd;
+      var sg5 = ctx.createLinearGradient(0, top - 4, 0, bot + 4);
+      sg5.addColorStop(0, '#f7faff'); sg5.addColorStop(0.25, '#b8c6db'); sg5.addColorStop(0.6, '#65738c'); sg5.addColorStop(1, '#242d42');
+      /* 램 프롱 4개 */
+      for (var p5 = 0; p5 < 4; p5++) {
+        var py5 = top + 6 + (h - 12) * p5 / 3;
+        ctx.beginPath(); ctx.moveTo(d5 - 1, py5 - 5.2); ctx.lineTo(d5 + 10 * kd, py5); ctx.lineTo(d5 - 1, py5 + 5.2); ctx.closePath();
+        ctx.fillStyle = '#e8eefa'; ctx.fill(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 1.9; ctx.lineJoin = 'round'; ctx.stroke();
+        ctx.fillStyle = '#ffd23d'; ctx.beginPath(); ctx.moveTo(d5 + 4.5 * kd, py5 - 1.7); ctx.lineTo(d5 + 9.5 * kd, py5); ctx.lineTo(d5 + 4.5 * kd, py5 + 1.7); ctx.closePath(); ctx.fill();
+      }
+      /* 메인 장갑 램 플레이트 */
+      ctx.beginPath();
+      ctx.moveTo(-3, top); ctx.lineTo(d5 * 0.72, top + 1); ctx.lineTo(d5 + 2, top + 6); ctx.lineTo(d5 + 3.5, cy); ctx.lineTo(d5 + 2, bot - 6); ctx.lineTo(d5 * 0.72, bot - 1); ctx.lineTo(-3, bot); ctx.closePath();
+      ctx.fillStyle = sg5; ctx.fill(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 2.8; ctx.lineJoin = 'round'; ctx.stroke();
+      /* 윗 장갑 캡 */
+      ctx.beginPath(); ctx.moveTo(-3, top); ctx.lineTo(d5 * 0.72, top + 1); ctx.lineTo(d5 + 2, top + 6); ctx.lineTo(d5 - 2, top + 8.5); ctx.lineTo(-3, top + 6); ctx.closePath();
+      ctx.fillStyle = '#2d374e'; ctx.fill(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 1.8; ctx.stroke();
+      /* 황금 트림 + 중앙 판 */
+      ctx.fillStyle = '#e8b62a'; ctx.fillRect(2, top + 9, d5 * 0.42, 2.4); ctx.fillRect(2, bot - 11.4, d5 * 0.42, 2.4);
+      haz(d5 - 5.6, top + 9, 4.8, h - 18);
+      for (var r5 = 0; r5 < 5; r5++) rivet(d5 - 1.6, top + 8 + r5 * (h - 16) / 4, 1.5);
+      /* 적색 경고등 */
+      var wl = 0.6 + 0.4 * Math.sin(t * 8);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      var wgl = ctx.createRadialGradient(d5 * 0.44, cy, 0.5, d5 * 0.44, cy, 8);
+      wgl.addColorStop(0, 'rgba(255,90,110,' + (0.9 * wl).toFixed(2) + ')'); wgl.addColorStop(1, 'rgba(255,60,90,0)');
+      ctx.fillStyle = wgl; ctx.beginPath(); ctx.arc(d5 * 0.44, cy, 8, 0, TAU); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#ff4d5d'; ctx.beginPath(); ctx.arc(d5 * 0.44, cy, 2.4, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#070b14'; ctx.lineWidth = 1.1; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function drawWeapon(ctx, st, c, t) {
     var w = st.weapon;
     if (!w) return;
     var v = st.v, m = weaponMount(v);
-    /* 전면 칼(근접): 범퍼 앞 강철 칼날 — 차체 로컬 좌표에 직접 그린다 */
+    /* 근접 무기(범퍼 배시): 앞 범퍼에 딱 붙는 부착물 */
     if (w.kind === 'melee') {
-      var fx = v.len * 0.5, fy = v.axleY - v.bodyH * 0.12;
-      ctx.save();
-      ctx.translate(fx - 4, fy);
-      ctx.rotate(Math.sin(t * 5.5) * 0.035);
-      var lv = Math.max(1, st.weaponLvl || 1);
-      var blen = 22 + lv * 5;
-      ctx.fillStyle = '#1c2130'; rr(ctx, -12, -9, 16, 18, 3); ctx.fill();
-      ctx.strokeStyle = '#05060c'; ctx.lineWidth = 1.6; ctx.stroke();
-      ctx.fillStyle = '#394054'; ctx.fillRect(-9, -12, 4, 24); ctx.fillRect(-3, -12, 4, 24);
-      var bg = ctx.createLinearGradient(0, -10, 0, 10); bg.addColorStop(0, '#f6faff'); bg.addColorStop(0.5, '#b9c6d9'); bg.addColorStop(1, '#5d6a80');
-      ctx.fillStyle = bg;
-      ctx.beginPath(); ctx.moveTo(2, -10); ctx.lineTo(blen, -5); ctx.lineTo(blen + 6, 0); ctx.lineTo(blen, 5); ctx.lineTo(2, 10); ctx.lineTo(7, 0); ctx.closePath(); ctx.fill();
-      ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 1.8; ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(4, -7, Math.max(2, blen - 4), 2);
-      ctx.fillStyle = '#e2eaf7'; ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 1.2;
-      for (var bi2 = 0; bi2 < 4; bi2++) { var bx2 = 8 + bi2 * (blen / 4.4); ctx.beginPath(); ctx.moveTo(bx2, 9); ctx.lineTo(bx2 + 3, 14); ctx.lineTo(bx2 + 6, 9); ctx.closePath(); ctx.fill(); ctx.stroke(); }
-      ctx.restore();
+      drawBumperAttach(ctx, v, Math.max(1, st.weaponLvl || 1), c, t);
       return;
     }
     ctx.save();
@@ -6333,6 +6637,34 @@
       }
       ctx.fillStyle = '#2a3145'; ctx.fillRect(-4, 8, 16, 4);
       tip = 26;
+    } else if (w.id === 'laser') {
+      /* 앞좌석 지붕 포탑 위 레이저 캐논: 배터리 셀 + 쌍레일 배럴 + 발광 코어 */
+      var lpulse = 0.65 + 0.35 * Math.sin(t * 9);
+      ctx.fillStyle = '#2b3046'; rr(ctx, -14, -12, 20, 20, 4); ctx.fill(); ctx.strokeStyle = '#05060c'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = 'rgba(110,240,255,' + (0.55 + 0.35 * lpulse).toFixed(2) + ')';
+      rr(ctx, -11, -8, 5, 12, 2); ctx.fill(); rr(ctx, -4, -8, 5, 12, 2); ctx.fill();
+      ctx.strokeStyle = '#0c1220'; ctx.lineWidth = 1.1; ctx.stroke();
+      var lg = ctx.createLinearGradient(0, -12, 0, 6); lg.addColorStop(0, '#eef4ff'); lg.addColorStop(0.45, '#8fa0bd'); lg.addColorStop(1, '#3a4560');
+      ctx.fillStyle = lg; rr(ctx, -2, -10, 20, 16, 4); ctx.fill(); ctx.strokeStyle = '#05060c'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = '#2a3148'; rr(ctx, 14, -8.5, 30, 5.2, 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#2a3148'; rr(ctx, 14, 1.4, 30, 5.2, 2); ctx.fill(); ctx.stroke();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      var core = ctx.createLinearGradient(12, 0, 46, 0);
+      core.addColorStop(0, 'rgba(255,70,110,.25)'); core.addColorStop(0.55, 'rgba(255,120,160,' + (0.75 + 0.2 * lpulse).toFixed(2) + ')'); core.addColorStop(1, 'rgba(255,240,250,.95)');
+      ctx.fillStyle = core; rr(ctx, 12, -2.6, 34, 3.4, 1.8); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = '#d8353f'; ctx.lineWidth = 2;
+      for (var lr = 0; lr < 3; lr++) { var lx4 = 20 + lr * 8; ctx.beginPath(); ctx.moveTo(lx4, -9); ctx.lineTo(lx4, 5.5); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(255,90,120,.95)'; ctx.beginPath(); ctx.arc(44, -2, 3.2, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,250,.95)'; ctx.beginPath(); ctx.arc(44, -2, 1.5, 0, TAU); ctx.fill();
+      tip = 46;
+    }
+    if (w.kind === 'laser' && S.laserOn) {
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      var lgl = ctx.createRadialGradient(tip, -2, 1, tip, -2, 16);
+      lgl.addColorStop(0, 'rgba(255,245,250,.95)'); lgl.addColorStop(0.4, 'rgba(255,80,120,.55)'); lgl.addColorStop(1, 'rgba(255,60,100,0)');
+      ctx.fillStyle = lgl; ctx.beginPath(); ctx.arc(tip, -2, 16, 0, TAU); ctx.fill();
+      ctx.restore();
     }
     // muzzle flash
     if (c.muzzle > 0.05 && w.kind !== 'flame') {
@@ -6471,7 +6803,7 @@
       ctx.fillRect(fx - 8, fg.bot - fh * 0.24 - 4, 9, 4);
       var spikes = lv.front >= 5 ? 4 : 3;
       var tipX = fx + pw;
-      var sl = (geom.small ? 8 : (lv.front >= 5 ? 16 : 10)) + lv.front * (geom.small ? 0.8 : 1.2);
+      var sl = (geom.small ? 4 : 3.5) + lv.front * (geom.small ? 0.6 : 1.1);
       ctx.fillStyle = '#e2eaf7'; ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 1.4;
       for (var s = 0; s < spikes; s++) {
         var spy = fg.top + 6 + (fh - 12) * (s / Math.max(1, spikes - 1));
@@ -6479,16 +6811,16 @@
       }
       if (lv.front >= 4) {
         ctx.fillStyle = 'rgba(255,200,80,.9)'; ctx.fillRect(fx + 1, fg.top + 2, 3, fh - 4);
-        /* 불도저 블레이드 (Lv.4+) */
-        var bladeX = fx + pw + 2, bh2 = fh + 14;
-        var blg = ctx.createLinearGradient(bladeX, 0, bladeX + 20, 0);
+        /* 두꺼운 램 립 플레이트 (Lv.4+) — 길게 튀어나오지 않고 범퍼에 딱 붙는다 */
+        var bladeX = fx + pw - 1, bladeW = 7;
+        var blg = ctx.createLinearGradient(bladeX, 0, bladeX + bladeW, 0);
         blg.addColorStop(0, '#eef3fb'); blg.addColorStop(0.5, '#9aa7be'); blg.addColorStop(1, '#3a4356');
         ctx.fillStyle = blg;
-        ctx.beginPath(); ctx.moveTo(bladeX, fg.top - 6); ctx.lineTo(bladeX + 20, fg.top + 2); ctx.lineTo(bladeX + 22, fg.bot - 2); ctx.lineTo(bladeX, fg.bot + 8); ctx.closePath(); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(bladeX, fg.top - 3); ctx.lineTo(bladeX + bladeW, fg.top + 2); ctx.lineTo(bladeX + bladeW + 1, fg.bot - 2); ctx.lineTo(bladeX, fg.bot + 4); ctx.closePath(); ctx.fill();
         ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#e8b62a'; ctx.fillRect(bladeX + 14, fg.top + 6, 4, fh - 8);
-        ctx.fillStyle = '#0c101c'; for (var hz2 = 0; hz2 < 4; hz2++) ctx.fillRect(bladeX + 14, fg.top + 8 + hz2 * (fh - 10) / 4, 4, 3);
-        if (lv.front >= 5) { /* 톱니 블레이드 이빨 */ ctx.fillStyle = '#e2eaf7'; for (var th2 = 0; th2 < 5; th2++) { var ty2 = fg.top - 2 + th2 * (fh - 4) / 4; ctx.beginPath(); ctx.moveTo(bladeX + 20, ty2); ctx.lineTo(bladeX + 30, ty2 + 2.5); ctx.lineTo(bladeX + 21, ty2 + 5); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
+        ctx.fillStyle = '#e8b62a'; ctx.fillRect(bladeX + 3, fg.top + 5, 3, fh - 8);
+        ctx.fillStyle = '#0c101c'; for (var hz2 = 0; hz2 < 4; hz2++) ctx.fillRect(bladeX + 3, fg.top + 7 + hz2 * (fh - 10) / 4, 3, 2.6);
+        if (lv.front >= 5) { /* 짧은 램 이빨 */ ctx.fillStyle = '#e2eaf7'; for (var th2 = 0; th2 < 4; th2++) { var ty2 = fg.top + 2 + th2 * (fh - 4) / 3; ctx.beginPath(); ctx.moveTo(bladeX + bladeW, ty2); ctx.lineTo(bladeX + bladeW + 5, ty2 + 2); ctx.lineTo(bladeX + bladeW, ty2 + 4.5); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
       }
     }
     /* 측면 창문 철판 (Lv.2+) */
@@ -6644,23 +6976,29 @@
       };
     }
     var stA = k === 1 ? st : Object.assign({}, st, { v: av });
-    // boost flame behind (아트 좌표)
+    // boost flame behind (아트 좌표): 부스터가 있으면 뒷좌석 지붕 위 노즐에서, 없으면 기존 후미 분사
     if (c.boosting) {
-      var ey = av.axleY - 2, fl = 0.72 + 0.28 * Math.sin(t * 46);
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      var bf = ctx.createLinearGradient(xr + 4, 0, xr - 34, 0);
-      bf.addColorStop(0, 'rgba(120,215,255,.9)'); bf.addColorStop(0.5, 'rgba(80,150,255,.55)'); bf.addColorStop(1, 'rgba(80,120,255,0)');
-      ctx.fillStyle = bf;
-      ctx.beginPath(); ctx.moveTo(xr + 2, ey - 7); ctx.lineTo(xr - 30 * fl, ey); ctx.lineTo(xr + 2, ey + 7); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(255,244,190,.92)';
-      ctx.beginPath(); ctx.moveTo(xr + 2, ey - 4); ctx.lineTo(xr - 16 * fl, ey); ctx.lineTo(xr + 2, ey + 4); ctx.closePath(); ctx.fill();
-      ctx.restore();
+      var blP = clamp(((SAVE_OVERRIDE || save).parts && (SAVE_OVERRIDE || save).parts.boost) || 0, 0, 5);
+      if (blP > 0) {
+        drawBoostFlames(ctx, av, blP, t);
+      } else {
+        var ey = av.axleY - 2, fl = 0.72 + 0.28 * Math.sin(t * 46);
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        var bf = ctx.createLinearGradient(xr + 4, 0, xr - 34, 0);
+        bf.addColorStop(0, 'rgba(120,215,255,.9)'); bf.addColorStop(0.5, 'rgba(80,150,255,.55)'); bf.addColorStop(1, 'rgba(80,120,255,0)');
+        ctx.fillStyle = bf;
+        ctx.beginPath(); ctx.moveTo(xr + 2, ey - 7); ctx.lineTo(xr - 30 * fl, ey); ctx.lineTo(xr + 2, ey + 7); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,244,190,.92)';
+        ctx.beginPath(); ctx.moveTo(xr + 2, ey - 4); ctx.lineTo(xr - 16 * fl, ey); ctx.lineTo(xr + 2, ey + 4); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
     }
     drawVehicleWheels(ctx, av, paintId, cA, R, t);
     drawCarBody(ctx, av, paintId, stA, t, cA);
     drawGarageRearMods(ctx, av, stA, cA, t);
     drawGarageBodyMods(ctx, av, stA, cA, t);
+    drawBoosterMods(ctx, av, stA, cA, t);
     drawExhaustMods(ctx, av, stA, cA, t);
     drawBodyDamage(ctx, av, stA, cA);
     drawArmor3(ctx, av, stA, t, cA);
@@ -6700,54 +7038,110 @@
   }
 
   /* 부품 업그레이드가 차량 외형에 보이도록: 부스터(니트로→쌍발 로켓) · 연료통(제리캔→대형 탱크) · 미션(변속기) */
+  /* ── 부스터(뒷좌석 지붕 위): Lv.1~3 니트로 실린더 · Lv.4~5 로켓 부스터, 분사구는 뒤쪽(왼쪽) ──
+     앞 범퍼 부착물 → 보닛 위 엔진 → 앞좌석 지붕 위 무기 → 뒷좌석 지붕 위 부스터 순서 구도 ── */
+  function drawBoosterMods(ctx, v, st, gc, t) {
+    var p = (SAVE_OVERRIDE || save).parts || {};
+    var bl = clamp(p.boost || 0, 0, 5);
+    if (bl <= 0) return;
+    var bm = BOOSTER_MOUNT[v.shape] || { x: -v.len * 0.30, y: (v.axleY + 5) - v.bodyH, t: 0 };
+    var d = boosterDimsArt(v, bl);
+    ctx.save();
+    ctx.translate(bm.x, bm.y);
+    if (bm.t) ctx.rotate(bm.t);
+    /* 지붕 장착 레일 · 브래킷 */
+    ctx.fillStyle = '#1c2233'; ctx.strokeStyle = '#070b14'; ctx.lineWidth = 1.5;
+    rr(ctx, -2.5, -2.4, d.len + 5.5, 3.4, 1.6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3a455c';
+    var nBr = bl >= 4 ? 2 : (d.n + 1);
+    for (var b = 0; b < nBr; b++) {
+      var bx = d.len * (b + 0.5) / nBr;
+      ctx.fillRect(bx - 1.7, -6, 3.4, 5.5);
+    }
+    if (bl <= 3) {
+      var tkH = d.tkH, tkW = d.tkW;
+      for (var ti = 0; ti < d.n; ti++) {
+        var bx1 = ti * (tkW + 2), by1 = -tkH - 0.5;
+        var bgr = ctx.createLinearGradient(0, by1, 0, by1 + tkH);
+        if (bl === 1) { bgr.addColorStop(0, '#cfd8e6'); bgr.addColorStop(0.45, '#8b97ad'); bgr.addColorStop(1, '#3c475c'); }
+        else if (bl === 2) { bgr.addColorStop(0, '#bfe6ff'); bgr.addColorStop(0.45, '#4a9df2'); bgr.addColorStop(1, '#123a8f'); }
+        else { bgr.addColorStop(0, '#9df3ff'); bgr.addColorStop(0.45, '#3a8cff'); bgr.addColorStop(1, '#5b2bd6'); }
+        ctx.fillStyle = bgr; rr(ctx, bx1, by1, tkW, tkH, tkH * 0.46); ctx.fill();
+        ctx.strokeStyle = '#06121f'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = 'rgba(8,14,26,.55)';
+        ctx.fillRect(bx1 + tkW * 0.18, by1 + 1, 2.2, tkH - 2);
+        ctx.fillRect(bx1 + tkW * 0.76, by1 + 1, 2.2, tkH - 2);
+        if (bl >= 2) {
+          var gl = 0.6 + 0.4 * Math.sin(t * 6 + ti * 1.3);
+          ctx.save(); ctx.globalCompositeOperation = 'lighter';
+          ctx.fillStyle = 'rgba(150,245,255,' + (0.35 * gl).toFixed(2) + ')';
+          rr(ctx, bx1 + tkW * 0.3, by1 + tkH * 0.3, tkW * 0.34, tkH * 0.36, 2); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = '#d8fbff'; rr(ctx, bx1 + tkW * 0.35, by1 + tkH * 0.37, tkW * 0.24, tkH * 0.22, 1.5); ctx.fill();
+        } else {
+          ctx.fillStyle = '#c98a2e'; rr(ctx, bx1 + tkW * 0.34, by1 + tkH * 0.3, tkW * 0.28, tkH * 0.36, 1.5); ctx.fill();
+        }
+        if (bl >= 3) { ctx.fillStyle = '#e8b62a'; ctx.fillRect(bx1 + tkW * 0.1, by1 + tkH * 0.48, tkW * 0.8, 1.8); }
+      }
+      /* 뒤쪽(왼쪽) 노즐 분사구 */
+      ctx.fillStyle = bl >= 3 ? '#1b2030' : '#2a3145';
+      rr(ctx, -5.5, -d.tkH * 0.8, 6, d.tkH * 0.42, 1.8); ctx.fill(); ctx.strokeStyle = '#06121f'; ctx.lineWidth = 1.4; ctx.stroke();
+      if (bl >= 3) { ctx.fillStyle = '#ffd23d'; ctx.fillRect(-5.5, -d.tkH * 0.8, 1.8, d.tkH * 0.42); }
+    } else {
+      var rkH = d.rkH, rkL = d.rkL;
+      for (var ri = 0; ri < d.n; ri++) {
+        var ry = -rkH - 1 - ri * (rkH + 2), rx = 0;
+        /* 꼬리 날개 (왼쪽) */
+        ctx.fillStyle = ri ? '#c9a23a' : '#2d3345'; ctx.strokeStyle = '#06121f'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(rx + 2, ry + 1); ctx.lineTo(rx - 2, ry - rkH * 0.36); ctx.lineTo(rx + rkH * 0.42, ry + 1); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(rx + 2, ry + rkH - 1); ctx.lineTo(rx - 2, ry + rkH + rkH * 0.36); ctx.lineTo(rx + rkH * 0.42, ry + rkH - 1); ctx.closePath(); ctx.fill(); ctx.stroke();
+        /* 로켓 본체 */
+        var rgr = ctx.createLinearGradient(0, ry, 0, ry + rkH);
+        rgr.addColorStop(0, '#ffffff'); rgr.addColorStop(0.35, '#b7c4da'); rgr.addColorStop(0.7, '#7b879e'); rgr.addColorStop(1, '#333b4e');
+        ctx.fillStyle = rgr; rr(ctx, rx, ry, rkL, rkH, rkH * 0.46); ctx.fill();
+        ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 1.8; ctx.stroke();
+        /* 앞쪽(오른쪽) 노즈 콘 */
+        ctx.fillStyle = bl >= 5 ? '#e8b62a' : '#d8353f';
+        ctx.beginPath(); ctx.moveTo(rx + rkL * 0.8, ry + 0.8); ctx.lineTo(rx + rkL, ry + rkH * 0.5); ctx.lineTo(rx + rkL * 0.8, ry + rkH - 0.8); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(rx + rkL * 0.22, ry + 1.8, rkL * 0.5, 1.8);
+        /* 뒤쪽(왼쪽) 노즐 */
+        ctx.fillStyle = bl >= 5 ? '#e8b62a' : '#2d3345'; ctx.strokeStyle = '#06121f'; ctx.lineWidth = 1.4;
+        rr(ctx, rx - 4.5, ry + rkH * 0.2, 5.5, rkH * 0.6, 1.8); ctx.fill(); ctx.stroke();
+        if (bl >= 5) { ctx.fillStyle = '#ffd23d'; ctx.beginPath(); ctx.arc(rx + rkL * 0.6, ry + rkH * 0.5, 1.8, 0, TAU); ctx.fill(); }
+      }
+    }
+    ctx.restore();
+  }
+  /* 부스터 분사 불꽃: 뒷좌석 지붕 위 부스터의 뒤쪽(왼쪽) 노즐에서 뒤로 뿜는다 */
+  function drawBoostFlames(ctx, v, bl, t) {
+    var bm = BOOSTER_MOUNT[v.shape] || { x: -v.len * 0.30, y: (v.axleY + 5) - v.bodyH, t: 0 };
+    var d = boosterDimsArt(v, bl);
+    var fl = 0.72 + 0.28 * Math.sin(t * 46);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.translate(bm.x, bm.y);
+    if (bm.t) ctx.rotate(bm.t);
+    var jets = [];
+    if (bl <= 3) { jets.push({ y: -d.tkH * 0.58, w: Math.max(5, d.tkH * 0.42), len: 26 + bl * 7 }); }
+    else if (bl === 4) { jets.push({ y: -d.rkH * 0.5 - 1, w: d.rkH * 0.52, len: 40 }); }
+    else { jets.push({ y: -d.rkH * 0.5 - 1, w: d.rkH * 0.52, len: 50 }); jets.push({ y: -d.rkH * 1.5 - 3, w: d.rkH * 0.52, len: 50 }); }
+    for (var i = 0; i < jets.length; i++) {
+      var j = jets[i], jx = -5.5;
+      var fg = ctx.createLinearGradient(jx, 0, jx - j.len * fl, 0);
+      fg.addColorStop(0, 'rgba(120,215,255,.95)'); fg.addColorStop(0.45, 'rgba(80,150,255,.6)'); fg.addColorStop(1, 'rgba(80,120,255,0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath(); ctx.moveTo(jx, j.y - j.w * 0.5); ctx.lineTo(jx - j.len * fl, j.y); ctx.lineTo(jx, j.y + j.w * 0.5); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(255,244,190,.95)';
+      ctx.beginPath(); ctx.moveTo(jx, j.y - j.w * 0.28); ctx.lineTo(jx - j.len * fl * 0.52, j.y); ctx.lineTo(jx, j.y + j.w * 0.28); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
   function drawGarageRearMods(ctx, v, st, gc, t) {
     var p = (SAVE_OVERRIDE || save).parts || {};
     var by = v.axleY + 5, bt = by - v.bodyH, L = v.len / 2;
     var isTiny = (v.shape === 'bike' || v.shape === 'scooter' || v.shape === 'moto');
     var sc = clamp(v.len / 170, 0.72, 1.45);
-
-    /* 부스터: Lv.1~3 니트로 실린더(점점 커지고 Lv.3 쌍발) · Lv.4~5 🚀 로켓 부스터(쌍발 + 골드 노즐) */
-    var bl = clamp(p.boost || 0, 0, 5);
-    if (bl > 0) {
-      if (bl >= 4) {
-        var nR = bl >= 5 ? 2 : 1;
-        var rkL = (40 + bl * 8) * sc;
-        var rkH = clamp(v.bodyH * 0.4, 14, 28) * sc + (bl >= 5 ? 2 : 0);
-        for (var ri = 0; ri < nR; ri++) {
-          var rx = -L - 2 - rkL * (nR === 2 ? 0.92 : 0.98);
-          var ry = by - (nR === 2 ? (ri === 0 ? rkH * 2 + 5 : rkH + 2) : rkH + 2);
-          var rgr = ctx.createLinearGradient(0, ry, 0, ry + rkH);
-          rgr.addColorStop(0, '#f6faff'); rgr.addColorStop(0.35, '#b7c4da'); rgr.addColorStop(0.7, '#7b879e'); rgr.addColorStop(1, '#333b4e');
-          ctx.fillStyle = rgr; rr(ctx, rx, ry, rkL, rkH, rkH * 0.46); ctx.fill();
-          ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 2; ctx.stroke();
-          ctx.fillStyle = '#d8353f'; rr(ctx, rx + 1, ry + 1, rkL * 0.2, rkH - 2, 3); ctx.fill();
-          ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(rx + rkL * 0.26, ry + 2.6, rkL * 0.55, 2.2);
-          ctx.fillStyle = '#2d3345';
-          ctx.beginPath(); ctx.moveTo(rx + rkL * 0.18, ry + 1); ctx.lineTo(rx - 4, ry - rkH * 0.5); ctx.lineTo(rx + rkL * 0.36, ry + 1); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(rx + rkL * 0.18, ry + rkH - 1); ctx.lineTo(rx - 4, ry + rkH + rkH * 0.5); ctx.lineTo(rx + rkL * 0.36, ry + rkH - 1); ctx.closePath(); ctx.fill(); ctx.stroke();
-          ctx.fillStyle = bl >= 5 ? '#e8b62a' : '#2a3145'; rr(ctx, rx - rkL * 0.1, ry + rkH * 0.2, rkL * 0.14, rkH * 0.6, 2); ctx.fill(); ctx.stroke();
-          if (bl >= 5) { ctx.fillStyle = '#ffd23d'; ctx.beginPath(); ctx.arc(rx + rkL * 0.82, ry + rkH * 0.5, 3, 0, TAU); ctx.fill(); }
-        }
-      } else {
-        var nT = bl >= 3 ? 2 : 1;
-        var tkH = clamp(v.bodyH * 0.46, 15, 30) * sc * (1 + (bl - 1) * 0.12);
-        var tkW = (11 + bl * 2) * sc;
-        for (var ti = 0; ti < nT; ti++) {
-          var bx = -L - 4 - tkW - (nT === 2 ? ti * (tkW + 2) : 0);
-          var byy = by - tkH - 1 - (nT === 2 && ti === 1 ? 3 : 0);
-          var bgr = ctx.createLinearGradient(bx, 0, bx + tkW, 0);
-          if (bl === 1) { bgr.addColorStop(0, '#5d6d80'); bgr.addColorStop(0.5, '#c9d3e0'); bgr.addColorStop(1, '#3e4a5c'); }
-          else if (bl === 2) { bgr.addColorStop(0, '#1258c8'); bgr.addColorStop(0.5, '#7fd8ff'); bgr.addColorStop(1, '#0c3f96'); }
-          else { bgr.addColorStop(0, '#7b2cff'); bgr.addColorStop(0.5, '#7fd8ff'); bgr.addColorStop(1, '#1c4fd6'); }
-          ctx.fillStyle = bgr; rr(ctx, bx, byy, tkW, tkH, tkW * 0.45); ctx.fill();
-          ctx.strokeStyle = '#06121f'; ctx.lineWidth = 1.8; ctx.stroke();
-          ctx.fillStyle = 'rgba(10,18,30,.55)'; ctx.fillRect(bx + 1, byy + tkH * 0.28, tkW - 2, 2.2); ctx.fillRect(bx + 1, byy + tkH * 0.66, tkW - 2, 2.2);
-          ctx.fillStyle = '#ffd23d'; ctx.beginPath(); ctx.arc(bx + tkW * 0.5, byy + Math.max(4, tkH * 0.16), 3.2, 0, TAU); ctx.fill();
-          ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 1.2; ctx.stroke();
-          if (bl >= 2) { ctx.fillStyle = '#9df3ff'; ctx.fillRect(bx + tkW * 0.3, byy + tkH * 0.42, tkW * 0.4, tkH * 0.28); }
-        }
-      }
-    }
 
     /* 연료통: Lv.1 제리캔 → Lv.2 대형 캔 → Lv.3 외부 보조탱크 → Lv.4 쌍발 롱탱크 → Lv.5 플라즈마 코어 */
     var fl = clamp(p.fuel || 0, 0, 5);
@@ -6907,86 +7301,166 @@
   }
 
   /* 엔진(인테이크→트윈터보→슈퍼차저→빅 블로워→제트 터빈) · 차체 장갑(롤케이지) 외형 */
+  /* ── 보닛(후드) 위 노출형 엔진(매드맥스 머슬카 스타일) ─────────────
+     Lv.1 스크랩 2기통 → Lv.2 트윈 터보 V4 → Lv.3 머슬 V8 → Lv.4 슈퍼차저 V10 → Lv.5 제트 터빈 X ── */
+  function drawHoodEngine(ctx, v, eng, t) {
+    var em = ENGINE_MOUNT[v.shape];
+    if (!em) return;
+    var s = engineScaleArt(v);
+    ctx.save();
+    ctx.translate(em.x, em.y);
+    if (em.a) ctx.rotate(em.a);
+    function pipe(x0, y0, x1, y1, cx, cy, lw, col) {
+      ctx.strokeStyle = col || '#1b2130'; ctx.lineWidth = (lw || 3.4); ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(cx, cy, x1, y1); ctx.stroke();
+    }
+    if (eng === 1) {
+      /* Lv.1 스크랩 2기통: 투박한 노출 블록 + 작은 공기필터 */
+      var w = 24 * s, h = 11 * s;
+      ctx.fillStyle = '#1a2030'; rr(ctx, -w / 2 - 1.5 * s, -1.8 * s, w + 3 * s, 3.2 * s, 1.2 * s); ctx.fill();
+      var g1 = ctx.createLinearGradient(0, -h, 0, 0); g1.addColorStop(0, '#93a0b5'); g1.addColorStop(0.45, '#566176'); g1.addColorStop(1, '#262e40');
+      ctx.fillStyle = g1; rr(ctx, -w / 2, -h, w, h, 2.4 * s); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = 'rgba(150,86,34,.45)'; ctx.beginPath(); ctx.ellipse(-w * 0.26, -h * 0.45, w * 0.12, h * 0.26, 0.2, 0, TAU); ctx.fill();
+      for (var c1 = 0; c1 < 2; c1++) {
+        var cx1 = -w * 0.28 + c1 * w * 0.42;
+        ctx.fillStyle = '#2d3548'; rr(ctx, cx1, -h - 2.4 * s, w * 0.22, 3.6 * s, 1.2 * s); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = '#eef3ff'; ctx.beginPath(); ctx.arc(cx1 + w * 0.11, -h - 0.6 * s, 1.1 * s, 0, TAU); ctx.fill();
+      }
+      var fh = 9 * s, fw = 7 * s;
+      ctx.fillStyle = '#3a4254'; rr(ctx, -w * 0.34, -20 * s, fw, fh, 2.2 * s); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#c23434'; ctx.fillRect(-w * 0.34 + 0.6 * s, -20 * s + 1.4 * s, fw - 1.2 * s, 2.2 * s);
+      ctx.fillStyle = '#2d3548'; ctx.fillRect(-w * 0.34 + fw * 0.3, -20 * s - 1.8 * s, fw * 0.4, 2.2 * s);
+      pipe(w * 0.42, -h * 0.55, w * 0.86, -h * 0.2, w * 0.72, -h * 1.25, 3.4 * s, '#1b2130');
+      pipe(w * 0.42, -h * 0.55, w * 0.86, -h * 0.2, w * 0.72, -h * 1.25, 1.5 * s, '#8f9aaf');
+    } else if (eng === 2) {
+      /* Lv.2 트윈 터보 V4 */
+      var w2 = 27 * s, h2 = 12.5 * s;
+      ctx.fillStyle = '#1a2030'; rr(ctx, -w2 / 2 - 1.5 * s, -1.8 * s, w2 + 3 * s, 3.2 * s, 1.2 * s); ctx.fill();
+      var g2 = ctx.createLinearGradient(0, -h2, 0, 0); g2.addColorStop(0, '#eef4ff'); g2.addColorStop(0.4, '#9aa9c0'); g2.addColorStop(1, '#39435a');
+      ctx.fillStyle = g2; rr(ctx, -w2 / 2, -h2, w2, h2, 2.8 * s); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 1.9; ctx.stroke();
+      for (var v2 = 0; v2 < 2; v2++) {
+        var vx = -w2 * 0.34 + v2 * w2 * 0.38;
+        ctx.fillStyle = '#c9d4e6'; rr(ctx, vx, -h2 - 2.6 * s, w2 * 0.3, 3.4 * s, 1.4 * s); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 1.3; ctx.stroke();
+        ctx.fillStyle = 'rgba(14,20,34,.45)'; ctx.fillRect(vx + 1.4 * s, -h2 - 1.6 * s, w2 * 0.26, 1.1 * s);
+      }
+      for (var tb = 0; tb < 2; tb++) {
+        var tx2 = tb ? w2 * 0.4 : -w2 * 0.42, ty2 = -h2 * 0.86, tr2 = 4.8 * s;
+        ctx.fillStyle = '#4a556c'; ctx.beginPath(); ctx.arc(tx2, ty2, tr2, 0, TAU); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#c9d4e6'; ctx.beginPath(); ctx.arc(tx2, ty2, tr2 * 0.5, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#161c2a'; ctx.beginPath(); ctx.arc(tx2, ty2, tr2 * 0.2, 0, TAU); ctx.fill();
+        if (tb) pipe(tx2, ty2, tx2 + 6 * s, -h2 * 0.35, tx2 + 2.5 * s, ty2, 3.2 * s, '#2a3246');
+        else pipe(tx2, ty2, tx2 - 6 * s, -h2 * 0.35, tx2 - 2.5 * s, ty2, 3.2 * s, '#2a3246');
+      }
+      ctx.fillStyle = '#2a3246'; rr(ctx, -4 * s, -24 * s, 8 * s, 5 * s, 1.6 * s); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 1.4; ctx.stroke();
+      pipe(-4 * s, -21.5 * s, -w2 * 0.16, -h2 - 2.2 * s, -6 * s, -21 * s, 3.0 * s, '#2a3246');
+      pipe(4 * s, -21.5 * s, w2 * 0.2, -h2 - 2.2 * s, 6 * s, -21 * s, 3.0 * s, '#2a3246');
+      ctx.fillStyle = '#9df3ff'; ctx.fillRect(-2.6 * s, -23.2 * s, 5.2 * s, 1.8 * s);
+    } else if (eng === 3) {
+      /* Lv.3 머슬 V8: 크롬 밸브 커버 · 배기 매니폴드 · 원형 공기청정기 */
+      var w3 = 32 * s, h3 = 15 * s;
+      ctx.fillStyle = '#1a2030'; rr(ctx, -w3 / 2 - 1.5 * s, -1.8 * s, w3 + 3 * s, 3.2 * s, 1.2 * s); ctx.fill();
+      for (var mp = 0; mp < 4; mp++) {
+        var mx3 = -w3 * 0.36 + mp * w3 * 0.24;
+        if (mp % 2) pipe(mx3, -h3 * 0.42, mx3 + 3 * s, -h3 * 0.14, mx3 + 5 * s, -h3 * 0.3, 2.6 * s, '#1b2130');
+        else pipe(mx3, -h3 * 0.42, mx3 - 3 * s, -h3 * 0.14, mx3 - 5 * s, -h3 * 0.3, 2.6 * s, '#1b2130');
+      }
+      var g3 = ctx.createLinearGradient(0, -h3, 0, 0); g3.addColorStop(0, '#d8353f'); g3.addColorStop(0.45, '#9c1f2b'); g3.addColorStop(1, '#3a0d14');
+      ctx.fillStyle = g3; rr(ctx, -w3 / 2, -h3, w3, h3, 3 * s); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(-w3 / 2 + 2 * s, -h3 + 1.6 * s, w3 - 4 * s, 1.8 * s);
+      for (var vc = 0; vc < 2; vc++) {
+        var vcx = -w3 * 0.36 + vc * w3 * 0.4;
+        var cg3 = ctx.createLinearGradient(0, -h3 - 4 * s, 0, -h3);
+        cg3.addColorStop(0, '#ffffff'); cg3.addColorStop(0.5, '#c9d6ea'); cg3.addColorStop(1, '#6b7a95');
+        ctx.fillStyle = cg3; rr(ctx, vcx, -h3 - 3.6 * s, w3 * 0.32, 3.8 * s, 1.5 * s); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.fillStyle = 'rgba(14,20,34,.4)'; for (var rb3 = 0; rb3 < 3; rb3++) ctx.fillRect(vcx + (rb3 + 0.5) * w3 * 0.32 / 3 - 0.6 * s, -h3 - 2.6 * s, 1.2 * s, 1.8 * s);
+      }
+      var acx = 0, acy = -22.5 * s;
+      var ag3 = ctx.createLinearGradient(0, acy - 5 * s, 0, acy + 4 * s);
+      ag3.addColorStop(0, '#ffffff'); ag3.addColorStop(0.5, '#aab7cd'); ag3.addColorStop(1, '#3e4a60');
+      ctx.fillStyle = ag3; ctx.beginPath(); ctx.ellipse(acx, acy, 8.5 * s, 5 * s, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = '#d8353f'; ctx.beginPath(); ctx.ellipse(acx, acy - 1.6 * s, 3.2 * s, 1.5 * s, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#2a3246'; ctx.fillRect(-2.2 * s, -h3 - 0.6 * s, 4.4 * s, 6 * s); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 1.3; ctx.strokeRect(-2.2 * s, -h3 - 0.6 * s, 4.4 * s, 6 * s);
+      ctx.fillStyle = '#ffd23d'; ctx.beginPath(); ctx.moveTo(w3 * 0.38, -h3 * 0.72); ctx.lineTo(w3 * 0.46, -h3 * 0.72); ctx.lineTo(w3 * 0.41, -h3 * 0.5); ctx.lineTo(w3 * 0.47, -h3 * 0.5); ctx.lineTo(w3 * 0.36, -h3 * 0.26); ctx.lineTo(w3 * 0.4, -h3 * 0.46); ctx.lineTo(w3 * 0.34, -h3 * 0.46); ctx.closePath(); ctx.fill();
+    } else if (eng === 4) {
+      /* Lv.4 슈퍼차저 V10: 거대 블로워 + 나팔 인테이크 2개 + 벨트 풀리 */
+      var w4 = 36 * s, h4 = 17 * s;
+      ctx.fillStyle = '#1a2030'; rr(ctx, -w4 / 2 - 1.5 * s, -1.8 * s, w4 + 3 * s, 3.2 * s, 1.2 * s); ctx.fill();
+      for (var mp4 = 0; mp4 < 4; mp4++) {
+        var mx4 = -w4 * 0.38 + mp4 * w4 * 0.25;
+        if (mp4 % 2) pipe(mx4, -h4 * 0.45, mx4 + 3 * s, -h4 * 0.14, mx4 + 5 * s, -h4 * 0.32, 2.8 * s, '#1b2130');
+        else pipe(mx4, -h4 * 0.45, mx4 - 3 * s, -h4 * 0.14, mx4 - 5 * s, -h4 * 0.32, 2.8 * s, '#1b2130');
+      }
+      var g4 = ctx.createLinearGradient(0, -h4, 0, 0); g4.addColorStop(0, '#b7c4da'); g4.addColorStop(0.4, '#66748e'); g4.addColorStop(1, '#262f44');
+      ctx.fillStyle = g4; rr(ctx, -w4 / 2, -h4, w4, h4, 3.2 * s); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 2.1; ctx.stroke();
+      ctx.save(); rr(ctx, -w4 / 2 + 1.5 * s, -h4 * 0.36, w4 - 3 * s, 2.6 * s, 1 * s); ctx.clip();
+      ctx.fillStyle = '#e8b62a'; ctx.fillRect(-w4 / 2, -h4 * 0.36, w4, 2.6 * s);
+      ctx.fillStyle = '#151a26'; for (var hz4 = -3; hz4 < 14; hz4++) { var hx4 = -w4 / 2 + hz4 * 4 * s; ctx.beginPath(); ctx.moveTo(hx4, -h4 * 0.36 + 2.6 * s); ctx.lineTo(hx4 + 2 * s, -h4 * 0.36 + 2.6 * s); ctx.lineTo(hx4 + 4.6 * s, -h4 * 0.36); ctx.lineTo(hx4 + 2.6 * s, -h4 * 0.36); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      var bh4 = 11 * s, bw4 = 27 * s, by4 = -h4 - bh4;
+      var bg4 = ctx.createLinearGradient(0, by4, 0, by4 + bh4); bg4.addColorStop(0, '#ffffff'); bg4.addColorStop(0.42, '#bccbe1'); bg4.addColorStop(1, '#39445c');
+      ctx.fillStyle = bg4; rr(ctx, -bw4 / 2, by4, bw4, bh4, 3.6 * s); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.fillStyle = 'rgba(12,18,30,.6)'; for (var rb4 = 0; rb4 < 5; rb4++) ctx.fillRect(-bw4 * 0.38 + rb4 * bw4 * 0.19, by4 + 1.6 * s, 2.6 * s, bh4 - 3.2 * s);
+      ctx.fillStyle = '#d8353f'; ctx.fillRect(-bw4 / 2 + 1.4 * s, by4 + bh4 * 0.42, bw4 - 2.8 * s, 2.4 * s);
+      for (var st4 = 0; st4 < 2; st4++) {
+        var sx4 = st4 ? 7.5 * s : -7.5 * s;
+        ctx.fillStyle = '#1b2030'; ctx.beginPath(); ctx.moveTo(sx4 - 3.2 * s, by4); ctx.lineTo(sx4 - 5.2 * s, -36 * s); ctx.lineTo(sx4 + 5.2 * s, -36 * s); ctx.lineTo(sx4 + 3.2 * s, by4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 1.7; ctx.stroke();
+        ctx.fillStyle = '#c9d4e6'; ctx.beginPath(); ctx.ellipse(sx4, -36 * s, 5.2 * s, 1.8 * s, 0, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#0a0e18'; ctx.beginPath(); ctx.ellipse(sx4, -36 * s, 3.6 * s, 1.1 * s, 0, 0, TAU); ctx.fill();
+      }
+      ctx.fillStyle = '#ffd23d'; ctx.beginPath(); ctx.arc(w4 / 2 + 1.5 * s, -h4 * 0.55, 4.2 * s, 0, TAU); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#161c2a'; ctx.beginPath(); ctx.arc(w4 / 2 + 1.5 * s, -h4 * 0.55, 1.4 * s, 0, TAU); ctx.fill();
+      pipe(w4 / 2 + 1.5 * s, -h4 * 0.55, w4 * 0.36, -h4 - bh4 * 0.42, w4 * 0.52, -h4 * 0.9, 2.2 * s, '#141a28');
+    } else if (eng === 5) {
+      /* Lv.5 제트 터빈 X: 앞쪽 흡입 팬 + 주 터빈 배럴 + 뒤쪽 노즐 */
+      var r5 = 10.5 * s, cy5 = -13.5 * s;
+      ctx.fillStyle = '#1a2030'; rr(ctx, -25 * s, -1.8 * s, 48 * s, 3.2 * s, 1.2 * s); ctx.fill();
+      ctx.fillStyle = '#2a3246'; ctx.fillRect(-14 * s, -4.5 * s, 5 * s, 5 * s); ctx.fillRect(9 * s, -4.5 * s, 5 * s, 5 * s);
+      var ng5 = ctx.createLinearGradient(-27 * s, 0, -17 * s, 0); ng5.addColorStop(0, '#241d20'); ng5.addColorStop(0.55, '#5a4438'); ng5.addColorStop(1, '#8a6a4a');
+      ctx.fillStyle = ng5; ctx.beginPath(); ctx.moveTo(-17 * s, cy5 - r5 * 0.72); ctx.lineTo(-27 * s, cy5 - r5 * 1.02); ctx.lineTo(-27 * s, cy5 + r5 * 1.02); ctx.lineTo(-17 * s, cy5 + r5 * 0.72); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      var hg5 = ctx.createRadialGradient(-26 * s, cy5, 1, -26 * s, cy5, 9 * s);
+      hg5.addColorStop(0, 'rgba(255,170,70,.7)'); hg5.addColorStop(1, 'rgba(255,110,40,0)');
+      ctx.fillStyle = hg5; ctx.beginPath(); ctx.arc(-26 * s, cy5, 9 * s, 0, TAU); ctx.fill();
+      ctx.restore();
+      var tg5 = ctx.createLinearGradient(0, cy5 - r5, 0, cy5 + r5);
+      tg5.addColorStop(0, '#ffffff'); tg5.addColorStop(0.3, '#aebcd4'); tg5.addColorStop(0.68, '#63718c'); tg5.addColorStop(1, '#252e44');
+      ctx.fillStyle = tg5; rr(ctx, -18 * s, cy5 - r5, 40 * s, r5 * 2, r5 * 0.5); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.fillStyle = '#e8b62a'; ctx.fillRect(-13 * s, cy5 - r5 * 0.92, 3 * s, r5 * 1.84); ctx.fillRect(1 * s, cy5 - r5 * 0.92, 3 * s, r5 * 1.84);
+      ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.fillRect(-11 * s, cy5 - r5 * 0.72, 24 * s, 2 * s);
+      ctx.fillStyle = '#1b2233'; ctx.beginPath(); ctx.ellipse(22 * s, cy5, 5.2 * s, r5 * 1.14, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#080c16'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.save(); ctx.beginPath(); ctx.ellipse(22 * s, cy5, 4.2 * s, r5 * 1.0, 0, 0, TAU); ctx.clip();
+      ctx.translate(22 * s, cy5);
+      var fanT = t * 1.4;
+      ctx.fillStyle = '#dfe8f7'; ctx.strokeStyle = '#1b2030'; ctx.lineWidth = 1;
+      for (var fb5 = 0; fb5 < 7; fb5++) {
+        var fa5 = fb5 * TAU / 7 + fanT;
+        var fx5 = Math.cos(fa5) * 2.3 * s, fy5 = Math.sin(fa5) * r5 * 0.72;
+        ctx.save(); ctx.translate(fx5, fy5); ctx.rotate(0.45 + fa5 * 0.5);
+        ctx.beginPath(); ctx.ellipse(0, 0, 3.2 * s, 1.15 * s, 0.5, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+      ctx.restore();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      var ig5 = ctx.createRadialGradient(22 * s, cy5, 1, 22 * s, cy5, 9 * s);
+      ig5.addColorStop(0, 'rgba(150,235,255,.5)'); ig5.addColorStop(1, 'rgba(120,200,255,0)');
+      ctx.fillStyle = ig5; ctx.beginPath(); ctx.ellipse(22 * s, cy5, 5.5 * s, r5 * 1.1, 0, 0, TAU); ctx.fill();
+      ctx.restore();
+      ctx.fillStyle = '#ffd23d'; ctx.beginPath(); ctx.arc(22 * s, cy5, 1.6 * s, 0, TAU); ctx.fill();
+      pipe(-10 * s, cy5 + r5 * 0.9, -16 * s, cy5 + r5 * 1.35, -13 * s, cy5 + r5 * 1.3, 2.6 * s, '#1b2130');
+      pipe(8 * s, cy5 + r5 * 0.9, 4 * s, cy5 + r5 * 1.35, 6 * s, cy5 + r5 * 1.3, 2.6 * s, '#1b2130');
+    }
+    ctx.restore();
+  }
+
   function drawGarageBodyMods(ctx, v, st, gc, t) {
     var p = (SAVE_OVERRIDE || save).parts || {};
     var by = v.axleY + 5, bt = by - v.bodyH, L = v.len / 2, s = v.shape;
     var eng = clamp(p.engine || 0, 0, 5);
     var isTiny = (s === 'bike' || s === 'scooter' || s === 'moto');
-    var sc = clamp(v.len / 170, 0.72, 1.5);
-    if (eng > 0 && !isTiny) {
-      /* 엔진 위치: 승용/트럭은 보닛 위, 탱크는 후면 엔진 데크 */
-      var ex0, ey0;
-      if (s === 'tank' || s === 'supertank') { ex0 = -L * 0.34; ey0 = bt + 2; }
-      else if (s === 'truck' || s === 'bigtruck' || s === 'miltruck' || s === 'firetruck' || s === 'schoolbus') { ex0 = L * 0.36; ey0 = bt + 3; }
-      else { ex0 = L * 0.26; ey0 = bt + v.bodyH * 0.14; }
-      ctx.save(); ctx.translate(ex0, ey0);
-      if (eng === 1) {
-        /* Lv.1: 스쿱 인테이크 */
-        var iw = 16 * sc, ih = 7 * sc;
-        var ig = ctx.createLinearGradient(0, -ih, 0, ih); ig.addColorStop(0, '#eef4ff'); ig.addColorStop(0.5, '#9aa7be'); ig.addColorStop(1, '#3f495c');
-        ctx.fillStyle = ig; rr(ctx, -iw / 2, -ih, iw, ih, 2.5); ctx.fill();
-        ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 1.7; ctx.stroke();
-        ctx.fillStyle = '#141926'; rr(ctx, iw / 2 - 4 * sc, -ih * 0.8, 4 * sc, ih * 0.6, 1.5); ctx.fill();
-      } else if (eng === 2) {
-        /* Lv.2: 트윈 터보 */
-        var bw = 22 * sc, bh = 11 * sc;
-        var bg = ctx.createLinearGradient(0, -bh, 0, bh); bg.addColorStop(0, '#f4f8ff'); bg.addColorStop(0.5, '#a7b4c9'); bg.addColorStop(1, '#4c566c');
-        ctx.fillStyle = bg; rr(ctx, -bw / 2, -bh, bw, bh, 3); ctx.fill();
-        ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 1.8; ctx.stroke();
-        ctx.fillStyle = '#5d6a80';
-        ctx.beginPath(); ctx.arc(-bw * 0.22, -bh * 0.55, 4.4 * sc, 0, TAU); ctx.fill(); ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.beginPath(); ctx.arc(bw * 0.2, -bh * 0.55, 4.4 * sc, 0, TAU); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#9df3ff'; ctx.fillRect(-bw * 0.06, -bh * 0.68, bw * 0.2, 2.2 * sc);
-      } else if (eng === 3) {
-        /* Lv.3: 슈퍼차저 블로워 (리브 + 풀리) */
-        var bw3 = 28 * sc, bh3 = 14 * sc;
-        var bg3 = ctx.createLinearGradient(0, -bh3, 0, bh3); bg3.addColorStop(0, '#f6faff'); bg3.addColorStop(0.45, '#b7c4da'); bg3.addColorStop(1, '#3f495c');
-        ctx.fillStyle = bg3; rr(ctx, -bw3 / 2, -bh3, bw3, bh3, 3.5); ctx.fill();
-        ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = 'rgba(20,26,40,.55)';
-        for (var rb = 0; rb < 4; rb++) ctx.fillRect(-bw3 * 0.36 + rb * bw3 * 0.22, -bh3 + 1.5, 3 * sc, bh3 - 3);
-        ctx.fillStyle = '#ffd23d'; ctx.fillRect(-bw3 / 2 + 1, -bh3 * 0.35, bw3 - 2, 2.4 * sc);
-        ctx.fillStyle = '#2a3145'; ctx.beginPath(); ctx.arc(bw3 / 2 + 2 * sc, -bh3 * 0.5, 4 * sc, 0, TAU); ctx.fill(); ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 1.4; ctx.stroke();
-      } else if (eng === 4) {
-        /* Lv.4: 빅 슈퍼차저 블로워 + 나팔 인테이크 + 벨트 풀리 */
-        var bw4 = 36 * sc, bh4 = 18 * sc;
-        var bg4 = ctx.createLinearGradient(0, -bh4, 0, bh4); bg4.addColorStop(0, '#ffffff'); bg4.addColorStop(0.4, '#c2cfe4'); bg4.addColorStop(1, '#394356');
-        ctx.fillStyle = bg4; rr(ctx, -bw4 / 2, -bh4, bw4, bh4, 4.5); ctx.fill();
-        ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 2.2; ctx.stroke();
-        ctx.fillStyle = 'rgba(16,22,36,.6)';
-        for (var rb2 = 0; rb2 < 5; rb2++) ctx.fillRect(-bw4 * 0.38 + rb2 * bw4 * 0.19, -bh4 + 2, 3.2 * sc, bh4 - 4);
-        ctx.fillStyle = '#d8353f'; ctx.fillRect(-bw4 / 2 + 1, -bh4 * 0.3, bw4 - 2, 3 * sc);
-        /* 나팔 인테이크 x2 */
-        ctx.fillStyle = '#1b2030';
-        ctx.beginPath(); ctx.moveTo(-bw4 * 0.16, -bh4); ctx.lineTo(-bw4 * 0.3, -bh4 - 9 * sc); ctx.lineTo(-bw4 * 0.02, -bh4 - 9 * sc); ctx.lineTo(0, -bh4); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 1.6; ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(bw4 * 0.12, -bh4); ctx.lineTo(bw4 * 0.1, -bh4 - 9 * sc); ctx.lineTo(bw4 * 0.38, -bh4 - 9 * sc); ctx.lineTo(bw4 * 0.3, -bh4); ctx.closePath(); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffd23d'; ctx.beginPath(); ctx.arc(bw4 / 2 + 3 * sc, -bh4 * 0.45, 5 * sc, 0, TAU); ctx.fill(); ctx.stroke();
-      } else {
-        /* Lv.5: 제트 터빈 엔진 (원형 흡입구 + 팬 블레이드 + 배기 글로우) */
-        var tr = 13 * sc;
-        var tg5 = ctx.createRadialGradient(-tr * 0.25, -tr * 0.3, 1, 0, 0, tr);
-        tg5.addColorStop(0, '#f6faff'); tg5.addColorStop(0.55, '#9aa7be'); tg5.addColorStop(1, '#2c3446');
-        ctx.fillStyle = tg5; ctx.beginPath(); ctx.arc(0, -tr * 0.7, tr, 0, TAU); ctx.fill();
-        ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 2.4; ctx.stroke();
-        ctx.save(); ctx.translate(0, -tr * 0.7); ctx.rotate(t * 7);
-        ctx.fillStyle = '#dfe8f7'; ctx.strokeStyle = '#1b2030'; ctx.lineWidth = 1.2;
-        for (var fb = 0; fb < 8; fb++) {
-          var fa = fb * TAU / 8;
-          ctx.beginPath(); ctx.moveTo(Math.cos(fa) * tr * 0.16, Math.sin(fa) * tr * 0.16); ctx.lineTo(Math.cos(fa + 0.32) * tr * 0.86, Math.sin(fa + 0.32) * tr * 0.86); ctx.lineTo(Math.cos(fa + 0.6) * tr * 0.6, Math.sin(fa + 0.6) * tr * 0.6); ctx.closePath(); ctx.fill();
-        }
-        ctx.fillStyle = '#ffd23d'; ctx.beginPath(); ctx.arc(0, 0, tr * 0.18, 0, TAU); ctx.fill(); ctx.stroke();
-        ctx.restore();
-        ctx.fillStyle = '#e8b62a'; ctx.fillRect(-tr * 0.9, -tr * 0.7 + tr * 0.72, tr * 1.8, 3 * sc);
-        ctx.save(); ctx.globalCompositeOperation = 'lighter';
-        var jg = ctx.createRadialGradient(0, -tr * 0.7, tr * 0.2, 0, -tr * 0.7, tr * 1.6);
-        jg.addColorStop(0, 'rgba(120,220,255,.35)'); jg.addColorStop(1, 'rgba(120,220,255,0)');
-        ctx.fillStyle = jg; ctx.beginPath(); ctx.arc(0, -tr * 0.7, tr * 1.6, 0, TAU); ctx.fill();
-        ctx.restore();
-      }
-      ctx.restore();
-    }
-    /* 차체 장갑(Lv.1~5): 매드맥스식 두꺼운 철갑 외형 */
+    /* 차체 장갑(Lv.1~5): 매드맥스식 두꺼운 철갑 외형 (보닛 엔진보다 아래에 깔리도록 먼저) */
     if ((p.armor || 0) > 0) drawArmorBody(ctx, v, p.armor, t);
+    /* 보닛(후드) 위 노출형 엔진 */
+    if (eng > 0 && !isTiny) drawHoodEngine(ctx, v, eng, t);
   }
 
   function drawGarageVehicle(ctx, cx, floorY, sc, st, t, overlay) {
@@ -7004,6 +7478,7 @@
     drawCarBody(ctx, av, paintId, stA, t, gc);
     drawGarageRearMods(ctx, av, stA, gc, t);
     drawGarageBodyMods(ctx, av, stA, gc, t);
+    drawBoosterMods(ctx, av, stA, gc, t);
     drawExhaustMods(ctx, av, stA, gc, t);
     drawArmor3(ctx, av, stA, t, gc);
     drawDecalLayer(ctx, av);
@@ -7339,6 +7814,7 @@
       ctx.restore();
       drawGarageRearMods(ctx, v, st, gc, 0.7);
       drawGarageBodyMods(ctx, v, st, gc, 0.7);
+      drawBoosterMods(ctx, v, st, gc, 0.7);
       if (cat === 'exhaust') drawExhaustMods(ctx, v, st, gc, 0.7);
       if (isArmorSide) drawArmor3(ctx, v, st, 0.7, gc);
       ctx.restore();
@@ -7375,6 +7851,38 @@
       S.turretAng = oldAng;
       ctx.restore();
     } finally { SAVE_OVERRIDE = null; }
+  }
+
+  function drawLaserBeam(ctx, t) {
+    var b = S.laserBeam;
+    if (!b) return;
+    var flick = 0.8 + 0.2 * Math.sin(t * 62);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.globalCompositeOperation = 'lighter';
+    /* 광선: 붉은 외곽 블룸 → 진홍 → 백색-핑크 심 (화면을 가리지 않도록 가늘게) */
+    ctx.strokeStyle = 'rgba(255,45,85,' + (0.16 * flick).toFixed(2) + ')'; ctx.lineWidth = 20;
+    ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,80,120,' + (0.4 * flick).toFixed(2) + ')'; ctx.lineWidth = 10;
+    ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,205,225,' + (0.92 * flick).toFixed(2) + ')'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.98 * flick).toFixed(2) + ')'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke();
+    /* 시안빛 간섭 링 (살짝) */
+    ctx.strokeStyle = 'rgba(110,235,255,' + (0.22 * flick).toFixed(2) + ')'; ctx.lineWidth = 1.4;
+    ctx.setLineDash([7, 13]); ctx.lineDashOffset = -t * 120;
+    ctx.beginPath(); ctx.moveTo(b.x0, b.y0); ctx.lineTo(b.x1, b.y1); ctx.stroke();
+    ctx.setLineDash([]);
+    /* 발사구 글로우 */
+    var og = ctx.createRadialGradient(b.x0, b.y0, 1, b.x0, b.y0, 15);
+    og.addColorStop(0, 'rgba(255,245,250,.95)'); og.addColorStop(0.35, 'rgba(255,90,130,.6)'); og.addColorStop(1, 'rgba(255,60,100,0)');
+    ctx.fillStyle = og; ctx.beginPath(); ctx.arc(b.x0, b.y0, 15, 0, TAU); ctx.fill();
+    /* 명중점 글로우 */
+    var eg = ctx.createRadialGradient(b.x1, b.y1, 1, b.x1, b.y1, b.hit ? 16 : 9);
+    eg.addColorStop(0, 'rgba(255,245,250,.9)'); eg.addColorStop(0.4, 'rgba(255,100,140,.5)'); eg.addColorStop(1, 'rgba(255,60,100,0)');
+    ctx.fillStyle = eg; ctx.beginPath(); ctx.arc(b.x1, b.y1, b.hit ? 16 : 9, 0, TAU); ctx.fill();
+    ctx.restore();
   }
 
   function drawProjectiles(ctx, t) {
@@ -7941,6 +8449,7 @@
     drawVehicle(ctx, t);
     drawZombies(ctx, t, left, right, true);
     drawProjectiles(ctx, t);
+    drawLaserBeam(ctx, t);
     drawParticles(ctx, t);
     /* 전경 어두운 비네트 */
     var fg = ctx.createLinearGradient(0, cy + H - 110, 0, cy + H);
@@ -8254,6 +8763,7 @@
           gaps: ST ? ST.gaps.map(function (g) { return { x0: g.x0, x1: g.x1, waterY: g.waterY, lipY: g.lipY, farY: g.farY, kind: g.kind }; }) : [],
           pickupsLeft: S.pickups.filter(function (p) { return !p.taken; }).length,
           turret: S.turretAng, mount: st.weapon ? weaponMount(st.v) : null,
+          laserOn: !!S.laserOn, laserBeam: S.laserBeam ? { x0: S.laserBeam.x0, y0: S.laserBeam.y0, x1: S.laserBeam.x1, y1: S.laserBeam.y1, hit: S.laserBeam.hit } : null,
           titles: { rtitle: els.rtitle ? els.rtitle.textContent : '', resultShown: els.result ? els.result.classList.contains('show') : false, startShown: false },
           ending: {
             shown: !!(els.ending && els.ending.classList.contains('show')),
@@ -8440,7 +8950,7 @@
   var ZRAudio = (function () {
     var ctx = null, master = null, engine = null, bgmGain = null, failed = false;
     var bgmTimer = 0, bgmStep = 0, bgmNext = 0, bgmWant = false;
-    var st = { screams: 0, armorBreak: 0, boost: 0, crates: 0, records: 0, lastScream: 0, voices: 0, engineOn: false, bgmOn: false, targetGain: 0, muted: false };
+    var st = { screams: 0, armorBreak: 0, boost: 0, crates: 0, records: 0, lasers: 0, lastScream: 0, voices: 0, engineOn: false, bgmOn: false, targetGain: 0, muted: false };
     function cfg() { try { return (window.DGSound && window.DGSound.getSettings) ? window.DGSound.getSettings() : { mute: false, vol: 0.7 }; } catch (e) { return { mute: false, vol: 0.7 }; } }
     function volFactor() { var c = cfg(); if (c.mute || c.vol <= 0) return 0; return Math.pow(c.vol, 1.5) * 0.9; }
     function ensure() {
@@ -8454,7 +8964,7 @@
         master.gain.value = volFactor() * 0.62;
         master.connect(ctx.destination);
         bgmGain = ctx.createGain();
-        bgmGain.gain.value = 0.11;
+        bgmGain.gain.value = 0.30;
         bgmGain.connect(master);
       } catch (e) { failed = true; ctx = null; master = null; }
       return ctx;
@@ -8634,6 +9144,26 @@
         return;
       }
       if (name === 'record') { st.records++; return; }
+      if (name === 'laser') {
+        st.lasers++;
+        if (!ensure() || !master) return;
+        try {
+          var lt = ctx.currentTime;
+          var lo = ctx.createOscillator(), lg = ctx.createGain(), lf = ctx.createBiquadFilter();
+          lo.type = 'sawtooth';
+          lo.frequency.setValueAtTime(1650 + Math.random() * 140, lt);
+          lo.frequency.exponentialRampToValueAtTime(520, lt + 0.13);
+          lf.type = 'bandpass'; lf.Q.value = 3.2;
+          lf.frequency.setValueAtTime(2300, lt); lf.frequency.exponentialRampToValueAtTime(720, lt + 0.13);
+          lg.gain.setValueAtTime(0.0001, lt);
+          lg.gain.exponentialRampToValueAtTime(0.2, lt + 0.012);
+          lg.gain.exponentialRampToValueAtTime(0.0001, lt + 0.15);
+          lo.connect(lf); lf.connect(lg); lg.connect(master);
+          lo.start(lt); lo.stop(lt + 0.17);
+          noiseBurst(0.05, 3200, null, 'highpass', 0.8, 0.07);
+        } catch (e) {}
+        return;
+      }
     }
     function startRun() { unlock(); st.engineOn = true; }
     function stopRun() { st.engineOn = false; }
@@ -8677,7 +9207,9 @@
           } else st.engineOn = false;
         } catch (e) {}
       }
-      var wantBgm = active && save.bgm !== false && vf > 0;
+      /* BGM: 주행·정비소·결과 화면에서 계속 흐른다 (앱 일시정지·음소거·BGM OFF일 때만 멈춤) */
+      var bgmMode = (S.mode === 'running' || S.mode === 'garage' || S.mode === 'ended') && !(Arcade.isPaused && Arcade.isPaused());
+      var wantBgm = bgmMode && save.bgm !== false && vf > 0;
       if (wantBgm) { bgmWant = true; startBgmTimer(); st.bgmOn = true; }
       else if (bgmWant || bgmTimer) stopBgmTimer();
     }
@@ -8692,7 +9224,7 @@
     return {
       unlock: unlock, play: play, startRun: startRun, stopRun: stopRun, tick: tick, destroy: destroy,
       state: function () {
-        return { engineOn: st.engineOn, bgmOn: st.bgmOn, screams: st.screams, armorBreak: st.armorBreak, boost: st.boost, crates: st.crates, records: st.records, unlocked: !!ctx, ctxState: ctx ? ctx.state : 'none', masterGain: master ? master.gain.value : 0, targetGain: st.targetGain, muted: st.muted, failed: failed };
+        return { engineOn: st.engineOn, bgmOn: st.bgmOn, bgmWant: bgmWant, bgmGain: bgmGain ? bgmGain.gain.value : 0, screams: st.screams, armorBreak: st.armorBreak, boost: st.boost, crates: st.crates, records: st.records, lasers: st.lasers, unlocked: !!ctx, ctxState: ctx ? ctx.state : 'none', masterGain: master ? master.gain.value : 0, targetGain: st.targetGain, muted: st.muted, failed: failed };
       }
     };
   })();
