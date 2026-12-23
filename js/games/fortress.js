@@ -300,11 +300,24 @@
       '.ft-wbtn.sel .wc{color:#7a2e00}',
       '.ft-wbtn:disabled,.ft-wbtn.off{opacity:.42;filter:grayscale(.55);cursor:default}',
       '.ft-wbtn:active:not(:disabled):not(.off){transform:translateY(2px);box-shadow:0 0 0 rgba(0,0,0,0)}',
-      '.ft-wind{display:flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgba(8,16,48,.74);border:1.5px solid rgba(125,243,255,.65);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);line-height:1.1}',
-      '.ft-wind span{font-size:9px;font-weight:800;color:#9fe9ff;letter-spacing:.05em}',
-      '.ft-wind b{font-family:var(--mono);font-size:13px;font-weight:900;color:#e9fbff;white-space:nowrap}',
-      '.ft-wind-bar{position:relative;width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}',
-      '.ft-wind-bar i{position:absolute;top:0;bottom:0;left:50%;width:0;border-radius:3px}',
+      '.ft-wind{display:flex;align-items:center;gap:9px;padding:6px 14px 6px 13px;border-radius:999px;background:rgba(8,16,48,.82);border:2px solid rgba(125,243,255,.78);box-shadow:0 3px 12px rgba(0,0,0,.35),inset 0 1px 0 rgba(200,245,255,.2);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);line-height:1.1;transition:border-color .18s,background-color .18s}',
+      '.ft-wind span{font-size:12.5px;font-weight:900;color:#9fe9ff;letter-spacing:.06em}',
+      '.ft-wind b{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:21px;font-weight:900;color:#f2fdff;white-space:nowrap;line-height:1}',
+      '.ft-wind b .ar{display:inline-block;font-style:normal;font-family:var(--mono);font-size:23px;line-height:1;transform:translateY(-1px)}',
+      '.ft-wind b em{font-style:normal;letter-spacing:-.02em}',
+      '.ft-wind b em.calm{font-family:inherit;font-size:15px;font-weight:900;letter-spacing:.02em}',
+      '.ft-wind-bar{position:relative;width:66px;height:9px;border-radius:5px;background:rgba(255,255,255,.18);box-shadow:inset 0 1px 2px rgba(0,0,0,.45);overflow:hidden}',
+      '.ft-wind-bar::after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:rgba(255,255,255,.42)}',
+      '.ft-wind-bar i{position:absolute;top:0;bottom:0;left:50%;width:0;border-radius:4px;transition:width .18s,left .18s,background-color .18s}',
+      /* 바람 세기(약/중/강)에 따른 색 구분 — 화살표·숫자·테두리·게이지 */
+      '.ft-wind.w-calm{border-color:rgba(180,200,230,.6);background:rgba(24,32,58,.82)}',
+      '.ft-wind.w-calm b{color:#dbe4ff}',
+      '.ft-wind.w-weak{border-color:rgba(125,243,255,.74)}',
+      '.ft-wind.w-weak b{color:#d9f7ff}',
+      '.ft-wind.w-mid{border-color:rgba(255,209,102,.88);background:rgba(40,28,6,.84)}',
+      '.ft-wind.w-mid b{color:#ffe28a}',
+      '.ft-wind.w-strong{border-color:rgba(255,120,120,.96);background:rgba(62,12,20,.88);box-shadow:0 0 0 1px rgba(255,120,120,.32),0 3px 12px rgba(0,0,0,.4)}',
+      '.ft-wind.w-strong b{color:#ffd2cc}',
       '.ft-hp{display:flex;gap:5px;align-items:flex-start}',
       '.ft-hpteam{display:flex;flex-direction:column;gap:3px}',
       '.ft-hpchip{display:flex;align-items:center;gap:3px;font-size:9.5px;font-weight:800;color:#dbe4ff;background:rgba(8,16,48,.66);border-radius:6px;padding:2px 5px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);min-width:90px;line-height:1.2}',
@@ -376,10 +389,12 @@
       '  .ft-wbtn{height:22px;padding:0 5px 0 2px;gap:3px;font-size:9px;border-radius:7px;border-width:1px}',
       '  .ft-wbtn .num{width:14px;height:14px;font-size:8px}',
       '  .ft-wbtn .wc{font-size:8px}',
-      '  .ft-wind{padding:3px 8px;gap:4px}',
-      '  .ft-wind span{font-size:8px}',
-      '  .ft-wind b{font-size:11px}',
-      '  .ft-wind-bar{width:30px;height:4px}',
+      '  .ft-wind{padding:5px 11px 5px 10px;gap:6px;border-width:1.5px}',
+      '  .ft-wind span{font-size:11.5px}',
+      '  .ft-wind b{font-size:17px;gap:3px}',
+      '  .ft-wind b .ar{font-size:18px}',
+      '  .ft-wind b em.calm{font-size:12.5px}',
+      '  .ft-wind-bar{width:48px;height:8px;border-radius:4px}',
       '  .ft-hud-bot{position:relative;gap:2px;padding:3px 4px 4px;background:rgba(10,16,46,.97);border-top:1px solid rgba(140,170,255,.28)}',
       '  .ft-status{font-size:9px;padding:1px 8px;white-space:normal;border-radius:8px}',
       '  .ft-botbar{gap:3px;padding:4px;border-radius:10px;border-width:1px}',
@@ -2743,11 +2758,20 @@
     u.turnSub.textContent = t.name + ' ' + (t.idx + 1) + '번 · 체력 ' + Math.max(0, t.hp) + '/' + t.maxHp;
     if (u.turnHpFill) u.turnHpFill.style.width = Math.max(0, Math.min(100, Math.round(t.hp / t.maxHp * 100))) + '%';
     var w = G.wind;
-    u.windVal.textContent = w > 0 ? ('→ ' + Math.abs(w)) : (w < 0 ? ('← ' + Math.abs(w)) : '0');
+    var aw = Math.abs(w);
+    if (u.windVal) {
+      u.windVal.innerHTML = w > 0 ? ('<i class="ar">→</i><em>' + aw + '</em>')
+        : (w < 0 ? ('<i class="ar">←</i><em>' + aw + '</em>') : '<em class="calm">무풍</em>');
+    }
+    var wstr = aw >= 7 ? 'strong' : (aw >= 4 ? 'mid' : (aw > 0 ? 'weak' : 'calm'));
+    if (u.wind) u.wind.className = 'ft-wind w-' + wstr + (w > 0 ? ' w-right' : (w < 0 ? ' w-left' : ''));
     if (u.windFill) {
-      var ratio = Math.min(1, Math.abs(w) / 9);
-      if (w >= 0) { u.windFill.style.left = '50%'; u.windFill.style.width = (ratio * 50) + '%'; u.windFill.style.background = '#7df3ff'; }
-      else { u.windFill.style.left = (50 - ratio * 50) + '%'; u.windFill.style.width = (ratio * 50) + '%'; u.windFill.style.background = '#ffd166'; }
+      var ratio = Math.min(1, aw / 9);
+      var wcol = aw === 0 ? 'transparent' : (wstr === 'strong' ? '#ff6b6b' : (wstr === 'mid' ? '#ffd166' : '#7df3ff'));
+      if (w >= 0) { u.windFill.style.left = '50%'; u.windFill.style.width = (ratio * 50) + '%'; }
+      else { u.windFill.style.left = (50 - ratio * 50) + '%'; u.windFill.style.width = (ratio * 50) + '%'; }
+      u.windFill.style.background = wcol;
+      u.windFill.style.boxShadow = aw === 0 ? 'none' : ('0 0 6px ' + wcol);
     }
   }
   function updateStatus() {
@@ -2973,7 +2997,7 @@
                     '<div class="ft-weapons" id="ft-weapons" role="group" aria-label="무기 선택 (1~6)"></div>' +
                   '</div>' +
                   '<div class="ft-hud-tc">' +
-                    '<div class="ft-wind" id="ft-wind"><span>바람</span><b id="ft-wind-val">→ 0</b><div class="ft-wind-bar"><i id="ft-wind-fill"></i></div></div>' +
+                    '<div class="ft-wind w-calm" id="ft-wind"><span>바람</span><b id="ft-wind-val"><em class="calm">무풍</em></b><div class="ft-wind-bar"><i id="ft-wind-fill"></i></div></div>' +
                   '</div>' +
                   '<div class="ft-hud-tr">' +
                     '<div class="ft-hp" id="ft-hp"></div>' +
@@ -3038,7 +3062,7 @@
       shopCoins: $('ft-shop-coins'), upList: $('ft-up-list'), shopBack: $('ft-btn-shop-back'),
       result: $('ft-result'), resTitle: $('ft-res-title'), resSub: $('ft-res-sub'), resCoins: $('ft-res-coins'), resActions: $('ft-res-actions'),
       turnBadge: $('ft-turn-badge'), turnIco: $('ft-turn-ico'), turnName: $('ft-turn-name'), turnSub: $('ft-turn-sub'), turnHpFill: $('ft-turn-hp-fill'),
-      windVal: $('ft-wind-val'), windFill: $('ft-wind-fill'), prevLbl: $('ft-prev-lbl'), powMark: $('ft-pow-mark'),
+      wind: $('ft-wind'), windVal: $('ft-wind-val'), windFill: $('ft-wind-fill'), prevLbl: $('ft-prev-lbl'), powMark: $('ft-pow-mark'),
       hp: $('ft-hp'), weapons: $('ft-weapons'),
       powerFill: $('ft-power-fill'), powerVal: $('ft-power-val'), fuelFill: $('ft-fuel-fill'), angleVal: $('ft-angle-val'),
       fireBtn: $('ft-btn-fire'), skipBtn: $('ft-btn-skip'), status: $('ft-status'), padBtns: padBtns
