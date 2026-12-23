@@ -20,6 +20,37 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rand(a, b) { return a + Math.random() * (b - a); }
 
+  /* ── 우측 패널 넘침 수정 (2026-12-23) ─────────────────────────
+     슬림 우측 패널(220px)에서 무기 이름 + 진화 + Lv 별표가 한 줄에 몰려
+     카드(실드·필살기 포함)가 패널 오른쪽 밖으로 밀려나던 문제.
+     카드가 패널 폭 안에서 줄어들도록 min-width:0/overflow를 걸고,
+     무기 카드만 2줄(위: ⚡ 무기 + Lv ★★★ / 아래: 무기 이름 · 진화N)로 배치한다. */
+  var CSS = [
+    '.sh-root .sh-bar,.sh-root .sh-hint,.sh-root .sh-legend{box-sizing:border-box;min-width:0;max-width:100%}',
+    '.sh-root .sh-bar > *{box-sizing:border-box;min-width:0;max-width:100%}',
+    '.sh-root .sh-meta{box-sizing:border-box;min-width:0;max-width:100%;overflow:hidden}',
+    '.sh-root .sh-meta > *{min-width:0}',
+    '.sh-root .sh-meta .sh-pips{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.sh-root .sh-weaponbox{display:grid;grid-template-columns:auto auto minmax(0,1fr);grid-template-rows:auto auto;align-items:center;column-gap:5px;row-gap:3px;width:100%}',
+    '.sh-root .sh-weaponbox .sh-wicon{grid-column:1;grid-row:1;flex:0 0 auto}',
+    '.sh-root .sh-weaponbox .sh-label{grid-column:2;grid-row:1;white-space:nowrap}',
+    '.sh-root .sh-weaponbox .sh-pips{grid-column:3;grid-row:1;justify-self:end;min-width:0;font-size:13px;letter-spacing:.06em;overflow:visible}',
+    '.sh-root .sh-weaponbox .sh-wpn{grid-column:1 / -1;grid-row:2;min-width:0;max-width:100%;font-size:12.5px;line-height:1.25;white-space:normal;overflow-wrap:anywhere;word-break:keep-all}',
+    '.sh-root .sh-legend{overflow:hidden}',
+    '.sh-root .sh-legend .sh-lg-grid{grid-template-columns:repeat(2,minmax(0,1fr)) !important}',
+    '.sh-root .sh-legend .sh-lg{min-width:0;overflow:hidden;text-overflow:ellipsis}',
+    '.sh-root .sh-hint{overflow-wrap:anywhere;word-break:keep-all}'
+  ].join('\n');
+
+  function ensureStyle() {
+    if (typeof document === 'undefined' || document.getElementById('sh-style')) return;
+    var st = document.createElement('style');
+    st.id = 'sh-style';
+    st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+  ensureStyle();
+
   Arcade.register({
     id: 'shooter',
     title: '동구 스카이 윙',
@@ -31,6 +62,7 @@
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
     controls: '←↑↓→/WASD 이동 · Space 필살기 (모바일: 화면 드래그 + 버튼)',
     mount: function (root) {
+      ensureStyle();
       if (!THREE || !K) {
         root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
         return null;
