@@ -295,70 +295,86 @@
     return { x: last.b.x, y: last.b.y, angle: Math.atan2(last.b.y - last.a.y, last.b.x - last.a.x) };
   }
 
-  /* ── 현대전 타워 7종 (2026-12-19 2차 개편: 가격·사거리 티어화) ──
-     사거리 티어: 보병(가장 짧은 총) → 미사일병 → 탱크 → MLRS/레이저 → 자주포/유도미사일 */
+  /* ── 현대전 타워 7종 (2026-12-23 td3: 골드 1/5 경제 · 사거리 1/2 · 업그레이드 Lv.1~Lv.5) ──
+     사거리 티어(축소 후): 보병 44 → 미사일병 48 → 탱크 57 → MLRS 76 → 레이저 80 → 유도미사일 100 → 자주포 108
+     ※ 보병 Lv1 사거리는 기존의 1/2(36)이면 바로 옆 도로(타워 중심↔도로 중심 40px)에도 닿지 못해 발사 자체가 불가능(소프트락)하므로
+       인접 도로를 커버하는 최소값 44로 보정했다. 그 외 모든 타워·단계는 기존 사거리의 약 0.5배. */
   var TOWER_DEFS = {
     infantry: {
       name: '보병', icon: '🪖', color: '#22c55e', light: '#86efac', dark: '#166534',
-      cost: 60, upgradeCosts: [55, 100],
+      cost: 12, upgradeCosts: [10, 16, 26, 40],
       levels: [
-        { damage: 9,  range: 72,  cd: 0.24 },
-        { damage: 15, range: 82,  cd: 0.21 },
-        { damage: 24, range: 92,  cd: 0.18 }
+        { damage: 9,  range: 44, cd: 0.24 },
+        { damage: 15, range: 47, cd: 0.21 },
+        { damage: 24, range: 50, cd: 0.18 },
+        { damage: 34, range: 54, cd: 0.16 },
+        { damage: 46, range: 58, cd: 0.14 }
       ]
     },
     atgm: {
       name: '미사일병', icon: '🚀', color: '#f97316', light: '#fdba74', dark: '#9a3412',
-      cost: 105, upgradeCosts: [90, 160],
+      cost: 21, upgradeCosts: [17, 28, 44, 68],
       levels: [
-        { damage: 66,  range: 96,  cd: 1.5,  splash: 30, armorBonus: 1.5 },
-        { damage: 104, range: 108, cd: 1.35, splash: 36, armorBonus: 1.5 },
-        { damage: 160, range: 120, cd: 1.2,  splash: 44, armorBonus: 1.6 }
+        { damage: 66,  range: 48, cd: 1.5,  splash: 30, armorBonus: 1.5 },
+        { damage: 104, range: 53, cd: 1.35, splash: 36, armorBonus: 1.5 },
+        { damage: 160, range: 58, cd: 1.2,  splash: 44, armorBonus: 1.6 },
+        { damage: 215, range: 63, cd: 1.1,  splash: 50, armorBonus: 1.7 },
+        { damage: 285, range: 68, cd: 1.0,  splash: 58, armorBonus: 1.85 }
       ]
     },
     tank: {
       name: '탱크', icon: '🛞', color: '#38bdf8', light: '#bae6fd', dark: '#075985',
-      cost: 150, upgradeCosts: [125, 210],
+      cost: 30, upgradeCosts: [25, 40, 64, 96],
       levels: [
-        { damage: 84,  range: 114, cd: 1.35, splash: 40 },
-        { damage: 130, range: 128, cd: 1.2,  splash: 48 },
-        { damage: 200, range: 142, cd: 1.05, splash: 58 }
+        { damage: 84,  range: 57, cd: 1.35, splash: 40 },
+        { damage: 130, range: 64, cd: 1.2,  splash: 48 },
+        { damage: 200, range: 71, cd: 1.05, splash: 58 },
+        { damage: 270, range: 79, cd: 0.95, splash: 66 },
+        { damage: 355, range: 88, cd: 0.85, splash: 76 }
       ]
     },
     artillery: {
       name: '자주포', icon: '💣', color: '#a78bfa', light: '#ddd6fe', dark: '#4c1d95',
-      cost: 330, upgradeCosts: [270, 440],
+      cost: 66, upgradeCosts: [54, 90, 140, 215],
       levels: [
-        { damage: 130, range: 216, cd: 2.4, splash: 70 },
-        { damage: 200, range: 246, cd: 2.2, splash: 82 },
-        { damage: 305, range: 276, cd: 2.0, splash: 96 }
+        { damage: 130, range: 108, cd: 2.4,  splash: 70 },
+        { damage: 200, range: 123, cd: 2.2,  splash: 82 },
+        { damage: 305, range: 138, cd: 2.0,  splash: 96 },
+        { damage: 410, range: 154, cd: 1.85, splash: 108 },
+        { damage: 540, range: 170, cd: 1.7,  splash: 122 }
       ]
     },
     mlrs: {
       name: 'MLRS', icon: '🚚', color: '#f472b6', light: '#fbcfe8', dark: '#831843',
-      cost: 250, upgradeCosts: [210, 340],
+      cost: 50, upgradeCosts: [42, 70, 110, 170],
       levels: [
-        { damage: 32, range: 152, cd: 3.3, splash: 40, rockets: 6 },
-        { damage: 39, range: 168, cd: 3.1, splash: 46, rockets: 8 },
-        { damage: 48, range: 184, cd: 2.9, splash: 52, rockets: 10 }
+        { damage: 32, range: 76, cd: 3.3, splash: 40, rockets: 6 },
+        { damage: 39, range: 84, cd: 3.1, splash: 46, rockets: 8 },
+        { damage: 48, range: 92, cd: 2.9, splash: 52, rockets: 10 },
+        { damage: 58, range: 101, cd: 2.7, splash: 58, rockets: 12 },
+        { damage: 70, range: 110, cd: 2.5, splash: 65, rockets: 14 }
       ]
     },
     laser: {
       name: '레이저', icon: '⚡', color: '#22d3ee', light: '#a5f3fc', dark: '#0e7490',
-      cost: 280, upgradeCosts: [240, 380],
+      cost: 56, upgradeCosts: [46, 78, 122, 190],
       levels: [
-        { dps: 46, range: 160, cd: 0 },
-        { dps: 70, range: 178, cd: 0 },
-        { dps: 102, range: 196, cd: 0 }
+        { dps: 46,  range: 80,  cd: 0 },
+        { dps: 70,  range: 89,  cd: 0 },
+        { dps: 102, range: 98,  cd: 0 },
+        { dps: 138, range: 108, cd: 0 },
+        { dps: 180, range: 118, cd: 0 }
       ]
     },
     sam: {
       name: '유도 미사일', icon: '🛰️', color: '#facc15', light: '#fef08a', dark: '#854d0e',
-      cost: 300, upgradeCosts: [240, 380],
+      cost: 60, upgradeCosts: [50, 84, 132, 205],
       levels: [
-        { damage: 135, range: 200, cd: 2.1, splash: 55, missiles: 2 },
-        { damage: 200, range: 228, cd: 1.9, splash: 62, missiles: 3 },
-        { damage: 305, range: 256, cd: 1.7, splash: 70, missiles: 4 }
+        { damage: 135, range: 100, cd: 2.1,  splash: 55, missiles: 2 },
+        { damage: 200, range: 114, cd: 1.9,  splash: 62, missiles: 3 },
+        { damage: 305, range: 128, cd: 1.7,  splash: 70, missiles: 4 },
+        { damage: 410, range: 142, cd: 1.55, splash: 78, missiles: 5 },
+        { damage: 530, range: 156, cd: 1.4,  splash: 88, missiles: 6 }
       ]
     }
   };
@@ -367,12 +383,12 @@
   /* ── 외계 생체 괴물 군단 (2026-12-20 4차 개편: 외계 곤충·파충형 생체 괴물 오마주 디자인) ──
      갈퀴충(빠른 벌레) → 낫날충(칼날 사마귀) → 독침 비룡(날개 박쥐) → 가시 갑충(산성 갑각) → 철갑 괴충(중장갑) → 거대 포식충(보스) */
   var ENEMY_TYPES = {
-    slime:  { name: '갈퀴충',      hp: 46,   speed: 92,  gold: 6,  r: 11, leak: 1, color: '#a78bfa', dark: '#3b0764', armored: false, air: false, kind: 'claw' },
-    mutant: { name: '낫날충',      hp: 82,   speed: 126, gold: 9,  r: 10, leak: 1, color: '#a3e635', dark: '#365314', armored: false, air: false, kind: 'scythe' },
-    bat:    { name: '독침 비룡',    hp: 78,   speed: 138, gold: 11, r: 10, leak: 1, color: '#a5b4fc', dark: '#312e81', armored: false, air: true,  kind: 'wing' },
-    brute:  { name: '가시 갑충',    hp: 250,  speed: 76,  gold: 22, r: 16, leak: 2, color: '#fb923c', dark: '#7c2d12', armored: true,  air: false, kind: 'spike' },
-    golem:  { name: '철갑 괴충',    hp: 420,  speed: 56,  gold: 32, r: 18, leak: 3, color: '#8b7cf6', dark: '#2e1065', armored: true,  air: false, kind: 'carapace' },
-    boss:   { name: '거대 포식충',  hp: 1250, speed: 44,  gold: 95, r: 27, leak: 5, color: '#84cc16', dark: '#1a2e05', armored: true,  air: false, kind: 'behemoth' }
+    slime:  { name: '갈퀴충',      hp: 46,   speed: 92,  gold: 1,  r: 11, leak: 1, color: '#a78bfa', dark: '#3b0764', armored: false, air: false, kind: 'claw' },
+    mutant: { name: '낫날충',      hp: 82,   speed: 126, gold: 2,  r: 10, leak: 1, color: '#a3e635', dark: '#365314', armored: false, air: false, kind: 'scythe' },
+    bat:    { name: '독침 비룡',    hp: 78,   speed: 138, gold: 2,  r: 10, leak: 1, color: '#a5b4fc', dark: '#312e81', armored: false, air: true,  kind: 'wing' },
+    brute:  { name: '가시 갑충',    hp: 250,  speed: 76,  gold: 4,  r: 16, leak: 2, color: '#fb923c', dark: '#7c2d12', armored: true,  air: false, kind: 'spike' },
+    golem:  { name: '철갑 괴충',    hp: 420,  speed: 56,  gold: 6,  r: 18, leak: 3, color: '#8b7cf6', dark: '#2e1065', armored: true,  air: false, kind: 'carapace' },
+    boss:   { name: '거대 포식충',  hp: 1250, speed: 44,  gold: 19, r: 27, leak: 5, color: '#84cc16', dark: '#1a2e05', armored: true,  air: false, kind: 'behemoth' }
   };
 
   function buildWave(n) {
@@ -1193,7 +1209,7 @@
   /* ── 타워 그리기 ───────────────────────────────── */
   function drawTowerShape(ctx, t, simTime) {
     var def = TOWER_DEFS[t.type];
-    var lvl = Math.max(1, Math.min(3, t.level || 1));
+    var lvl = Math.max(1, Math.min(5, t.level || 1));
     var recoil = t.recoil || 0;
     var flash = t.flash || 0;
     var time = simTime || 0;
@@ -1202,19 +1218,31 @@
     ctx.save();
     ctx.translate(t.x, t.y);
 
-    // Lv3 오라
+    // Lv3~5 오라 (단계가 오를수록 크고 밝게 · Lv5는 골드·시안 회전 링)
     if (lvl >= 3) {
       ctx.save();
       ctx.globalCompositeOperation = 'lighter';
       var pa = 0.5 + 0.5 * Math.sin(time * 4 + seed);
-      ctx.globalAlpha = 0.26 + pa * 0.2;
-      var auraR = 26 + pa * 5;
+      ctx.globalAlpha = 0.22 + (lvl - 3) * 0.07 + pa * 0.18;
+      var auraR = 24 + (lvl - 3) * 4 + pa * 5;
       var ag = ctx.createRadialGradient(0, 2, 4, 0, 2, auraR);
       ag.addColorStop(0, def.light);
       ag.addColorStop(0.55, def.color);
       ag.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = ag;
       ctx.beginPath(); ctx.arc(0, 2, auraR, 0, TAU); ctx.fill();
+      if (lvl >= 5) {
+        var ha = time * 1.6 + seed;
+        ctx.globalAlpha = 0.75;
+        ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(0, 3, 20, 8, ha, 0, TAU); ctx.stroke();
+        ctx.strokeStyle = 'rgba(103,232,249,.85)';
+        ctx.beginPath(); ctx.ellipse(0, 3, 18, 9, -ha * 1.3, 0, TAU); ctx.stroke();
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath(); ctx.arc(Math.cos(ha) * 20, 3 + Math.sin(ha) * 8, 2.2, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#67e8f9';
+        ctx.beginPath(); ctx.arc(Math.cos(-ha * 1.3) * 18, 3 + Math.sin(-ha * 1.3) * 9, 2.2, 0, TAU); ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -1383,6 +1411,10 @@
       rr(ctx, 7 - rc3, -2.1, 20, 1.2, 0.6); ctx.fill();
       ctx.fillStyle = '#0f172a';
       rr(ctx, 26 - rc3, -4, 5, 8, 2); ctx.fill();
+      // 2026-12-23 td3: 머즐 브레이크 (배기구 2줄)
+      ctx.fillStyle = '#475569';
+      rr(ctx, 20 - rc3, -3.8, 2.4, 7.6, 1); ctx.fill();
+      rr(ctx, 23.4 - rc3, -3.8, 2.4, 7.6, 1); ctx.fill();
       if (flash > 0.3) drawMuzzle(ctx, 34 - rc3, 0, 10, '#ffe9a8');
       ctx.restore();
     } else if (t.type === 'artillery') {
@@ -1408,6 +1440,10 @@
       rr(ctx, 5 - rc4, -2.9, 32, 1.3, 0.6); ctx.fill();
       ctx.fillStyle = '#4c1d95';
       rr(ctx, 34 - rc4, -5.5, 7, 11, 2); ctx.fill();
+      // 2026-12-23 td3: 대형 머즐 브레이크 + 포신 클램프
+      ctx.fillStyle = '#6d28d9';
+      rr(ctx, 24 - rc4, -5.2, 2.6, 10.4, 1); ctx.fill();
+      rr(ctx, 28.4 - rc4, -5.2, 2.6, 10.4, 1); ctx.fill();
       if (flash > 0.3) drawMuzzle(ctx, 45 - rc4, 0, 12, '#f3e8ff');
       ctx.restore();
     } else if (t.type === 'mlrs') {
@@ -1631,31 +1667,188 @@
       }
       ctx.restore();
 
-      // Lv3 네온 코어 (받침대 중앙 발광)
+      /* ── 2026-12-23 td3: Lv.4 중장갑·트윈 확장 / Lv.5 골드·시안·크림슨 에픽 풀장착 ── */
+      if (lvl >= 4) {
+        ctx.save();
+        ctx.rotate(t.angle || 0);
+        var epic = lvl >= 5;
+        var trim = epic ? '#ffd166' : '#cbd5e1';
+        if (t.type === 'infantry') {
+          // Lv4: 강화 방패·전술 조준기 / Lv5: 골드 투구 깃·크림슨 스카프·시안 바이저·3연장 소총
+          ctx.fillStyle = epic ? '#b91c1c' : '#475569';
+          rr(ctx, -2, -10.4, 9, 3.4, 1.7); ctx.fill();
+          ctx.fillStyle = trim; ctx.strokeStyle = '#14210a'; ctx.lineWidth = 1.2;
+          rr(ctx, -13, -3, 6.5, 10, 2.4); ctx.fill(); ctx.stroke();
+          if (epic) {
+            ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#7c5a10'; ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(-2, -19.5); ctx.lineTo(0, -25); ctx.lineTo(3, -19); ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#22d3ee';
+            rr(ctx, -3.4, -13.8, 7, 2.4, 1.2); ctx.fill();
+            var rcI5 = recoil * 2.2;
+            ctx.fillStyle = '#f8fafc';
+            rr(ctx, 1 - rcI5, 5.4, 22, 3.2, 1.6); ctx.fill();
+            ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1; ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            rr(ctx, 22 - rcI5, 4.8, 5, 4.4, 1.4); ctx.fill();
+          }
+        } else if (t.type === 'atgm') {
+          var rcA5 = recoil * 5;
+          if (!epic) {
+            // Lv4: 4연장 발사관
+            ctx.fillStyle = '#4b5563';
+            rr(ctx, -8 - rcA5, 6.4, 30, 5, 2); ctx.fill(); ctx.strokeStyle = '#0b1120'; ctx.lineWidth = 1.4; ctx.stroke();
+          } else {
+            // Lv5: 골드 프레임 4연장 + 시안 표적 레이저 + 크림슨 탄두
+            ctx.fillStyle = '#ffd166';
+            rr(ctx, -12 - rcA5, -12.4, 38, 24.8, 5); ctx.fill();
+            ctx.strokeStyle = '#7c5a10'; ctx.lineWidth = 1.4; ctx.stroke();
+            ctx.fillStyle = '#374151';
+            rr(ctx, -10 - rcA5, -10.4, 34, 7.2, 2.6); ctx.fill();
+            rr(ctx, -10 - rcA5, 3.2, 34, 7.2, 2.6); ctx.fill();
+            ctx.strokeStyle = '#0b1120'; ctx.lineWidth = 1.2; ctx.stroke();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath(); ctx.moveTo(25 - rcA5, -10.4); ctx.lineTo(33 - rcA5, -6.8); ctx.lineTo(25 - rcA5, -3.2); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(25 - rcA5, 3.2); ctx.lineTo(33 - rcA5, 6.8); ctx.lineTo(25 - rcA5, 10.4); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = 'rgba(103,232,249,.9)'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.moveTo(12 - rcA5, -9); ctx.lineTo(44 - rcA5, 0); ctx.lineTo(12 - rcA5, 9); ctx.stroke();
+          }
+        } else if (t.type === 'tank') {
+          var rcT5 = recoil * 4.5;
+          // Lv4: 반응장갑 스커트·연막 발사기 / Lv5: 골드 장갑 + 4연장 레일건 + 시안 코어
+          ctx.fillStyle = epic ? '#ffd166' : '#7dd3fc';
+          ctx.strokeStyle = '#0c2a44'; ctx.lineWidth = 1.3;
+          rr(ctx, -16, -13.4, 30, 3.6, 1.6); ctx.fill(); ctx.stroke();
+          rr(ctx, -16, 9.8, 30, 3.6, 1.6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#334155';
+          rr(ctx, -15, -10, 6, 3.4, 1.4); ctx.fill();
+          rr(ctx, -15, 6.6, 6, 3.4, 1.4); ctx.fill();
+          if (epic) {
+            ctx.fillStyle = '#1e293b';
+            rr(ctx, 4 - rcT5, -7.8, 28, 3.6, 1.8); ctx.fill();
+            rr(ctx, 4 - rcT5, 4.2, 28, 3.6, 1.8); ctx.fill();
+            ctx.fillStyle = '#dc2626';
+            rr(ctx, 30 - rcT5, -8.4, 4, 4.8, 1.4); ctx.fill();
+            rr(ctx, 30 - rcT5, 3.6, 4, 4.8, 1.4); ctx.fill();
+            ctx.strokeStyle = 'rgba(103,232,249,.95)'; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(0, 0, 12, 0, TAU); ctx.stroke();
+            ctx.fillStyle = 'rgba(103,232,249,.35)';
+            ctx.beginPath(); ctx.arc(0, 0, 5.4, 0, TAU); ctx.fill();
+          }
+        } else if (t.type === 'artillery') {
+          var rcR5 = recoil * 6;
+          ctx.fillStyle = epic ? '#ffd166' : '#c4b5fd';
+          ctx.strokeStyle = '#2b1658'; ctx.lineWidth = 1.2;
+          rr(ctx, -17, -12.4, 11, 4.2, 2); ctx.fill(); ctx.stroke();
+          rr(ctx, 4, -12.4, 11, 4.2, 2); ctx.fill(); ctx.stroke();
+          if (!epic) {
+            // Lv4: 3연장 장포신
+            ctx.fillStyle = '#ddd6fe';
+            rr(ctx, 3 - rcR5, 4.6, 36, 4.4, 2); ctx.fill(); ctx.strokeStyle = '#2b1658'; ctx.lineWidth = 1.4; ctx.stroke();
+            ctx.fillStyle = '#4c1d95';
+            rr(ctx, 36 - rcR5, 2.6, 6, 8.4, 2); ctx.fill();
+          } else {
+            // Lv5: 골드 밴드 쌍포신 + 시안 플라즈마 탄 + 크림슨 포구
+            ctx.fillStyle = '#e9d5ff';
+            rr(ctx, 3 - rcR5, -9.4, 40, 5, 2.4); ctx.fill();
+            rr(ctx, 3 - rcR5, 4.4, 40, 5, 2.4); ctx.fill();
+            ctx.strokeStyle = '#2b1658'; ctx.lineWidth = 1.6; ctx.stroke();
+            ctx.fillStyle = '#ffd166';
+            rr(ctx, 18 - rcR5, -10, 5, 20, 2); ctx.fill();
+            ctx.fillStyle = '#dc2626';
+            rr(ctx, 40 - rcR5, -10.4, 5.4, 7.4, 2); ctx.fill();
+            rr(ctx, 40 - rcR5, 3, 5.4, 7.4, 2); ctx.fill();
+            ctx.fillStyle = 'rgba(103,232,249,.9)';
+            ctx.beginPath(); ctx.arc(44 - rcR5, 0, 3.4, 0, TAU); ctx.fill();
+          }
+        } else if (t.type === 'mlrs') {
+          if (!epic) {
+            // Lv4: 4×4 확장 발사 포드
+            ctx.fillStyle = '#f472b6';
+            rr(ctx, -3, -13.4, 22, 3.2, 1.6); ctx.fill(); ctx.strokeStyle = '#500724'; ctx.lineWidth = 1.2; ctx.stroke();
+            rr(ctx, -3, 10.2, 22, 3.2, 1.6); ctx.fill(); ctx.stroke();
+          } else {
+            // Lv5: 골드 프레임 4×4 포드 + 크림슨 탄두 + 시안 유도핀
+            ctx.fillStyle = '#ffd166';
+            rr(ctx, -6, -13.6, 28, 27.2, 4); ctx.fill(); ctx.strokeStyle = '#7c5a10'; ctx.lineWidth = 1.4; ctx.stroke();
+            ctx.fillStyle = '#1f1124';
+            for (var qx = 0; qx < 4; qx++) { for (var qy = 0; qy < 4; qy++) { ctx.beginPath(); ctx.arc(0 + qx * 4.4, -9 + qy * 6, 1.5, 0, TAU); ctx.fill(); } }
+            ctx.fillStyle = '#dc2626';
+            for (var qy2 = 0; qy2 < 4; qy2++) { ctx.beginPath(); ctx.arc(22, -9 + qy2 * 6, 1.8, 0, TAU); ctx.fill(); }
+            ctx.fillStyle = 'rgba(103,232,249,.85)';
+            rr(ctx, -12, -8, 5, 16, 2); ctx.fill();
+          }
+        } else if (t.type === 'laser') {
+          // Lv4: 3중 집속 링·방열판 / Lv5: 골드 케이지·회전 프리즘·크림슨 플라즈마 코어
+          ctx.strokeStyle = epic ? 'rgba(103,232,249,.95)' : 'rgba(165,243,252,.9)';
+          ctx.lineWidth = 2;
+          rr(ctx, -5.5, -10.4, 14, 2.4, 1.2); ctx.stroke();
+          rr(ctx, -5.5, 8, 14, 2.4, 1.2); ctx.stroke();
+          ctx.fillStyle = epic ? '#ffd166' : '#38bdf8';
+          rr(ctx, -11.4, -8, 2.2, 6, 1); ctx.fill();
+          rr(ctx, -11.4, 2, 2.2, 6, 1); ctx.fill();
+          if (epic) {
+            var eo = time * 2.4 + seed;
+            ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.ellipse(0, 3, 15, 12.4, 0, 0, TAU); ctx.stroke();
+            ctx.fillStyle = '#67e8f9';
+            ctx.beginPath(); ctx.arc(Math.cos(eo) * 15, 3 + Math.sin(eo) * 12.4, 2.6, 0, TAU); ctx.fill();
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath(); ctx.arc(Math.cos(eo + Math.PI) * 15, 3 + Math.sin(eo + Math.PI) * 12.4, 2.2, 0, TAU); ctx.fill();
+            ctx.fillStyle = 'rgba(244,63,94,.85)';
+            ctx.beginPath(); ctx.moveTo(0, -27); ctx.lineTo(4.4, -20); ctx.lineTo(0, -15); ctx.lineTo(-4.4, -20); ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1; ctx.stroke();
+          }
+        } else if (t.type === 'sam') {
+          // Lv4: 대형 레이더·추가 발사관 / Lv5: 골드 VLS 배터리·시안 레이더 스윕·크림슨 탄두
+          ctx.fillStyle = epic ? '#ffd166' : '#fde047';
+          rr(ctx, -14, -11, 14, 10, 3); ctx.fill(); ctx.strokeStyle = '#422006'; ctx.lineWidth = 1.3; ctx.stroke();
+          if (epic) {
+            ctx.fillStyle = '#1e293b';
+            rr(ctx, -4, -11.4, 12, 22.8, 2.4); ctx.fill(); ctx.strokeStyle = '#7c5a10'; ctx.lineWidth = 1.4; ctx.stroke();
+            for (var mi5 = 0; mi5 < 3; mi5++) {
+              var my5 = -9 + mi5 * 9;
+              ctx.fillStyle = '#f8fafc'; rr(ctx, 6, my5 - 2.4, 26, 4.8, 2.2); ctx.fill();
+              ctx.strokeStyle = '#334155'; ctx.lineWidth = 1.1; ctx.stroke();
+              ctx.fillStyle = '#dc2626';
+              ctx.beginPath(); ctx.moveTo(32, my5 - 2.4); ctx.lineTo(39, my5); ctx.lineTo(32, my5 + 2.4); ctx.closePath(); ctx.fill();
+              ctx.fillStyle = 'rgba(103,232,249,.85)';
+              rr(ctx, 8, my5 - 1.8, 3, 1.6, 0.8); ctx.fill();
+            }
+            ctx.strokeStyle = 'rgba(103,232,249,.8)'; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(-7, -6, 7, time * 2.2, time * 2.2 + 2.2); ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // Lv3~5 네온 코어 (받침대 중앙 발광, 단계별 확대)
       if (lvl >= 3) {
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         var coreP = 0.55 + 0.45 * Math.sin(time * 5 + seed);
-        var cgr = ctx.createRadialGradient(0, 3, 1, 0, 3, 13);
+        var coreR = 13 + (lvl - 3) * 2.6;
+        var cgr = ctx.createRadialGradient(0, 3, 1, 0, 3, coreR);
         cgr.addColorStop(0, 'rgba(255,255,255,' + (0.9 * coreP).toFixed(2) + ')');
-        cgr.addColorStop(0.5, def.light);
+        cgr.addColorStop(0.5, lvl >= 5 ? '#ffd166' : def.light);
         cgr.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = cgr;
-        ctx.beginPath(); ctx.arc(0, 3, 13, 0, TAU); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, 3, coreR, 0, TAU); ctx.fill();
         ctx.restore();
       }
-      // 레벨 별 배지 (Lv2 ★ / Lv3 ★★)
+      // 레벨 별 배지 (Lv2 ★ / Lv3 ★★ / Lv4 ★★★ / Lv5 ★★★★)
       ctx.save();
-      ctx.translate(0, -28);
-      ctx.fillStyle = lvl >= 3 ? '#ffd166' : '#e3ecff';
-      ctx.strokeStyle = '#14204a'; ctx.lineWidth = 1.2;
-      var stars = lvl >= 3 ? 2 : 1;
+      ctx.translate(0, -28 - (lvl >= 4 ? 1 : 0));
+      ctx.fillStyle = lvl >= 4 ? '#ffd166' : lvl >= 3 ? '#ffe08a' : '#e3ecff';
+      ctx.strokeStyle = lvl >= 5 ? '#7c2d12' : '#14204a'; ctx.lineWidth = lvl >= 5 ? 1.4 : 1.2;
+      var stars = lvl >= 2 ? lvl - 1 : 0;
+      var starGap = stars >= 4 ? 7.2 : 8.4;
+      var starR = stars >= 4 ? 3.5 : 4.2;
       for (var stv = 0; stv < stars; stv++) {
-        var ox = (stv - (stars - 1) / 2) * 9;
+        var ox = (stv - (stars - 1) / 2) * starGap;
         ctx.beginPath();
         for (var sti = 0; sti < 10; sti++) {
           var sa = -Math.PI / 2 + sti * Math.PI / 5;
-          var sr2 = sti % 2 === 0 ? 4.2 : 1.9;
+          var sr2 = sti % 2 === 0 ? starR : starR * 0.45;
           var px2 = ox + Math.cos(sa) * sr2, py2 = Math.sin(sa) * sr2;
           if (sti === 0) ctx.moveTo(px2, py2); else ctx.lineTo(px2, py2);
         }
@@ -2265,7 +2458,7 @@
               '<p class="sub">갈퀴충부터 거대 포식충까지 — 외계 생체 괴물 군단으로부터 군사기지를 지켜라!</p>' +
             '</div>' +
             '<div class="hud">' +
-              '<div class="pill hot"><span class="lbl">골드</span><span class="val" id="td-gold">180</span></div>' +
+              '<div class="pill hot"><span class="lbl">골드</span><span class="val" id="td-gold">36</span></div>' +
               '<div class="pill"><span class="lbl">기지 HP</span><span class="val" id="td-lives">20</span></div>' +
               '<div class="pill"><span class="lbl">웨이브</span><span class="val" id="td-wave">1</span></div>' +
               '<div class="pill"><span class="lbl">최고 웨이브</span><span class="val" id="td-best">-</span></div>' +
@@ -2344,7 +2537,7 @@
       var best0 = Number(Arcade.storage.get(BEST_KEY, 0)) || 0;
 
       var state = {
-        gold: 180,
+        gold: 36,
         lives: BASE_LIVES,
         hpShown: BASE_LIVES,   // 기지 HP 게이지 잔상용 (천천히 따라오는 값)
         baseFlash: 0,          // 기지 피격 번쩍임 타이머
@@ -3198,7 +3391,7 @@
 
         // 웨이브 클리어
         if (state.status === 'wave' && state.spawnIdx >= state.spawnEvents.length && state.enemies.length === 0) {
-          var bonus = 20 + state.wave * 4;
+          var bonus = 4 + state.wave;   // td3: 골드 1/5 경제 (기존 20+wave*4 → 4+wave)
           state.gold += bonus;
           state.wave += 1;
           state.status = 'ready';
@@ -3255,7 +3448,7 @@
       }
 
       function resetGame() {
-        state.gold = 180;
+        state.gold = 36;
         state.lives = BASE_LIVES;
         state.hpShown = BASE_LIVES;
         state.baseFlash = 0;
@@ -3746,7 +3939,7 @@
           rr(ctx, selT.c * CELL + 3, selT.r * CELL + 3, CELL - 6, CELL - 6, 10);
           ctx.stroke();
           ctx.restore();
-          if (selT.level < 3) {
+          if (selT.level < 5) {
             var upBob = Math.sin(state.simTime * 5) * 2;
             ctx.save();
             ctx.translate(selT.x, selT.y - CELL * 0.98 + upBob);
@@ -4104,6 +4297,7 @@
           };
         },
         sfxReset: function () { TDSFX.reset(); },
+        advance: function (sec) { var n = Math.round((Number(sec) || 0) / STEP); for (var i = 0; i < n; i++) { if (state.status === 'over') break; step(STEP); } },
         spawnFx: function (kind, x, y) {
           if (kind === 'boom') fxExplosion(x, y, 60, 1, x - 10, y);
           else if (kind === 'sparks') spawnSparks(x, y, 8, '#ffe27a', 180, 0.3);
