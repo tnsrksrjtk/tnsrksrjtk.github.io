@@ -4116,3 +4116,123 @@ body.game-zoomed .td-footer{max-width:min(100%, calc((100dvh - 230px) * 2)) !imp
 .result-overlay .ov-actions.has-resume{flex-direction:column;align-items:stretch;width:100%;max-width:270px;gap:8px}
 .result-overlay .ov-actions.has-resume .btn{width:100%}
 .result-overlay .ov-actions .btn[hidden]{display:none}
+
+
+/* ═══════════════════════════════════════════════════════════════════════
+   2026-12-23 — 🖥️ 전체화면(큰 화면)에서 화면이 잘리지 않도록
+   · body.fs-on: 네이티브 전체화면(#game-view:fullscreen)과 줌 폴백(.game-zoomed) 공통 상태
+     (app.js가 전체화면 진입/종료 때 body.fs-on 을 붙이고 뗀다)
+   · #game-view 를 100dvh 안의 flex column 으로: 상단바 → (HUD/제목 → 게임판 → 조작/설명) → 하단 버튼키 바
+   · 게임판 폭과 넘치는 패널 배율은 app.js fitFsLayout() 이 실제 높이를 재서 맞춘다
+   ═══════════════════════════════════════════════════════════════════════ */
+body.fs-on{overflow:hidden !important}
+body.fs-on #game-view{
+  position:fixed !important; inset:0 !important; z-index:200 !important;
+  display:flex !important; flex-direction:column !important; align-items:stretch !important;
+  width:100vw !important; height:100vh !important; height:100dvh !important;
+  max-height:100dvh !important; min-height:0 !important;
+  margin:0 !important; overflow:hidden !important; box-sizing:border-box !important;
+  padding:2px 8px 6px !important;
+}
+body.fs-on #game-view > .game-topbar{
+  flex:0 0 auto !important; display:flex !important; align-items:center !important; gap:8px !important;
+  width:100% !important; max-width:none !important; margin:0 !important; padding:0 !important; min-height:0 !important;
+}
+body.fs-on #game-view > .game-topbar .back-link,
+body.fs-on #game-view > .game-topbar .fullscreen-btn{
+  min-height:32px !important; padding:4px 12px !important; font-size:12.5px !important; line-height:1.1 !important;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+body.fs-on #game-view > .game-topbar .sound-ctl{padding:2px 8px 2px 3px !important}
+body.fs-on #game-view > .game-topbar .sound-btn{width:26px !important; height:26px !important; font-size:13px !important}
+body.fs-on #game-view > .game-topbar .sound-range{width:70px !important}
+body.fs-on #game-view > .mame-cab{
+  flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column !important;
+  width:100% !important; max-width:none !important; margin:3px 0 0 !important; padding:4px !important;
+  overflow:hidden !important; box-sizing:border-box !important; border-radius:14px !important; border-width:2px !important;
+  box-shadow:0 3px 0 #10174d !important;
+}
+body.fs-on #game-view .mame-marquee,
+body.fs-on #game-view .mame-deck{display:none !important}
+body.fs-on #game-view .mame-screen{
+  flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column !important;
+  overflow:hidden !important; padding:4px !important; box-sizing:border-box !important;
+  border-width:2px !important; border-radius:11px !important;
+}
+body.fs-on #game-view #game-mount{
+  flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column !important;
+  overflow:hidden !important; width:100% !important;
+}
+body.fs-on #game-view #game-mount .game-shell{
+  flex:1 1 auto !important; min-height:0 !important; display:flex !important; flex-direction:column !important;
+  width:100% !important; max-width:none !important; height:100% !important; overflow:hidden !important; margin:0 !important;
+}
+body.fs-on #game-view .game-shell > .game-head{
+  flex:0 0 auto !important; margin:0 0 2px !important; min-height:0 !important;
+}
+body.fs-on #game-view .game-shell > .game-head h1{font-size:15px !important; line-height:1.2 !important}
+body.fs-on #game-view .game-shell > .game-head .sub{font-size:11px !important; line-height:1.2 !important}
+body.fs-on #game-view .game-shell > .hud.game-hudbar{
+  flex:0 0 auto !important; margin:0 0 3px !important;
+  padding:2px 6px !important; gap:4px !important; border-width:1.5px !important; border-radius:9px !important;
+  box-shadow:0 1px 0 rgba(8,12,40,.72) !important;
+}
+body.fs-on #game-view .game-shell > .hud.game-hudbar .pill{
+  padding:1px 8px !important; border-width:1.5px !important; border-radius:7px !important; box-shadow:0 1px 0 #10174d !important;
+}
+body.fs-on #game-view .game-shell > .hud.game-hudbar .pill .lbl{font-size:10.5px !important; line-height:1.15 !important}
+body.fs-on #game-view .game-shell > .hud.game-hudbar .pill .val{font-size:16px !important; line-height:1.15 !important}
+body.fs-on #game-view .game-shell > .hud.game-hudbar .pill .val.ac-hearts{font-size:14px !important}
+body.fs-on #game-view .game-shell > [class*="-root"]{flex:1 1 auto !important; min-height:0 !important}
+/* flex column 이 된 게임 영역에서 자식들이 제멋대로 눌리지 않게(크기는 app.js 가 맞춘다) */
+body.fs-on #game-view .game-shell > [class*="-root"] > *,
+body.fs-on #game-view .wd-root > .wd-main > *,
+body.fs-on #game-view .wd-root > .wd-side > *{flex-shrink:0 !important}
+/* 전체화면에서는 게임판 아래 버튼키 안내 바가 .mame-screen 의 마지막 flex 항목 */
+body.fs-on #game-view .mame-screen > #game-guide.one-line,
+body.fs-on #game-view #game-guide.one-line{
+  display:flex !important; flex:0 0 auto !important; visibility:visible !important;
+  align-items:center !important; justify-content:center !important; gap:5px !important;
+  width:100% !important; max-width:none !important; max-height:none !important; margin:3px 0 0 !important;
+  padding:3px 10px !important; min-height:0 !important; overflow:visible !important;
+  background:rgba(9,15,45,.62) !important; border:1.5px dashed rgba(160,190,255,.48) !important; border-radius:9px !important;
+  box-shadow:none !important; color:#eaf0ff !important;
+  font-size:12px !important; font-weight:800 !important; line-height:1.35 !important;
+  text-align:center !important; white-space:normal !important; box-sizing:border-box !important;
+}
+body.fs-on #game-view #game-guide.one-line .guide-line{display:inline !important}
+@media (max-width:680px){
+  body.fs-on #game-view{padding:2px 5px 5px !important}
+  body.fs-on #game-view > .game-topbar .back-link,
+  body.fs-on #game-view > .game-topbar .fullscreen-btn{min-height:40px !important; min-width:92px; padding:4px 10px !important}
+  body.fs-on #game-view > .game-topbar .sound-ctl{padding:2px 6px 2px 3px !important}
+  body.fs-on #game-view .mame-cab{margin-top:2px !important; padding:3px !important; border-radius:12px !important}
+  body.fs-on #game-view .mame-screen{padding:3px !important; border-radius:10px !important}
+  body.fs-on #game-view .game-shell > .game-head h1{font-size:13.5px !important}
+  body.fs-on #game-view .game-shell > .hud.game-hudbar .pill .lbl{font-size:9.5px !important}
+  body.fs-on #game-view .game-shell > .hud.game-hudbar .pill .val{font-size:14px !important}
+  body.fs-on #game-view .mame-screen > #game-guide.one-line,
+  body.fs-on #game-view #game-guide.one-line{font-size:11px !important; padding:3px 8px !important}
+}
+/* 큰 화면에서만 숨겨지던 설명(힌트·범례)도 다시 보이게 (만일 게임 쪽 스타일이 숨겨 둔 경우 대비) */
+body.fs-on #game-view #game-mount .dp-hint,
+body.fs-on #game-view #game-mount .bp-hint,
+body.fs-on #game-view #game-mount .mg-hint,
+body.fs-on #game-view #game-mount .oc-hint,
+body.fs-on #game-view #game-mount .tt-hint,
+body.fs-on #game-view #game-mount .ao-hint,
+body.fs-on #game-view #game-mount .zr-hint{display:block !important; visibility:visible !important; height:auto}
+/* 전체화면에서 사막의 왕자·버블 팝의 오른쪽 조작칸(190px)이 버튼 폭보다 좁아 잘리던 문제 보정 */
+body.fs-on #game-view .dp-root,
+body.fs-on #game-view .bp-root{grid-template-columns:minmax(0,1fr) clamp(212px,17vw,240px) !important}
+@media (max-width:859px){
+  body.fs-on #game-view .dp-root,
+  body.fs-on #game-view .bp-root{grid-template-columns:none !important}
+}
+/* 전체화면에서 테트리스(자체 전체화면 규칙이 375px·248px 고정)를 화면 크기에 맞춰 확장 */
+body.fs-on #game-view .tt-root{grid-template-columns:minmax(0,1fr) clamp(220px,16vw,300px) !important}
+@media (max-width:859px){
+  body.fs-on #game-view .tt-root{display:flex !important; flex-direction:column !important; align-items:center !important; gap:7px !important}
+  body.fs-on #game-view .tt-root > .tt-side{display:contents !important}
+  body.fs-on #game-view .tt-root > .tt-stage-wrap{order:0; margin:0 auto}
+}
