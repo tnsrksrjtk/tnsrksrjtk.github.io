@@ -1824,6 +1824,15 @@
     if (!guideAnchor) {
       guideAnchor = { parent: guideEl.parentNode, next: guideEl.nextSibling };
     }
+    /* 전체화면에서는 버튼키 안내를 게임 화면 맨 아래 한 줄 바(.mame-screen 마지막 항목)로 */
+    if (document.body.classList.contains('fs-on')) {
+      var screenEl = document.querySelector('#mame-cab .mame-screen');
+      if (screenEl) {
+        if (guideEl.parentNode !== screenEl) screenEl.appendChild(guideEl);
+        guideEl.classList.add('in-panel');
+        return;
+      }
+    }
     var wide = !!(wideQuery && wideQuery.matches);
     var rootEl = gameRootEl();
     if (wide && rootEl && currentId && currentId !== 'home') {
@@ -1863,6 +1872,358 @@
     var on = (fsElement() && fsElement() === $('game-view')) || document.body.classList.contains('game-zoomed');
     btn.textContent = on ? '✕ 원래 크기' : '⛶ 큰 화면';
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    fsSyncMode();
+  }
+
+  /* ── 전체화면(큰 화면) 자동 맞춤 ─────────────────────────────
+     전체화면에서는 화면 높이(100dvh)가 정해져 있으므로,
+     상단바·제목·HUD·하단 버튼키 바를 뺀 나머지 공간에
+     게임판(캔버스)은 비율 그대로 최대한 크게, 오른쪽 조작 패널·설명은
+     잘리지 않게 배율(zoom)을 줄여 한 화면에 모두 들어가게 한다. */
+  var fsFitTimer = 0;
+  var fsLastFit = 0;
+  var fsTouched = [];
+  var fsObs = null;
+
+  function fsTrack(el, prop, val) {
+    if (!el || !el.style) return;
+    el.style.setProperty(prop, val, 'important');
+    for (var i = 0; i < fsTouched.length; i++) {
+      if (fsTouched[i].el === el && fsTouched[i].prop === prop) return;
+    }
+    fsTouched.push({ el: el, prop: prop });
+  }
+  function fsUntrack(el, prop) {
+    for (var i = fsTouched.length - 1; i >= 0; i--) {
+      if (fsTouched[i].el === el && fsTouched[i].prop === prop) {
+        try { el.style.removeProperty(prop); } catch (e) {}
+        fsTouched.splice(i, 1);
+      }
+    }
+  }
+  function fsResetTouched() {
+    for (var i = 0; i < fsTouched.length; i++) {
+      try { fsTouched[i].el.style.removeProperty(fsTouched[i].prop); } catch (e) {}
+    }
+    fsTouched = [];
+  }
+  function fsVisible(el) {
+    if (!el || !el.getBoundingClientRect) return false;
+    var cs = window.getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 1 && r.height > 1;
+  }
+  var FS_STAGE_RE = /(^|\s)([a-z0-9]+-stage-wrap|ms-wrap|sp3-wrap)(\s|$)/;
+  function fsFindStage(root) {
+    var kids = root.children, i;
+    for (i = 0; i < kids.length; i++) {
+      if (FS_STAGE_RE.test(kids[i].className || '') && fsVisible(kids[i])) return kids[i];
+    }
+    var nested = root.querySelector('.ft-stage-wrap');
+    if (nested && fsVisible(nested)) return nested;
+    var board = root.querySelector('.wd-board');
+    if (board && fsVisible(board)) return board;
+    return null;
+  }
+  function fsFlowItems(root) {
+    var out = [];
+    (function walk(el) {
+      for (var i = 0; i < el.children.length; i++) {
+        var c = el.children[i];
+        var cls = typeof c.className === 'string' ? c.className : '';
+        if (c.id === 'game-guide' || /game-guide|result-overlay/.test(cls)) continue;
+        var cs = window.getComputedStyle(c);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        if (cs.position === 'absolute' || cs.position === 'fixed') continue;
+        if (cs.display === 'contents') { walk(c); continue; }
+        var r = c.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) continue;
+        out.push(c);
+      }
+    })(root);
+    return out;
+  }
+  function fsContentBottom(items) {
+    var m = 0;
+    for (var i = 0; i < items.length; i++) {
+      var r = items[i].getBoundingClientRect();
+      if (r.bottom > m) m = r.bottom;
+    }
+    return m;
+  }
+  function fsSetZoom(els, z) {
+    for (var i = 0; i < els.length; i++) {
+      if (z >= 0.995) fsUntrack(els[i], 'zoom');
+      else fsTrack(els[i], 'zoom', Math.max(0.25, z).toFixed(3));
+    }
+  }
+  function fsAspect(stage) {
+    var cs = window.getComputedStyle(stage);
+    var ar = (cs.aspectRatio || 'auto').trim();
+    var r = 0;
+    if (ar && ar !== 'auto') {
+      if (ar.indexOf('/') >= 0) {
+        var p = ar.split('/');
+        var a = parseFloat(p[0]), b = parseFloat(p[1]);
+        if (a > 0 && b > 0) r = a / b;
+      } else {
+        var v = parseFloat(ar);
+        if (v > 0) r = v;
+      }
+    }
+    if (!r) {
+      var rect = stage.getBoundingClientRect();
+      if (rect.width > 1 && rect.height > 1) r = rect.width / rect.height;
+    }
+    return r || 1.6;
+  }
+  function fsFitWidth(stage, availH, availW) {
+    if (availH < 40) availH = 40;
+    var cs = window.getComputedStyle(stage);
+    var r = fsAspect(stage);
+    var w;
+    if (cs.boxSizing === 'border-box' || (cs.aspectRatio || 'auto') === 'auto') {
+      w = availH * r;
+    } else {
+      var bx = (parseFloat(cs.borderLeftWidth) || 0) + (parseFloat(cs.borderRightWidth) || 0) +
+               (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+      var by = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0) +
+               (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+      w = (availH - by) * r + bx;
+    }
+    if (w > availW) w = availW;
+    return Math.max(60, Math.floor(w));
+  }
+  function fsApplyStageWidth(root, stage, w) {
+    w = Math.max(120, Math.floor(w));
+    if (root.classList.contains('zr-root')) { fsTrack(root, '--zr-vw', w + 'px'); return; }
+    if (stage.classList.contains('wd-board')) return;  /* 낱말퍼즐 판 크기는 --cell 로 정해진다 */
+    fsTrack(stage, 'max-width', w + 'px');
+  }
+  function fsZoomToFit(els, limitTop, limitBottom, minZoom, maxIter) {
+    if (!els || !els.length) return 1;
+    minZoom = minZoom || 0.4;
+    maxIter = maxIter || 5;
+    var budget = limitBottom - limitTop;
+    if (budget <= 0) return 1;
+    var zoom = 1;
+    for (var i = 0; i < maxIter; i++) {
+      var extent = fsContentBottom(els) - limitTop;
+      if (extent <= budget + 0.5) break;
+      var next = zoom * (budget / extent) * 0.985;
+      if (next >= zoom - 0.004) break;
+      zoom = Math.max(minZoom, next);
+      fsSetZoom(els, zoom);
+    }
+    return zoom;
+  }
+  /* 아주 낮은 화면(폰 가로 전체화면 등)처럼 어떻게 줄여도 한 화면에 안 들어가는 경우:
+     내용이 잘려 닿지 못하는 것보다는 게임 영역 안에서 스크롤이라도 되게 둔다 */
+  function fsAllowScrollIfOver(root, limitBottom) {
+    try {
+      if (fsContentBottom(fsFlowItems(root)) > limitBottom + 1) fsTrack(root, 'overflow-y', 'auto');
+    } catch (e) {}
+  }
+  function fsFitWord(root, rootCS, rootRect, availH, availW, gapRow, limitBottom) {
+    var board = root.querySelector('.wd-board');
+    var side = root.querySelector('.wd-side');
+    if (!board || !fsVisible(board)) return;
+    var isGrid = (rootCS.display === 'grid' || rootCS.display === 'inline-grid');
+    var others = [];
+    if (isGrid) {
+      if (side && fsVisible(side)) others.push(side);
+    } else {
+      [].forEach.call(root.querySelectorAll('.wd-toprow, .wd-tiles, .wd-hintbar, .wd-tabs, .wd-opts'), function (el) {
+        if (fsVisible(el)) others.push(el);
+      });
+    }
+    /* 게임판 높이를 뺀 나머지 공간에 패널을 맞춘다 (게임판은 그대로 두고, 패널만 zoom) */
+    fsZoomToFit(others, rootRect.top, limitBottom, 0.38, 10);
+    /* 그래도 남는 넘침이 있으면 게임판 말고 나머지 패널을 한 번 더 조인다 */
+    var guard = 0;
+    while (fsContentBottom(fsFlowItems(root)) > limitBottom + 1 && guard++ < 4) {
+      var z = 1;
+      for (var i = 0; i < others.length; i++) {
+        var cz = parseFloat(window.getComputedStyle(others[i]).zoom) || 1;
+        if (cz < z) z = cz;
+      }
+      if (z <= 0.38) break;
+      fsSetZoom(others, Math.max(0.38, z * 0.94));
+    }
+  }
+  function fsFit() {
+    fsFitTimer = 0;
+    fsLastFit = Date.now();
+    try { fsFitCore(); } catch (e) { if (window.console) console.error(e); }
+  }
+  function fsFitCore() {
+    if (!document.body.classList.contains('fs-on')) return;
+    var view = $('game-view'), mount = $('game-mount'), root = gameRootEl();
+    if (!view || !mount || !root) return;
+    fsResetTouched();
+    if (!fsVisible(root)) return;
+    var rootRect = root.getBoundingClientRect();
+    var mountRect = mount.getBoundingClientRect();
+    var availH = Math.floor(mountRect.bottom - rootRect.top);
+    var availW = Math.floor(rootRect.width);
+    if (availH < 60 || availW < 80) return;
+    var rootCS = window.getComputedStyle(root);
+    var gapRow = parseFloat(rootCS.rowGap) || 0;
+    var limitBottom = rootRect.top + availH;
+
+    /* 좀비 로드: PC 는 --zr-vw 하나로 캔버스·정비 시트 폭이 함께 정해지고,
+       모바일은 두 요소가 width:100% 라 max-width 로 줄인다 → 이분 탐색으로 최대 폭 */
+    if (root.classList.contains('zr-root')) {
+      var zrWide = !!(wideQuery && wideQuery.matches);
+      var zrTargets = [root.querySelector('.zr-stage-wrap'), root.querySelector('.zr-gsheet')].filter(function (e) { return e && fsVisible(e); });
+      var lo = 140, hi = Math.max(140, availW), best = lo;
+      for (var bi = 0; bi < 9; bi++) {
+        var mid = Math.round((lo + hi) / 2);
+        if (zrWide) fsTrack(root, '--zr-vw', mid + 'px');
+        else for (var zt = 0; zt < zrTargets.length; zt++) fsTrack(zrTargets[zt], 'max-width', mid + 'px');
+        if (fsContentBottom(fsFlowItems(root)) <= limitBottom + 0.5) { best = mid; lo = mid; }
+        else hi = mid;
+        if (hi - lo <= 2) break;
+      }
+      if (zrWide) fsTrack(root, '--zr-vw', best + 'px');
+      else for (var zt2 = 0; zt2 < zrTargets.length; zt2++) fsTrack(zrTargets[zt2], 'max-width', best + 'px');
+      fsAllowScrollIfOver(root, limitBottom);
+      return;
+    }
+
+    /* 낱말퍼즐: 글자판 크기는 word.js 가 창 높이에 맞춰 정하므로,
+       여기서는 오른쪽 타일·옵션 패널(모바일은 판 아래 패널들)만 zoom 으로 맞춘다 */
+    if (root.classList.contains('wd-root')) {
+      fsFitWord(root, rootCS, rootRect, availH, availW, gapRow, limitBottom);
+      fsAllowScrollIfOver(root, limitBottom);
+      return;
+    }
+
+    var stage = fsFindStage(root);
+    if (!stage) {
+      fsZoomToFit(fsFlowItems(root), rootRect.top, limitBottom, 0.45);
+      fsAllowScrollIfOver(root, limitBottom);
+      return;
+    }
+    /* 게임판을 담고 있는 root 자식(그리드의 행·열 배치 기준) */
+    var stageCol = stage;
+    if (stage.parentElement !== root) {
+      var p = stage.parentElement;
+      while (p && p.parentElement !== root) p = p.parentElement;
+      if (p && p !== root) stageCol = p;
+    }
+    var items = fsFlowItems(root);
+    if (items.indexOf(stageCol) < 0) {
+      stageCol = stage;
+      if (items.indexOf(stageCol) < 0) items.unshift(stageCol);
+    }
+    var others = items.filter(function (c) { return c !== stageCol; });
+    var stageColRect = stageCol.getBoundingClientRect();
+    var gridCols = (rootCS.display === 'grid' || rootCS.display === 'inline-grid')
+      ? (rootCS.gridTemplateColumns || '').split(' ').filter(function (x) { return parseFloat(x) > 0; }).map(parseFloat)
+      : [];
+    var isGrid2 = gridCols.length >= 2 && stageColRect.width < availW * 0.94;
+
+    if (isGrid2) {
+      var aside = [], below = [];
+      for (var i = 0; i < others.length; i++) {
+        var rr = others[i].getBoundingClientRect();
+        if (rr.left >= stageColRect.right - 2) aside.push(others[i]);
+        else below.push(others[i]);
+      }
+      var belowH = 0;
+      if (below.length) {
+        var bTop = Infinity, bBot = -Infinity;
+        for (var j = 0; j < below.length; j++) {
+          var br = below[j].getBoundingClientRect();
+          if (br.top < bTop) bTop = br.top;
+          if (br.bottom > bBot) bBot = br.bottom;
+        }
+        belowH = Math.max(0, Math.ceil(bBot - bTop)) + gapRow;
+      }
+      var stageZoneBottom = limitBottom - belowH;
+      fsZoomToFit(aside, rootRect.top, stageZoneBottom, 0.42);
+      var stageAvailH = stageZoneBottom - rootRect.top;
+      var colW = Math.min(availW, Math.floor(gridCols[0]) || Math.floor(stageColRect.width));
+      fsApplyStageWidth(root, stage, fsFitWidth(stage, stageAvailH, colW));
+      var guard = 0, overflow = fsContentBottom(items) - limitBottom;
+      while (overflow > 1 && guard++ < 4) {
+        var sr = stage.getBoundingClientRect();
+        if (sr.height < 40) break;
+        fsApplyStageWidth(root, stage, Math.max(100, Math.floor(sr.width - overflow * (sr.width / sr.height) - 2)));
+        overflow = fsContentBottom(items) - limitBottom;
+      }
+      fsAllowScrollIfOver(root, limitBottom);
+    } else {
+      var minStageH = Math.max(110, Math.min(Math.round(availH * 0.4), 260));
+      var zoom = 1;
+      var zoomOthers = others.slice();
+      for (var k = 0; k < 4; k++) {
+        var oh = 0;
+        for (var m = 0; m < zoomOthers.length; m++) oh += zoomOthers[m].getBoundingClientRect().height;
+        var gaps = gapRow * Math.max(0, zoomOthers.length);
+        if (availH - oh - gaps >= minStageH || oh <= 0) break;
+        var need = Math.max(60, availH - minStageH - gaps);
+        var nz = zoom * (need / oh) * 0.99;
+        if (nz >= zoom - 0.004) break;
+        zoom = Math.max(0.35, nz);
+        fsSetZoom(zoomOthers, zoom);
+      }
+      var oh2 = 0;
+      for (var m2 = 0; m2 < zoomOthers.length; m2++) oh2 += zoomOthers[m2].getBoundingClientRect().height;
+      var stageBudget2 = availH - oh2 - gapRow * Math.max(0, zoomOthers.length);
+      fsApplyStageWidth(root, stage, fsFitWidth(stage, Math.max(80, stageBudget2), availW));
+      var guard2 = 0, over2 = fsContentBottom(items) - limitBottom;
+      while (over2 > 1 && guard2++ < 5) {
+        var sr2 = stage.getBoundingClientRect();
+        if (sr2.height < 40) break;
+        fsApplyStageWidth(root, stage, Math.max(100, Math.floor(sr2.width - over2 * (sr2.width / sr2.height) - 2)));
+        over2 = fsContentBottom(items) - limitBottom;
+      }
+      fsAllowScrollIfOver(root, limitBottom);
+    }
+  }
+  function fsScheduleFit() {
+    if (!document.body.classList.contains('fs-on')) return;
+    /* 이미 예약된 맞춤이 있으면 그대로 둔다.
+       게임이 애니메이션으로 class 를 계속 바꿔도 타이머가 무한히 미뤄지지 않게. */
+    if (fsFitTimer) return;
+    var since = Date.now() - fsLastFit;
+    var wait = since < 400 ? (400 - since) : 40;
+    fsFitTimer = window.setTimeout(fsFit, Math.max(30, wait));
+  }
+  function fsObserve() {
+    fsUnobserve();
+    if (!window.MutationObserver) return;
+    var root = gameRootEl();
+    if (!root) return;
+    fsObs = new MutationObserver(function () {
+      if (document.body.classList.contains('fs-on')) fsScheduleFit();
+    });
+    fsObs.observe(root, { attributes: true, attributeFilter: ['class', 'hidden'], subtree: true, childList: true });
+  }
+  function fsUnobserve() {
+    if (fsObs) { try { fsObs.disconnect(); } catch (e) {} }
+    fsObs = null;
+  }
+  function fsSyncMode() {
+    var view = $('game-view');
+    var on = !!view && (fsElement() === view || document.body.classList.contains('game-zoomed')) &&
+             !!currentId && currentId !== 'home';
+    var has = document.body.classList.contains('fs-on');
+    if (on === has) { if (on) fsScheduleFit(); return; }
+    document.body.classList.toggle('fs-on', on);
+    fsResetTouched();
+    placeGuide();
+    if (on) {
+      fsObserve();
+      fsScheduleFit();
+      window.setTimeout(function () { if (document.body.classList.contains('fs-on')) fsScheduleFit(); }, 260);
+      window.setTimeout(function () { if (document.body.classList.contains('fs-on')) fsScheduleFit(); }, 700);
+    } else {
+      fsUnobserve();
+    }
   }
   var fsSeq = 0;               // 늦게 도착한 전체화면 요청/타이머를 무효화하는 토큰
   function toggleZoomClass() {
@@ -2110,6 +2471,16 @@
     document.addEventListener('fullscreenchange', onFsChange);
     document.addEventListener('webkitfullscreenchange', onFsChange);
     document.addEventListener('msfullscreenchange', onFsChange);
+    /* 전체화면(큰 화면) 중 창 크기·방향이 바뀌면 게임판·패널을 다시 맞춘다 */
+    window.addEventListener('resize', function () {
+      if (document.body.classList.contains('fs-on')) fsScheduleFit();
+    });
+    window.addEventListener('orientationchange', function () {
+      if (document.body.classList.contains('fs-on')) {
+        fsScheduleFit();
+        window.setTimeout(function () { if (document.body.classList.contains('fs-on')) fsScheduleFit(); }, 220);
+      }
+    });
     if (window.matchMedia) {
       wideQuery = window.matchMedia('(min-width: 860px)');
       if (wideQuery.addEventListener) wideQuery.addEventListener('change', placeGuide);
