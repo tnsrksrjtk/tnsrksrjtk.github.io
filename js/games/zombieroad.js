@@ -9358,6 +9358,11 @@
     S.shopPaused = false; S.shopView = null;
     save = loadSave();
     if (migratedSave) { migratedSave = false; saveGame(); }
+    /* zr13: 나가기 저장 스냅샷으로 최고 거리가 올라갔을 수 있어 홈 카드용 최고 기록 키도 맞춘다 */
+    try {
+      var bo = bestOverall();
+      if (bo > (Number(Arcade.storage.get(BEST_KEY, 0)) || 0)) Arcade.storage.set(BEST_KEY, bo);
+    } catch (e) {}
     ST = buildStageData(save.stage);
     resetIdleCar();
     bindEvents();
@@ -9365,7 +9370,73 @@
     updateHud();
     render();
     S.rafId = requestAnimationFrame(loop);
-    return { destroy: destroy };
+    return { destroy: destroy, save: saveHooks() };
+  }
+
+  /* ── zr13: 나가기 저장 팝업 훅 (app.js 공통 "현재 진행을 저장할까요?" 모달) ──
+     다른 5종(버블 팝·사막의 왕자·스카이 윙·타워 디펜스·월척 낚시)과 같은 공통 모달을
+     쓰기 위해 mount() 반환값의 save 훅으로 연결한다.
+     · 저장하고 나가기 → 주행 중이면 아직 정산되지 않은 이번 판 코인·최고 거리·처치 수를
+       반영한 세이브 스냅샷을 zombieroad_save 에 기록한다(차량·부품·도색·스테이지·날짜 포함).
+     · 그냥 나가기 → 스냅샷을 쓰지 않으므로 미정산 이번 판 코인만 버리고,
+       이미 저장된 차량·업그레이드·누적 코인은 그대로 남는다.
+     · 재진입 시에는 저장된 세이브로 정비소(차고)에서 안전하게 시작한다. */
+  function saveHasProgress() {
+    return !!(S.mounted && !S.destroyed && (S.mode === 'garage' || S.mode === 'running' || S.mode === 'ended'));
+  }
+  function saveSnapshot() {
+    var sv;
+    try { sv = JSON.parse(JSON.stringify(save)); } catch (e) { sv = null; }
+    if (!sv || typeof sv !== 'object') sv = defaultSave();
+    sv.saveVer = SAVE_VER;
+    sv.coins = Math.max(0, Math.floor(Number(sv.coins) || 0));
+    if (S.mode === 'running' && S.run && S.car) {
+      /* 아직 장부에 정산되지 않은 이번 판 코인을 합산한다 */
+      sv.coins += Math.max(0, Math.floor(Number(S.run.coins) || 0));
+      var distM = 0;
+      try { distM = clamp(Math.floor((S.car.x - START_X) / PPM), 0, ST.meta.goalM); } catch (e2) { distM = 0; }
+      if (ST && ST.meta) {
+        var sk = escapeStage(ST.meta.n);
+        if (!sv.stats) sv.stats = {};
+        if (!sv.stats[sk]) sv.stats[sk] = { best: 0, clears: 0 };
+        if (distM > (Number(sv.stats[sk].best) || 0)) sv.stats[sk].best = distM;
+      }
+      sv.totalKills = Math.max(0, Math.floor(Number(sv.totalKills) || 0)) + Math.max(0, Math.floor(Number(S.run.kills) || 0));
+    }
+    return sv;
+  }
+  function saveSummary(sv) {
+    if (!sv) return '';
+    var v = VEHICLES[sv.car] || VEHICLES.compact;
+    var out = '🪙 ' + fmtNum(Number(sv.coins) || 0) + ' · ' + (v.emoji || '🚗') + ' ' + (v.name || '경차') + ' · 스테이지 ' + (Number(sv.stage) || 1);
+    if (S.mode === 'running' && S.run && S.car && ST && ST.meta) {
+      var dm = 0;
+      try { dm = clamp(Math.floor((S.car.x - START_X) / PPM), 0, ST.meta.goalM); } catch (e) { dm = 0; }
+      out += ' · 주행 ' + fmtNum(dm) + 'm';
+    }
+    return out;
+  }
+  function saveLoadState(sv) {
+    if (!sv || typeof sv !== 'object') return false;
+    try { Arcade.storage.set(SAVE_KEY, sv); } catch (e) { return false; }
+    save = loadSave();
+    ST = buildStageData(save.stage);
+    S.shopView = null; S.activeTab = 'garage';
+    resetIdleCar();
+    renderPanel(); updateHud();
+    return true;
+  }
+  function saveHooks() {
+    return {
+      key: SAVE_KEY,
+      hasProgress: saveHasProgress,
+      getState: saveSnapshot,
+      summary: saveSummary,
+      load: saveLoadState,
+      clear: function () {},
+      saved: function () { return null; },
+      wantsEntryPrompt: function () { return false; }
+    };
   }
 
   /* ── 테스트 후크 (운영 빌드에서는 비활성) ───────────────────────── */
