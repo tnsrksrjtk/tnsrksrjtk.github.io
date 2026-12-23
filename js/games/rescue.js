@@ -16,7 +16,7 @@
 
   /* ── 논리 좌표 430×690 (기존 세로 비율 0.623 유지 → 공용 레이아웃 CSS 호환) ── */
   var W = 430, H = 690;
-  var BY = 290;                         // 상단 통로와 퍼즐판의 경계 y (퍼즐판 첫 줄 상단)
+  var BY = 274;                         // 상단 통로와 퍼즐판의 경계 y (퍼즐판 7~9행이 들어가도록 통로를 살짝 컴팩트하게)
   var CX0 = 14, CX1 = 416, CY0 = 8;     // 상단 통로 외벽
   var BEST_KEY = 'best_rescue';
   var TAU = Math.PI * 2;
@@ -24,6 +24,14 @@
   var GRAV = 1500;
   var SURGE_TIME = 2.4;                 // 남은 횟수 0 → 위협이 덮치기까지의 유예(자갈이 쏟아지는 동안은 멈춤)
   var PLAT = { x0: 326, x1: 412, y: 110, px: 372 };
+
+  /* 탈출 연출 타임라인(초) — 문이 먼저 활짝 열린 뒤 공주가 천천히 미끄러져 들어간다 */
+  var WIN_DOOR_T = 0.65;                // 0 → 문짝이 활짝 열림
+  var WIN_HOP_START = 0.9;              // 활짝 열린 문·황금빛을 보여 준 뒤(0.65~0.9) 출발
+  var WIN_HOP_END = 1.25;               // 발판 → 통로 입구로 폴짝 (0.35초)
+  var WIN_SLIDE_END = 3.25;             // 빈 칸 통로를 타고 천천히 미끄럼 (2.0초)
+  var WIN_ENTER_END = 3.75;             // 열린 문 안으로 쏙 (0.5초)
+  var WIN_CLEAR_T = 3.85;               // 클리어 오버레이
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -71,34 +79,34 @@
   var STAGES = [
     { name: '원형 성채', hint: '거대 슬라임을 피해 탈출!', chaser: 'slime', chaserName: '거대 슬라임',
       shape: 'bowl', track: [[56, 94], [326, 110]],
-      cols: 7, rows: 6, cell: 48, colors: 4, moves: 12, goal: 28, pebbles: 44, seed: 1101, openCols: [0, 1, 2, 3, 4, 5, 6] },
+      cols: 7, rows: 7, cell: 43, colors: 4, moves: 12, goal: 28, pebbles: 44, seed: 1101, openCols: [0, 1, 2, 3, 4, 5, 6] },
     { name: '깔때기 회랑', hint: '데굴데굴 바위를 피해 탈출!', chaser: 'boulder', chaserName: '거대 바위',
       shape: 'funnel', track: [[56, 92], [140, 102], [230, 94], [326, 110]],
-      cols: 8, rows: 6, cell: 44, colors: 4, moves: 12, goal: 32, pebbles: 46, seed: 1202, openCols: [2, 3, 4, 5] },
+      cols: 8, rows: 8, cell: 38, colors: 4, moves: 13, goal: 32, pebbles: 46, seed: 1202, openCols: [2, 3, 4, 5] },
     { name: 'S자 미끄럼 성벽', hint: '밀려오는 파도를 피해 탈출!', chaser: 'wave', chaserName: '푸른 파도',
       shape: 's', track: [[56, 98], [130, 88], [210, 104], [290, 90], [326, 110]],
-      cols: 8, rows: 6, cell: 44, colors: 4, moves: 12, goal: 32, pebbles: 46, seed: 1303, openCols: [0, 1, 2, 3, 4, 5, 6, 7] },
+      cols: 8, rows: 8, cell: 38, colors: 4, moves: 13, goal: 32, pebbles: 46, seed: 1303, openCols: [0, 1, 2, 3, 4, 5, 6, 7] },
     { name: '쌍둥이 방', hint: '꼬마 유령 떼를 피해 탈출!', chaser: 'ghosts', chaserName: '꼬마 유령 떼',
       shape: 'y', track: [[56, 94], [150, 102], [250, 92], [326, 110]],
-      cols: 8, rows: 6, cell: 44, colors: 4, moves: 14, goal: 38, pebbles: 48, seed: 1404, openCols: [0, 1, 6, 7] },
+      cols: 8, rows: 8, cell: 38, colors: 4, moves: 16, goal: 38, pebbles: 48, seed: 1404, openCols: [0, 1, 6, 7] },
     { name: '모래시계의 방', hint: '꼬마 용을 피해 탈출!', chaser: 'dragon', chaserName: '심술쟁이 꼬마 용',
       shape: 'hourglass', track: [[56, 98], [140, 88], [230, 102], [310, 92], [326, 110]],
-      cols: 8, rows: 5, cell: 44, colors: 4, moves: 0, timeLimit: 50, goal: 28, pebbles: 40, seed: 1505, openCols: [0, 1, 2, 3, 4, 5, 6, 7] },
+      cols: 8, rows: 8, cell: 38, colors: 4, moves: 0, timeLimit: 55, goal: 28, pebbles: 40, seed: 1505, openCols: [0, 1, 2, 3, 4, 5, 6, 7] },
     { name: '계단식 폭포', hint: '꿀벌 떼를 피해 탈출!', chaser: 'bees', chaserName: '꿀벌 떼',
       shape: 'stairs', track: [[56, 94], [140, 102], [230, 92], [300, 102], [326, 110]],
-      cols: 8, rows: 6, cell: 44, colors: 4, moves: 13, goal: 34, pebbles: 46, seed: 1606, openCols: [0, 1, 2, 3, 4, 5, 6, 7] },
+      cols: 8, rows: 8, cell: 38, colors: 4, moves: 14, goal: 34, pebbles: 46, seed: 1606, openCols: [0, 1, 2, 3, 4, 5, 6, 7] },
     { name: '성탑 나선 계단', hint: '거대 눈덩이를 피해 탈출!', chaser: 'snowball', chaserName: '거대 눈덩이',
       shape: 'spiral', track: [[56, 98], [140, 90], [240, 102], [326, 110]],
-      cols: 9, rows: 6, cell: 40, colors: 4, moves: 14, goal: 34, pebbles: 46, seed: 1707, openCols: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+      cols: 9, rows: 8, cell: 38, colors: 4, moves: 16, goal: 34, pebbles: 46, seed: 1707, openCols: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
     { name: '고리 섬', hint: '모래 폭풍을 피해 탈출!', chaser: 'sandstorm', chaserName: '모래 폭풍',
       shape: 'ring', track: [[56, 94], [150, 102], [260, 92], [326, 110]],
-      cols: 9, rows: 6, cell: 40, colors: 4, moves: 13, goal: 34, pebbles: 46, seed: 1808, openCols: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+      cols: 9, rows: 9, cell: 34, colors: 4, moves: 13, goal: 34, pebbles: 46, seed: 1808, openCols: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
     { name: '지그재그 성벽', hint: '톱니바퀴 수레를 피해 탈출!', chaser: 'gearcart', chaserName: '톱니바퀴 수레',
       shape: 'zigzag', track: [[56, 98], [130, 90], [220, 102], [300, 92], [326, 110]],
-      cols: 9, rows: 6, cell: 40, colors: 5, moves: 15, goal: 34, pebbles: 46, seed: 1909, openCols: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+      cols: 9, rows: 8, cell: 38, colors: 5, moves: 17, goal: 34, pebbles: 46, seed: 1909, openCols: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
     { name: '마왕의 성채', hint: '슬라임 파도를 피해 탈출!', chaser: 'combo', chaserName: '슬라임 파도',
       shape: 'combofinal', track: [[56, 94], [140, 102], [230, 90], [320, 102], [326, 110]],
-      cols: 9, rows: 7, cell: 40, colors: 5, moves: 16, goal: 42, pebbles: 54, seed: 2010, openCols: [2, 3, 4, 5, 6] }
+      cols: 9, rows: 9, cell: 34, colors: 5, moves: 18, goal: 42, pebbles: 54, seed: 2010, openCols: [2, 3, 4, 5, 6] }
   ];
 
   /* ── 모듈 자체 스타일 (밝고 따뜻한 카툰 톤) ───────────────── */
@@ -175,8 +183,8 @@
     var shape = st.shape;
     if (shape === 'bowl') {
       /* 원형/고리형 기본 통로: 아래 모서리가 둥글게 모이며 */
-      poly(qbez([CX0, 236], [CX0, 272], [BX, BY], 6), 5);
-      poly(qbez([CX1, 236], [CX1, 272], [BX + BW, BY], 6), 5);
+      poly(qbez([CX0, 222], [CX0, 256], [BX, BY], 6), 5);
+      poly(qbez([CX1, 222], [CX1, 256], [BX + BW, BY], 6), 5);
     } else if (shape === 'funnel') {
       /* 깔때기: 양쪽 벽이 가운데 4칸 위로 모임 */
       seg(CX0, 184, BX + 2 * cell, BY, 5);
@@ -184,8 +192,8 @@
       plugCells(0, 1); plugCells(cols - 2, cols - 1);
     } else if (shape === 's') {
       /* S자: 위 선반은 오른쪽으로, 아래 선반은 왼쪽으로 떨어짐 */
-      seg(CX0, 150, 296, 184, 5);
-      seg(CX1, 206, 132, 246, 5);
+      seg(CX0, 144, 296, 176, 5);
+      seg(CX1, 200, 132, 236, 5);
     } else if (shape === 'y') {
       /* Y자 양갈래: 가운데 V자 벽으로 좌·우 쌍둥이 방 분리 */
       seg(215, 150, BX + 2 * cell, BY, 5);
@@ -194,29 +202,29 @@
       spawnRects = [{ x0: 22, y0: 117, x1: 202, y1: 142 }, { x0: 228, y0: 117, x1: 408, y1: 142 }];
     } else if (shape === 'hourglass') {
       /* 모래시계: 가운데 목이 좁아졌다 다시 벌어짐 */
-      seg(CX0, 160, 152, 214, 5); seg(152, 214, BX, BY, 5);
-      seg(CX1, 160, 278, 214, 5); seg(278, 214, BX + BW, BY, 5);
+      seg(CX0, 160, 152, 210, 5); seg(152, 210, BX, BY, 5);
+      seg(CX1, 160, 278, 210, 5); seg(278, 210, BX + BW, BY, 5);
     } else if (shape === 'stairs') {
       /* 계단식 폭포: 왼쪽 위에서 오른쪽 아래로 단차를 탕탕 */
-      seg(CX0, 148, 176, 152, 5);
-      seg(176, 190, 262, 196, 5);
-      seg(262, 230, 350, 236, 5);
+      seg(CX0, 144, 176, 148, 5);
+      seg(176, 182, 262, 188, 5);
+      seg(262, 218, 350, 224, 5);
     } else if (shape === 'spiral') {
       /* 성탑 나선 계단: 휘어진 큰 선반 두 개를 돌며 아래로 */
-      poly(qbez([CX0, 142], [180, 142], [280, 178], 12), 5);
-      poly(qbez([CX1, 210], [280, 214], [132, 252], 12), 5);
+      poly(qbez([CX0, 140], [180, 140], [280, 174], 12), 5);
+      poly(qbez([CX1, 204], [280, 208], [132, 238], 12), 5);
     } else if (shape === 'ring') {
       /* 고리형: 가운데 둥근 섬을 좌우로 돌아 합류 */
-      circles.push({ x: 215, y: 206, r: 44 });
+      circles.push({ x: 215, y: 194, r: 40 });
     } else if (shape === 'zigzag') {
       /* 지그재그: 기울어진 선반 세 개를 좌우로 꺾이며 낙하 */
-      seg(CX0, 146, 290, 182, 5);
-      seg(CX1, 220, 120, 256, 5);
+      seg(CX0, 142, 290, 174, 5);
+      seg(CX1, 210, 120, 240, 5);
     } else if (shape === 'combofinal') {
       /* 마왕의 성채: 둥근 섬 + 깔때기 */
-      circles.push({ x: 215, y: 194, r: 30 });
-      seg(CX0, 208, BX + 2 * cell, BY, 5);
-      seg(CX1, 208, BX + (cols - 2) * cell, BY, 5);
+      circles.push({ x: 215, y: 190, r: 30 });
+      seg(CX0, 206, BX + 2 * cell, BY, 5);
+      seg(CX1, 206, BX + (cols - 2) * cell, BY, 5);
       plugCells(0, 1); plugCells(cols - 2, cols - 1);
     }
 
@@ -753,43 +761,87 @@
     }
   }
 
-  /* ── 하단 배출구 + 탈출 문 ───────────────────────────────── */
-  function drawLeaf(ix, iy, iw, ih, side, sc) {
-    /* side: -1 왼쪽 문짝, +1 오른쪽 문짝. sc: 1 닫힘 → 0 활짝 */
+  /* 문짝 한 쪽: 바깥 경첩을 축으로 안쪽으로 활짝 젖혀 열린다 */
+  function drawLeaf(ix, iy, iw, ih, side, open) {
+    /* side: -1 왼쪽 문짝, +1 오른쪽 문짝. open: 0 닫힘 → 1 활짝 */
     var half = iw / 2;
-    var wLeaf = half * Math.max(0.12, sc);
+    var ang = clamp(open, 0, 1) * 1.40;                  // 문이 여는 각도(약 80°)
+    var face = Math.max(0.14, Math.cos(ang));            // 정면으로 보이는 문짝 폭 비율
+    var wLeaf = half * face;
     var x = side < 0 ? ix : ix + iw - wLeaf;
+    /* 문짝 결(나뭇결·판자) */
     var lg = ctx.createLinearGradient(0, iy, 0, iy + ih);
-    lg.addColorStop(0, '#eda968');
+    lg.addColorStop(0, '#f0ad6d');
     lg.addColorStop(0.5, '#c97e3a');
     lg.addColorStop(1, '#9a5822');
     ctx.fillStyle = lg;
     ctx.fillRect(x, iy, wLeaf, ih);
-    ctx.strokeStyle = 'rgba(105,56,18,.5)'; ctx.lineWidth = 1.5;
-    var planks = 3;
-    for (var i = 1; i < planks; i++) {
-      var px = x + (wLeaf * i) / planks;
-      ctx.beginPath(); ctx.moveTo(px, iy); ctx.lineTo(px, iy + ih); ctx.stroke();
-    }
-    /* 문짝 테두리 */
-    ctx.strokeStyle = '#6f3f16'; ctx.lineWidth = 2;
-    ctx.strokeRect(x + 1, iy + 1, wLeaf - 2, ih - 2);
-    if (wLeaf > 16) {
+    if (open < 0.72) {
+      ctx.save();
+      ctx.globalAlpha = clamp((0.72 - open) / 0.3, 0, 1);
+      ctx.strokeStyle = 'rgba(105,56,18,.5)'; ctx.lineWidth = 1.5;
+      var planks = 3;
+      for (var i = 1; i < planks; i++) {
+        var px = x + (wLeaf * i) / planks;
+        ctx.beginPath(); ctx.moveTo(px, iy); ctx.lineTo(px, iy + ih); ctx.stroke();
+      }
+      ctx.strokeStyle = '#6f3f16'; ctx.lineWidth = 2;
+      ctx.strokeRect(x + 1, iy + 1, wLeaf - 2, ih - 2);
       /* 금장 손잡이 */
-      var hx = side < 0 ? x + wLeaf - 7 : x + 7;
-      ctx.fillStyle = '#ffd866'; ctx.strokeStyle = '#8a5510'; ctx.lineWidth = 1.5;
-      ctx.beginPath(); ctx.arc(hx, iy + ih * 0.56, 3.6, 0, TAU); ctx.fill(); ctx.stroke();
+      if (wLeaf > 16) {
+        var hx = side < 0 ? x + wLeaf - 7 : x + 7;
+        ctx.fillStyle = '#ffd866'; ctx.strokeStyle = '#8a5510'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(hx, iy + ih * 0.56, 3.6, 0, TAU); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    /* 열릴수록 두꺼운 모서리면이 밝게 드러난다 */
+    if (open > 0.04) {
+      var edgeW = Math.max(1.5, wLeaf * 0.42 + Math.sin(ang) * 2.2);
+      var ex = side < 0 ? x + wLeaf - edgeW : x;
+      var eg = ctx.createLinearGradient(0, iy, 0, iy + ih);
+      eg.addColorStop(0, '#ffe2a8');
+      eg.addColorStop(0.5, '#f0b467');
+      eg.addColorStop(1, '#b87632');
+      ctx.fillStyle = eg;
+      ctx.fillRect(ex, iy, edgeW, ih);
+      ctx.strokeStyle = 'rgba(96,54,18,.75)'; ctx.lineWidth = 1.4;
+      ctx.strokeRect(x + 0.5, iy + 0.5, wLeaf - 1, ih - 1);
     }
   }
 
   function drawDoor(state, T) {
     var g = state.geom;
-    var w = 92;
+    var w = 96;
     var doorH = clamp(H - 12 - (g.BB + 14) - 10, 62, 96);
     var doorX = W / 2 - w / 2, doorBot = H - 12, doorTop = doorBot - doorH;
     var cx = W / 2;
     g.doorCy = doorTop + doorH * 0.56;
     var open = state.status === 'clear' ? 1 : clamp(state.doorOpen || 0, 0, 1);
+    var gx = clamp(open / 0.75, 0, 1);                    // 문이 75% 이상 열리면 "활짝" 상태
+
+    /* ── 활짝 열렸을 때: 양옆 벽으로 젖혀 붙은 문짝 ── */
+    if (gx > 0.02) {
+      var pw = 6 + gx * 3;
+      var sides = [-1, 1];
+      for (var si = 0; si < 2; si++) {
+        var sd = sides[si];
+        var px = sd < 0 ? doorX - pw : doorX + w;
+        ctx.save();
+        ctx.globalAlpha = gx;
+        var pg = ctx.createLinearGradient(0, doorTop + 8, 0, doorBot);
+        pg.addColorStop(0, '#eda968');
+        pg.addColorStop(0.5, '#c97e3a');
+        pg.addColorStop(1, '#9a5822');
+        rr(ctx, px, doorTop + 10, pw, doorH - 14, 2.5);
+        ctx.fillStyle = pg; ctx.fill();
+        ctx.lineWidth = 1.8; ctx.strokeStyle = '#6f3f16'; ctx.stroke();
+        /* 손잡이 */
+        ctx.fillStyle = '#ffd866'; ctx.strokeStyle = '#8a5510'; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(sd < 0 ? px + pw - 3.4 : px + 3.4, doorTop + doorH * 0.56, 2.6, 0, TAU); ctx.fill(); ctx.stroke();
+        ctx.restore();
+      }
+    }
 
     /* 금빛 아치 문틀 */
     ctx.beginPath();
@@ -815,54 +867,81 @@
     ctx.lineTo(ix + iw, doorBot - 2);
     ctx.closePath();
     ctx.clip();
-    /* 어두운 안쪽 */
-    ctx.fillStyle = '#3a230d';
+    /* 어두운 실내 */
+    ctx.fillStyle = '#2a1707';
     ctx.fillRect(ix, iy, iw, ih + 4);
-    /* 열렸을 때 황금빛 */
-    if (open > 0.02) {
-      var lg = ctx.createRadialGradient(cx, iy + ih * 0.5, 4, cx, iy + ih * 0.6, ih);
-      lg.addColorStop(0, '#fffce8');
-      lg.addColorStop(0.45, '#ffe884');
-      lg.addColorStop(1, '#e8a336');
+    /* 열렸을 때 황금빛 문 너머 */
+    if (open > 0.01) {
+      var lg = ctx.createRadialGradient(cx, iy + ih * 0.55, 3, cx, iy + ih * 0.62, ih * 1.05);
+      lg.addColorStop(0, '#fffdf0');
+      lg.addColorStop(0.38, '#fff2a0');
+      lg.addColorStop(0.75, '#ffcf4e');
+      lg.addColorStop(1, '#e3921c');
       ctx.globalAlpha = open;
       ctx.fillStyle = lg;
       ctx.fillRect(ix, iy, iw, ih + 4);
-      ctx.fillStyle = 'rgba(255,248,210,.55)';
-      for (var i = 0; i < 5; i++) {
-        var ang = -Math.PI / 2 + (i - 2) * 0.38 + Math.sin(T * 2.2 + i) * 0.05;
+      /* 쏟아지는 빛줄기 */
+      ctx.fillStyle = 'rgba(255,252,222,.62)';
+      for (var i = 0; i < 6; i++) {
+        var ang = -Math.PI / 2 + (i - 2.5) * 0.34 + Math.sin(T * 2.6 + i * 1.3) * 0.06;
         ctx.beginPath();
-        ctx.moveTo(cx, iy + ih * 0.8);
-        ctx.lineTo(cx + Math.cos(ang - 0.055) * 150, iy + ih * 0.8 + Math.sin(ang - 0.055) * 150);
-        ctx.lineTo(cx + Math.cos(ang + 0.055) * 150, iy + ih * 0.8 + Math.sin(ang + 0.055) * 150);
+        ctx.moveTo(cx, iy + ih * 0.86);
+        ctx.lineTo(cx + Math.cos(ang - 0.05) * 170, iy + ih * 0.86 + Math.sin(ang - 0.05) * 170);
+        ctx.lineTo(cx + Math.cos(ang + 0.05) * 170, iy + ih * 0.86 + Math.sin(ang + 0.05) * 170);
         ctx.closePath(); ctx.fill();
+      }
+      /* 반짝이는 티끌 */
+      for (var s = 0; s < 4; s++) {
+        var sx = cx + Math.sin(T * 1.7 + s * 2.1) * iw * 0.28;
+        var sy = iy + ih * (0.32 + 0.14 * s) + Math.cos(T * 2.3 + s) * 4;
+        ctx.globalAlpha = open * (0.45 + 0.4 * Math.sin(T * 4 + s * 1.9));
+        drawStar(sx, sy, 4.2, 1.8, '#fffef2');
       }
       ctx.globalAlpha = 1;
     }
     /* 문짝 (닫힘 ↔ 활짝) */
-    var sc = 1 - open * 0.88;
-    drawLeaf(ix, iy, iw, ih + 4, -1, sc);
-    drawLeaf(ix, iy, iw, ih + 4, 1, sc);
-    if (sc > 0.72) {
-      /* 가운데 금빛 별 문장 */
-      ctx.globalAlpha = clamp((sc - 0.72) / 0.2, 0, 1);
-      drawStar(cx, iy + ih * 0.38, 11, 4.6, '#ffd866');
+    drawLeaf(ix, iy, iw, ih + 4, -1, open);
+    drawLeaf(ix, iy, iw, ih + 4, 1, open);
+    /* 닫힌 문 가운데 금빛 별 문장 */
+    if (open < 0.45) {
+      ctx.globalAlpha = clamp((0.45 - open) / 0.3, 0, 1);
+      drawStar(cx, iy + ih * 0.36, 11, 4.6, '#ffd866');
       ctx.strokeStyle = '#8a5510'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.arc(cx, iy + ih * 0.36, 13, 0, TAU); ctx.stroke();
       ctx.globalAlpha = 1;
     }
     ctx.restore();
 
-    /* 문 안쪽 테두리 */
+    /* 문 안쪽 테두리 (활짝 열리면 금빛으로 빛난다) */
     ctx.beginPath();
     ctx.moveTo(ix, doorBot - 2);
     ctx.lineTo(ix, iy + iw / 2);
     ctx.arc(cx, iy + iw / 2, iw / 2, Math.PI, 0);
     ctx.lineTo(ix + iw, doorBot - 2);
-    ctx.strokeStyle = '#6f3f16'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = open > 0.5 ? '#fff6c4' : '#6f3f16';
+    ctx.lineWidth = open > 0.5 ? 2.6 : 2;
+    ctx.stroke();
 
-    /* EXIT 표지판 */
+    /* 활짝 열린 문 틀 주변 반짝임 */
+    if (gx > 0.05) {
+      for (var k = 0; k < 4; k++) {
+        var tw = 0.5 + 0.5 * Math.sin(T * 5 + k * 1.7);
+        var sx2 = k % 2 ? doorX + w + 6 : doorX - 6;
+        var sy2 = doorTop + 16 + k * (doorH - 34) / 3;
+        ctx.save();
+        ctx.globalAlpha = gx * (0.35 + 0.55 * tw);
+        drawStar(sx2, sy2, 5.5 + tw * 2, 2.2, '#fff8cc');
+        ctx.restore();
+      }
+    }
+
+    /* EXIT 표지판 (열리면 환하게 빛난다) */
     rr(ctx, cx - 29, doorTop - 6, 58, 20, 8);
-    ctx.fillStyle = '#2e9a62'; ctx.fill();
-    ctx.lineWidth = 2.2; ctx.strokeStyle = '#14522f'; ctx.stroke();
+    ctx.save();
+    if (open > 0.1) { ctx.shadowColor = 'rgba(255,236,130,' + (0.9 * open).toFixed(3) + ')'; ctx.shadowBlur = 14 * open; }
+    ctx.fillStyle = open > 0.5 ? '#49d98a' : '#2e9a62'; ctx.fill();
+    ctx.restore();
+    ctx.lineWidth = 2.2; ctx.strokeStyle = open > 0.5 ? '#0f5a31' : '#14522f'; ctx.stroke();
     ctx.fillStyle = '#f6ffe9'; font(ctx, 12.5, 900);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('EXIT', cx, doorTop + 4.5);
@@ -907,17 +986,18 @@
     ctx.lineWidth = 2.5; ctx.strokeStyle = '#7a4a1e'; ctx.stroke();
 
     /* 문 위치 계산용 임시 doorTop */
+    var DW = 96;
     var doorH = clamp(H - 12 - (BB + 14) - 10, 62, 96);
     var doorTop = H - 12 - doorH;
-    var doorX = W / 2 - 46;
+    var doorX = W / 2 - DW / 2;
 
     /* 배출구 → 탈출 문 깔때기 */
     if (doorTop > BB + 16) {
       ctx.beginPath();
       ctx.moveTo(BX - 4, BB + 15);
       ctx.lineTo(BX + BW + 4, BB + 15);
-      ctx.lineTo(doorX + 78, doorTop + 2);
-      ctx.lineTo(doorX + 14, doorTop + 2);
+      ctx.lineTo(doorX + DW - 16, doorTop + 2);
+      ctx.lineTo(doorX + 16, doorTop + 2);
       ctx.closePath();
       var gut = ctx.createLinearGradient(0, BB + 15, 0, doorTop);
       gut.addColorStop(0, '#d4ab74');
@@ -940,19 +1020,21 @@
       ctx.globalAlpha = 1;
     }
 
-    drawDoor(state, T);
-
-    /* 문 위로 솟는 빛 (열렸을 때) */
-    if (state.doorOpen > 0.05) {
+    /* 열린 문에서 퍼지는 황금빛 (문틀 바깥으로) */
+    var dopen = state.status === 'clear' ? 1 : clamp(state.doorOpen || 0, 0, 1);
+    if (dopen > 0.02) {
+      var dg = dopen * dopen;
       ctx.save();
-      ctx.globalAlpha = state.doorOpen * 0.5;
-      var bg = ctx.createRadialGradient(W / 2, doorTop + 20, 6, W / 2, doorTop + 20, 110);
-      bg.addColorStop(0, 'rgba(255,244,180,.9)');
-      bg.addColorStop(1, 'rgba(255,244,180,0)');
+      var bg = ctx.createRadialGradient(W / 2, doorTop + doorH * 0.5, 8, W / 2, doorTop + doorH * 0.5, 128);
+      bg.addColorStop(0, 'rgba(255,248,200,' + (0.9 * dg).toFixed(3) + ')');
+      bg.addColorStop(0.5, 'rgba(255,226,130,' + (0.45 * dg).toFixed(3) + ')');
+      bg.addColorStop(1, 'rgba(255,226,130,0)');
       ctx.fillStyle = bg;
-      ctx.beginPath(); ctx.arc(W / 2, doorTop + 20, 110, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(W / 2, doorTop + doorH * 0.5, 128, 0, TAU); ctx.fill();
       ctx.restore();
     }
+
+    drawDoor(state, T);
   }
 
   /* ── 공주 ─────────────────────────────────────────────────── */
@@ -1596,31 +1678,55 @@
   /* ── 공주 상태(대기/탈출/잡힘) ───────────────────────────── */
   function drawPrincessState(state, T) {
     if (state.status === 'win' || state.status === 'clear') {
-      var w = state.winT;
-      var chuteX = state.geom.BX + state.chuteCol * state.geom.cell + state.geom.cell / 2;
+      var w = state.status === 'clear' ? WIN_CLEAR_T : state.winT;
       var g = state.geom;
-      if (w < 0.38) {
-        /* 발판에서 통로 출구 위로 폴짝 */
-        var k = easeInOut(w / 0.38);
+      var chuteX = g.BX + state.chuteCol * g.cell + g.cell / 2;
+      var slideTop = BY - 24;
+      if (w < WIN_HOP_START) {
+        /* 문이 활짝 열리는 동안 발판에서 기대하며 콩콩 */
+        var dk = clamp(w / WIN_DOOR_T, 0, 1);
+        var hop0 = Math.abs(Math.sin(w * Math.PI * 3.1)) * 10 * dk;
+        drawPrincess(PLAT.px, PLAT.y - hop0, 1, 'happy', T);
+      } else if (w < WIN_HOP_END) {
+        /* 활짝 열린 문을 향해 통로 입구 위로 폴짝 */
+        var k = easeInOut((w - WIN_HOP_START) / (WIN_HOP_END - WIN_HOP_START));
         var x = lerp(PLAT.px, chuteX, k);
-        var y = lerp(PLAT.y, BY - 26, k) - Math.sin(k * Math.PI) * 26;
+        var y = lerp(PLAT.y, slideTop, k) - Math.sin(k * Math.PI) * 26;
         drawPrincess(x, y, 1 - k * 0.15, 'happy', T);
-      } else if (w < 1.05) {
-        /* 빈 칸 통로를 타고 미끄럼 */
-        var k2 = (w - 0.38) / 0.67;
-        var y2 = lerp(BY - 26, g.BB - 6, easeInOut(k2));
+      } else if (w < WIN_SLIDE_END) {
+        /* 빈 칸 통로를 타고 천천히 미끄럼 (2.0초) */
+        var k2 = clamp((w - WIN_HOP_END) / (WIN_SLIDE_END - WIN_HOP_END), 0, 1);
+        var e2 = easeInOut(k2);
+        var y2 = lerp(slideTop, g.BB - 6, e2);
+        /* 통로 벽쪽 반짝이 흔적 */
         ctx.save();
-        ctx.globalAlpha = 0.75;
-        drawStar(chuteX + Math.sin(T * 18) * 10, y2 - 18, 5, 2.2, '#fff3b0');
+        for (var si = 0; si < 2; si++) {
+          var side = si ? 1 : -1;
+          ctx.globalAlpha = 0.55 + 0.3 * Math.sin(T * 12 + si * 2);
+          drawStar(chuteX + side * (g.cell * 0.34 + Math.sin(T * 14 + si) * 3), y2 - 34 - si * 12, 5, 2.2, '#fff3b0');
+          ctx.globalAlpha = 0.35;
+          drawStar(chuteX + side * (g.cell * 0.28), y2 - 70 - si * 26, 3.6, 1.6, '#fff8d8');
+        }
+        /* 살짝 기운 자세로 미끄러지는 치마·리본 흔들림 */
         ctx.globalAlpha = 1;
-        ctx.restore();
+        ctx.translate(chuteX, y2);
+        ctx.rotate(Math.sin(k2 * Math.PI * 5.5) * 0.07);
+        ctx.translate(-chuteX, -y2);
         drawPrincess(chuteX, y2, 0.85, 'happy', T);
+        ctx.restore();
+      } else if (w < WIN_ENTER_END) {
+        /* 활짝 열린 문 안으로 쏙 */
+        var k3 = clamp((w - WIN_SLIDE_END) / (WIN_ENTER_END - WIN_SLIDE_END), 0, 1);
+        var e3 = easeInOut(k3);
+        var x3 = lerp(chuteX, W / 2, e3);
+        var y3 = lerp(g.BB - 6, g.doorCy + 10, e3);
+        drawPrincess(x3, y3, lerp(0.85, 0.14, e3 * e3), 'happy', T);
       } else {
-        /* 문 앞으로 달려가 쏙 */
-        var k3 = clamp((w - 1.05) / 0.38, 0, 1);
-        var x3 = lerp(chuteX, W / 2, easeInOut(k3));
-        var y3 = lerp(g.BB - 6, g.doorCy + 10, k3);
-        drawPrincess(x3, y3, lerp(0.85, 0.12, k3 * k3), 'happy', T);
+        /* 문 안에 다 들어갔다: 문 속 반짝임만 */
+        ctx.save();
+        ctx.globalAlpha = 0.85;
+        drawStar(W / 2 + Math.sin(T * 9) * 4, g.doorCy + 4 - Math.abs(Math.sin(T * 4)) * 5, 6.5, 2.8, '#fffbe0');
+        ctx.restore();
       }
     } else if (state.status === 'caught') {
       var ct = clamp(state.caughtT / 0.3, 0, 1);
@@ -2100,7 +2206,7 @@
         }
         s.best = storedBest;
         SND.play('win');
-        showBanner('탈출 문이 열린다!', 1.2, 'clear');
+        showBanner('탈출 문이 열린다!', 1.5, 'clear');
         updateHud();
       }
 
@@ -2248,18 +2354,21 @@
             if (s.status === 'playing' && s.drained >= s.goal) beginWin(s);
           } else if (s.status === 'win') {
             s.winT += dt;
-            s.doorOpen = clamp(s.winT / 0.35, 0, 1);
-            if (s.winT >= 0.38) {
-              var passK = clamp((s.winT - 0.38) / 0.67, 0, 1);
+            var wt = s.winT;
+            /* 1) 먼저 문짝이 0 → 활짝 (WIN_DOOR_T 동안 명확하게) */
+            var dk = clamp(wt / WIN_DOOR_T, 0, 1);
+            s.doorOpen = dk < 1 ? 1 - Math.pow(1 - dk, 3) : 1;
+            /* 2) 문이 다 열린 뒤 퍼즐판 통로 블록을 위에서부터 치워 길을 낸다 */
+            if (wt >= WIN_DOOR_T) {
+              var passK = clamp((wt - WIN_DOOR_T) / (WIN_HOP_END - WIN_DOOR_T), 0, 1);
               var passRow = Math.floor(passK * st.rows);
               for (var rr = 0; rr <= passRow && rr < st.rows; rr++) {
                 if (s.grid[rr][s.chuteCol]) popBlockAt(rr, s.chuteCol);
               }
             }
-            if (s.winT > 0.15 && !s.confettiDone) { s.confettiDone = true; addConfetti(s, 48); }
-            s.chaserTarget = 1;
-            s.chaserShown += (1 - s.chaserShown) * Math.min(1, dt * 5);
-            if (s.winT >= 1.5) {
+            if (wt > 0.2 && !s.confettiDone) { s.confettiDone = true; addConfetti(s, 48); }
+            /* 탈출이 시작되면 추적자는 그 자리에 멈춘다 (공주를 잡지 못한다) */
+            if (wt >= WIN_CLEAR_T) {
               s.status = 'clear';
               s.doorOpen = 1;
               SND.play('fanfare');
@@ -2317,6 +2426,7 @@
             surge: state.surge, surgeT: +state.surgeT.toFixed(2),
             chaserShown: +state.chaserShown.toFixed(3), chaserTarget: +state.chaserTarget.toFixed(3),
             doorOpen: +state.doorOpen.toFixed(2), winT: +state.winT.toFixed(2), chuteCol: state.chuteCol,
+            winPhase: state.status === 'win' ? (state.winT < WIN_DOOR_T ? 'door-opening' : state.winT < WIN_HOP_START ? 'door-open' : state.winT < WIN_HOP_END ? 'hop' : state.winT < WIN_SLIDE_END ? 'slide' : state.winT < WIN_ENTER_END ? 'enter' : 'inside') : state.status,
             best: storedBest, newRecord: !!state.newRecord,
             cols: st.cols, rows: st.rows, cell: g.cell, BX: g.BX, BY: BY, BB: g.BB, BW: g.BW,
             openCols: st.openCols.slice(), drainCols: state.drainCols.slice(),
