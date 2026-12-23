@@ -3648,6 +3648,9 @@
 
       /* 경고선 → 굵은 붉은 레이저 빔 (논리 좌표 기준) */
       var bossBeams = [];
+      var bossBeamCount = 0;
+      var bossAttackCount = 0;
+      var lastBossPattern = -1;
       var beamBoxGeo = K.boxGeo(1, 1, 1);
       function clearBossBeams() {
         for (var i = 0; i < bossBeams.length; i++) {
@@ -3657,6 +3660,7 @@
         bossBeams.length = 0;
       }
       function spawnBossBeam(x, y, ang, len, halfW, warnDur, fireDur) {
+        bossBeamCount++;
         var ww = halfW * 2 * S;
         var holder = new THREE.Group();
         function mkBar(wMul, col, op, yOff) {
@@ -3740,6 +3744,7 @@
         var ports = b.ports;
         var pat = b.pattern;
         b.pattern = (b.pattern + 1) % 4;
+        bossAttackCount++; lastBossPattern = pat;
         var coreX = b.x + ports.core.x, coreY = b.y + ports.core.y;
 
         if (pat === 0) {
@@ -3842,6 +3847,8 @@
           var wl = { x: b.x + ports.wingL.x, y: b.y + ports.wingL.y };
           var wr = { x: b.x + ports.wingR.x, y: b.y + ports.wingR.y };
           function castBeam(ox, oy) {
+            /* 2026-12-23: 1스테이지 보스는 레이저 광선을 쏘지 않는다 (2스테이지 이후 보스 패턴은 그대로 유지) */
+            if (st === 1) return;
             var ang = Math.atan2(ty - oy, tx - ox);
             spawnBossBeam(ox, oy, ang, 980, halfW, warnDur, fireDur);
           }
@@ -4199,7 +4206,8 @@
             weapon: state.weapon, weaponLv: state.weaponLv, evo: state.evo,
             px: Math.round(state.player.x), py: Math.round(state.player.y), time: +state.time.toFixed(2),
             enemies: enemies.length, ebullets: ebullets.length, powerups: powerups.length,
-            boss: state.boss ? { hp: Math.round(state.boss.hp), maxHp: state.boss.maxHp } : null,
+            beamsSpawned: bossBeamCount, beamsActive: bossBeams.length, bossAttackCount: bossAttackCount, lastBossPattern: lastBossPattern,
+            boss: state.boss ? { hp: Math.round(state.boss.hp), maxHp: state.boss.maxHp, phase: state.boss.phase, fireT: +state.boss.fireT.toFixed(2) } : null,
             overlay: overlay.classList.contains('show'), overlayTitle: ovTitle.textContent,
             banner: state.banner ? state.banner.text : ''
           };
@@ -4208,6 +4216,7 @@
         setStage: function (n) { startStage(Math.max(1, Number(n) || 1)); },
         toBoss: function () { state.waveInStage = WAVES_PER_STAGE; state.queue.length = 0; enemies.length = 0; beginBoss(); },
         hurt: function () { state.invuln = 0; state.shield = 0; hitPlayer(); },
+        setShield: function (n) { state.shield = Math.max(0, Number(n) || 0); updateHud(true); },
         giveWeapon: function (kind) { state.weapon = WEAPONS[kind] ? kind : 'twin'; state.weaponLv = 2; state.evo = 3; applyPlayerEvo(state.evo, state.weapon); updateHud(true); }
       };
       rafId = window.requestAnimationFrame(function (ts) { lastTs = ts; frame(ts); });

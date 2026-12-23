@@ -44,6 +44,242 @@
     }
   ];
 
+  /* ── 2026-12-23: 동구 스피드 전용 Web Audio BGM (외부 오디오 파일 없음 · 직접 합성)
+     140 BPM 4마디(C–G–Am–F) 루프 — 킥/스네어/하이햇 + 펑키 신스 베이스 + 밝은 리드 멜로디.
+     DGSound 음소거·볼륨 설정을 그대로 따르고, 부스터/고속 주행 시 에너지 레이어(16분 햇·고음 아르페지오·밝아진 필터)가 살아난다. ── */
+  var RCBGM = (function () {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var BPM = 140, STEP = 60 / BPM / 4, LOOP = 64;
+    var ctx = null, bus = null, energyBus = null, leadDelay = null, delayFb = null, delayWet = null;
+    var timer = 0, nextTime = 0, stepIdx = 0;
+    var unlocked = false, want = false, failed = false;
+    var energy = 0, energyTarget = 0;
+    var counts = { steps: 0, notes: 0, kicks: 0, snares: 0, hats: 0, bass: 0, leads: 0 };
+
+    /* C–G–Am–F 4마디: 베이스 루트(미디), 펑키 16분 베이스 패턴(-1=쉼), 드럼 패턴, 리드·아르페지오 */
+    var BASS_ROOT = [36, 31, 33, 29];
+    var BASS_PAT = [0, -1, 12, -1, 0, 7, 0, 12, 0, -1, 12, -1, 7, -1, 10, 12];
+    var KICK_PAT = [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 0, 0, 1, 0];
+    var SNARE_PAT = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0];
+    var LEAD_SEQ = [
+      [76, 0, 79, 0, 84, 0, 79, 76, 0, 74, 0, 76, 79, 0, 76, 0],
+      [74, 0, 79, 0, 83, 0, 79, 74, 0, 71, 0, 74, 79, 0, 74, 0],
+      [72, 0, 76, 0, 81, 0, 76, 72, 0, 71, 0, 72, 76, 0, 72, 0],
+      [77, 0, 81, 0, 84, 0, 81, 77, 0, 76, 0, 79, 81, 0, 84, 0]
+    ];
+    var CHORDS = [[60, 64, 67], [55, 59, 62], [57, 60, 64], [53, 57, 60]];
+    var ARP_SEQ = [
+      [84, 0, 88, 0, 91, 0, 88, 0, 84, 0, 88, 0, 91, 0, 88, 0],
+      [83, 0, 86, 0, 91, 0, 86, 0, 83, 0, 86, 0, 91, 0, 86, 0],
+      [81, 0, 84, 0, 88, 0, 84, 0, 81, 0, 84, 0, 88, 0, 84, 0],
+      [81, 0, 84, 0, 89, 0, 84, 0, 81, 0, 84, 0, 89, 0, 84, 0]
+    ];
+
+    function midiHz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+    function readCfg() {
+      try {
+        if (window.DGSound && window.DGSound.getSettings) {
+          var s = window.DGSound.getSettings();
+          var muted = window.DGSound.isMuted ? window.DGSound.isMuted() : !!s.mute;
+          return { mute: !!muted, vol: Number(s.vol) };
+        }
+      } catch (e) {}
+      return { mute: false, vol: 0.7 };
+    }
+    function ensure() {
+      if (ctx) {
+        if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+        return ctx;
+      }
+      if (failed || !AC) { failed = true; return null; }
+      try {
+        ctx = new AC();
+        bus = ctx.createGain(); bus.gain.value = 0.0001; bus.connect(ctx.destination);
+        energyBus = ctx.createGain(); energyBus.gain.value = 0.0001; energyBus.connect(bus);
+        leadDelay = ctx.createDelay(0.8); leadDelay.delayTime.value = STEP * 3;
+        delayFb = ctx.createGain(); delayFb.gain.value = 0.25;
+        delayWet = ctx.createGain(); delayWet.gain.value = 0.16;
+        leadDelay.connect(delayFb); delayFb.connect(leadDelay);
+        leadDelay.connect(delayWet); delayWet.connect(bus);
+      } catch (e) { failed = true; ctx = null; bus = null; }
+      return ctx;
+    }
+    function tone(dest, t, type, f0, f1, dur, peak, att) {
+      try {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f0, t);
+        if (f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+        var a = att == null ? 0.006 : att;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + a + dur);
+        o.connect(g); g.connect(dest);
+        o.start(t); o.stop(t + a + dur + 0.03);
+        counts.notes++;
+      } catch (e) {}
+    }
+    function noise(dest, t, dur, type, freq, q, peak, att) {
+      try {
+        var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+        var buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.2);
+        var src = ctx.createBufferSource(); src.buffer = buf;
+        var f = ctx.createBiquadFilter(); f.type = type || 'highpass'; f.frequency.value = freq || 7000; if (q) f.Q.value = q;
+        var g = ctx.createGain();
+        var a = att == null ? 0.003 : att;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + a + dur);
+        src.connect(f); f.connect(g); g.connect(dest);
+        src.start(t); src.stop(t + a + dur + 0.02);
+      } catch (e) {}
+    }
+    function kick(t, v) {
+      counts.kicks++;
+      try {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(155, t);
+        o.frequency.exponentialRampToValueAtTime(44, t + 0.12);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.62 * v, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.19);
+        o.connect(g); g.connect(bus);
+        o.start(t); o.stop(t + 0.22);
+        counts.notes++;
+      } catch (e) {}
+    }
+    function snare(t) {
+      counts.snares++;
+      noise(bus, t, 0.13, 'bandpass', 1900, 0.9, 0.30);
+      tone(bus, t, 'triangle', 220, 150, 0.09, 0.14, 0.004);
+    }
+    function hat(t, open) {
+      counts.hats++;
+      noise(bus, t, open ? 0.16 : 0.035, 'highpass', 7200, 0.7, 0.075, 0.002);
+    }
+    function bass(t, hz, dur) {
+      counts.bass++;
+      try {
+        var o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(hz, t);
+        f.type = 'lowpass'; f.Q.value = 5;
+        var cut = 420 + energy * 950;
+        f.frequency.setValueAtTime(cut * 1.9, t);
+        f.frequency.exponentialRampToValueAtTime(Math.max(120, cut * 0.55), t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.24, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(f); f.connect(g); g.connect(bus);
+        o.start(t); o.stop(t + dur + 0.02);
+        var o2 = ctx.createOscillator(), g2 = ctx.createGain();
+        o2.type = 'sine'; o2.frequency.setValueAtTime(hz, t);
+        g2.gain.setValueAtTime(0.0001, t);
+        g2.gain.exponentialRampToValueAtTime(0.16, t + 0.006);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o2.connect(g2); g2.connect(bus);
+        o2.start(t); o2.stop(t + dur + 0.02);
+        counts.notes += 2;
+      } catch (e) {}
+    }
+    function lead(t, hz, dur) {
+      counts.leads++;
+      try {
+        var o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+        o.type = 'square'; o.frequency.setValueAtTime(hz, t);
+        o2.type = 'triangle'; o2.frequency.setValueAtTime(hz, t);
+        f.type = 'lowpass'; f.frequency.setValueAtTime(2600 + energy * 1500, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.085, t + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(f); o2.connect(f); f.connect(g);
+        g.connect(bus); g.connect(leadDelay);
+        o.start(t); o2.start(t); o.stop(t + dur + 0.03); o2.stop(t + dur + 0.03);
+        counts.notes += 2;
+      } catch (e) {}
+    }
+    function stab(t, notes) {
+      for (var i = 0; i < notes.length; i++) tone(bus, t, 'triangle', midiHz(notes[i]), 0, 0.085, 0.045, 0.006);
+    }
+    function energyHit(t, hz) { tone(energyBus, t, 'square', hz, 0, 0.06, 0.075, 0.004); }
+
+    function scheduleStep(idx, t) {
+      var s = idx % LOOP, bar = Math.floor(s / 16), b = s % 16;
+      counts.steps++;
+      if (KICK_PAT[b]) kick(t, b === 0 ? 1 : 0.85);
+      if (SNARE_PAT[b]) snare(t);
+      if (b % 2 === 0) hat(t, false);
+      else if (energy > 0.35) noise(energyBus, t, 0.03, 'highpass', 8200, 0.7, 0.075, 0.002);
+      if (b === 14 && bar % 2 === 1) hat(t, true);
+      if (BASS_PAT[b] >= 0) bass(t, midiHz(BASS_ROOT[bar] + BASS_PAT[b]), b === 0 ? 0.19 : 0.14);
+      var ln = LEAD_SEQ[bar][b];
+      if (ln) lead(t, midiHz(ln), 0.13);
+      if (b === 3 || b === 11) stab(t, CHORDS[bar]);
+      var an = ARP_SEQ[bar][b];
+      if (an) energyHit(t, midiHz(an));
+    }
+
+    function tick() {
+      if (!ctx || !bus) return;
+      var cfg = readCfg();
+      var muted = cfg.mute || cfg.vol <= 0;
+      var now = ctx.currentTime;
+      try {
+        var vf = Math.pow(cfg.vol, 1.5);
+        bus.gain.setTargetAtTime(muted ? 0 : vf * 0.52 * (1 + energy * 0.16), now, 0.025);
+        energyBus.gain.setTargetAtTime(muted ? 0 : Math.max(0, energy) * 0.85 * vf * 0.7, now, 0.05);
+      } catch (e) {}
+      var paused = (window.Arcade && Arcade.isPaused && Arcade.isPaused()) || (typeof document !== 'undefined' && document.hidden);
+      if (!want || muted || paused) { nextTime = 0; return; }
+      if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+      if (!nextTime || nextTime < now - 0.25) nextTime = now + 0.06;
+      var guard = 0;
+      while (nextTime < now + 0.17 && guard++ < 6) {
+        scheduleStep(stepIdx, Math.max(now + 0.01, nextTime));
+        stepIdx++; nextTime += STEP;
+      }
+    }
+    function startTimer() { if (!timer) timer = setInterval(tick, 32); }
+    function stopTimer() { if (timer) { clearInterval(timer); timer = 0; } }
+
+    function unlockAudio() {
+      unlocked = true;
+      ensure();
+      if (want) startTimer();
+    }
+    function update(active, eTarget) {
+      energyTarget = clamp(eTarget || 0, 0, 1);
+      energy += (energyTarget - energy) * 0.10;
+      if (!unlocked || failed) return;
+      want = !!active;
+      if (want) { ensure(); startTimer(); }
+      else {
+        if (timer) stopTimer();
+        nextTime = 0;
+        try { if (bus && ctx) bus.gain.setTargetAtTime(0, ctx.currentTime, 0.06); } catch (e) {}
+      }
+    }
+    function destroy() {
+      stopTimer();
+      want = false; unlocked = false; nextTime = 0;
+      energy = 0; energyTarget = 0;
+      if (ctx) { try { ctx.close(); } catch (e) {} }
+      ctx = null; bus = null; energyBus = null; leadDelay = null; delayFb = null; delayWet = null;
+    }
+    function state() {
+      var cfg = readCfg();
+      return {
+        unlocked: unlocked, failed: failed, timer: !!timer, want: want, energy: +energy.toFixed(2),
+        ctxState: ctx ? ctx.state : 'none', busGain: bus ? +bus.gain.value.toFixed(4) : 0,
+        mute: cfg.mute, vol: cfg.vol, steps: counts.steps, notes: counts.notes,
+        kicks: counts.kicks, snares: counts.snares, hats: counts.hats, bass: counts.bass, leads: counts.leads, bpm: BPM
+      };
+    }
+    return { unlock: unlockAudio, update: update, destroy: destroy, state: state };
+  })();
+
   Arcade.register({
     id: 'racing',
     title: '동구 스피드',
@@ -741,6 +977,12 @@
       window.addEventListener('keyup', onKeyUp, { signal: ac.signal });
       window.addEventListener('blur', function () { keys.left = keys.right = keys.boost = keys.brake = false; }, { signal: ac.signal });
 
+      /* BGM: 첫 사용자 조작(키·포인터·터치)에 AudioContext를 열고 연주를 시작한다 */
+      var onFirstGesture = function () { RCBGM.unlock(); };
+      window.addEventListener('pointerdown', onFirstGesture, { signal: ac.signal });
+      window.addEventListener('keydown', onFirstGesture, { signal: ac.signal });
+      window.addEventListener('touchstart', onFirstGesture, { signal: ac.signal, passive: true });
+
       root.querySelectorAll('[data-k]').forEach(function (btn) {
         var k = btn.getAttribute('data-k');
         btn.addEventListener('pointerdown', function (e) { e.preventDefault(); keys[k] = true; }, { signal: ac.signal });
@@ -995,6 +1237,9 @@
         poseCar(dt);
         renderer.render(scene, camera);
         updateHud();
+        /* BGM: 게임오버가 아니면 연주 유지 · 부스터/고속 주행 시 에너지 상승 */
+        var baseSpd = 40 + state.stage * 3.2;
+        RCBGM.update(state.status !== 'over', state.boosting ? 1 : clamp((state.speed - baseSpd) / 30, 0, 0.7));
         rafId = window.requestAnimationFrame(frame);
       }
 
@@ -1027,12 +1272,25 @@
       resetStage(1);
       rafId = window.requestAnimationFrame(function (ts) { lastTs = ts; frame(ts); });
 
+      window.__RC__ = {
+        state: function () {
+          return {
+            status: state.status, stage: state.stage, speed: +state.speed.toFixed(1), boosting: !!state.boosting,
+            score: state.score, timeLeft: +state.timeLeft.toFixed(1), overlayShown: overlay.classList.contains('show'),
+            bgm: RCBGM.state(),
+            dgsound: (window.DGSound && window.DGSound.getSettings) ? window.DGSound.getSettings() : null
+          };
+        }
+      };
+
       return {
         destroy: function () {
           destroyed = true;
           if (rafId) window.cancelAnimationFrame(rafId);
           try { ro.disconnect(); } catch (e) {}
           try { ac.abort(); } catch (e) {}
+          RCBGM.destroy();
+          if (window.__RC__) { try { delete window.__RC__; } catch (e2) { window.__RC__ = undefined; } }
           renderer.dispose();
         }
       };

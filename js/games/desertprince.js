@@ -24,6 +24,7 @@
   var LADDER_UP = 132, LADDER_DOWN = 178;
   var MAX_HP = 5, MAX_HP_CAP = 7, START_HP = 4;
   var GROUND_SPIKE_Y = 556;
+  var GUARD_ALERT = 0.22, GUARD_WINDUP = 0.42;   /* dp3: 경비병 반응·예비동작을 살짝 더 빠르게 */
 
   /* ── 스테이지 데이터 ──────────────────────────────────
      grounds: 1층 바닥 구간 [x1,x2] · floors: 위층 바닥 {y, segs:[[x1,x2],..]}
@@ -71,9 +72,9 @@
       elixirs: [{ x: 1690, y: 180 }],
       gems: [{ x: 1450, y: 180 }, { x: 1500, y: 180 }, { x: 1660, y: 180 }],
       guards: [
-        { x: 850, y: FLOOR_Y, minX: 740, maxX: 1010, hp: 2, dir: 1 },
-        { x: 1880, y: FLOOR_Y, minX: 1800, maxX: 2020, hp: 2, dir: -1 },
-        { x: 2240, y: FLOOR_Y, minX: 2170, maxX: 2310, hp: 2, dir: -1 }
+        { x: 850, y: FLOOR_Y, minX: 740, maxX: 1010, hp: 3, dir: 1 },
+        { x: 1880, y: FLOOR_Y, minX: 1800, maxX: 2020, hp: 3, dir: -1 },
+        { x: 2240, y: FLOOR_Y, minX: 2170, maxX: 2310, hp: 3, dir: -1 }
       ],
       exit: { x: 2340, y: FLOOR_Y, w: 64, h: 92 },
       palms: [84, 430, 1500, 2190]
@@ -135,9 +136,9 @@
         { x: 2200, y: 518 }, { x: 2240, y: 518 }
       ],
       guards: [
-        { x: 850, y: FLOOR_Y, minX: 720, maxX: 1060, hp: 2, dir: 1 },
-        { x: 1240, y: F2, minX: 1170, maxX: 1380, hp: 2, dir: -1 },
-        { x: 2500, y: FLOOR_Y, minX: 2420, maxX: 2640, hp: 2, dir: 1 }
+        { x: 850, y: FLOOR_Y, minX: 720, maxX: 1060, hp: 3, dir: 1 },
+        { x: 1240, y: F2, minX: 1170, maxX: 1380, hp: 3, dir: -1 },
+        { x: 2500, y: FLOOR_Y, minX: 2420, maxX: 2640, hp: 3, dir: 1 }
       ],
       exit: { x: 2740, y: F2, w: 64, h: 92 },
       torches: [120, 460, 800, 1260, 1540, 1870, 2400, 2640]
@@ -192,8 +193,8 @@
         { x: 2450, y: 350 }, { x: 2560, y: 350 }
       ],
       guards: [
-        { x: 850, y: FLOOR_Y, minX: 740, maxX: 1080, hp: 2, dir: 1 },
-        { x: 1990, y: F2, minX: 1880, maxX: 2070, hp: 2, dir: -1 },
+        { x: 850, y: FLOOR_Y, minX: 740, maxX: 1080, hp: 3, dir: 1 },
+        { x: 1990, y: F2, minX: 1880, maxX: 2070, hp: 3, dir: -1 },
         { x: 2340, y: FLOOR_Y, minX: 2260, maxX: 2440, hp: 3, dir: 1 },
         { x: 2800, y: FLOOR_Y, minX: 2700, maxX: 2880, hp: 3, dir: -1 }
       ],
@@ -257,8 +258,8 @@
         { x: 850, y: FLOOR_Y, minX: 740, maxX: 1010, hp: 2, dir: 1 },
         { x: 1640, y: F2, minX: 1560, maxX: 1690, hp: 2, dir: -1 },
         { x: 1780, y: FLOOR_Y, minX: 1700, maxX: 1860, hp: 2, dir: 1 },
-        { x: 2900, y: F2, minX: 2740, maxX: 3040, hp: 3, dir: -1 },
-        { x: 2980, y: F3, minX: 2900, maxX: 3030, hp: 3, dir: -1 },
+        { x: 2900, y: F2, minX: 2740, maxX: 3040, hp: 2, dir: -1 },
+        { x: 2980, y: F3, minX: 2900, maxX: 3030, hp: 2, dir: -1 },
         { x: 2840, y: FLOOR_Y, minX: 2760, maxX: 3000, hp: 2, dir: 1 }
       ],
       exit: { x: 3060, y: F3, w: 64, h: 92 },
@@ -268,27 +269,24 @@
     {
       name: '왕좌의 탑', icon: '👑', theme: 4, w: 3400, time: 175,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 500], [600, 1060], [1140, 1560], [2040, 2520], [2600, 3400]],
+      grounds: [[0, 500], [600, 1060], [1140, 1560], [1660, 2520], [2600, 3400]],
       floors: [
-        { y: F2, segs: [[520, 1000], [1120, 1420], [1780, 2090], [2450, 3360]] },
-        { y: F3, segs: [[640, 960], [1150, 1560], [2300, 2900], [3000, 3340]] }
+        { y: F2, segs: [[640, 1020], [1180, 1500], [1700, 2040], [2660, 3320]] },
+        { y: F3, segs: [[660, 1000], [1220, 1460], [2740, 3260]] }
       ],
       plats: [
-        { x: 1424, y: F2, w: 56, type: 'crumble', chain: 'c1' },
-        { x: 1482, y: F2, w: 56, type: 'crumble', chain: 'c1' },
-        { x: 1540, y: F2, w: 56, type: 'crumble', chain: 'c1' },
-        { x: 1598, y: F2, w: 56, type: 'crumble', chain: 'c1' },
-        { x: 1656, y: F2, w: 56, type: 'crumble', chain: 'c1' },
-        { x: 1714, y: F2, w: 56, type: 'crumble', chain: 'c1' }
+        { x: 1502, y: F2, w: 49, type: 'crumble', chain: 'c1' },
+        { x: 1552, y: F2, w: 49, type: 'crumble', chain: 'c1' },
+        { x: 1602, y: F2, w: 49, type: 'crumble', chain: 'c1' },
+        { x: 1652, y: F2, w: 49, type: 'crumble', chain: 'c1' }
       ],
       ladders: [
-        { x: 732, top: F3, bottom: F2 },
-        { x: 1160, top: F3, bottom: F2 },
-        { x: 2472, top: F3, bottom: F2 },
-        { x: 3092, top: F3, bottom: F2 },
-        { x: 3348, top: F2, bottom: FLOOR_Y }
+        { x: 740, top: F3, bottom: F2 },
+        { x: 1300, top: F3, bottom: F2 },
+        { x: 2800, top: F3, bottom: F2 },
+        { x: 3300, top: F2, bottom: FLOOR_Y }
       ],
-      springs: [{ x: 440, y: FLOOR_Y, power: 1020 }],
+      springs: [{ x: 986, y: F2, power: 1020 }],
       movers: [{ x: 2218, y: F2, w: 90, axis: 'h', dist: 158, spd: 1.1, phase: 0 }],
       blades: [
         { type: 'chopper', x: 1400, y: 70, len: 100, amp: 1.5, spd: 1.8, phase: 0.5 },
@@ -298,32 +296,463 @@
       spikes: [
         { x: 500, w: 100, y: GROUND_SPIKE_Y, h: 44 },
         { x: 1060, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1560, w: 480, y: GROUND_SPIKE_Y, h: 44 },
+        { x: 1560, w: 100, y: GROUND_SPIKE_Y, h: 44 },
         { x: 2520, w: 80, y: GROUND_SPIKE_Y, h: 44 },
         { x: 2140, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.2 },
         { x: 2700, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.8 },
-        { x: 2900, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.35 },
         { x: 2780, w: 56, y: 358, h: 14, type: 'pulse', phase: 0.5 }
       ],
-      gates: [{ id: 'g1', x: 1900, y: 252, w: 24, h: 120 }],
-      switches: [{ x: 1270, y: F3, gate: 'g1', hold: 12 }],
-      potions: [{ x: 1160, y: 350 }, { x: 2800, y: 188 }, { x: 2480, y: 518 }, { x: 3170, y: 518 }],
-      elixirs: [{ x: 900, y: 178 }],
+      gates: [{ id: 'g1', x: 2960, y: 252, w: 24, h: 120 }],
+      switches: [{ x: 2780, y: F3, gate: 'g1', hold: 14 }],
+      potions: [{ x: 1300, y: 350 }, { x: 2820, y: 188 }, { x: 2480, y: 518 }, { x: 2640, y: 518 }],
+      elixirs: [{ x: 900, y: 188 }],
       gems: [
-        { x: 700, y: 178 }, { x: 780, y: 178 }, { x: 820, y: 178 },
-        { x: 1200, y: 178 }, { x: 1330, y: 178 },
-        { x: 2380, y: 178 }, { x: 2440, y: 178 }, { x: 2720, y: 178 }, { x: 2820, y: 178 },
+        { x: 700, y: 188 }, { x: 780, y: 188 }, { x: 860, y: 188 },
+        { x: 1250, y: 188 }, { x: 1400, y: 188 },
+        { x: 2900, y: 188 }, { x: 3180, y: 188 },
         { x: 2100, y: 518 }, { x: 2230, y: 518 }, { x: 2380, y: 518 },
         { x: 2640, y: 518 }, { x: 2780, y: 518 }
       ],
       guards: [
-        { x: 2430, y: FLOOR_Y, minX: 2350, maxX: 2490, hp: 2, dir: -1 },
-        { x: 3020, y: FLOOR_Y, minX: 2920, maxX: 3160, hp: 3, dir: -1 },
-        { x: 3150, y: F2, minX: 2980, maxX: 3300, hp: 3, dir: -1 },
-        { x: 3170, y: F3, minX: 3080, maxX: 3240, hp: 3, dir: -1 }
+        { x: 2430, y: FLOOR_Y, minX: 2300, maxX: 2500, hp: 3, dir: -1 },
+        { x: 3150, y: F2, minX: 2980, maxX: 3300, hp: 3, dir: -1 }
       ],
-      exit: { x: 3260, y: F3, w: 64, h: 92 },
+      boss: { type: 'captain', name: '근위대장', title: '왕좌의 문지기', x: 3180, y: FLOOR_Y, minX: 2960, maxX: 3330, hp: 12, cd: 1.25 },
+      exit: null,
       torches: [150, 470, 820, 1160, 1500, 1880, 2300, 2600, 3020, 3240]
+    },
+
+    /* ── 6. 불타는 회랑 ────────────────────────────────── */
+    {
+      name: "불타는 회랑", icon: "🔥", theme: 1, w: 3500, time: 175,
+      start: { x: 70, y: FLOOR_Y },
+      grounds: [[0, 520], [620, 1160], [1256, 1700], [1800, 2260], [2350, 2800], [2900, 3500]],
+      floors: [
+        { y: F2, segs: [[44, 476], [1300, 1656], [2394, 2756]] },
+        { y: F3, segs: [[2444, 2706]] }
+      ],
+      ladders: [{ x: 434, top: F2, bottom: FLOOR_Y }, { x: 1614, top: F2, bottom: FLOOR_Y }, { x: 2714, top: F2, bottom: FLOOR_Y }, { x: 2478, top: F3, bottom: F2 }],
+      springs: [],
+      movers: [],
+      blades: [
+        { type: 'saw', x: 1451, y: FLOOR_Y, range: 52, spd: 1.75, phase: 0.81 },
+        { type: 'chopper', x: 2575, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+      ],
+      spikes: [
+        { x: 520, w: 100, y: 556, h: 44 },
+        { x: 1160, w: 96, y: 556, h: 44 },
+        { x: 1700, w: 100, y: 556, h: 44 },
+        { x: 2260, w: 90, y: 556, h: 44 },
+        { x: 2800, w: 100, y: 556, h: 44 },
+        { x: 740, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.57 },
+        { x: 2470, w: 56, y: 526, h: 14, type: 'pulse', phase: 1.68 }
+      ],
+      gates: [{ id: 'g1', x: 2412, y: 420, w: 24, h: 120 }],
+      switches: [{ x: 1858, y: FLOOR_Y, gate: 'g1', hold: 6 }],
+      potions: [{ x: 700, y: 518 }, { x: 1860, y: 518 }, { x: 2960, y: 518 }, { x: 1500, y: 350 }, { x: 1500, y: 188 }],
+      elixirs: [{ x: 2560, y: 350 }],
+      gems: [{ x: 560, y: 350 }, { x: 330, y: 188 }, { x: 390, y: 188 }, { x: 2920, y: 518 }, { x: 2980, y: 518 }],
+      guards: [
+        { x: 280, y: FLOOR_Y, minX: 130, maxX: 410, hp: 2, dir: 1 },
+        { x: 2050, y: FLOOR_Y, minX: 1930, maxX: 2150, hp: 2, dir: -1 },
+        { x: 3220, y: FLOOR_Y, minX: 3030, maxX: 3390, hp: 2, dir: -1 },
+        { x: 2544, y: F2, minX: 2414, maxX: 2736, hp: 2, dir: 1 }
+      ],
+      exit: { x: 3380, y: FLOOR_Y, w: 64, h: 92 },
+      torches: [120, 527, 935, 1342, 1750, 2157, 2565, 2972, 3380]
+    },
+
+    /* ── 7. 모래 폭풍의 광장 ────────────────────────────────── */
+    {
+      name: "모래 폭풍의 광장", icon: "🌪️", theme: 5, w: 3700, time: 185,
+      start: { x: 70, y: FLOOR_Y },
+      grounds: [[0, 600], [700, 1250], [1350, 1800], [1900, 2380], [2480, 3000], [3100, 3700]],
+      floors: [
+        { y: F2, segs: [[744, 1206], [1944, 2336], [3144, 3656]] },
+        { y: F3, segs: [[1994, 2286]] }
+      ],
+      ladders: [{ x: 1164, top: F2, bottom: FLOOR_Y }, { x: 2294, top: F2, bottom: FLOOR_Y }, { x: 3614, top: F2, bottom: FLOOR_Y }, { x: 2028, top: F3, bottom: F2 }],
+      springs: [],
+      movers: [],
+      blades: [
+        { type: 'saw', x: 895, y: FLOOR_Y, range: 52, spd: 1.75, phase: 0.48 },
+        { type: 'saw', x: 2095, y: FLOOR_Y, range: 52, spd: 1.75, phase: 1.14 },
+        { type: 'saw', x: 3295, y: FLOOR_Y, range: 56, spd: 1.85, phase: 1.8 },
+        { type: 'chopper', x: 2140, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+      ],
+      spikes: [
+        { x: 600, w: 100, y: 556, h: 44 },
+        { x: 1250, w: 100, y: 556, h: 44 },
+        { x: 1800, w: 100, y: 556, h: 44 },
+        { x: 2380, w: 100, y: 556, h: 44 },
+        { x: 3000, w: 100, y: 556, h: 44 },
+        { x: 1470, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.94 }
+      ],
+      gates: [{ id: 'g1', x: 1962, y: 420, w: 24, h: 120 }],
+      switches: [{ x: 1408, y: FLOOR_Y, gate: 'g1', hold: 6 }],
+      potions: [{ x: 640, y: 518 }, { x: 1650, y: 518 }, { x: 2420, y: 518 }, { x: 3040, y: 518 }, { x: 1700, y: 350 }],
+      elixirs: [{ x: 3200, y: 350 }],
+      gems: [{ x: 800, y: 350 }, { x: 860, y: 350 }, { x: 3250, y: 188 }, { x: 3310, y: 188 }, { x: 2850, y: 518 }, { x: 2910, y: 518 }],
+      guards: [
+        { x: 320, y: FLOOR_Y, minX: 130, maxX: 490, hp: 2, dir: 1 },
+        { x: 2760, y: FLOOR_Y, minX: 2610, maxX: 2890, hp: 2, dir: 1 },
+        { x: 3294, y: F2, minX: 3164, maxX: 3636, hp: 2, dir: 1 }
+      ],
+      exit: { x: 3560, y: FLOOR_Y, w: 64, h: 92 },
+      torches: [120, 552, 985, 1417, 1850, 2282, 2715, 3147, 3580]
+    },
+
+    /* ── 8. 오아시스 달빛 길 ────────────────────────────────── */
+    {
+      name: "오아시스 달빛 길", icon: "🌙", theme: 6, w: 3900, time: 195,
+      start: { x: 70, y: FLOOR_Y },
+      grounds: [[0, 560], [660, 1100], [1200, 1700], [1800, 2300], [2400, 2860], [2960, 3400], [3500, 3900]],
+      floors: [
+        { y: F2, segs: [[704, 1056], [1844, 2256], [3004, 3356]] },
+        { y: F3, segs: [[754, 1006], [1894, 2206]] }
+      ],
+      ladders: [{ x: 1014, top: F2, bottom: FLOOR_Y }, { x: 2214, top: F2, bottom: FLOOR_Y }, { x: 3314, top: F2, bottom: FLOOR_Y }, { x: 788, top: F3, bottom: F2 }, { x: 1928, top: F3, bottom: F2 }],
+      springs: [],
+      movers: [],
+      blades: [
+        { type: 'saw', x: 1395, y: FLOOR_Y, range: 52, spd: 1.75, phase: 0.81 },
+        { type: 'saw', x: 3155, y: FLOOR_Y, range: 58, spd: 1.9, phase: 1.8 },
+        { type: 'chopper', x: 2050, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+      ],
+      spikes: [
+        { x: 560, w: 100, y: 556, h: 44 },
+        { x: 1100, w: 100, y: 556, h: 44 },
+        { x: 1700, w: 100, y: 556, h: 44 },
+        { x: 2300, w: 100, y: 556, h: 44 },
+        { x: 2860, w: 100, y: 556, h: 44 },
+        { x: 3400, w: 100, y: 556, h: 44 },
+        { x: 120, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.2 },
+        { x: 2520, w: 56, y: 526, h: 14, type: 'pulse', phase: 1.68 }
+      ],
+      gates: [{ id: 'g1', x: 1862, y: 420, w: 24, h: 120 }, { id: 'g2', x: 3022, y: 420, w: 24, h: 120 }],
+      switches: [{ x: 718, y: FLOOR_Y, gate: 'g1', hold: 10 }, { x: 2458, y: FLOOR_Y, gate: 'g2', hold: 6 }],
+      potions: [{ x: 600, y: 518 }, { x: 1140, y: 518 }, { x: 1750, y: 518 }, { x: 2350, y: 518 }, { x: 2900, y: 518 }, { x: 3450, y: 518 }, { x: 1700, y: 350 }],
+      elixirs: [{ x: 3150, y: 350 }],
+      gems: [{ x: 800, y: 350 }, { x: 860, y: 350 }, { x: 3200, y: 188 }, { x: 3260, y: 188 }, { x: 3600, y: 518 }, { x: 3660, y: 518 }],
+      guards: [
+        { x: 900, y: FLOOR_Y, minX: 790, maxX: 990, hp: 2, dir: -1 },
+        { x: 2070, y: FLOOR_Y, minX: 1930, maxX: 2190, hp: 3, dir: -1 },
+        { x: 3720, y: FLOOR_Y, minX: 3630, maxX: 3790, hp: 2, dir: 1 },
+        { x: 1994, y: F2, minX: 1864, maxX: 2236, hp: 2, dir: 1 },
+        { x: 3154, y: F2, minX: 3024, maxX: 3336, hp: 2, dir: 1 }
+      ],
+      exit: { x: 3740, y: FLOOR_Y, w: 64, h: 92 },
+      torches: [120, 577, 1035, 1492, 1950, 2407, 2865, 3322, 3780]
+    },
+
+    /* ── 9. 유령의 지하 신전 ────────────────────────────────── */
+    {
+      name: "유령의 지하 신전", icon: "💀", theme: 3, w: 4100, time: 205,
+      start: { x: 70, y: FLOOR_Y },
+      grounds: [[0, 520], [620, 1050], [1150, 1650], [1750, 2200], [2300, 2760], [2860, 3300], [3400, 4100]],
+      floors: [
+        { y: F2, segs: [[664, 1006], [1794, 2156], [2904, 3256]] },
+        { y: F3, segs: [[714, 956], [1844, 2106]] }
+      ],
+      ladders: [{ x: 964, top: F2, bottom: FLOOR_Y }, { x: 2114, top: F2, bottom: FLOOR_Y }, { x: 3214, top: F2, bottom: FLOOR_Y }, { x: 748, top: F3, bottom: F2 }, { x: 1878, top: F3, bottom: F2 }],
+      springs: [],
+      movers: [],
+      blades: [
+        { type: 'saw', x: 195, y: FLOOR_Y, range: 52, spd: 1.75, phase: 0.15 },
+        { type: 'saw', x: 2495, y: FLOOR_Y, range: 52, spd: 1.75, phase: 1.47 },
+        { type: 'chopper', x: 1975, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+      ],
+      spikes: [
+        { x: 520, w: 100, y: 556, h: 44 },
+        { x: 1050, w: 100, y: 556, h: 44 },
+        { x: 1650, w: 100, y: 556, h: 44 },
+        { x: 2200, w: 100, y: 556, h: 44 },
+        { x: 2760, w: 100, y: 556, h: 44 },
+        { x: 3300, w: 100, y: 556, h: 44 },
+        { x: 1260, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.89 },
+        { x: 1440, w: 56, y: 526, h: 14, type: 'pulse', phase: 1.32 },
+        { x: 2980, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.05 }
+      ],
+      gates: [{ id: 'g1', x: 1212, y: 420, w: 24, h: 120 }, { id: 'g2', x: 2922, y: 420, w: 24, h: 120 }],
+      switches: [{ x: 678, y: FLOOR_Y, gate: 'g1', hold: 6 }, { x: 2358, y: FLOOR_Y, gate: 'g2', hold: 6 }],
+      potions: [{ x: 580, y: 518 }, { x: 1100, y: 518 }, { x: 1700, y: 518 }, { x: 2250, y: 518 }, { x: 2810, y: 518 }, { x: 3350, y: 518 }, { x: 1450, y: 350 }],
+      elixirs: [{ x: 2950, y: 350 }],
+      gems: [{ x: 740, y: 350 }, { x: 800, y: 350 }, { x: 3000, y: 188 }, { x: 3060, y: 188 }, { x: 3900, y: 518 }, { x: 3960, y: 518 }],
+      guards: [
+        { x: 855, y: FLOOR_Y, minX: 750, maxX: 940, hp: 2, dir: -1 },
+        { x: 1995, y: FLOOR_Y, minX: 1880, maxX: 2090, hp: 3, dir: -1 },
+        { x: 3770, y: FLOOR_Y, minX: 3530, maxX: 3990, hp: 3, dir: 1 },
+        { x: 1944, y: F2, minX: 1814, maxX: 2136, hp: 2, dir: 1 },
+        { x: 3054, y: F2, minX: 2924, maxX: 3236, hp: 2, dir: 1 }
+      ],
+      exit: { x: 3940, y: FLOOR_Y, w: 64, h: 92 },
+      torches: [120, 602, 1085, 1567, 2050, 2532, 3015, 3497, 3980]
+    },
+
+    /* ── 10. 사막 화염 제단 ────────────────────────────────── */
+    {
+      name: "사막 화염 제단", icon: "🔥", theme: 2, w: 4200, time: 215,
+      start: { x: 70, y: FLOOR_Y },
+      grounds: [[0, 540], [640, 1100], [1200, 1620], [1720, 2180], [2280, 2750], [2850, 4200]],
+      floors: [
+        { y: F2, segs: [[684, 1056], [1764, 2136]] },
+        { y: F3, segs: [[1814, 2086]] }
+      ],
+      ladders: [{ x: 1014, top: F2, bottom: FLOOR_Y }, { x: 2094, top: F2, bottom: FLOOR_Y }, { x: 1848, top: F3, bottom: F2 }],
+      springs: [],
+      movers: [],
+      blades: [
+        { type: 'saw', x: 835, y: FLOOR_Y, range: 58, spd: 1.9, phase: 0.48 },
+        { type: 'saw', x: 2475, y: FLOOR_Y, range: 52, spd: 1.75, phase: 1.47 },
+        { type: 'chopper', x: 1950, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+      ],
+      spikes: [
+        { x: 540, w: 100, y: 556, h: 44 },
+        { x: 1100, w: 100, y: 556, h: 44 },
+        { x: 1620, w: 100, y: 556, h: 44 },
+        { x: 2180, w: 100, y: 556, h: 44 },
+        { x: 2750, w: 100, y: 556, h: 44 },
+        { x: 1320, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.94 },
+        { x: 2970, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.05 }
+      ],
+      gates: [{ id: 'g1', x: 1782, y: 420, w: 24, h: 120 }],
+      switches: [{ x: 1258, y: FLOOR_Y, gate: 'g1', hold: 6 }],
+      potions: [{ x: 600, y: 518 }, { x: 1150, y: 518 }, { x: 1680, y: 518 }, { x: 2230, y: 518 }, { x: 2790, y: 518 }, { x: 3050, y: 518 }, { x: 1500, y: 350 }],
+      elixirs: [{ x: 3250, y: 350 }],
+      gems: [{ x: 1400, y: 188 }, { x: 1460, y: 188 }, { x: 2910, y: 518 }, { x: 2970, y: 518 }],
+      guards: [
+        { x: 290, y: FLOOR_Y, minX: 130, maxX: 430, hp: 2, dir: 1 },
+        { x: 1970, y: FLOOR_Y, minX: 1850, maxX: 2070, hp: 2, dir: -1 },
+        { x: 1914, y: F2, minX: 1784, maxX: 2116, hp: 2, dir: 1 }
+      ],
+      boss: { type: 'mage', name: '사막 화염술사', title: '제단의 불꽃 마법사', x: 3930, y: FLOOR_Y, minX: 3500, maxX: 4090, hp: 16, cd: 1.5 },
+      exit: null,
+      torches: [120, 615, 1110, 1605, 2100, 2595, 3090, 3585, 4080]
+    },
+
+    /* ── 11. 불의 다리 ────────────────────────────────── */
+    {
+      name: "불의 다리", icon: "🌋", theme: 1, w: 4400, time: 215,
+      start: { x: 70, y: FLOOR_Y },
+      grounds: [[0, 560], [660, 1120], [1220, 1680], [1780, 2260], [2360, 2840], [2940, 3420], [3520, 4400]],
+      floors: [
+        { y: F2, segs: [[704, 1076], [1824, 2216], [2984, 3376]] },
+        { y: F3, segs: [[754, 1026], [1874, 2166]] }
+      ],
+      ladders: [{ x: 1034, top: F2, bottom: FLOOR_Y }, { x: 2174, top: F2, bottom: FLOOR_Y }, { x: 3334, top: F2, bottom: FLOOR_Y }, { x: 788, top: F3, bottom: F2 }, { x: 1908, top: F3, bottom: F2 }],
+      springs: [],
+      movers: [],
+      blades: [
+        { type: 'saw', x: 855, y: FLOOR_Y, range: 53, spd: 1.8, phase: 0.48 },
+        { type: 'saw', x: 1975, y: FLOOR_Y, range: 59, spd: 1.95, phase: 1.14 },
+        { type: 'chopper', x: 2020, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+      ],
+      spikes: [
+        { x: 560, w: 100, y: 556, h: 44 },
+        { x: 1120, w: 100, y: 556, h: 44 },
+        { x: 1680, w: 100, y: 556, h: 44 },
+        { x: 2260, w: 100, y: 556, h: 44 },
+        { x: 2840, w: 100, y: 556, h: 44 },
+        { x: 3420, w: 100, y: 556, h: 44 },
+        { x: 3060, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.05 }
+      ],
+      gates: [{ id: 'g1', x: 1842, y: 420, w: 24, h: 120 }, { id: 'g2', x: 3002, y: 420, w: 24, h: 120 }],
+      switches: [{ x: 718, y: FLOOR_Y, gate: 'g1', hold: 10 }, { x: 2418, y: FLOOR_Y, gate: 'g2', hold: 6 }],
+      potions: [{ x: 600, y: 518 }, { x: 1160, y: 518 }, { x: 1720, y: 518 }, { x: 2300, y: 518 }, { x: 2880, y: 518 }, { x: 3460, y: 518 }, { x: 3650, y: 518 }, { x: 1650, y: 350 }],
+      elixirs: [{ x: 3180, y: 350 }],
+      gems: [{ x: 1500, y: 188 }, { x: 1560, y: 188 }, { x: 3230, y: 188 }, { x: 3290, y: 188 }, { x: 4200, y: 518 }, { x: 4260, y: 518 }],
+      guards: [
+        { x: 300, y: FLOOR_Y, minX: 130, maxX: 450, hp: 3, dir: 1 },
+        { x: 1470, y: FLOOR_Y, minX: 1350, maxX: 1570, hp: 4, dir: 1 },
+        { x: 2620, y: FLOOR_Y, minX: 2490, maxX: 2730, hp: 3, dir: 1 },
+        { x: 3980, y: FLOOR_Y, minX: 3650, maxX: 4290, hp: 4, dir: 1 },
+        { x: 1974, y: F2, minX: 1844, maxX: 2196, hp: 3, dir: 1 },
+        { x: 3134, y: F2, minX: 3004, maxX: 3356, hp: 3, dir: 1 }
+      ],
+      exit: { x: 4240, y: FLOOR_Y, w: 64, h: 92 },
+      torches: [120, 536, 952, 1368, 1784, 2200, 2616, 3032, 3448, 3864, 4280]
+    },
+
+    /* ── 12. 모래 성채의 회랑 ────────────────────────────────── */
+    {
+      name: "모래 성채의 회랑", icon: "🕌", theme: 2, w: 4500, time: 220,
+      start: { x: 70, y: FLOOR_Y },
+      grounds: [[0, 520], [620, 1080], [1180, 1660], [1760, 2240], [2340, 2820], [2920, 3400], [3500, 4000], [4100, 4500]],
+      floors: [
+        { y: F2, segs: [[664, 1036], [1804, 2196], [2964, 3356]] },
+        { y: F3, segs: [[714, 986], [1854, 2146]] }
+      ],
+      ladders: [{ x: 994, top: F2, bottom: FLOOR_Y }, { x: 2154, top: F2, bottom: FLOOR_Y }, { x: 3314, top: F2, bottom: FLOOR_Y }, { x: 748, top: F3, bottom: F2 }, { x: 1888, top: F3, bottom: F2 }],
+      springs: [],
+      movers: [],
+      blades: [
+        { type: 'saw', x: 1375, y: FLOOR_Y, range: 53, spd: 1.8, phase: 0.81 },
+        { type: 'saw', x: 2535, y: FLOOR_Y, range: 59, spd: 1.95, phase: 1.47 },
+        { type: 'chopper', x: 2000, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+      ],
+      spikes: [
+        { x: 520, w: 100, y: 556, h: 44 },
+        { x: 1080, w: 100, y: 556, h: 44 },
+        { x: 1660, w: 100, y: 556, h: 44 },
+        { x: 2240, w: 100, y: 556, h: 44 },
+        { x: 2820, w: 100, y: 556, h: 44 },
+        { x: 3400, w: 100, y: 556, h: 44 },
+        { x: 4000, w: 100, y: 556, h: 44 },
+        { x: 120, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.2 },
+        { x: 3620, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.42 }
+      ],
+      gates: [{ id: 'g1', x: 1242, y: 420, w: 24, h: 120 }, { id: 'g2', x: 2982, y: 420, w: 24, h: 120 }],
+      switches: [{ x: 58, y: FLOOR_Y, gate: 'g1', hold: 9 }, { x: 1818, y: FLOOR_Y, gate: 'g2', hold: 10 }],
+      potions: [{ x: 580, y: 518 }, { x: 1120, y: 518 }, { x: 1700, y: 518 }, { x: 2280, y: 518 }, { x: 2860, y: 518 }, { x: 3440, y: 518 }, { x: 4040, y: 518 }, { x: 1650, y: 350 }],
+      elixirs: [{ x: 3150, y: 350 }],
+      gems: [{ x: 1520, y: 188 }, { x: 1580, y: 188 }, { x: 3200, y: 188 }, { x: 3260, y: 188 }, { x: 4350, y: 518 }, { x: 4410, y: 518 }],
+      guards: [
+        { x: 870, y: FLOOR_Y, minX: 750, maxX: 970, hp: 3, dir: -1 },
+        { x: 2020, y: FLOOR_Y, minX: 1890, maxX: 2130, hp: 4, dir: -1 },
+        { x: 3180, y: FLOOR_Y, minX: 3050, maxX: 3290, hp: 3, dir: -1 },
+        { x: 4320, y: FLOOR_Y, minX: 4230, maxX: 4390, hp: 4, dir: -1 },
+        { x: 1954, y: F2, minX: 1824, maxX: 2176, hp: 3, dir: 1 },
+        { x: 3114, y: F2, minX: 2984, maxX: 3336, hp: 3, dir: 1 }
+      ],
+      exit: { x: 4340, y: FLOOR_Y, w: 64, h: 92 },
+      torches: [120, 546, 972, 1398, 1824, 2250, 2676, 3102, 3528, 3954, 4380]
+    },
+
+    /* ── 13. 달빛 지하 미궁 ────────────────────────────────── */
+    {
+      name: "달빛 지하 미궁", icon: "🌌", theme: 3, w: 4600, time: 225,
+      start: { x: 70, y: FLOOR_Y },
+      grounds: [[0, 520], [620, 1060], [1160, 1640], [1740, 2220], [2320, 2800], [2900, 3380], [3480, 3960], [4060, 4600]],
+      floors: [
+        { y: F2, segs: [[664, 1016], [1784, 2176], [2944, 3336]] },
+        { y: F3, segs: [[714, 966], [1834, 2126]] }
+      ],
+      ladders: [{ x: 974, top: F2, bottom: FLOOR_Y }, { x: 2134, top: F2, bottom: FLOOR_Y }, { x: 3294, top: F2, bottom: FLOOR_Y }, { x: 748, top: F3, bottom: F2 }, { x: 1868, top: F3, bottom: F2 }],
+      springs: [],
+      movers: [],
+      blades: [
+        { type: 'saw', x: 815, y: FLOOR_Y, range: 61, spd: 2.0, phase: 0.48 },
+        { type: 'saw', x: 2515, y: FLOOR_Y, range: 55, spd: 1.85, phase: 1.47 },
+        { type: 'chopper', x: 1980, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+      ],
+      spikes: [
+        { x: 520, w: 100, y: 556, h: 44 },
+        { x: 1060, w: 100, y: 556, h: 44 },
+        { x: 1640, w: 100, y: 556, h: 44 },
+        { x: 2220, w: 100, y: 556, h: 44 },
+        { x: 2800, w: 100, y: 556, h: 44 },
+        { x: 3380, w: 100, y: 556, h: 44 },
+        { x: 3960, w: 100, y: 556, h: 44 },
+        { x: 1280, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.94 },
+        { x: 3010, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.0 },
+        { x: 3190, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.25 }
+      ],
+      gates: [{ id: 'g1', x: 1222, y: 420, w: 24, h: 120 }, { id: 'g2', x: 2382, y: 420, w: 24, h: 120 }, { id: 'g3', x: 3542, y: 420, w: 24, h: 120 }],
+      switches: [{ x: 58, y: FLOOR_Y, gate: 'g1', hold: 10 }, { x: 1798, y: FLOOR_Y, gate: 'g2', hold: 6 }, { x: 2958, y: FLOOR_Y, gate: 'g3', hold: 6 }],
+      potions: [{ x: 580, y: 518 }, { x: 1100, y: 518 }, { x: 1700, y: 518 }, { x: 2260, y: 518 }, { x: 2840, y: 518 }, { x: 3420, y: 518 }, { x: 4000, y: 518 }, { x: 4150, y: 518 }, { x: 1650, y: 350 }],
+      elixirs: [{ x: 3150, y: 350 }],
+      gems: [{ x: 1500, y: 188 }, { x: 1560, y: 188 }, { x: 3200, y: 188 }, { x: 3260, y: 188 }, { x: 4390, y: 518 }, { x: 4450, y: 518 }],
+      guards: [
+        { x: 280, y: FLOOR_Y, minX: 130, maxX: 410, hp: 4, dir: 1 },
+        { x: 2000, y: FLOOR_Y, minX: 1870, maxX: 2110, hp: 4, dir: -1 },
+        { x: 3740, y: FLOOR_Y, minX: 3610, maxX: 3850, hp: 4, dir: 1 },
+        { x: 4350, y: FLOOR_Y, minX: 4190, maxX: 4490, hp: 4, dir: -1 },
+        { x: 1934, y: F2, minX: 1804, maxX: 2156, hp: 4, dir: 1 },
+        { x: 3094, y: F2, minX: 2964, maxX: 3316, hp: 4, dir: 1 }
+      ],
+      exit: { x: 4440, y: FLOOR_Y, w: 64, h: 92 },
+      torches: [120, 556, 992, 1428, 1864, 2300, 2736, 3172, 3608, 4044, 4480]
+    },
+
+    /* ── 14. 폭풍의 왕좌 ────────────────────────────────── */
+    {
+      name: "폭풍의 왕좌", icon: "⛈️", theme: 5, w: 4700, time: 230,
+      start: { x: 70, y: FLOOR_Y },
+      grounds: [[0, 540], [640, 1100], [1200, 1700], [1800, 2300], [2400, 2900], [3000, 3500], [3600, 4100], [4200, 4700]],
+      floors: [
+        { y: F2, segs: [[684, 1056], [1844, 2256], [3044, 3456]] },
+        { y: F3, segs: [[734, 1006], [1894, 2206]] }
+      ],
+      ladders: [{ x: 1014, top: F2, bottom: FLOOR_Y }, { x: 2214, top: F2, bottom: FLOOR_Y }, { x: 3414, top: F2, bottom: FLOOR_Y }, { x: 768, top: F3, bottom: F2 }, { x: 1928, top: F3, bottom: F2 }],
+      springs: [],
+      movers: [],
+      blades: [
+        { type: 'saw', x: 1395, y: FLOOR_Y, range: 61, spd: 2.0, phase: 0.81 },
+        { type: 'saw', x: 2595, y: FLOOR_Y, range: 55, spd: 1.85, phase: 1.47 },
+        { type: 'chopper', x: 2050, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+      ],
+      spikes: [
+        { x: 540, w: 100, y: 556, h: 44 },
+        { x: 1100, w: 100, y: 556, h: 44 },
+        { x: 1700, w: 100, y: 556, h: 44 },
+        { x: 2300, w: 100, y: 556, h: 44 },
+        { x: 2900, w: 100, y: 556, h: 44 },
+        { x: 3500, w: 100, y: 556, h: 44 },
+        { x: 4100, w: 100, y: 556, h: 44 },
+        { x: 120, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.2 },
+        { x: 3110, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.0 },
+        { x: 3290, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.25 }
+      ],
+      gates: [{ id: 'g1', x: 1262, y: 420, w: 24, h: 120 }, { id: 'g2', x: 3062, y: 420, w: 24, h: 120 }, { id: 'g3', x: 3662, y: 420, w: 24, h: 120 }],
+      switches: [{ x: 58, y: FLOOR_Y, gate: 'g1', hold: 9 }, { x: 1858, y: FLOOR_Y, gate: 'g2', hold: 10 }, { x: 3058, y: FLOOR_Y, gate: 'g3', hold: 6 }],
+      potions: [{ x: 600, y: 518 }, { x: 1140, y: 518 }, { x: 1740, y: 518 }, { x: 2340, y: 518 }, { x: 2940, y: 518 }, { x: 3540, y: 518 }, { x: 4140, y: 518 }, { x: 4250, y: 518 }, { x: 1650, y: 350 }],
+      elixirs: [{ x: 3150, y: 350 }],
+      gems: [{ x: 1520, y: 188 }, { x: 1580, y: 188 }, { x: 3200, y: 188 }, { x: 3260, y: 188 }, { x: 4500, y: 518 }, { x: 4560, y: 518 }],
+      guards: [
+        { x: 890, y: FLOOR_Y, minX: 770, maxX: 990, hp: 4, dir: -1 },
+        { x: 2070, y: FLOOR_Y, minX: 1930, maxX: 2190, hp: 4, dir: -1 },
+        { x: 3870, y: FLOOR_Y, minX: 3730, maxX: 3990, hp: 4, dir: 1 },
+        { x: 4470, y: FLOOR_Y, minX: 4330, maxX: 4590, hp: 4, dir: -1 },
+        { x: 1994, y: F2, minX: 1864, maxX: 2236, hp: 4, dir: 1 },
+        { x: 3194, y: F2, minX: 3064, maxX: 3436, hp: 4, dir: 1 }
+      ],
+      exit: { x: 4540, y: FLOOR_Y, w: 64, h: 92 },
+      torches: [120, 566, 1012, 1458, 1904, 2350, 2796, 3242, 3688, 4134, 4580]
+    },
+
+    /* ── 15. 대재상의 궁전 ────────────────────────────────── */
+    {
+      name: "대재상의 궁전", icon: "👑", theme: 4, w: 4900, time: 250,
+      start: { x: 70, y: FLOOR_Y },
+      grounds: [[0, 540], [640, 1100], [1200, 1680], [1780, 2260], [2360, 2840], [2940, 3420], [3520, 4000], [4100, 4900]],
+      floors: [
+        { y: F2, segs: [[684, 1056], [1824, 2216]] },
+        { y: F3, segs: [[1874, 2166]] }
+      ],
+      ladders: [{ x: 1014, top: F2, bottom: FLOOR_Y }, { x: 2174, top: F2, bottom: FLOOR_Y }, { x: 1908, top: F3, bottom: F2 }],
+      springs: [],
+      movers: [],
+      blades: [
+        { type: 'saw', x: 195, y: FLOOR_Y, range: 55, spd: 1.85, phase: 0.15 },
+        { type: 'saw', x: 1975, y: FLOOR_Y, range: 61, spd: 2.0, phase: 1.14 },
+        { type: 'saw', x: 3715, y: FLOOR_Y, range: 55, spd: 1.85, phase: 2.13 },
+        { type: 'chopper', x: 2020, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+      ],
+      spikes: [
+        { x: 540, w: 100, y: 556, h: 44 },
+        { x: 1100, w: 100, y: 556, h: 44 },
+        { x: 1680, w: 100, y: 556, h: 44 },
+        { x: 2260, w: 100, y: 556, h: 44 },
+        { x: 2840, w: 100, y: 556, h: 44 },
+        { x: 3420, w: 100, y: 556, h: 44 },
+        { x: 4000, w: 100, y: 556, h: 44 },
+        { x: 760, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.57 },
+        { x: 3050, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.0 },
+        { x: 3230, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.25 }
+      ],
+      gates: [{ id: 'g1', x: 1262, y: 420, w: 24, h: 120 }, { id: 'g2', x: 3582, y: 420, w: 24, h: 120 }],
+      switches: [{ x: 698, y: FLOOR_Y, gate: 'g1', hold: 6 }, { x: 2418, y: FLOOR_Y, gate: 'g2', hold: 10 }],
+      potions: [{ x: 600, y: 518 }, { x: 1140, y: 518 }, { x: 1740, y: 518 }, { x: 2320, y: 518 }, { x: 2900, y: 518 }, { x: 3480, y: 518 }, { x: 4080, y: 518 }, { x: 4480, y: 518 }, { x: 1650, y: 350 }],
+      elixirs: [{ x: 3150, y: 350 }],
+      gems: [{ x: 1520, y: 188 }, { x: 1580, y: 188 }, { x: 3200, y: 188 }, { x: 3260, y: 188 }, { x: 3010, y: 518 }, { x: 3070, y: 518 }],
+      guards: [
+        { x: 1460, y: FLOOR_Y, minX: 1330, maxX: 1570, hp: 4, dir: 1 },
+        { x: 2620, y: FLOOR_Y, minX: 2490, maxX: 2730, hp: 4, dir: 1 },
+        { x: 1974, y: F2, minX: 1844, maxX: 2196, hp: 4, dir: 1 }
+      ],
+      boss: { type: 'vizier', name: '대재상', title: '궁전의 지배자', x: 4600, y: FLOOR_Y, minX: 4240, maxX: 4780, hp: 22, cd: 1.4, phases: 3 },
+      exit: null,
+      torches: [120, 543, 967, 1390, 1814, 2238, 2661, 3085, 3509, 3932, 4356, 4780]
     }
   ];
 
@@ -531,6 +960,8 @@
       movers: [],                     /* 움직이는 석판(충돌체는 solids 안의 type:'mover') */
       blades: [],                     /* 왕복 톱날 · 초퍼 */
       guards: [],
+      boss: null,                      /* 대장 보스 (5·10·15) */
+      bossShots: [],                   /* 보스 투사체(화염탄·충격파·화염 기둥) */
       particles: [],
       texts: [],
       camX: 0,
@@ -635,7 +1066,8 @@
         gems: G.gems.map(function (gm) { return gm.taken ? 1 : 0; }),
         guards: G.guards.map(function (gd) { return { x: gd.x, dir: gd.dir, face: gd.face, hp: gd.hp, dead: !!gd.dead }; }),
         gates: G.gates.map(function (gt) { return { open: !!gt.open, timer: Math.max(0, gt.timer), closedT: Math.max(0, gt.closedT), anim: gt.anim }; }),
-        crumbles: G.solids.filter(function (s) { return s.type === 'crumble'; }).map(function (s) { return { active: s.active !== false, shake: s.shake || 0, respawnT: s.respawnT || 0 }; })
+        crumbles: G.solids.filter(function (s) { return s.type === 'crumble'; }).map(function (s) { return { active: s.active !== false, shake: s.shake || 0, respawnT: s.respawnT || 0 }; }),
+        boss: G.boss ? { hp: G.boss.hp, x: Math.round(G.boss.x), phase: G.boss.phase, dead: !!G.boss.dead } : null
       };
     }
     function saveSummary(sv) {
@@ -746,6 +1178,13 @@
           p.safe.x = def.start.x; p.safe.y = def.start.y;
           G.camX = 0;
         }
+        if (G.boss && sv.boss && typeof sv.boss === 'object') {
+          var sbs = sv.boss;
+          if (typeof sbs.hp === 'number' && isFinite(sbs.hp)) G.boss.hp = clamp(Math.round(sbs.hp), 1, G.boss.maxHp);
+          if (typeof sbs.x === 'number' && isFinite(sbs.x)) G.boss.x = clamp(sbs.x, G.boss.minX, G.boss.maxX);
+          if (G.boss.maxPhase > 1) G.boss.phase = G.boss.hp > (G.boss.maxHp * 2 / 3) ? 1 : (G.boss.hp > (G.boss.maxHp / 3) ? 2 : 3);
+          G.boss.state = 'sleep'; G.boss.dead = false; G.boss.clearDone = false; G.boss.deadT = 0; G.boss.flash = 0; G.boss.hitCd = 0; G.boss.invuln = 0;
+        }
         p.onGround = false; p.ground = null; p.hanging = false; p.hang = null; p.climb = null;
         p.onLadder = null;
         p.hurtT = 0; p.attackT = 0; p.attackCd = 0; p.block = false; p.jumpBuf = 0; p.coyote = 0; p.onSpike = false;
@@ -810,8 +1249,9 @@
         }
       }
       /* 발판·블록·무너지는 타일 */
-      for (var pi = 0; pi < def.plats.length; pi++) {
-        var pd = def.plats[pi];
+      var pdef = def.plats || [];
+      for (var pi = 0; pi < pdef.length; pi++) {
+        var pd = pdef[pi];
         var isBlock = pd.type === 'block';
         var order = 0;
         if (pd.chain) {
@@ -854,7 +1294,7 @@
         G.solids.push(solidGate);
       }
       /* 가시 */
-      G.spikes = def.spikes.map(function (sd) {
+      G.spikes = (def.spikes || []).map(function (sd) {
         return { x: sd.x, y: sd.y, w: sd.w, h: sd.h, type: sd.type || 'static', phase: sd.phase || 0, up: true, anim: 1 };
       });
       /* 발판 스위치 */
@@ -865,7 +1305,7 @@
         return { x: sw.x, y: sw.y, gate: gate, hold: sw.hold || 9, mode: mode, flash: 0, wasOn: false };
       });
       /* 물약 · 황금 물약 · 보석 */
-      G.potions = def.potions.map(function (po) { return { x: po.x, y: po.y, taken: false, bob: rand(0, 6) }; });
+      G.potions = (def.potions || []).map(function (po) { return { x: po.x, y: po.y, taken: false, bob: rand(0, 6) }; });
       G.elixirs = (def.elixirs || []).map(function (el) { return { x: el.x, y: el.y, taken: false, bob: rand(0, 6) }; });
       G.gems = (def.gems || []).map(function (gm) { return { x: gm.x, y: gm.y, taken: false, bob: rand(0, 6) }; });
       /* 왕복 칼날 함정 (톱날 · 초퍼) */
@@ -873,13 +1313,15 @@
         return { type: bd.type || 'saw', x: bd.x, y: bd.y, range: bd.range || 0, len: bd.len || 100, amp: bd.amp || 0.8, spd: bd.spd || 1.8, phase: bd.phase || 0, bx: bd.x, by: bd.y, ang: 0 };
       });
       /* 경비병 */
-      G.guards = def.guards.map(function (gd2) {
+      G.guards = (def.guards || []).map(function (gd2) {
         return {
           x: gd2.x, y: gd2.y, minX: gd2.minX, maxX: gd2.maxX, dir: gd2.dir || 1, face: gd2.dir || 1,
           hp: gd2.hp, maxHp: gd2.hp, state: 'patrol', t: 0, anim: rand(0, 5), flash: 0, hitDone: false,
           hurtVx: 0, dead: false, alertT: 0, deadT: 0
         };
       });
+      /* 스테이지 끝 대장 보스 (5·10·15) */
+      loadBoss(def.boss || null);
       G.particles = [];
       G.texts = [];
       G.camX = 0;
@@ -1128,7 +1570,7 @@
       clearSave();
       saveBest();
       syncHud();
-      overlayShow('👑 탈출 성공!', '사막의 왕자가 5개 스테이지를 모두 탈출했어요! 🎉<br>더 높은 점수에 다시 도전해 보세요.', G.score, '🔄 다시 도전', true);
+      overlayShow('👑 탈출 성공!', '사막의 왕자가 15개 스테이지를 모두 탈출하고 대재상까지 격파했어요! 🎉<br>더 높은 점수에 다시 도전해 보세요.', G.score, '🔄 다시 도전', true);
       SND.play('win');
     }
 
@@ -1154,6 +1596,8 @@
       updateGems(dt);
       updateElixirs(dt);
       updateGuards(dt);
+      updateBoss(dt);
+      updateBossShots(dt);
       updateExit();
       updateFx(dt);
 
@@ -1281,6 +1725,13 @@
             p.attackHit = true;
             hitGuard(gd, p.dir);
             break;
+          }
+        }
+        if (!p.attackHit && G.boss && !G.boss.dead) {
+          var bb = G.boss;
+          if (overlap(ax1, ay1, 64, ay2 - ay1, bb.x - 26, bb.y - 78, 52, 78)) {
+            p.attackHit = true;
+            hitBoss();
           }
         }
       }
@@ -1651,7 +2102,7 @@
           if (gd.x >= gd.maxX) { gd.x = gd.maxX; gd.dir = -1; }
           gd.face = gd.dir;
           if (alive && adx < 240 && ady < 80) {
-            gd.state = 'alert'; gd.t = 0.22;
+            gd.state = 'alert'; gd.t = GUARD_ALERT;
             gd.face = dx >= 0 ? 1 : -1;
             SND.play('ui');
           }
@@ -1666,7 +2117,7 @@
             gd.x = clamp(gd.x + gd.face * 78 * dt, gd.minX, gd.maxX);
           }
           if (adx < 60 && ady < 60) {
-            gd.state = 'windup'; gd.t = 0.42; gd.hitDone = false;
+            gd.state = 'windup'; gd.t = GUARD_WINDUP; gd.hitDone = false;
           }
           if (adx > 310) gd.state = 'patrol';
         } else if (gd.state === 'windup') {
@@ -1706,8 +2157,597 @@
       }
     }
 
+    /* ══════════════════ 보스 (5 · 10 · 15 스테이지 대장) ══════════════════ */
+    function loadBoss(def) {
+      G.bossShots = [];
+      if (!def) { G.boss = null; return; }
+      G.boss = {
+        type: def.type, name: def.name || '보스', title: def.title || '',
+        x: def.x, y: def.y, minX: def.minX, maxX: def.maxX,
+        hp: def.hp, maxHp: def.hp, baseCd: def.cd || 1.3,
+        face: -1, state: 'sleep', t: 0, cd: def.cd || 1.3,
+        phase: 1, maxPhase: def.phases || 1,
+        flash: 0, hitCd: 0, dead: false, deadT: 0, clearDone: false, deadStep: 0,
+        anim: rand(0, 5), invuln: 0, spd: def.spd || (def.type === 'captain' ? 86 : 60),
+        pattern: '', seq: 0, hitDone: false, vx: 0, comboN: 0, comboAt: 0, ringDone: false
+      };
+    }
+
+    function bossNextCd(b) {
+      if (b.type === 'captain') return b.phase >= 2 ? 0.95 : 1.25;
+      if (b.type === 'mage') return b.phase >= 2 ? 1.02 : 1.45;
+      return [1.5, 1.15, 0.92][clamp(b.phase - 1, 0, 2)];
+    }
+
+    function bossStartTele(b, pattern, tele) {
+      b.pattern = pattern; b.state = 'tele'; b.t = tele; b.hitDone = false;
+    }
+
+    function pickBossPattern(b, adx, ady) {
+      b.seq++;
+      if (b.type === 'captain') {
+        /* 근위대장: 가까우면 연속베기·베기, 멀면 돌진 */
+        if (b.seq % 3 === 0) {
+          bossStartTele(b, 'dash', 0.58);          /* 3번에 한 번은 반드시 돌진 */
+        } else if (adx < 108 && ady < 74) {
+          bossStartTele(b, (b.seq % 2 === 0) ? 'slash' : 'combo', 0.4);
+        } else {
+          bossStartTele(b, 'dash', 0.58);
+        }
+        SND.play('ui');
+      } else if (b.type === 'mage') {
+        var ml = (b.phase >= 2) ? ['fire', 'shock', 'ring', 'fire', 'shock'] : ['fire', 'shock', 'ring', 'fire'];
+        if (adx < 132 && ady < 84) { bossStartTele(b, 'ring', 0.52); }
+        else { var mp = ml[b.seq % ml.length]; bossStartTele(b, mp, mp === 'ring' ? 0.52 : 0.5); }
+        SND.play('cast');
+      } else {
+        /* 대재상: 페이즈마다 패턴이 늘어난다 */
+        var vl;
+        if (b.phase <= 1) vl = ['fire', 'shock', 'dash', 'slash'];
+        else if (b.phase === 2) vl = ['fire', 'shock', 'pillar', 'dash', 'slash'];
+        else vl = ['fire', 'shock', 'pillar', 'dash', 'pillar', 'shock'];
+        var vp = vl[b.seq % vl.length];
+        if (adx < 118 && ady < 78 && (vp === 'fire' || vp === 'pillar')) vp = 'slash';
+        var teles = { fire: 0.42, shock: 0.48, pillar: 0.5, dash: 0.5, slash: 0.3 };
+        bossStartTele(b, vp, teles[vp] || 0.45);
+        SND.play(vp === 'fire' || vp === 'pillar' ? 'cast' : 'ui');
+      }
+    }
+
+    function bossExecute(b) {
+      var p = G.player, i;
+      b.state = 'act'; b.hitDone = false;
+      if (b.pattern === 'dash') {
+        b.t = 0.52; b.vx = b.face * (b.type === 'captain' ? 560 : 520); SND.play('slash');
+      } else if (b.pattern === 'slash') {
+        b.t = 0.24; b.vx = 0; SND.play('slash');
+      } else if (b.pattern === 'combo') {
+        b.t = 0.86; b.vx = 0; b.comboN = 0; b.comboAt = 0.2; SND.play('slash');
+      } else if (b.pattern === 'fire') {
+        b.t = 0.32; b.vx = 0;
+        var n = (b.type === 'vizier' && b.phase >= 3) ? 3 : (b.phase >= 2 ? 2 : 1);
+        var spd = (b.type === 'vizier' ? 300 : 280) + (b.phase >= 3 ? 80 : (b.phase >= 2 ? 45 : 0));
+        for (i = 0; i < n; i++) {
+          var dyv = n > 1 ? (i - (n - 1) / 2) * 26 : 0;
+          G.bossShots.push({ type: 'fire', x: b.x + b.face * 26, y: b.y - 46 + dyv, vx: b.face * spd, vy: 0, r: 15, life: 3.2, t: 0 });
+        }
+        SND.play('cast');
+      } else if (b.pattern === 'shock') {
+        b.t = 0.3; b.vx = 0;
+        var dirs = (b.phase >= 2 && b.type === 'vizier') ? [-1, 1] : [b.face];
+        for (i = 0; i < dirs.length; i++) {
+          G.bossShots.push({ type: 'wave', x: b.x + dirs[i] * 26, y: b.y, vx: dirs[i] * (b.phase >= 3 ? 370 : 325), vy: 0, w: 40, h: 30, life: 2.4, t: 0 });
+        }
+        SND.play('rock');
+      } else if (b.pattern === 'ring') {
+        b.t = 0.3; b.vx = 0; b.ringDone = false; SND.play('cast');
+      } else if (b.pattern === 'pillar') {
+        b.t = 0.4; b.vx = 0;
+        var cnt = b.phase >= 3 ? 3 : 2;
+        for (i = 0; i < cnt; i++) {
+          var px = p.px + (i === 0 ? 0 : (i === 1 ? 86 : -86));
+          px = clamp(px, b.minX - 260, b.maxX + 90);
+          G.bossShots.push({ type: 'pillar', x: px, y: b.y, w: 46, h: 132, vx: 0, vy: 0, life: 1.1, t: 0, warn: 0.64, hitDone: false });
+        }
+        SND.play('cast');
+      }
+    }
+
+    function bossAct(b, dt) {
+      var p = G.player;
+      b.t -= dt;
+      if (b.pattern === 'dash') {
+        b.x = clamp(b.x + b.vx * dt, b.minX, b.maxX);
+        if (!b.hitDone && Math.abs(p.px - b.x) < 42 && Math.abs(p.py - b.y) < 70) {
+          b.hitDone = true;
+          bossActorHit(b.x + (b.vx > 0 ? -30 : 30));
+          if (G.state !== 'playing' || b.state === 'stagger') return;
+        }
+        if (b.t <= 0 || b.x <= b.minX + 0.5 || b.x >= b.maxX - 0.5) { b.state = 'recover'; b.t = 0.86; b.vx = 0; }
+      } else if (b.pattern === 'slash') {
+        if (!b.hitDone && b.t <= 0.16) {
+          b.hitDone = true;
+          var hx = b.face > 0 ? b.x + 2 : b.x - 66;
+          if (overlap(hx, b.y - 68, 64, 62, p.px - PW, p.py - PH, PW * 2, PH)) {
+            bossActorHit(b.x);
+            if (G.state !== 'playing' || b.state === 'stagger') return;
+          }
+        }
+        if (b.t <= 0) { b.state = 'recover'; b.t = 0.62; }
+      } else if (b.pattern === 'combo') {
+        b.comboAt -= dt;
+        if (b.comboAt <= 0 && b.comboN < 3) {
+          b.comboN++; b.comboAt += 0.22;
+          SND.play('slash');
+          b.x = clamp(b.x + b.face * 18, b.minX, b.maxX);
+          var hx2 = b.face > 0 ? b.x + 2 : b.x - 66;
+          if (overlap(hx2, b.y - 68, 64, 62, p.px - PW, p.py - PH, PW * 2, PH)) {
+            bossActorHit(b.x);
+            if (G.state !== 'playing' || b.state === 'stagger') return;
+          }
+        }
+        if (b.t <= 0) { b.state = 'recover'; b.t = 0.8; }
+      } else if (b.pattern === 'ring') {
+        if (!b.ringDone && b.t <= 0.12) {
+          b.ringDone = true;
+          G.bossShots.push({ type: 'ringfx', x: b.x, y: b.y - 30, r: 0, maxR: 112, life: 0.34, t: 0, vx: 0, vy: 0 });
+          SND.play('boom');
+          if (Math.abs(p.px - b.x) < 120 && Math.abs(p.py - b.y) < 84) {
+            bossActorHit(b.x);
+            if (G.state !== 'playing' || b.state === 'stagger') return;
+          }
+        }
+        if (b.t <= 0) { b.state = 'recover'; b.t = 0.72; }
+      } else {
+        if (b.t <= 0) { b.state = 'recover'; b.t = 0.72; }
+      }
+    }
+
+    function bossActorHit(srcX) {
+      var p = G.player, b = G.boss;
+      if (!b || G.state !== 'playing') return;
+      var facingBoss = p.dir === (b.x >= p.px ? 1 : -1);
+      if (p.block && facingBoss) {
+        /* 막기 성공 → 보스가 휘청(반격 기회) */
+        if (b.pattern !== 'ring' || true) { b.state = 'stagger'; b.t = (b.type === 'captain' ? 1.0 : 0.72); b.vx = 0; }
+        SND.play('clack');
+        spawnParticles(b.x + b.face * 30, p.py - 34, '#bfe8ff', 10, 180);
+        floatText(p.px, p.py - 64, '막았다!', '#aee9ff', 16);
+        p.vx = (p.px >= b.x ? 1 : -1) * 70;
+        return;
+      }
+      damagePlayer(srcX == null ? b.x : srcX);
+    }
+
+    function hitBoss() {
+      var b = G.boss, p = G.player;
+      if (!b || b.dead || b.hitCd > 0 || b.invuln > 0) return;
+      b.hp--; b.flash = 0.18; b.hitCd = 0.22;
+      SND.play('hit');
+      spawnParticles(b.x + (p.px < b.x ? -22 : 22), b.y - 38, '#ffd66b', 8, 170);
+      floatText(b.x, b.y - 84, '명중!', '#fff', 15);
+      if (b.hp <= 0) {
+        b.hp = 0; b.dead = true; b.deadT = 0; b.deadStep = 0; b.state = 'dead'; b.vx = 0;
+        G.bossShots.length = 0;
+        var pts = b.type === 'vizier' ? 5000 : (b.type === 'mage' ? 3000 : 2500);
+        addScore(pts);
+        floatText(b.x, b.y - 96, '격파 +' + pts, '#ffe27a', 19);
+        SND.play('explosion');
+        G.hurtFlash = 0.22;
+        return;
+      }
+      if (b.type === 'vizier' && b.maxPhase > 1) {
+        var np = b.hp > (b.maxHp * 2 / 3) ? 1 : (b.hp > (b.maxHp / 3) ? 2 : 3);
+        if (np > b.phase) {
+          b.phase = np;
+          b.state = 'phase'; b.t = 1.0; b.invuln = 1.0; b.vx = 0;
+          showBanner(np === 2 ? '🔥 대재상 각성 — 2단계!' : '💀 대재상 최후의 3단계!', 1500, 'boss');
+          spawnParticles(b.x, b.y - 40, np === 2 ? '#ff9f4a' : '#c59bff', 26, 260);
+          G.bossShots.push({ type: 'wave', x: b.x - 26, y: b.y, vx: -360, vy: 0, w: 40, h: 30, life: 2.2, t: 0 });
+          G.bossShots.push({ type: 'wave', x: b.x + 26, y: b.y, vx: 360, vy: 0, w: 40, h: 30, life: 2.2, t: 0 });
+          G.bossShots.push({ type: 'ringfx', x: b.x, y: b.y - 30, r: 0, maxR: 150, life: 0.4, t: 0, vx: 0, vy: 0 });
+          SND.play('boom');
+          return;
+        }
+      }
+      if (b.type === 'mage' && b.phase === 1 && b.hp <= Math.ceil(b.maxHp / 2)) {
+        b.phase = 2;
+        showBanner('🔥 화염술사 폭주!', 1200, 'boss');
+        spawnParticles(b.x, b.y - 40, '#ff8a4a', 16, 220);
+      }
+    }
+
+    function updateBoss(dt) {
+      var b = G.boss, p = G.player;
+      if (!b) return;
+      b.anim += dt;
+      if (b.flash > 0) b.flash -= dt;
+      if (b.hitCd > 0) b.hitCd -= dt;
+      if (b.invuln > 0) b.invuln -= dt;
+      if (b.dead) {
+        b.deadT += dt;
+        if (!b.clearDone) {
+          var marks = b.type === 'vizier' ? [0.16, 0.4, 0.64, 0.9, 1.16] : [0.2, 0.55, 0.9];
+          for (var mi = 0; mi < marks.length; mi++) {
+            if (b.deadStep <= mi && b.deadT >= marks[mi]) {
+              b.deadStep = mi + 1;
+              spawnParticles(b.x + rand(-28, 28), b.y - rand(20, 76), mi % 2 ? '#ffe27a' : '#ff8a4a', 16, 250);
+              spawnParticles(b.x + rand(-20, 20), b.y - rand(20, 60), '#fff3c0', 8, 190);
+              SND.play('rock');
+            }
+          }
+          var doneT = b.type === 'vizier' ? 1.62 : 1.08;
+          if (b.deadT >= doneT) {
+            b.clearDone = true;
+            showBanner('💥 ' + b.name + ' 격파!', 1500, 'clear');
+            stageClear();
+          }
+        }
+        return;
+      }
+      if (G.state !== 'playing') return;
+      if (b.state === 'sleep') {
+        if (Math.abs(p.px - b.x) < 480 && Math.abs(p.py - b.y) < 120) {
+          b.state = 'idle'; b.cd = 0.85;
+          showBanner('⚔️ ' + b.name + ' 등장!', 1400, 'boss');
+          SND.play('alert');
+          spawnParticles(b.x, b.y - 40, '#ffe27a', 14, 220);
+        }
+        return;
+      }
+      var dx = p.px - b.x, adx = Math.abs(dx), ady = Math.abs(p.py - b.y);
+      if (b.state !== 'act' && b.state !== 'stagger' && b.state !== 'phase') b.face = dx >= 0 ? 1 : -1;
+      if (b.state === 'idle') {
+        if (b.type === 'captain') {
+          if (adx > 94 && ady < 84) b.x = clamp(b.x + b.face * b.spd * dt, b.minX, b.maxX);
+        } else {
+          if (adx < 150 && ady < 90) b.x = clamp(b.x - b.face * b.spd * dt, b.minX, b.maxX);
+          else if (adx > 340) b.x = clamp(b.x + b.face * b.spd * 0.8 * dt, b.minX, b.maxX);
+        }
+        b.cd -= dt;
+        if (b.cd <= 0) pickBossPattern(b, adx, ady);
+      } else if (b.state === 'tele') {
+        b.t -= dt;
+        if (b.t <= 0) bossExecute(b);
+      } else if (b.state === 'act') {
+        bossAct(b, dt);
+      } else if (b.state === 'recover') {
+        b.t -= dt;
+        if (b.t <= 0) { b.state = 'idle'; b.cd = bossNextCd(b); }
+      } else if (b.state === 'stagger') {
+        b.t -= dt;
+        if (b.t <= 0) { b.state = 'idle'; b.cd = Math.min(0.7, bossNextCd(b)); }
+      } else if (b.state === 'phase') {
+        b.t -= dt;
+        if (b.t <= 0) { b.state = 'idle'; b.cd = 0.9; }
+      }
+      b.x = clamp(b.x, b.minX, b.maxX);
+    }
+
+    function updateBossShots(dt) {
+      var p = G.player;
+      for (var i = G.bossShots.length - 1; i >= 0; i--) {
+        var s = G.bossShots[i];
+        s.t += dt; s.life -= dt;
+        if (s.life <= 0) { G.bossShots.splice(i, 1); continue; }
+        if (s.type === 'fire') {
+          s.x += s.vx * dt;
+          if (G.state === 'playing' && p.invuln <= 0) {
+            var cx = clamp(s.x, p.px - PW, p.px + PW), cy = clamp(s.y, p.py - PH, p.py);
+            var ddx = s.x - cx, ddy = s.y - cy;
+            if (ddx * ddx + ddy * ddy < (s.r + 4) * (s.r + 4)) {
+              if (p.block && p.dir === (s.vx > 0 ? -1 : 1)) {
+                spawnParticles(s.x, s.y, '#bfe8ff', 8, 160);
+                SND.play('clack');
+                floatText(p.px, p.py - 64, '막았다!', '#aee9ff', 16);
+              } else {
+                damagePlayer(s.x - s.vx * 0.08);
+              }
+              G.bossShots.splice(i, 1);
+              if (G.state !== 'playing') return;
+              continue;
+            }
+          }
+          if (s.x < -60 || s.x > G.level.w + 60) G.bossShots.splice(i, 1);
+        } else if (s.type === 'wave') {
+          s.x += s.vx * dt;
+          if (G.state === 'playing' && p.invuln <= 0) {
+            if (overlap(p.px - PW + 2, p.py - 26, PW * 2 - 4, 26, s.x - s.w / 2, s.y - s.h, s.w, s.h)) {
+              damagePlayer(p.px + (s.vx > 0 ? 30 : -30));
+              if (G.state !== 'playing') return;
+            }
+          }
+          if (s.x < -90 || s.x > G.level.w + 90) G.bossShots.splice(i, 1);
+        } else if (s.type === 'pillar') {
+          if (!s.hitDone && s.t >= s.warn) {
+            s.hitDone = true;
+            SND.play('rock');
+            spawnParticles(s.x, s.y - 24, '#ffb347', 16, 220);
+            if (G.state === 'playing' && p.invuln <= 0 && Math.abs(p.px - s.x) < s.w / 2 + PW && p.py > s.y - s.h) {
+              var fb = G.boss && (p.dir === (G.boss.x >= p.px ? 1 : -1));
+              if (p.block && fb) { floatText(p.px, p.py - 64, '막았다!', '#aee9ff', 16); SND.play('clack'); spawnParticles(p.px, p.py - 30, '#bfe8ff', 8, 160); }
+              else damagePlayer(s.x);
+              if (G.state !== 'playing') return;
+            }
+          }
+        }
+      }
+    }
+
+    /* ── 보스 그리기 ── */
+    function drawBossShots(g, t) {
+      for (var i = 0; i < G.bossShots.length; i++) {
+        var s = G.bossShots[i];
+        if (s.type === 'fire') {
+          var fr = s.r;
+          var fg = g.createRadialGradient(s.x, s.y, 2, s.x, s.y, fr * 1.9);
+          fg.addColorStop(0, 'rgba(255,250,220,.95)'); fg.addColorStop(0.35, 'rgba(255,190,60,.9)'); fg.addColorStop(0.7, 'rgba(255,110,40,.55)'); fg.addColorStop(1, 'rgba(255,90,30,0)');
+          g.fillStyle = fg; circle(g, s.x, s.y, fr * 1.9); g.fill();
+          g.fillStyle = 'rgba(255,150,60,.45)';
+          ellipse(g, s.x - (s.vx > 0 ? 1 : -1) * fr * 1.2, s.y, fr * 1.25, fr * 0.55, 0); g.fill();
+          g.fillStyle = '#fff6c8'; circle(g, s.x, s.y, fr * 0.42); g.fill();
+        } else if (s.type === 'wave') {
+          for (var k = 0; k < 5; k++) {
+            var wx = s.x + (s.vx > 0 ? -1 : 1) * k * 9;
+            var hh = s.h * (1 - k * 0.16) * (0.85 + 0.15 * Math.sin(t * 22 + k * 1.4 + s.t * 10));
+            var wg = g.createLinearGradient(0, s.y - hh, 0, s.y);
+            wg.addColorStop(0, 'rgba(255,230,120,.9)'); wg.addColorStop(0.5, 'rgba(255,140,50,.85)'); wg.addColorStop(1, 'rgba(200,60,30,.75)');
+            g.fillStyle = wg;
+            g.beginPath();
+            g.moveTo(wx - s.w * 0.42, s.y);
+            g.quadraticCurveTo(wx - s.w * 0.25, s.y - hh, wx, s.y - hh * 1.05);
+            g.quadraticCurveTo(wx + s.w * 0.25, s.y - hh, wx + s.w * 0.42, s.y);
+            g.closePath(); g.fill();
+          }
+        } else if (s.type === 'pillar') {
+          var pk = clamp(s.t / s.warn, 0, 1);
+          if (!s.hitDone) {
+            g.save();
+            g.globalAlpha = 0.55 + 0.35 * Math.sin(t * 26);
+            g.strokeStyle = '#ffb347'; g.lineWidth = 3;
+            ellipse(g, s.x, s.y - 4, s.w * 0.62, 12, 0); g.stroke();
+            var pgd = g.createLinearGradient(0, s.y - s.h, 0, s.y);
+            pgd.addColorStop(0, 'rgba(255,150,60,0)'); pgd.addColorStop(1, 'rgba(255,150,60,' + (0.18 + 0.3 * pk) + ')');
+            g.fillStyle = pgd; rr(g, s.x - s.w * 0.3, s.y - s.h, s.w * 0.6, s.h, 10); g.fill();
+            g.restore();
+          } else {
+            var bk = clamp((s.t - s.warn) / 0.3, 0, 1);
+            var bg2 = g.createLinearGradient(0, s.y - s.h, 0, s.y);
+            bg2.addColorStop(0, 'rgba(255,240,170,.2)'); bg2.addColorStop(0.5, 'rgba(255,170,60,.9)'); bg2.addColorStop(1, 'rgba(255,110,40,.95)');
+            g.fillStyle = bg2;
+            rr(g, s.x - s.w / 2 * (1 - bk * 0.4), s.y - s.h, s.w * (1 - bk * 0.4), s.h, 16); g.fill();
+            g.fillStyle = 'rgba(255,250,220,.85)';
+            rr(g, s.x - s.w * 0.16, s.y - s.h * 0.75, s.w * 0.32, s.h * 0.7, 10); g.fill();
+          }
+        } else if (s.type === 'ringfx') {
+          var rk = clamp(s.t / s.life, 0, 1);
+          g.save();
+          g.globalAlpha = (1 - rk) * 0.85;
+          g.strokeStyle = '#ffd07a'; g.lineWidth = 8 * (1 - rk) + 2;
+          circle(g, s.x, s.y, s.maxR * (0.25 + rk * 0.9)); g.stroke();
+          g.restore();
+        }
+      }
+    }
+
+    function drawBoss(g, t) {
+      var b = G.boss;
+      if (!b) return;
+      if (b.dead && b.deadT > 1.5) return;
+      var deadFade = b.dead ? Math.max(0, 1 - b.deadT / 1.45) : 1;
+      g.save();
+      g.translate(b.x, b.y);
+      /* 그림자 */
+      g.fillStyle = 'rgba(20,8,20,.32)';
+      ellipse(g, 0, 2, b.type === 'vizier' ? 30 : 24, 7, 0); g.fill();
+      g.globalAlpha = deadFade;
+      if (b.flash > 0 && Math.floor(b.flash * 30) % 2 === 0) g.globalAlpha *= 0.55;
+      if (b.state === 'tele') g.translate(Math.sin(t * 70) * 1.6, 0);
+      if (b.dead) { g.translate(0, Math.sin(b.deadT * 40) * 3); g.rotate(Math.sin(b.deadT * 30) * 0.06); }
+
+      if (b.type === 'captain') {
+        /* 근위대장: 붉은 갑옷 · 망토 · 큰 곡도 · 투구 깃털 */
+        g.save();
+        g.scale(b.face * 1.34, 1.34);
+        var OL = '#3a1414';
+        var step = (b.state === 'idle') ? Math.sin(b.anim * 10) * 0.5 : 0;
+        var bob = Math.sin(t * 3 + 1) * 0.8;
+        g.translate(0, bob);
+        /* 망토 */
+        g.fillStyle = '#8f1f3a'; g.strokeStyle = OL; g.lineWidth = 2.2;
+        g.beginPath(); g.moveTo(-12, -44); g.quadraticCurveTo(-26 - Math.abs(step) * 4, -26, -20, -6); g.lineTo(-6, -14); g.lineTo(-4, -44); g.closePath(); g.fill(); g.stroke();
+        /* 다리 */
+        drawLimb(g, -4, -24, -8 - step * 7, -2, 8.5, '#3a2440', OL);
+        drawLimb(g, 4, -24, 7 + step * 7, -2, 8.5, '#3a2440', OL);
+        g.fillStyle = '#4a2c18'; ellipse(g, -8 - step * 7, -2, 7.5, 4.2, 0); g.fill(); g.strokeStyle = OL; g.lineWidth = 2; g.stroke();
+        ellipse(g, 7 + step * 7, -2, 7.5, 4.2, 0); g.fill(); g.stroke();
+        /* 몸통 갑옷 */
+        var cg = g.createLinearGradient(0, -52, 0, -20);
+        cg.addColorStop(0, '#d85a4a'); cg.addColorStop(1, '#8e2233');
+        g.fillStyle = cg; g.strokeStyle = OL; g.lineWidth = 2.4;
+        rr(g, -11, -52, 22, 30, 10); g.fill(); g.stroke();
+        g.fillStyle = '#ffd66b'; rr(g, -11, -32, 22, 6, 3); g.fill();
+        g.fillStyle = '#ffe9a0'; drawStarShape(g, 0, -41, 5.5, 2.4, 5); g.fill();
+        /* 머리 + 투구 */
+        g.fillStyle = '#e8b184'; g.strokeStyle = OL; g.lineWidth = 2.4;
+        circle(g, 1, -60, 10.5); g.fill(); g.stroke();
+        g.fillStyle = '#c9a23c'; g.strokeStyle = '#6a4a10'; g.lineWidth = 2.2;
+        g.beginPath(); g.arc(1, -62, 11, Math.PI, 0); g.closePath(); g.fill(); g.stroke();
+        rr(g, -9, -63, 20, 4.5, 2); g.fillStyle = '#ffe07a'; g.fill();
+        /* 깃털 */
+        g.fillStyle = '#ff5a6a'; g.strokeStyle = '#7a1c2a'; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(-1, -72); g.quadraticCurveTo(-6 - Math.sin(t * 5) * 1.5, -84, -12, -80); g.quadraticCurveTo(-6, -76, 2, -71); g.closePath(); g.fill(); g.stroke();
+        /* 눈빛 */
+        g.fillStyle = '#2a1212'; circle(g, 5, -59, 2); g.fill();
+        g.strokeStyle = '#3a1414'; g.lineWidth = 2.2; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(1, -64); g.lineTo(9, -62); g.stroke();
+        /* 팔 + 큰 곡도 */
+        var armX = 11, armY = -44, sw = 1.1;
+        if (b.state === 'tele') { sw = 0.2; armX = 2; armY = -56; }
+        else if (b.state === 'act' || b.state === 'recover') { sw = (b.pattern === 'dash') ? 0.0 : 0.15; armX = 16; armY = -40; }
+        else if (b.state === 'stagger') { sw = 1.7; armX = 6; armY = -36; }
+        drawLimb(g, 5, -47, armX, armY, 7.5, '#e8b184', OL);
+        drawScimitar(g, armX, armY, sw, 1.25, b.state === 'tele' ? '#fff3b0' : null);
+        g.restore();
+      } else if (b.type === 'mage') {
+        /* 사막 화염술사: 떠다니는 로브 · 불꽃 지팡이 */
+        var fl = Math.sin(t * 3.2) * 4;
+        g.save();
+        g.translate(0, -10 + fl);
+        g.scale(b.face * 1.22, 1.22);
+        var OL2 = '#3a1a10';
+        /* 로브 */
+        var rg = g.createLinearGradient(0, -52, 0, 4);
+        rg.addColorStop(0, '#ff9f3c'); rg.addColorStop(0.5, '#d84a2a'); rg.addColorStop(1, '#6a1f2a');
+        g.fillStyle = rg; g.strokeStyle = OL2; g.lineWidth = 2.4;
+        g.beginPath(); g.moveTo(-14, 4); g.quadraticCurveTo(-18, -30, -9, -48); g.lineTo(9, -48); g.quadraticCurveTo(18, -30, 14, 4); g.quadraticCurveTo(0, 12, -14, 4); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = '#ffd66b'; rr(g, -11, -26, 22, 5, 2.5); g.fill();
+        /* 두건 + 얼굴 */
+        g.fillStyle = '#8a2a2a'; g.strokeStyle = OL2; g.lineWidth = 2.2;
+        ellipse(g, 0, -56, 13, 12, 0); g.fill(); g.stroke();
+        g.fillStyle = '#1a0c14'; ellipse(g, 2, -55, 8.5, 8, 0); g.fill();
+        g.fillStyle = '#ffe27a'; circle(g, 4, -56, 2.2); g.fill(); circle(g, -2, -56, 2.2); g.fill();
+        /* 지팡이 + 불꽃 구슬 */
+        var orbGlow = (b.state === 'tele' || b.state === 'act') ? 1 : 0.5;
+        g.strokeStyle = '#5a3a1a'; g.lineWidth = 4.5; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(14, 2); g.lineTo(18, -58); g.stroke();
+        var og = g.createRadialGradient(18, -64, 2, 18, -64, 22 + orbGlow * 8);
+        og.addColorStop(0, 'rgba(255,250,210,.95)'); og.addColorStop(0.4, 'rgba(255,180,60,.8)'); og.addColorStop(1, 'rgba(255,110,40,0)');
+        g.fillStyle = og; circle(g, 18, -64, 22 + orbGlow * 8); g.fill();
+        g.fillStyle = '#ffe27a'; circle(g, 18, -64, 6 + orbGlow * 2); g.fill();
+        g.restore();
+        g.globalAlpha = deadFade;
+      } else {
+        /* 대재상: 보랏빛 예복 · 황금 관 · 양손의 마법 구슬 · 페이즈 오라 */
+        var fl2 = Math.sin(t * 2.6) * 3;
+        g.save();
+        g.translate(0, -8 + fl2);
+        /* 페이즈 오라 */
+        var auraR = 56 + b.phase * 8 + Math.sin(t * 5) * 4;
+        var ag = g.createRadialGradient(0, -40, 10, 0, -40, auraR);
+        if (b.phase === 1) { ag.addColorStop(0, 'rgba(160,110,255,.30)'); ag.addColorStop(1, 'rgba(120,80,220,0)'); }
+        else if (b.phase === 2) { ag.addColorStop(0, 'rgba(255,150,70,.34)'); ag.addColorStop(1, 'rgba(255,110,50,0)'); }
+        else { ag.addColorStop(0, 'rgba(255,90,200,.38)'); ag.addColorStop(1, 'rgba(200,60,220,0)'); }
+        g.fillStyle = ag; circle(g, 0, -40, auraR); g.fill();
+        g.scale(b.face * 1.2, 1.2);
+        var OL3 = '#1c0e28';
+        /* 망토 */
+        g.fillStyle = '#3a1f6a'; g.strokeStyle = OL3; g.lineWidth = 2.2;
+        g.beginPath(); g.moveTo(-12, -48); g.quadraticCurveTo(-30, -20, -22, 6); g.lineTo(-8, -8); g.lineTo(-4, -48); g.closePath(); g.fill(); g.stroke();
+        /* 로브 */
+        var vg = g.createLinearGradient(0, -54, 0, 8);
+        vg.addColorStop(0, '#8a4ee0'); vg.addColorStop(0.55, '#5a2aa8'); vg.addColorStop(1, '#2a1450');
+        g.fillStyle = vg; g.strokeStyle = OL3; g.lineWidth = 2.4;
+        g.beginPath(); g.moveTo(-15, 8); g.quadraticCurveTo(-20, -30, -9, -52); g.lineTo(9, -52); g.quadraticCurveTo(20, -30, 15, 8); g.quadraticCurveTo(0, 15, -15, 8); g.closePath(); g.fill(); g.stroke();
+        /* 금장 띠 */
+        g.fillStyle = '#ffd66b'; rr(g, -12, -30, 24, 5.5, 2.7); g.fill();
+        rr(g, -2.5, -52, 5, 40, 2.5); g.fill();
+        /* 머리 · 수염 · 왕관 */
+        g.fillStyle = '#e8c0a0'; g.strokeStyle = OL3; g.lineWidth = 2.2;
+        circle(g, 1, -62, 10.5); g.fill(); g.stroke();
+        g.fillStyle = '#e8e8f0'; g.beginPath(); g.moveTo(-6, -56); g.quadraticCurveTo(1, -40, 9, -56); g.closePath(); g.fill();
+        g.fillStyle = '#ffd66b'; g.strokeStyle = '#7a5410'; g.lineWidth = 1.8;
+        g.beginPath(); g.moveTo(-10, -68); g.lineTo(-10, -78); g.lineTo(-5, -72); g.lineTo(1, -82); g.lineTo(7, -72); g.lineTo(12, -78); g.lineTo(12, -68); g.closePath(); g.fill(); g.stroke();
+        g.fillStyle = b.phase >= 3 ? '#ff7ad0' : (b.phase === 2 ? '#ffb347' : '#7be0ff'); circle(g, 1, -72, 2.6); g.fill();
+        /* 눈 */
+        g.fillStyle = b.phase >= 2 ? '#ff5a4a' : '#7be0ff'; circle(g, 5, -62, 2); g.fill();
+        /* 양손 마법 구슬 */
+        var orbC = b.phase >= 3 ? '#ff7ad0' : (b.phase === 2 ? '#ffb347' : '#b49bff');
+        var ogl = (b.state === 'tele' || b.state === 'act') ? 1 : 0.45;
+        for (var hd = 0; hd < 2; hd++) {
+          var hx3 = hd ? 19 : -17, hy3 = -44;
+          drawLimb(g, hd ? 7 : -6, -48, hx3, hy3, 6, '#8a4ee0', OL3);
+          var og3 = g.createRadialGradient(hx3, hy3, 1, hx3, hy3, 13 + ogl * 7);
+          og3.addColorStop(0, 'rgba(255,250,230,.95)'); og3.addColorStop(0.5, orbC); og3.addColorStop(1, 'rgba(120,90,220,0)');
+          g.fillStyle = og3; circle(g, hx3, hy3, 13 + ogl * 7); g.fill();
+          g.fillStyle = '#fff6d8'; circle(g, hx3, hy3, 3.5 + ogl * 1.5); g.fill();
+        }
+        g.restore();
+        g.globalAlpha = deadFade;
+      }
+      g.restore();
+
+      /* 머리 위 상태 표시 (월드 좌표) */
+      if (!b.dead) {
+        g.save();
+        g.translate(b.x, b.y);
+        if (b.state === 'tele') {
+          g.font = '900 26px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.lineWidth = 6; g.strokeStyle = '#2a0c10'; g.lineJoin = 'round';
+          g.strokeText('!', 0, -112); g.fillStyle = '#ffd23d'; g.fillText('!', 0, -112);
+        } else if (b.state === 'stagger') {
+          g.font = '900 20px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.lineWidth = 4.5; g.strokeStyle = '#101a30'; g.lineJoin = 'round';
+          g.strokeText('★', 0, -110); g.fillStyle = '#bfe8ff'; g.fillText('★', 0, -110);
+        }
+        g.restore();
+      }
+    }
+
+    function drawBossBar(g, t) {
+      var b = G.boss;
+      if (!b || G.state === 'ready') return;
+      if (b.state === 'sleep' && !b.dead) return;
+      if (b.dead && b.clearDone) return;
+      var viz = b.type === 'vizier';
+      var bw = viz ? 470 : 390, bh = viz ? 20 : 16;
+      var bx = W / 2 - bw / 2, by = 12;
+      var ratio = clamp(b.hp / b.maxHp, 0, 1);
+      var shk = (b.state === 'tele' || b.dead) ? Math.sin(t * 80) * 1.2 : 0;
+      g.save();
+      g.translate(shk, 0);
+      /* 뒤 배너 */
+      rr(g, bx - 22, by - 10, bw + 44, bh + 40, 16);
+      g.fillStyle = viz ? 'rgba(30,10,44,.72)' : 'rgba(24,10,18,.66)'; g.fill();
+      /* 프레임 */
+      rr(g, bx - 5, by - 5, bw + 10, bh + 10, (bh + 10) / 2);
+      g.fillStyle = 'rgba(20,8,20,.9)'; g.fill();
+      g.lineWidth = viz ? 3.4 : 2.8; g.strokeStyle = viz ? '#ffd66b' : (b.type === 'mage' ? '#ffab5a' : '#d99a62'); g.stroke();
+      /* 체력 채움 */
+      if (ratio > 0) {
+        var grd = g.createLinearGradient(bx, 0, bx + bw, 0);
+        if (viz) { grd.addColorStop(0, '#6a3fe0'); grd.addColorStop(0.5, '#d84aa8'); grd.addColorStop(1, '#ffd66b'); }
+        else if (b.type === 'mage') { grd.addColorStop(0, '#ff7a2e'); grd.addColorStop(1, '#ffd05a'); }
+        else { grd.addColorStop(0, '#c8304a'); grd.addColorStop(1, '#ff8a5a'); }
+        g.fillStyle = grd;
+        var fw = Math.max(bh, bw * ratio);
+        rr(g, bx, by, fw, bh, bh / 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,.28)';
+        rr(g, bx + 4, by + 3, Math.max(4, fw - 8), bh * 0.3, bh * 0.15); g.fill();
+        /* 현재 체력 지점 반짝임 */
+        g.fillStyle = 'rgba(255,255,255,' + (0.5 + 0.4 * Math.sin(t * 7)) + ')';
+        circle(g, bx + fw - bh * 0.4, by + bh / 2, 3.2); g.fill();
+        if (b.flash > 0) {
+          g.fillStyle = 'rgba(255,255,255,' + (0.6 * Math.min(1, b.flash / 0.18)) + ')';
+          rr(g, bx, by, fw, bh, bh / 2); g.fill();
+        }
+      }
+      /* 다중 페이즈 구분선 (대재상) */
+      if (b.maxPhase > 1) {
+        for (var pi = 1; pi < b.maxPhase; pi++) {
+          var px2 = bx + bw * pi / b.maxPhase;
+          g.strokeStyle = 'rgba(16,6,26,.9)'; g.lineWidth = 3.5;
+          g.beginPath(); g.moveTo(px2, by); g.lineTo(px2, by + bh); g.stroke();
+          drawStarShape(g, px2, by + bh / 2, 7, 3, 4);
+          g.fillStyle = b.phase > pi ? '#ff8a5a' : '#fff3c4'; g.fill();
+        }
+        /* 장식 별 (양 끝) */
+        drawStarShape(g, bx - 14, by + bh / 2, 9, 4, 4); g.fillStyle = '#ffd66b'; g.fill();
+        drawStarShape(g, bx + bw + 14, by + bh / 2, 9, 4, 4); g.fill();
+      }
+      /* 이름 */
+      g.font = '900 ' + (viz ? 18 : 15) + 'px ' + FONT;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.lineWidth = 5; g.strokeStyle = 'rgba(22,6,18,.92)'; g.lineJoin = 'round';
+      var nm = (b.title ? b.title + ' · ' : '') + b.name + (b.maxPhase > 1 ? '  ' + b.phase + '단계' : '');
+      g.strokeText(nm, W / 2, by + bh + 15);
+      g.fillStyle = viz ? '#ffe27a' : '#ffeccc'; g.fillText(nm, W / 2, by + bh + 15);
+      g.restore();
+    }
+
     function updateExit() {
       var p = G.player, ex = G.level.exit;
+      if (!ex) return;                 /* 보스 스테이지는 보스 격파로 클리어 */
       var dx = Math.abs(p.px - (ex.x + ex.w / 2));
       if (p.onGround && Math.abs(p.py - ex.y) < 8 && dx < ex.w / 2 + 6) {
         stageClear();
@@ -1764,6 +2804,8 @@
       drawBlades(g, theme, G.ambT);
       drawExit(g, G.ambT);
       drawGuards(g, G.ambT);
+      drawBossShots(g, G.ambT);
+      drawBoss(g, G.ambT);
       drawPrince(g, G.ambT);
       drawParticles(g);
       drawTexts(g);
@@ -1782,6 +2824,7 @@
         g.fillStyle = 'rgba(28,12,38,.3)';
         g.fillRect(0, 0, W, H);
       }
+      drawBossBar(g, G.ambT);
     }
 
     /* ── 배경 ─────────────────────────────────────── */
@@ -2000,7 +3043,7 @@
           g.fillStyle = 'rgba(160,180,230,.4)';
           circle(g, x5 + 286 + sw2, 202, 7); g.fill();
         }
-      } else {
+      } else if (theme === 4) {
         /* ── 왕좌의 탑 (보랏빛 밤) ── */
         gr = g.createLinearGradient(0, 0, 0, H);
         gr.addColorStop(0, '#1d1340'); gr.addColorStop(0.5, '#4a2060'); gr.addColorStop(1, '#8a2f6e');
@@ -2043,6 +3086,90 @@
           var ex = (e * 127 + 40) % W;
           var ey = (H - ((t * (18 + e * 2.2) + e * 91) % (H + 60)));
           circle(g, ex, ey, 1.4 + (e % 3) * 0.8); g.fill();
+        }
+      } else if (theme === 5) {
+        /* ── 모래 폭풍의 광장 (황금빛 바람) ── */
+        gr = g.createLinearGradient(0, 0, 0, H);
+        gr.addColorStop(0, '#f6c878'); gr.addColorStop(0.45, '#e08a48'); gr.addColorStop(1, '#7a3f34');
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+        /* 흐릿한 해 */
+        var sx5 = 300 - cam * 0.04, sy5 = 150;
+        var sg5 = g.createRadialGradient(sx5, sy5, 8, sx5, sy5, 170);
+        sg5.addColorStop(0, 'rgba(255,246,200,.85)'); sg5.addColorStop(0.4, 'rgba(255,214,120,.4)'); sg5.addColorStop(1, 'rgba(255,190,90,0)');
+        g.fillStyle = sg5; circle(g, sx5, sy5, 170); g.fill();
+        g.fillStyle = 'rgba(255,240,190,.75)'; circle(g, sx5, sy5, 44); g.fill();
+        /* 바람에 날리는 모래 줄기 */
+        for (var b5 = 0; b5 < 9; b5++) {
+          var by5 = 110 + b5 * 46 + Math.sin(t * 0.8 + b5) * 10;
+          g.strokeStyle = 'rgba(255,236,196,' + (0.10 + (b5 % 3) * 0.05) + ')';
+          g.lineWidth = 8 + (b5 % 3) * 5; g.lineCap = 'round';
+          g.beginPath();
+          for (var bx5 = -40; bx5 <= W + 40; bx5 += 26) {
+            var yy5 = by5 + Math.sin((bx5 + cam * (0.3 + b5 * 0.03) + t * 130) * 0.008 + b5 * 1.7) * 15;
+            if (bx5 === -40) g.moveTo(bx5, yy5); else g.lineTo(bx5, yy5);
+          }
+          g.stroke();
+        }
+        drawDunes(g, cam * 0.16, 340, '#e9a864', 40, 0.0075, 0.4);
+        /* 먼 사원 기둥 실루엣 */
+        var step5 = 420, off5 = -((cam * 0.3) % step5);
+        for (var x55 = off5 - step5; x55 < W + step5; x55 += step5) {
+          g.fillStyle = 'rgba(120,62,52,.55)';
+          rr(g, x55 + 120, 220, 46, 260, 10); g.fill();
+          rr(g, x55 + 190, 260, 34, 220, 9); g.fill();
+          rr(g, x55 + 104, 210, 78, 16, 8); g.fill();
+          rr(g, x55 + 178, 250, 58, 14, 7); g.fill();
+        }
+        drawDunes(g, cam * 0.4, 452, '#c0723f', 26, 0.011, 1.9);
+        /* 날아다니는 모래 알갱이 */
+        for (var e5 = 0; e5 < 26; e5++) {
+          var ex5 = ((e5 * 97 + t * (60 + e5 * 5) - cam * 0.5) % (W + 40) + (W + 40)) % (W + 40) - 20;
+          var ey5 = 150 + ((e5 * 53) % 380) + Math.sin(t * 2 + e5) * 8;
+          g.fillStyle = 'rgba(255,238,200,' + (0.25 + (e5 % 4) * 0.1) + ')';
+          circle(g, ex5, ey5, 1.4 + (e5 % 3) * 0.9); g.fill();
+        }
+      } else {
+        /* ── 오아시스 달빛 길 (푸른 달밤) ── */
+        gr = g.createLinearGradient(0, 0, 0, H);
+        gr.addColorStop(0, '#0c2148'); gr.addColorStop(0.5, '#174a6a'); gr.addColorStop(1, '#1f6a6a');
+        g.fillStyle = gr; g.fillRect(0, 0, W, H);
+        drawStars(g, t, 46, 260);
+        /* 푸른 달 */
+        var mx6 = 780 - cam * 0.05, my6 = 120;
+        var mg6 = g.createRadialGradient(mx6, my6, 16, mx6, my6, 180);
+        mg6.addColorStop(0, 'rgba(220,245,255,.9)'); mg6.addColorStop(0.4, 'rgba(150,220,235,.32)'); mg6.addColorStop(1, 'rgba(120,200,220,0)');
+        g.fillStyle = mg6; circle(g, mx6, my6, 180); g.fill();
+        g.fillStyle = '#e8fbff'; circle(g, mx6, my6, 52); g.fill();
+        g.fillStyle = 'rgba(170,220,230,.5)'; circle(g, mx6 - 16, my6 - 8, 11); g.fill(); circle(g, mx6 + 18, my6 + 12, 14); g.fill(); circle(g, mx6 + 4, my6 - 24, 7); g.fill();
+        /* 멀리 야자수 섬 실루엣 */
+        var step6 = 400, off6 = -((cam * 0.26) % step6);
+        for (var x66 = off6 - step6; x66 < W + step6; x66 += step6) {
+          g.fillStyle = 'rgba(16,58,74,.7)';
+          ellipse(g, x66 + 190, 430, 90, 22, 0); g.fill();
+          g.strokeStyle = 'rgba(16,58,74,.75)'; g.lineWidth = 9; g.lineCap = 'round';
+          var sw6 = Math.sin(t * 1.2 + x66 * 0.01) * 6;
+          g.beginPath(); g.moveTo(x66 + 180, 430); g.quadraticCurveTo(x66 + 186 + sw6 * 0.4, 360, x66 + 190 + sw6, 300); g.stroke();
+          for (var f6 = 0; f6 < 5; f6++) {
+            var a6 = -2.6 + f6 * 0.55 + Math.sin(t * 1.4 + f6) * 0.05;
+            g.beginPath(); g.moveTo(x66 + 190 + sw6, 300);
+            g.quadraticCurveTo(x66 + 190 + sw6 + Math.cos(a6) * 44, 300 + Math.sin(a6) * 44 - 8, x66 + 190 + sw6 + Math.cos(a6) * 78, 300 + Math.sin(a6) * 78 + 14);
+            g.lineWidth = 7; g.stroke();
+          }
+        }
+        drawDunes(g, cam * 0.34, 468, 'rgba(24,92,104,.9)', 24, 0.012, 0.8);
+        /* 달빛 물결 반짝임 */
+        for (var w6 = 0; w6 < 16; w6++) {
+          var wx6 = ((w6 * 71 + 30 - cam * 0.42) % (W + 60) + (W + 60)) % (W + 60) - 30;
+          var wy6 = 490 + (w6 % 4) * 22 + Math.sin(t * 2.2 + w6) * 2;
+          g.fillStyle = 'rgba(190,245,255,' + (0.18 + 0.12 * Math.sin(t * 3 + w6 * 1.4)) + ')';
+          rr(g, wx6, wy6, 34 + (w6 % 3) * 12, 3, 1.5); g.fill();
+        }
+        /* 반딧불 */
+        g.fillStyle = 'rgba(190,255,220,.7)';
+        for (var e6 = 0; e6 < 14; e6++) {
+          var ex6 = (e6 * 137 + 40 - cam * 0.5) % W; if (ex6 < 0) ex6 += W;
+          var ey6 = H - ((t * (14 + e6 * 2) + e6 * 83) % (H + 60));
+          circle(g, ex6, ey6, 1.3 + (e6 % 3) * 0.7); g.fill();
         }
       }
     }
@@ -2136,6 +3263,8 @@
       if (theme === 1) return { hi: '#ffd9a6', main: '#c98f5e', dark: '#8a5634', edge: '#3a1e12', line: 'rgba(70,40,20,.4)' };
       if (theme === 2) return { hi: '#ffe6bc', main: '#e0aa6c', dark: '#a0603c', edge: '#432312', line: 'rgba(110,60,30,.35)' };
       if (theme === 3) return { hi: '#b9c6f2', main: '#7f8ac0', dark: '#4c548a', edge: '#1e2148', line: 'rgba(20,24,60,.4)' };
+      if (theme === 5) return { hi: '#ffe9b8', main: '#dba765', dark: '#96603a', edge: '#3f2214', line: 'rgba(100,60,30,.38)' };
+      if (theme === 6) return { hi: '#d4ece6', main: '#8fb8b4', dark: '#4f7f82', edge: '#1c3a44', line: 'rgba(20,50,60,.4)' };
       return { hi: '#ffe2a8', main: '#d69a58', dark: '#8f5136', edge: '#3a1a1e', line: 'rgba(100,50,30,.4)' };
     }
 
@@ -2718,6 +3847,7 @@
     /* ── 출구 문 ──────────────────────────────────── */
     function drawExit(g, t) {
       var ex = G.level.exit;
+      if (!ex) return;
       var x = ex.x, y = ex.y, w = ex.w, h = ex.h;
       g.save();
       /* 빛무리 */
@@ -2836,7 +3966,7 @@
       /* 곡도 팔 자세 */
       var armX = 8, armY = -36, swordAng = 1.1, swordOff = 0;
       if (gd.state === 'windup') {
-        var k = 1 - clamp(gd.t / 0.42, 0, 1);
+        var k = 1 - clamp(gd.t / GUARD_WINDUP, 0, 1);
         armX = 2 - k * 6; armY = -44 - k * 8; swordAng = 1.1 - k * 2.0;
       } else if (gd.state === 'thrust') {
         var k2 = 1 - clamp(gd.t / 0.22, 0, 1);
@@ -3388,7 +4518,7 @@
     };
     G.solids = STAGES[0].grounds.map(function (gseg) { return { x: gseg[0], y: FLOOR_Y, w: gseg[1] - gseg[0], h: 60, type: 'ground' }; });
     G.player = { px: 70, py: FLOOR_Y, vx: 0, vy: 0, dir: 1, onGround: true, ground: null, invuln: 99, hanging: false, climb: null, onLadder: null, block: false, attackT: 0, runT: 0, blinkT: 2, squash: 0, hurtT: 0, jumpBuf: 0, coyote: 0, hangCd: 0, attackCd: 0, attackHit: false, jumping: false, safe: { x: 70, y: FLOOR_Y } };
-    G.gates = []; G.switches = []; G.potions = []; G.guards = []; G.spikes = [];
+    G.gates = []; G.switches = []; G.potions = []; G.guards = []; G.spikes = []; G.boss = null; G.bossShots = [];
     G.elixirs = []; G.gems = []; G.ladders = []; G.springs = []; G.movers = []; G.blades = []; G.chains = {};
     G.timeLeft = STAGES[0].time;
     G.hp = START_HP; G.maxHp = MAX_HP;
@@ -3412,6 +4542,8 @@
             attacking: p.attackT > 0, invuln: p.invuln > 0, safeX: Math.round(p.safe.x), safeY: Math.round(p.safe.y)
           } : null,
           guards: G.guards.map(function (gd) { return { x: Math.round(gd.x), y: Math.round(gd.y), hp: gd.hp, state: gd.state, face: gd.face, dead: gd.dead }; }),
+          boss: G.boss ? { type: G.boss.type, name: G.boss.name, title: G.boss.title, x: Math.round(G.boss.x), y: G.boss.y, hp: G.boss.hp, maxHp: G.boss.maxHp, state: G.boss.state, pattern: G.boss.pattern, face: G.boss.face, phase: G.boss.phase, maxPhase: G.boss.maxPhase, dead: G.boss.dead, deadT: +G.boss.deadT.toFixed(2), invuln: G.boss.invuln > 0, minX: G.boss.minX, maxX: G.boss.maxX, clearDone: !!G.boss.clearDone } : null,
+          bossShots: G.bossShots.map(function (s) { return { type: s.type, x: Math.round(s.x), y: Math.round(s.y), vx: Math.round(s.vx || 0), life: +s.life.toFixed(2) }; }),
           gates: G.gates.map(function (gt) { return { id: gt.id, x: gt.x, y: gt.y, inverted: !!gt.inverted, open: gateIsOpen(gt), timer: +gt.timer.toFixed(2), closedT: +gt.closedT.toFixed(2), anim: +gt.anim.toFixed(2) }; }),
           switches: G.switches.map(function (sw) { return { x: sw.x, y: sw.y, mode: sw.mode, hold: sw.hold }; }),
           potions: G.potions.map(function (po) { return { x: po.x, y: po.y, taken: po.taken }; }),
@@ -3435,10 +4567,15 @@
         p.px = x; p.py = y; p.vx = 0; p.vy = 0; p.onGround = false; p.ground = null;
       },
       setTime: function (t) { G.timeLeft = Math.max(0, Number(t) || 0); },
+      setHp: function (n) { G.hp = clamp(Math.round(Number(n) || 1), 1, G.maxHp); syncHud(); },
+      saveState: function () { return getSaveState(); },
+      loadSave: function (sv) { return loadSaveState(sv); },
+      setBossHp: function (n) { if (G.boss) { G.boss.hp = clamp(Math.round(Number(n) || 0), 1, G.boss.maxHp); if (G.boss.maxPhase > 1) G.boss.phase = G.boss.hp > (G.boss.maxHp * 2 / 3) ? 1 : (G.boss.hp > (G.boss.maxHp / 3) ? 2 : 3); } },
+      wakeBoss: function () { if (G.boss && G.boss.state === 'sleep') { var p = G.player; p.px = clamp(G.boss.x - 320, 20, G.level.w - 40); p.py = G.boss.y; p.onGround = true; } },
       setStage: function (i) { if (G.state === 'playing' || G.state === 'clear' || G.state === 'over') { G.failed = false; G.state = 'playing'; overlayHide(); loadStage(clamp(i | 0, 0, STAGES.length - 1)); } },
       camera: function (x) { G.camX = clamp(x, 0, Math.max(0, G.level.w - W)); },
       stageInfo: function () {
-        return STAGES.map(function (s) { return { name: s.name, w: s.w, time: s.time, guards: s.guards.length, plats: s.plats.length, switches: s.switches.length, gates: s.gates.length, potions: s.potions.length, ladders: (s.ladders || []).length, springs: (s.springs || []).length, movers: (s.movers || []).length, blades: (s.blades || []).length, gems: (s.gems || []).length, elixirs: (s.elixirs || []).length, floors: s.floors, grounds: s.grounds, platsDef: s.plats, laddersDef: s.ladders, springsDef: s.springs, moversDef: s.movers, bladesDef: s.blades, spikesDef: s.spikes, gatesDef: s.gates, switchesDef: s.switches, exit: s.exit, start: s.start }; });
+        return STAGES.map(function (s) { return { name: s.name, w: s.w, time: s.time, theme: s.theme, boss: s.boss || null, guards: s.guards.length, plats: (s.plats || []).length, switches: s.switches.length, gates: s.gates.length, potions: s.potions.length, ladders: (s.ladders || []).length, springs: (s.springs || []).length, movers: (s.movers || []).length, blades: (s.blades || []).length, gems: (s.gems || []).length, elixirs: (s.elixirs || []).length, floors: s.floors, grounds: s.grounds, platsDef: s.plats, laddersDef: s.ladders, springsDef: s.springs, moversDef: s.movers, bladesDef: s.blades, spikesDef: s.spikes, gatesDef: s.gates, switchesDef: s.switches, exit: s.exit, start: s.start }; });
       }
     };
 

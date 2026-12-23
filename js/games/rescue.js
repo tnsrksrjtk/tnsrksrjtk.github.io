@@ -22,8 +22,14 @@
   var TAU = Math.PI * 2;
   var PHYS_DT = 1 / 120;
   var GRAV = 1500;
-  var SURGE_TIME = 2.4;                 // 남은 횟수 0 → 위협이 덮치기까지의 유예(자갈이 쏟아지는 동안은 멈춤)
+  var SURGE_TIME = 2.1;                 // 남은 횟수 0 → 위협이 덮치기까지의 유예(자갈이 쏟아지는 동안은 멈춤)
   var PLAT = { x0: 326, x1: 412, y: 110, px: 372 };
+
+  /* 매치-3 애니메이션 시간(초) */
+  var ANIM_SWAP = 0.15;                 // 인접 두 블록 자리 교환
+  var ANIM_POP = 0.2;                   // 맞춰진 블록 팡!
+  var ANIM_FALL = 0.2;                  // 위 블록 낙하 + 새 블록 보충
+  var ANIM_SHUF = 0.34;                 // 자동 셔플
 
   /* 탈출 연출 타임라인(초) — 문이 먼저 활짝 열린 뒤 공주가 천천히 미끄러져 들어간다 */
   var WIN_DOOR_T = 0.65;                // 0 → 문짝이 활짝 열림
@@ -79,34 +85,34 @@
   var STAGES = [
     { name: '원형 성채', hint: '거대 슬라임을 피해 탈출!', chaser: 'slime', chaserName: '거대 슬라임',
       shape: 'bowl', track: [[56, 94], [326, 110]],
-      cols: 7, rows: 7, cell: 43, colors: 4, moves: 12, goal: 28, pebbles: 44, seed: 1101, openCols: [0, 1, 2, 3, 4, 5, 6] },
+      cols: 7, rows: 7, cell: 43, colors: 5, moves: 11, goal: 31, pebbles: 150, seed: 1101, openCols: [0, 1, 2, 3, 4, 5, 6] },
     { name: '깔때기 회랑', hint: '데굴데굴 바위를 피해 탈출!', chaser: 'boulder', chaserName: '거대 바위',
       shape: 'funnel', track: [[56, 92], [140, 102], [230, 94], [326, 110]],
-      cols: 8, rows: 8, cell: 38, colors: 4, moves: 13, goal: 32, pebbles: 46, seed: 1202, openCols: [2, 3, 4, 5] },
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 12, goal: 34, pebbles: 160, seed: 1202, openCols: [2, 3, 4, 5] },
     { name: 'S자 미끄럼 성벽', hint: '밀려오는 파도를 피해 탈출!', chaser: 'wave', chaserName: '푸른 파도',
       shape: 's', track: [[56, 98], [130, 88], [210, 104], [290, 90], [326, 110]],
-      cols: 8, rows: 8, cell: 38, colors: 4, moves: 13, goal: 32, pebbles: 46, seed: 1303, openCols: [0, 1, 2, 3, 4, 5, 6, 7] },
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 12, goal: 34, pebbles: 150, seed: 1303, openCols: [0, 1, 2, 3, 4, 5, 6, 7] },
     { name: '쌍둥이 방', hint: '꼬마 유령 떼를 피해 탈출!', chaser: 'ghosts', chaserName: '꼬마 유령 떼',
       shape: 'y', track: [[56, 94], [150, 102], [250, 92], [326, 110]],
-      cols: 8, rows: 8, cell: 38, colors: 4, moves: 16, goal: 38, pebbles: 48, seed: 1404, openCols: [0, 1, 6, 7] },
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 14, goal: 39, pebbles: 132, seed: 1404, openCols: [0, 1, 6, 7] },
     { name: '모래시계의 방', hint: '꼬마 용을 피해 탈출!', chaser: 'dragon', chaserName: '심술쟁이 꼬마 용',
       shape: 'hourglass', track: [[56, 98], [140, 88], [230, 102], [310, 92], [326, 110]],
-      cols: 8, rows: 8, cell: 38, colors: 4, moves: 0, timeLimit: 55, goal: 28, pebbles: 40, seed: 1505, openCols: [0, 1, 2, 3, 4, 5, 6, 7] },
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 0, timeLimit: 50, goal: 30, pebbles: 132, seed: 1505, openCols: [0, 1, 2, 3, 4, 5, 6, 7] },
     { name: '계단식 폭포', hint: '꿀벌 떼를 피해 탈출!', chaser: 'bees', chaserName: '꿀벌 떼',
       shape: 'stairs', track: [[56, 94], [140, 102], [230, 92], [300, 102], [326, 110]],
-      cols: 8, rows: 8, cell: 38, colors: 4, moves: 14, goal: 34, pebbles: 46, seed: 1606, openCols: [0, 1, 2, 3, 4, 5, 6, 7] },
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 13, goal: 37, pebbles: 150, seed: 1606, openCols: [0, 1, 2, 3, 4, 5, 6, 7] },
     { name: '성탑 나선 계단', hint: '거대 눈덩이를 피해 탈출!', chaser: 'snowball', chaserName: '거대 눈덩이',
       shape: 'spiral', track: [[56, 98], [140, 90], [240, 102], [326, 110]],
-      cols: 9, rows: 8, cell: 38, colors: 4, moves: 16, goal: 34, pebbles: 46, seed: 1707, openCols: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+      cols: 9, rows: 8, cell: 38, colors: 5, moves: 14, goal: 39, pebbles: 165, seed: 1707, openCols: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
     { name: '고리 섬', hint: '모래 폭풍을 피해 탈출!', chaser: 'sandstorm', chaserName: '모래 폭풍',
       shape: 'ring', track: [[56, 94], [150, 102], [260, 92], [326, 110]],
-      cols: 9, rows: 9, cell: 34, colors: 4, moves: 13, goal: 34, pebbles: 46, seed: 1808, openCols: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+      cols: 9, rows: 9, cell: 34, colors: 5, moves: 13, goal: 37, pebbles: 150, seed: 1808, openCols: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
     { name: '지그재그 성벽', hint: '톱니바퀴 수레를 피해 탈출!', chaser: 'gearcart', chaserName: '톱니바퀴 수레',
       shape: 'zigzag', track: [[56, 98], [130, 90], [220, 102], [300, 92], [326, 110]],
-      cols: 9, rows: 8, cell: 38, colors: 5, moves: 17, goal: 34, pebbles: 46, seed: 1909, openCols: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
+      cols: 9, rows: 8, cell: 38, colors: 5, moves: 15, goal: 42, pebbles: 155, seed: 1909, openCols: [0, 1, 2, 3, 4, 5, 6, 7, 8] },
     { name: '마왕의 성채', hint: '슬라임 파도를 피해 탈출!', chaser: 'combo', chaserName: '슬라임 파도',
       shape: 'combofinal', track: [[56, 94], [140, 102], [230, 90], [320, 102], [326, 110]],
-      cols: 9, rows: 9, cell: 34, colors: 5, moves: 18, goal: 42, pebbles: 54, seed: 2010, openCols: [2, 3, 4, 5, 6] }
+      cols: 9, rows: 9, cell: 34, colors: 5, moves: 16, goal: 45, pebbles: 128, seed: 2010, openCols: [2, 3, 4, 5, 6] }
   ];
 
   /* ── 모듈 자체 스타일 (밝고 따뜻한 카툰 톤) ───────────────── */
@@ -162,7 +168,7 @@
     var BW = cols * cell, BX = Math.round((W - BW) / 2);
     var BH = rows * cell, BB = BY + BH;
     var walls = [], circles = [], plugs = [];
-    var spawnRects = [{ x0: 24, y0: 117, x1: 406, y1: 142 }];
+    var spawnRects = [{ x0: 22, y0: 121, x1: 408, y1: 270 }];
 
     function seg(x1, y1, x2, y2, r) { walls.push({ x1: x1, y1: y1, x2: x2, y2: y2, r: r || 4 }); }
     function poly(pts, r) { for (var i = 0; i < pts.length - 1; i++) seg(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], r || 4); }
@@ -199,7 +205,7 @@
       seg(215, 150, BX + 2 * cell, BY, 5);
       seg(215, 150, BX + (cols - 2) * cell, BY, 5);
       plugCells(2, cols - 3);
-      spawnRects = [{ x0: 22, y0: 117, x1: 202, y1: 142 }, { x0: 228, y0: 117, x1: 408, y1: 142 }];
+      spawnRects = [{ x0: 20, y0: 121, x1: 204, y1: 270 }, { x0: 226, y0: 121, x1: 410, y1: 270 }];
     } else if (shape === 'hourglass') {
       /* 모래시계: 가운데 목이 좁아졌다 다시 벌어짐 */
       seg(CX0, 160, 152, 210, 5); seg(152, 210, BX, BY, 5);
@@ -239,89 +245,150 @@
     };
   }
 
-  /* ── 퍼즐판 생성: 같은 색 2개 이상 그룹만 남도록 고립 블록 제거 ── */
+  /* ── 직선 매치 판정: 가로 3개 이상 또는 세로 3개 이상 "직선"만 인정 ──
+     (대각선·ㄱ자·덩어리 연결은 매치가 아니다) */
+  function scanLines(g, cols, rows) {
+    var marks = {}, runs = [], r, c, k;
+    for (r = 0; r < rows; r++) {
+      c = 0;
+      while (c < cols) {
+        var co = g[r][c];
+        if (!co || co.c == null) { c++; continue; }
+        var c2 = c + 1;
+        while (c2 < cols && g[r][c2] && g[r][c2].c === co.c) c2++;
+        if (c2 - c >= 3) {
+          var cells = [];
+          for (k = c; k < c2; k++) { cells.push([r, k]); marks[r * cols + k] = 1; }
+          runs.push({ dir: 'h', cells: cells, c: co.c, len: c2 - c });
+        }
+        c = c2;
+      }
+    }
+    for (c = 0; c < cols; c++) {
+      r = 0;
+      while (r < rows) {
+        var v = g[r][c];
+        if (!v || v.c == null) { r++; continue; }
+        var r2 = r + 1;
+        while (r2 < rows && g[r2][c] && g[r2][c].c === v.c) r2++;
+        if (r2 - r >= 3) {
+          var vc = [];
+          for (k = r; k < r2; k++) { vc.push([k, c]); marks[k * cols + c] = 1; }
+          runs.push({ dir: 'v', cells: vc, c: v.c, len: r2 - r });
+        }
+        r = r2;
+      }
+    }
+    var keys = [];
+    for (var key in marks) keys.push(Number(key));
+    return { marks: marks, runs: runs, keys: keys };
+  }
+
+  /* 인접 두 블록을 맞바꿔 직선 3+ 매치가 생기는 "유효 수" 목록 */
+  function findValidMoves(g, cols, rows) {
+    var out = [], r, c;
+    function tryPair(r1, c1, r2, c2) {
+      var t = g[r1][c1]; g[r1][c1] = g[r2][c2]; g[r2][c2] = t;
+      var ok = scanLines(g, cols, rows).keys.length > 0;
+      t = g[r1][c1]; g[r1][c1] = g[r2][c2]; g[r2][c2] = t;
+      if (ok) out.push([r1, c1, r2, c2]);
+    }
+    for (r = 0; r < rows; r++) {
+      for (c = 0; c < cols; c++) {
+        if (!g[r][c]) continue;
+        if (c + 1 < cols && g[r][c + 1]) tryPair(r, c, r, c + 1);
+        if (r + 1 < rows && g[r + 1][c]) tryPair(r, c, r + 1, c);
+      }
+    }
+    return out;
+  }
+  function hasValidMove(g, cols, rows) { return findValidMoves(g, cols, rows).length > 0; }
+
+  /* ── 퍼즐판 생성: 시작부터 가로·세로 3개 이상 붙은 블록 0건 + 유효 수 1개 이상 보장 ── */
   function makeBoard(cols, rows, colors, seed) {
     var rng = seededRng(seed);
-    var g = [], r, c;
-    for (r = 0; r < rows; r++) {
-      g.push([]);
-      for (c = 0; c < cols; c++) g[r].push({ t: 'block', c: (rng() * colors) | 0, born: 0 });
-    }
-    function groupAtGrid(rr, cc) {
-      var cell0 = g[rr][cc];
-      if (!cell0 || cell0.t !== 'block') return [];
-      var col = cell0.c, seen = {}, q = [[rr, cc]], out = [];
-      seen[rr * cols + cc] = 1;
-      while (q.length) {
-        var cur = q.pop(), y = cur[0], x = cur[1];
-        out.push([y, x]);
-        var nb = [[y - 1, x], [y + 1, x], [y, x - 1], [y, x + 1]];
-        for (var i = 0; i < 4; i++) {
-          var ny = nb[i][0], nx = nb[i][1];
-          if (ny < 0 || ny >= rows || nx < 0 || nx >= cols) continue;
-          var key = ny * cols + nx;
-          if (seen[key]) continue;
-          var nc = g[ny][nx];
-          if (nc && nc.t === 'block' && nc.c === col) { seen[key] = 1; q.push([ny, nx]); }
+    var g, r, c, attempt, tries, col;
+    function build() {
+      var out = [];
+      for (r = 0; r < rows; r++) {
+        out.push([]);
+        for (c = 0; c < cols; c++) {
+          tries = 0;
+          do {
+            col = (rng() * colors) | 0;
+            tries++;
+          } while (tries < 60 && (
+            (c >= 2 && out[r][c - 1].c === col && out[r][c - 2].c === col) ||
+            (r >= 2 && out[r - 1][c].c === col && out[r - 2][c].c === col)));
+          if (tries >= 60) col = (col + 1 + ((rng() * (colors - 1)) | 0)) % colors;
+          out[r].push({ t: 'block', c: col, born: 0 });
         }
       }
       return out;
     }
-    for (var iter = 0; iter < 120; iter++) {
-      var changed = false;
-      for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
-        var grp = groupAtGrid(r, c);
-        if (grp.length >= 2) continue;
-        /* 이웃한 블록의 색을 따라가 그룹에 합류시킨다 */
-        var nbs = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]], opts = [];
-        for (var k = 0; k < 4; k++) {
-          var ny = nbs[k][0], nx = nbs[k][1];
-          if (ny < 0 || ny >= rows || nx < 0 || nx >= cols) continue;
-          var nc2 = g[ny][nx];
-          if (nc2 && nc2.t === 'block') opts.push(nc2.c);
-        }
-        if (!opts.length) continue;
-        var pick = opts[(rng() * opts.length) | 0];
-        if (pick !== g[r][c].c) { g[r][c].c = pick; changed = true; }
-      }
-      if (!changed) break;
+    for (attempt = 0; attempt < 80; attempt++) {
+      g = build();
+      if (scanLines(g, cols, rows).keys.length === 0 && hasValidMove(g, cols, rows)) return g;
+    }
+    /* 극히 드문 실패 대비: 프리매치가 있으면 규칙적으로 색을 흔들어 제거 */
+    g = build();
+    for (var fix = 0; fix < 200 && (scanLines(g, cols, rows).keys.length > 0 || !hasValidMove(g, cols, rows)); fix++) {
+      var rr = (rng() * rows) | 0, cc = (rng() * cols) | 0;
+      g[rr][cc].c = (g[rr][cc].c + 1 + ((rng() * (colors - 1)) | 0)) % colors;
     }
     return g;
   }
 
-  /* ── 물리 입자(자갈) 생성 ─────────────────────────────────── */
+  /* ── 물리 입자(자갈) 생성: 통로에 꽉 차게 여러 줄로 빽빽이 ─────── */
   function makePebbles(st, geom) {
     var rng = seededRng(st.seed * 13 + 7);
     var out = [];
     var rects = geom.spawnRects;
-    for (var i = 0; i < st.pebbles; i++) {
+    var total = st.pebbles;
+    for (var i = 0; i < total; i++) {
       var rc, k;
       if (rects.length === 2) { rc = rects[i % 2]; k = (i / 2) | 0; }
       else { rc = rects[0]; k = i; }
-      var cols = Math.max(1, Math.floor((rc.x1 - rc.x0) / 16.5));
+      var cols = Math.max(1, Math.floor((rc.x1 - rc.x0) / 16.2));
       var row = Math.floor(k / cols), col = k % cols;
-      var x = rc.x0 + 8 + col * 16.5 + (row % 2 ? 6 : 0) + (rng() - 0.5) * 2.2;
-      var y = rc.y0 + 4 + row * 15 + (rng() - 0.5) * 2.2;
-      if (x > rc.x1 - 7) x = rc.x1 - 7 - rng() * 6;
-      var r = 7.6 + rng() * 1.8;
+      var x = rc.x0 + 8 + col * 16.2 + (row % 2 ? 5.4 : 0) + (rng() - 0.5) * 2.0;
+      var y = rc.y0 + 6 + row * 15.0 + (rng() - 0.5) * 2.0;
+      if (x > rc.x1 - 7) x = rc.x1 - 7 - rng() * 5;
+      var r = 7.9 + rng() * 1.2;
       out.push({
         x: x, y: y, vx: 0, vy: 0, px: x, py: y, r: r, ang: rng() * TAU,
-        tone: (rng() * 5) | 0, alive: true
+        tone: (rng() * 5) | 0, alive: true, mode: 'pile', col: clamp(Math.floor((x - geom.BX) / geom.cell), 0, geom.cols - 1)
       });
     }
     return out;
   }
 
-  /* ── 자갈 물리 (PBD: 중력·충돌·구르기·서로 밀기) ───────────── */
+  /* ── 자갈 물리 (PBD: 중력·충돌·구르기·서로 밀기 + 매치로 열린 통로로 흘러내림) ── */
+  var PEBBLE_BIN = 20;
   function physicsStep(state, dt) {
     var pebs = state.pebbles, geom = state.geom, grid = state.grid;
     var BX = geom.BX, BY0 = BY, cell = geom.cell, cols = geom.cols, rows = geom.rows, BB = geom.BB;
     var walls = geom.walls, circles = geom.circles;
     var i, j, p, q, k, it;
 
+    /* 매치로 통로가 열려 "흘러내리는" 자갈(pour): 블록을 통과해 곧장 아래 배출구로 */
     for (i = 0; i < pebs.length; i++) {
       p = pebs[i];
       if (!p.alive) continue;
+      if (p.mode === 'pour') {
+        p.px = p.x; p.py = p.y;
+        p.vy = Math.min(600, p.vy + 1350 * dt);
+        var tcx = BX + (p.col + 0.5) * cell;
+        p.vx += (tcx - p.x) * 22 * dt;
+        p.vx *= 0.984;
+        p.x += p.vx * dt; p.y += p.vy * dt;
+        p.ang += (p.vy * dt) / p.r * 0.75;
+        if (p.y > BB + 8) {
+          p.alive = false;
+          drainPebble(state, p);
+        }
+        continue;
+      }
       p.px = p.x; p.py = p.y;
       p.vy += GRAV * dt;
       p.vx *= 0.9992; p.vy *= 0.9998;
@@ -329,29 +396,47 @@
     }
 
     for (it = 0; it < 3; it++) {
-      /* 입자끼리 (질량 ∝ r²) */
+      /* 입자끼리 (균일 격자 해시로 이웃만 검사 — 꽉 찬 자갈 더미도 가볍게) */
+      var bins = {};
       for (i = 0; i < pebs.length; i++) {
         p = pebs[i];
-        if (!p.alive) continue;
-        for (j = i + 1; j < pebs.length; j++) {
-          q = pebs[j];
-          if (!q.alive) continue;
-          var dx = q.x - p.x, dy = q.y - p.y;
-          var minD = p.r + q.r;
-          var d2 = dx * dx + dy * dy;
-          if (d2 >= minD * minD) continue;
-          var d = Math.sqrt(d2);
-          if (d < 0.0001) { dx = ((i + j) % 2 ? 1 : -1) * 0.01; dy = -0.01; d = 0.014; }
-          var nx = dx / d, ny = dy / d, pen = (minD - d) * 0.92;
-          var mp = p.r * p.r, mq = q.r * q.r, mt = mp + mq;
-          p.x -= nx * pen * (mq / mt); p.y -= ny * pen * (mq / mt);
-          q.x += nx * pen * (mp / mt); q.y += ny * pen * (mp / mt);
+        if (!p.alive || p.mode === 'pour') continue;
+        var bk = ((p.x / PEBBLE_BIN) | 0) + ',' + ((p.y / PEBBLE_BIN) | 0);
+        if (!bins[bk]) bins[bk] = [];
+        bins[bk].push(i);
+      }
+      for (var bkey in bins) {
+        var arr = bins[bkey];
+        var bx0 = parseInt(bkey.split(',')[0], 10), by0 = parseInt(bkey.split(',')[1], 10);
+        for (var ai = 0; ai < arr.length; ai++) {
+          i = arr[ai]; p = pebs[i];
+          for (var gy = -1; gy <= 1; gy++) {
+            for (var gx = -1; gx <= 1; gx++) {
+              var nb = bins[(bx0 + gx) + ',' + (by0 + gy)];
+              if (!nb) continue;
+              for (var bi = 0; bi < nb.length; bi++) {
+                j = nb[bi];
+                if (j <= i) continue;
+                q = pebs[j];
+                var dx = q.x - p.x, dy = q.y - p.y;
+                var minD = p.r + q.r;
+                var d2 = dx * dx + dy * dy;
+                if (d2 >= minD * minD) continue;
+                var d = Math.sqrt(d2);
+                if (d < 0.0001) { dx = ((i + j) % 2 ? 1 : -1) * 0.01; dy = -0.01; d = 0.014; }
+                var nx = dx / d, ny = dy / d, pen = (minD - d) * 0.92;
+                var mp = p.r * p.r, mq = q.r * q.r, mt = mp + mq;
+                p.x -= nx * pen * (mq / mt); p.y -= ny * pen * (mq / mt);
+                q.x += nx * pen * (mp / mt); q.y += ny * pen * (mp / mt);
+              }
+            }
+          }
         }
       }
       /* 벽·선반 (캡슐) */
       for (i = 0; i < pebs.length; i++) {
         p = pebs[i];
-        if (!p.alive) continue;
+        if (!p.alive || p.mode === 'pour') continue;
         for (j = 0; j < walls.length; j++) {
           var w = walls[j];
           var wx = w.x2 - w.x1, wy = w.y2 - w.y1;
@@ -380,7 +465,7 @@
       /* 퍼즐판 블록 (원-사각형) */
       for (i = 0; i < pebs.length; i++) {
         p = pebs[i];
-        if (!p.alive) continue;
+        if (!p.alive || p.mode === 'pour') continue;
         var c0 = Math.floor((p.x - p.r - BX) / cell), c1 = Math.floor((p.x + p.r - BX) / cell);
         var r0 = Math.floor((p.y - p.r - BY0) / cell), r1 = Math.floor((p.y + p.r - BY0) / cell);
         if (c1 < 0 || c0 >= cols || r1 < 0 || r0 >= rows) continue;
@@ -416,6 +501,11 @@
     for (i = 0; i < pebs.length; i++) {
       p = pebs[i];
       if (!p.alive) continue;
+      if (p.mode === 'pour') {
+        var vxp = (p.x - p.px) / dt, vyp = (p.y - p.py) / dt;
+        p.vx = vxp * 0.996; p.vy = vyp * 0.998;
+        continue;
+      }
       var vx = (p.x - p.px) / dt, vy = (p.y - p.py) / dt;
       var sp = Math.sqrt(vx * vx + vy * vy);
       if (sp > 1500) { vx *= 1500 / sp; vy *= 1500 / sp; }
@@ -700,24 +790,81 @@
     for (var ci = 0; ci < corners.length; ci++) {
       ctx.beginPath(); ctx.arc(corners[ci][0], corners[ci][1], 2.4, 0, TAU); ctx.fill();
     }
-    /* 칸 */
+
+    /* 애니메이션 상태 (교환·팡·낙하·셔플) */
+    var an = state.anim;
+    var swA = null, swB = null, swK = 0, popSet = null, popK = 0, fallDy = null, fallK = 0, shufA = 0;
+    if (an) {
+      if (an.kind === 'swap') {
+        swA = an.a; swB = an.b;
+        swK = easeInOut(clamp(an.t / an.dur, 0, 1));
+      } else if (an.kind === 'pop') {
+        popSet = an.keys; popK = clamp(an.t / an.dur, 0, 1);
+      } else if (an.kind === 'fall') {
+        fallDy = an.dy; fallK = easeOut(clamp(an.t / an.dur, 0, 1));
+      } else if (an.kind === 'shuffle') {
+        shufA = Math.sin(clamp(an.t / an.dur, 0, 1) * Math.PI);
+      }
+    }
+
+    /* 칸 (블록 낙하 애니메이션은 액자 안쪽으로 클리핑) */
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(BX - 2, BY - 2, BW + 4, g.BH + 4);
+    ctx.clip();
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < cols; c++) {
         var x = BX + c * cell, y = BY + r * cell;
         var co = state.grid[r][c];
+        var key = r * cols + c;
+        var ox = 0, oy = 0, sc = 1, al = 1;
+        if (swA) {
+          if (r === swA[0] && c === swA[1]) { ox = (swB[1] - swA[1]) * cell * swK; oy = (swB[0] - swA[0]) * cell * swK; }
+          else if (r === swB[0] && c === swB[1]) { ox = (swA[1] - swB[1]) * cell * swK; oy = (swA[0] - swB[0]) * cell * swK; }
+        }
+        if (popSet && popSet.indexOf(key) >= 0) {
+          sc = (1 + 0.22 * popK) * Math.max(0.15, 1 - popK * popK);
+          al = clamp(1.25 - popK, 0, 1);
+        }
+        if (fallDy) {
+          var fdy = fallDy[key] || 0;
+          if (fdy) oy = -fdy * cell * (1 - fallK);
+        }
+        if (shufA > 0) { sc *= 1 - 0.14 * shufA; al *= 1 - 0.4 * shufA; }
+
+        /* 선택된 칸 강조 테두리 */
+        if (state.sel && state.sel[0] === r && state.sel[1] === c && state.status === 'playing') {
+          var pul = 0.55 + 0.45 * Math.sin(T * 8);
+          ctx.save();
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = 'rgba(255,240,150,' + (0.55 + 0.35 * pul) + ')';
+          rr(ctx, x + 1.5, y + 1.5, cell - 3, cell - 3, cell * 0.26);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255,246,190,' + (0.16 + 0.14 * pul) + ')';
+          rr(ctx, x + 2, y + 2, cell - 4, cell - 4, cell * 0.24);
+          ctx.fill();
+          ctx.restore();
+        }
+
         if (!co) {
           rr(ctx, x + 2, y + 2, cell - 4, cell - 4, 9);
           ctx.fillStyle = '#ead0a7'; ctx.fill();
           ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(150,100,50,.28)'; ctx.stroke();
           rr(ctx, x + 5, y + 4, cell - 10, (cell - 10) * 0.32, 6);
           ctx.fillStyle = 'rgba(160,110,60,.14)'; ctx.fill();
-        } else if (co.t === 'bomb') {
-          drawBombCell(x, y, cell, T, co);
         } else {
-          drawBlockCell(x, y, cell, co, T);
+          ctx.save();
+          ctx.globalAlpha = al;
+          ctx.translate(ox + x + cell / 2, oy + y + cell / 2);
+          ctx.scale(sc, sc);
+          ctx.translate(-(x + cell / 2), -(y + cell / 2));
+          if (co.t === 'bomb') drawBombCell(x, y, cell, T, co);
+          else drawBlockCell(x, y, cell, co, T);
+          ctx.restore();
         }
       }
     }
+    ctx.restore();
   }
 
   function drawPebbles(state) {
@@ -935,16 +1082,26 @@
       }
     }
 
-    /* EXIT 표지판 (열리면 환하게 빛난다) */
-    rr(ctx, cx - 29, doorTop - 6, 58, 20, 8);
+    /* EXIT 표지판 — 플레이 중에는 문 열림 진행률(%)을 함께 보여 준다 (열릴수록 환하게 빛난다) */
+    var showPct = state.status === 'playing';
+    var pct = Math.round(clamp(state.drained / state.goal, 0, 1) * 100);
+    var sw = showPct ? 78 : 58;
+    rr(ctx, cx - sw / 2, doorTop - 6, sw, 20, 8);
     ctx.save();
-    if (open > 0.1) { ctx.shadowColor = 'rgba(255,236,130,' + (0.9 * open).toFixed(3) + ')'; ctx.shadowBlur = 14 * open; }
-    ctx.fillStyle = open > 0.5 ? '#49d98a' : '#2e9a62'; ctx.fill();
+    if (open > 0.1 || showPct) { ctx.shadowColor = 'rgba(255,236,130,' + (0.9 * Math.max(open, showPct ? 0.35 : 0)).toFixed(3) + ')'; ctx.shadowBlur = 14 * Math.max(open, showPct ? 0.4 : 0); }
+    ctx.fillStyle = open > 0.5 ? '#49d98a' : (showPct ? '#2f8f5e' : '#2e9a62'); ctx.fill();
     ctx.restore();
     ctx.lineWidth = 2.2; ctx.strokeStyle = open > 0.5 ? '#0f5a31' : '#14522f'; ctx.stroke();
-    ctx.fillStyle = '#f6ffe9'; font(ctx, 12.5, 900);
+    /* 진행률 미니 게이지 (표지판 아래쪽 노란 채움) */
+    if (showPct) {
+      var bw = sw - 10;
+      rr(ctx, cx - bw / 2, doorTop + 9, bw, 3.2, 1.6);
+      ctx.fillStyle = 'rgba(12,50,28,.55)'; ctx.fill();
+      if (pct > 0) { rr(ctx, cx - bw / 2, doorTop + 9, Math.max(3.2, bw * pct / 100), 3.2, 1.6); ctx.fillStyle = '#ffe27a'; ctx.fill(); }
+    }
+    ctx.fillStyle = '#f6ffe9'; font(ctx, showPct ? 11 : 12.5, 900);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('EXIT', cx, doorTop + 4.5);
+    ctx.fillText(showPct ? ('EXIT ' + pct + '%') : 'EXIT', cx, doorTop + 1.5);
 
     /* 문 앞 화분/꽃 */
     drawFlower(doorX - 16, doorBot - 4, '#ff8fb8');
@@ -1805,11 +1962,11 @@
     title: '공주를 구하세요!',
     emoji: '👸',
     theme: 'puzzle',
-    tags: ['퍼즐', '블록', '구출'],
-    desc: '같은 색 블록을 터뜨려 위쪽 자갈을 아래 탈출 문으로 흘려보내고, 뒤에서 다가오는 슬라임·바위·파도·유령 떼를 피해 공주를 탈출시키는 10단계 자갈 물리 블록 퍼즐!',
+    tags: ['퍼즐', '매치3', '구출'],
+    desc: '인접한 두 블록을 맞바꿔 가로·세로 3개 이상 맞추면 팡! 사라진 블록 수만큼 위쪽 자갈이 흘러내려 탈출 문이 조금씩 열리고, 뒤에서 다가오는 슬라임·바위·파도·유령 떼를 피해 공주를 탈출시키는 10단계 매치-3 구출 퍼즐!',
     bestKey: BEST_KEY,
     formatBest: function (v) { return v + '단계'; },
-    controls: '같은 색 블록 2개 이상을 눌러 터뜨리기 · 4개 이상은 폭탄 블록 생성',
+    controls: '인접한 두 블록을 클릭·드래그로 맞바꿔 가로·세로 3개 이상 맞추기 · 4개 이상·L/T자 매치는 폭탄 블록 생성',
 
     mount: function (root) {
       ensureStyle();
@@ -1819,7 +1976,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>👸 공주를 구하세요!</h1>' +
-              '<p class="sub">같은 색 블록을 터뜨려 자갈을 아래 탈출 문으로! 쫓아오는 위협을 피해 공주를 탈출시키세요!</p>' +
+              '<p class="sub">인접한 두 블록을 맞바꿔 3개 이상 맞추면 자갈이 쏟아져 탈출 문이 조금씩 열려요! 위협을 피해 공주를 탈출시키세요!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">스테이지</span><span class="val" id="rs-hud-stage">1 / ' + STAGES.length + '</span></div>' +
@@ -1829,7 +1986,7 @@
           '</div>' +
           '<div class="rs-root">' +
           '<div class="rs-stage-wrap">' +
-            '<canvas class="rs-canvas" id="rs-canvas" role="img" aria-label="공주를 구하세요! 자갈 물리 블록 퍼즐 게임 화면"></canvas>' +
+            '<canvas class="rs-canvas" id="rs-canvas" role="img" aria-label="공주를 구하세요! 매치-3 블록 퍼즐 게임 화면"></canvas>' +
             '<div class="rs-banner" id="rs-banner" aria-live="polite"></div>' +
             '<div class="result-overlay" id="rs-overlay" role="dialog" aria-label="게임 결과">' +
               '<h3 id="rs-ovtitle">STAGE CLEAR!</h3>' +
@@ -1842,7 +1999,7 @@
               '</div>' +
             '</div>' +
           '</div>' +
-          '<p class="rs-hint" id="rs-hint">같은 색 블록을 <b>눌러</b> 터뜨리면 위쪽 자갈이 <b>아래 탈출 문</b>으로 쏟아져 내려가요!</p>' +
+          '<p class="rs-hint" id="rs-hint">인접한 두 블록을 <b>눌러 맞바꿔</b> 가로·세로 <b>3개 이상</b> 맞추면 사라진 만큼 위쪽 자갈이 아래로 쏟아져 <b>탈출 문</b>이 조금씩 열려요!</p>' +
           '</div>' +
         '</div>';
 
@@ -1867,6 +2024,7 @@
       var bannerT = 0, bannerDur = 0;
       var storedBest = Number(Arcade.storage.get(BEST_KEY, 0)) || 0;
       var dpr = 1;
+      var drag = null;
 
       var ac = typeof AbortController !== 'undefined' ? new AbortController() : null;
       function listen(el, type, fn, opts) {
@@ -1977,7 +2135,8 @@
         for (var i = 0; i < st.cols; i++) drainCols.push(0);
         var s = {
           stageIdx: idx, st: st, geom: geom, grid: grid, pebbles: pebbles,
-          status: 'playing',
+          status: 'playing', phase: 'idle', sel: null, anim: null, drag: null,
+          chain: 0, shuffleCount: 0, badSwaps: 0, lastMove: null, popBombAt: null, popBombColor: 0,
           movesLeft: st.moves || 0, movesMax: st.moves || 0,
           timeLimit: st.timeLimit || 0, timeLeft: st.timeLimit || 0,
           goal: st.goal, drained: 0, exited: 0, drainCols: drainCols,
@@ -1990,129 +2149,25 @@
         };
         state = s;
         accum = 0;
+        drag = null;
         hideOverlay();
-        /* 시작 전 자갈을 1.2초 미리 굴려 자연스럽게 쌓아 둔다 */
+        /* 시작 전 자갈을 1.2초 미리 굴려 통로에 빽빽하게 쌓아 둔다 */
         for (var k = 0; k < 144; k++) physicsStep(s, PHYS_DT);
         hideBanner();
         updateHud();
         showBanner((idx + 1) + '단계 · ' + st.hint, 2.4, '');
       }
 
-      /* ── 블록 그룹 · 폭탄 ──────────────────────── */
-      function groupIn(g, r, c, cols, rows) {
-        var cell0 = g[r][c];
-        if (!cell0 || cell0.t !== 'block') return [];
-        var col = cell0.c, seen = {}, q = [[r, c]], out = [];
-        seen[r * cols + c] = 1;
-        while (q.length) {
-          var cur = q.pop(), y = cur[0], x = cur[1];
-          out.push([y, x]);
-          var nb = [[y - 1, x], [y + 1, x], [y, x - 1], [y, x + 1]];
-          for (var i = 0; i < 4; i++) {
-            var ny = nb[i][0], nx = nb[i][1];
-            if (ny < 0 || ny >= rows || nx < 0 || nx >= cols) continue;
-            var key = ny * cols + nx;
-            if (seen[key]) continue;
-            var nc = g[ny][nx];
-            if (nc && nc.t === 'block' && nc.c === col) { seen[key] = 1; q.push([ny, nx]); }
-          }
-        }
-        return out;
-      }
+      /* ── 매치-3: 직선 판정 · 교환 · 제거 · 낙하 · 보충 · 셔플 ── */
 
-      function groupAt(r, c) {
-        return groupIn(state.grid, r, c, state.st.cols, state.st.rows);
-      }
+      function cellCx(r, c) { var g = state.geom; return g.BX + c * g.cell + g.cell / 2; }
+      function cellCy(r) { var g = state.geom; return BY + r * g.cell + g.cell / 2; }
 
-      /* 터뜨린 뒤 혼자 남은 블록은 이웃 색으로 합류시켜 언제나 2개 이상 그룹이 되게 한다 */
-      function fixSingletons(s) {
-        var st = s.st, cols = st.cols, rows = st.rows, g = s.grid;
-        for (var pass = 0; pass < 5; pass++) {
-          var changed = false;
-          for (var r = 0; r < rows; r++) {
-            for (var c = 0; c < cols; c++) {
-              var co = g[r][c];
-              if (!co || co.t !== 'block') continue;
-              if (groupIn(g, r, c, cols, rows).length >= 2) continue;
-              var best = -1, bestLen = -1;
-              var nb = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
-              for (var k = 0; k < 4; k++) {
-                var ny = nb[k][0], nx = nb[k][1];
-                if (ny < 0 || ny >= rows || nx < 0 || nx >= cols) continue;
-                var nc = g[ny][nx];
-                if (!nc || nc.t !== 'block' || nc.c === co.c) continue;
-                var gl = groupIn(g, ny, nx, cols, rows).length;
-                if (gl > bestLen) { bestLen = gl; best = nc.c; }
-              }
-              if (best >= 0) { co.c = best; co.born = 0.2; changed = true; }
-            }
-          }
-          if (!changed) break;
-        }
-      }
-
-      function bombBlast(r0, c0) {
-        var rows = state.st.rows, cols = state.st.cols;
-        var seen = {}, queue = [[r0, c0]], cells = [];
-        while (queue.length) {
-          var cur = queue.shift(), r = cur[0], c = cur[1];
-          var key = r * cols + c;
-          if (seen[key]) continue;
-          seen[key] = 1;
-          var co = state.grid[r][c];
-          if (!co) continue;
-          cells.push([r, c]);
-          if (co.t === 'bomb') {
-            for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
-              var nr = r + dr, nc = c + dc;
-              if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
-              var nco = state.grid[nr][nc];
-              if (!nco) continue;
-              if (nco.t === 'bomb') queue.push([nr, nc]);
-              else cells.push([nr, nc]);
-            }
-          }
-        }
-        return cells;
-      }
-
-      function applyBlast(cells, center) {
-        var cols = state.st.cols;
-        var touched = {}, count = 0;
-        var ccx = state.geom.BX + (center ? center[1] : 0) * state.geom.cell + state.geom.cell / 2;
-        var ccy = BY + (center ? center[0] : 0) * state.geom.cell + state.geom.cell / 2;
-        if (center) addRing(ccx, ccy, '#fff6d8', state.geom.cell * 0.95, state);
-        for (var i = 0; i < cells.length; i++) {
-          var r = cells[i][0], c = cells[i][1], key = r * cols + c;
-          if (touched[key]) continue;
-          touched[key] = 1;
-          var co = state.grid[r][c];
-          if (!co) continue;
-          var cx = state.geom.BX + c * state.geom.cell + state.geom.cell / 2;
-          var cy = BY + r * state.geom.cell + state.geom.cell / 2;
-          if (co.t === 'block') {
-            for (var k = 0; k < 5; k++) addShard(cx, cy, BLOCK_COLORS[co.c].shard, state);
-            addSpark(cx, cy, '#fffbe6', state);
-          } else {
-            addRing(cx, cy, '#ffd23f', state.geom.cell * 1.15, state);
-            for (var k2 = 0; k2 < 7; k2++) addShard(cx, cy, '#ffd23f', state);
-          }
-          state.grid[r][c] = null;
-          count++;
-        }
-        return count;
-      }
-
-      function popBlockAt(r, c) {
-        if (!state) return;
-        var co = state.grid[r][c];
-        if (!co) return;
-        var cx = state.geom.BX + c * state.geom.cell + state.geom.cell / 2;
-        var cy = BY + r * state.geom.cell + state.geom.cell / 2;
-        if (co.t === 'block') for (var k = 0; k < 4; k++) addShard(cx, cy, BLOCK_COLORS[co.c].shard, state);
-        else for (var k2 = 0; k2 < 5; k2++) addShard(cx, cy, '#ffd23f', state);
-        state.grid[r][c] = null;
-        SND.play('brick');
+      function swapGrid(s, a, b) {
+        var g = s.grid;
+        var t = g[a[0]][a[1]];
+        g[a[0]][a[1]] = g[b[0]][b[1]];
+        g[b[0]][b[1]] = t;
       }
 
       function registerCombo() {
@@ -2136,48 +2191,291 @@
         updateHud();
       }
 
+      function trySwap(r1, c1, r2, c2) {
+        if (!state || state.status !== 'playing' || state.phase !== 'idle') return false;
+        var st = state.st;
+        if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return false;
+        if (r1 < 0 || r2 < 0 || c1 < 0 || c2 < 0 || r1 >= st.rows || r2 >= st.rows || c1 >= st.cols || c2 >= st.cols) return false;
+        if (!state.grid[r1][c1] || !state.grid[r2][c2]) return false;
+        state.sel = null;
+        state.phase = 'swapping';
+        state.anim = { kind: 'swap', t: 0, dur: ANIM_SWAP, a: [r1, c1], b: [r2, c2], back: false };
+        SND.play('ui');
+        return true;
+      }
+
+      function advanceAnim(s, dt) {
+        var an = s.anim;
+        if (!an) return;
+        an.t += dt;
+        if (an.t < an.dur) return;
+        s.anim = null;
+        if (an.kind === 'swap') onSwapDone(s, an);
+        else if (an.kind === 'pop') onPopDone(s, an);
+        else if (an.kind === 'fall') onFallDone(s, an);
+        else if (an.kind === 'shuffle') onShuffleDone(s, an);
+      }
+
+      function onSwapDone(s, an) {
+        var cols = s.st.cols, rows = s.st.rows;
+        swapGrid(s, an.a, an.b);
+        if (an.back) {
+          /* 되돌아오기 완료: 되돌아가는 애니 동안 뒤집혀 있던 그리드를 한 번 더 바꿔 원래 배치로 */
+          s.phase = 'idle';
+          return;
+        }
+        var m = scanLines(s.grid, cols, rows);
+        if (!m.keys.length) {
+          /* 3개 이상 직선이 안 되면 부드럽게 제자리로 되돌린다 (이동 횟수 차감 없음) */
+          s.badSwaps++;
+          s.phase = 'swapping';
+          s.anim = { kind: 'swap', t: 0, dur: ANIM_SWAP * 0.95, a: an.a, b: an.b, back: true };
+          s.shake = Math.min(1, s.shake + 0.16);
+          SND.play('swapbad');
+          addText(cellCx(0, an.b[1]), cellCy(an.b[0]) - s.geom.cell * 0.5, '3개 이상!', '#fff0c0', 13, s);
+          s.lastMove = { type: 'swap', valid: false, from: an.a.slice(), to: an.b.slice(), removed: 0, cascades: 0, bomb: false };
+          return;
+        }
+        s.lastMove = { type: 'swap', valid: true, from: an.a.slice(), to: an.b.slice(), removed: 0, cascades: 0, bomb: false };
+        consumeMove();
+        registerCombo();
+        s.chain = 0;
+        resolveBoard(s, an.b);
+      }
+
+      /* 보드에서 직선 매치를 찾아 제거 애니메이션 시작 (없으면 턴 종료) */
+      function resolveBoard(s, swapCell) {
+        var cols = s.st.cols, rows = s.st.rows, g = s.grid;
+        var m = scanLines(g, cols, rows);
+        if (!m.keys.length) { endTurn(s); return; }
+        s.chain++;
+        var i, k, key;
+        var hm = {}, vm = {}, four = false;
+        for (i = 0; i < m.runs.length; i++) {
+          var rn = m.runs[i];
+          if (rn.len >= 4) four = true;
+          for (k = 0; k < rn.cells.length; k++) {
+            key = rn.cells[k][0] * cols + rn.cells[k][1];
+            if (rn.dir === 'h') hm[key] = 1; else vm[key] = 1;
+          }
+        }
+        var crossKey = -1;
+        for (var kk in hm) if (vm[kk]) { crossKey = Number(kk); break; }
+        var bombAt = null, bombColor = m.runs[0].c;
+        if (four || crossKey >= 0) {
+          if (crossKey >= 0) bombAt = [Math.floor(crossKey / cols), crossKey % cols];
+          else if (swapCell && m.marks[swapCell[0] * cols + swapCell[1]]) bombAt = swapCell;
+          else {
+            var best = m.runs[0];
+            for (i = 1; i < m.runs.length; i++) if (m.runs[i].len > best.len) best = m.runs[i];
+            bombAt = best.cells[(best.cells.length / 2) | 0];
+          }
+          bombColor = g[bombAt[0]][bombAt[1]] ? g[bombAt[0]][bombAt[1]].c : m.runs[0].c;
+        }
+        /* 매치에 들어간 폭탄은 3×3 폭발 (연쇄 폭탄 포함) */
+        var clear = {};
+        for (i = 0; i < m.keys.length; i++) clear[m.keys[i]] = 1;
+        var changed = true;
+        while (changed) {
+          changed = false;
+          for (var k2 in clear) {
+            var kr = Math.floor(Number(k2) / cols), kc = Number(k2) % cols;
+            var co = g[kr][kc];
+            if (!co || co.t !== 'bomb' || co.__blasted) continue;
+            co.__blasted = true; changed = true;
+            for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+              var nr = kr + dr, nc = kc + dc;
+              if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+              if (!g[nr][nc]) continue;
+              if (!clear[nr * cols + nc]) { clear[nr * cols + nc] = 1; changed = true; }
+            }
+          }
+        }
+        var keys = [];
+        for (var k3 in clear) {
+          var kn = Number(k3);
+          var q = g[Math.floor(kn / cols)][kn % cols];
+          if (q) delete q.__blasted;
+          keys.push(kn);
+        }
+        if (bombAt && !clear[bombAt[0] * cols + bombAt[1]]) bombAt = null;
+        s.popBombAt = bombAt; s.popBombColor = bombColor;
+        s.phase = 'popping';
+        s.anim = { kind: 'pop', t: 0, dur: ANIM_POP, keys: keys };
+        SND.play(s.chain >= 2 ? 'combo' : 'match');
+      }
+
+      /* 사라진 블록 칸 아래로 자갈 하나가 통로를 따라 흘러내린다 */
+      function releasePebbleForCell(s, r, c) {
+        var g = s.geom, bx = g.BX + c * g.cell, cx = bx + g.cell / 2;
+        var best = -1, bestY = -1e9, i, p, k, cc = c;
+        for (k = 0; k < 5; k++) {
+          var lo, hi;
+          if (k === 0) { lo = bx - 2; hi = bx + g.cell + 2; cc = c; }
+          else {
+            var off = Math.ceil(k / 2) * ((k % 2) ? 1 : -1);
+            cc = c + off;
+            if (cc < 0 || cc >= g.cols) continue;
+            lo = g.BX + cc * g.cell + g.cell * 0.3;
+            hi = g.BX + (cc + 1) * g.cell - g.cell * 0.3;
+          }
+          for (i = 0; i < s.pebbles.length; i++) {
+            p = s.pebbles[i];
+            if (!p.alive || p.mode === 'pour') continue;
+            if (p.x < lo || p.x > hi) continue;
+            if (p.y > bestY) { bestY = p.y; best = i; }
+          }
+          if (best >= 0) break;
+        }
+        if (best < 0) return false;
+        p = s.pebbles[best];
+        p.mode = 'pour';
+        p.col = cc;
+        p.vx = (cx - p.x) * 2.0 + rand(-26, 26);
+        p.vy = 30 + rand(0, 70);
+        addSpark(p.x, p.y, '#fff0cf', s);
+        return true;
+      }
+
+      function popBlockAt(r, c) {
+        if (!state) return;
+        var co = state.grid[r][c];
+        if (!co) return;
+        var cx = state.geom.BX + c * state.geom.cell + state.geom.cell / 2;
+        var cy = BY + r * state.geom.cell + state.geom.cell / 2;
+        if (co.t === 'block') for (var k = 0; k < 4; k++) addShard(cx, cy, BLOCK_COLORS[co.c].shard, state);
+        else for (var k2 = 0; k2 < 5; k2++) addShard(cx, cy, '#ffd23f', state);
+        state.grid[r][c] = null;
+        SND.play('brick');
+      }
+
+      function applyGravity(s) {
+        var g = s.grid, cols = s.st.cols, rows = s.st.rows, dy = {};
+        for (var c = 0; c < cols; c++) {
+          var write = rows - 1, r;
+          for (r = rows - 1; r >= 0; r--) {
+            var co = g[r][c];
+            if (!co) continue;
+            if (write !== r) { g[write][c] = co; g[r][c] = null; dy[write * cols + c] = write - r; }
+            write--;
+          }
+          var fresh = write + 1;
+          for (r = write; r >= 0; r--) {
+            g[r][c] = { t: 'block', c: (Math.random() * s.st.colors) | 0, born: 0 };
+            dy[r * cols + c] = fresh;
+          }
+        }
+        return dy;
+      }
+
+      function onPopDone(s, an) {
+        var cols = s.st.cols, g = s.grid, gx = s.geom;
+        var n = 0, i, key, r, c, co;
+        for (i = 0; i < an.keys.length; i++) {
+          key = an.keys[i]; r = Math.floor(key / cols); c = key % cols;
+          co = g[r][c];
+          if (!co) continue;
+          var cx = gx.BX + c * gx.cell + gx.cell / 2, cy = BY + r * gx.cell + gx.cell / 2;
+          if (co.t === 'bomb') {
+            for (var k2 = 0; k2 < 6; k2++) addShard(cx, cy, '#ffd23f', s);
+            addRing(cx, cy, '#ffe27a', gx.cell * 1.3, s);
+          } else {
+            for (var k = 0; k < 5; k++) addShard(cx, cy, BLOCK_COLORS[co.c].shard, s);
+          }
+          addSpark(cx, cy, '#fffbe6', s);
+          g[r][c] = null;
+          releasePebbleForCell(s, r, c);
+          n++;
+        }
+        if (n) s.shake = Math.min(1, s.shake + 0.08 + Math.min(0.25, n * 0.018));
+        if (s.lastMove && s.lastMove.valid) {
+          s.lastMove.removed += n;
+          if (s.chain >= 2) s.lastMove.cascades = Math.max(s.lastMove.cascades, s.chain - 1);
+        }
+        if (s.popBombAt) {
+          var br = s.popBombAt[0], bc = s.popBombAt[1];
+          g[br][bc] = { t: 'bomb', c: s.popBombColor, born: 0 };
+          var bx2 = gx.BX + bc * gx.cell + gx.cell / 2, by2 = BY + br * gx.cell + gx.cell / 2;
+          addRing(bx2, by2, '#ffe27a', gx.cell * 1.15, s);
+          addText(bx2, by2 - gx.cell * 0.6, '폭탄!', '#ffe27a', 14, s);
+          if (s.lastMove) s.lastMove.bomb = true;
+          SND.play('pickup');
+          s.popBombAt = null;
+        }
+        if (s.chain >= 2) addText(W / 2, BY + 24, '콤보 ×' + s.chain + '!', '#ffe27a', 19, s);
+        var dy = applyGravity(s);
+        s.phase = 'falling';
+        s.anim = { kind: 'fall', t: 0, dur: ANIM_FALL, dy: dy };
+      }
+
+      function onFallDone(s) {
+        s.phase = 'idle';
+        resolveBoard(s, null);
+      }
+
+      function endTurn(s) {
+        s.phase = 'idle';
+        if (s.drained >= s.goal) { beginWin(s); return; }
+        if (!hasValidMove(s.grid, s.st.cols, s.st.rows)) startShuffle(s);
+      }
+
+      function startShuffle(s) {
+        s.phase = 'shuffling';
+        s.shuffleCount++;
+        showBanner('🔀 움직일 수 있는 블록이 없어요! 블록을 섞습니다…', 1.4, '');
+        SND.play('alert');
+        s.anim = { kind: 'shuffle', t: 0, dur: ANIM_SHUF };
+      }
+
+      function doShuffle(s) {
+        var g = s.grid, cols = s.st.cols, rows = s.st.rows, colors = s.st.colors;
+        var cellsArr = [], colorsArr = [], r, c, i, attempt;
+        for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) { if (g[r][c]) { cellsArr.push(g[r][c]); colorsArr.push(g[r][c].c); } }
+        for (attempt = 0; attempt < 300; attempt++) {
+          for (i = colorsArr.length - 1; i > 0; i--) {
+            var j = (Math.random() * (i + 1)) | 0;
+            var t = colorsArr[i]; colorsArr[i] = colorsArr[j]; colorsArr[j] = t;
+          }
+          for (i = 0; i < cellsArr.length; i++) cellsArr[i].c = colorsArr[i];
+          if (scanLines(g, cols, rows).keys.length === 0 && hasValidMove(g, cols, rows)) return;
+        }
+        for (attempt = 0; attempt < 80; attempt++) {
+          for (i = 0; i < cellsArr.length; i++) cellsArr[i].c = (Math.random() * colors) | 0;
+          if (scanLines(g, cols, rows).keys.length === 0 && hasValidMove(g, cols, rows)) return;
+        }
+      }
+
+      function onShuffleDone(s) {
+        doShuffle(s);
+        s.phase = 'idle';
+        showBanner('🔀 블록을 섞었어요!', 1.4, 'clear');
+        addRing(W / 2, BY + s.geom.BH / 2, '#ffe27a', s.geom.BW * 0.5, s);
+        addText(W / 2, BY + 26, '새로운 배치!', '#ffe27a', 17, s);
+      }
+
+      /* ── 입력: 클릭(선택→교환) · 드래그/스와이프 ── */
       function handleTap(r, c) {
-        if (!state || state.status !== 'playing') return false;
+        if (!state || state.status !== 'playing' || state.phase !== 'idle') return false;
         var st = state.st;
         if (r < 0 || r >= st.rows || c < 0 || c >= st.cols) return false;
         var co = state.grid[r][c];
         if (!co) return false;
-        var cellCx = state.geom.BX + c * state.geom.cell + state.geom.cell / 2;
-        var cellCy = BY + r * state.geom.cell + state.geom.cell / 2;
-        if (co.t === 'bomb') {
-          var bCells = bombBlast(r, c);
-          applyBlast(bCells, [r, c]);
-          SND.play('boom');
-          state.shake = Math.min(1, state.shake + 0.55);
-          addText(cellCx, cellCy - st.cell * 0.6, '쾅!', '#ffd23f', 21, state);
-          fixSingletons(state);
-          consumeMove();
-          registerCombo();
+        if (!state.sel) {
+          state.sel = [r, c];
+          SND.play('ui');
           return true;
         }
-        var grp = groupAt(r, c);
-        if (grp.length < 2) {
-          SND.play('swapbad');
-          state.shake = Math.min(1, state.shake + 0.14);
-          addText(cellCx, cellCy - st.cell * 0.5, '2개 이상!', '#fff0c0', 13, state);
-          return false;
+        var s0 = state.sel;
+        if (s0[0] === r && s0[1] === c) {
+          state.sel = null;
+          SND.play('ui');
+          return true;
         }
-        var makeBomb = grp.length >= 4;
-        applyBlast(grp, [r, c]);
-        if (grp.length >= 5) SND.play('match3');
-        else if (grp.length >= 4) SND.play('match2');
-        else SND.play('match');
-        state.shake = Math.min(1, state.shake + 0.12 + Math.min(0.3, grp.length * 0.025));
-        if (makeBomb) {
-          state.grid[r][c] = { t: 'bomb', born: 0 };
-          addRing(cellCx, cellCy, '#ffe27a', st.cell * 1.15, state);
-          addText(cellCx, cellCy - st.cell * 0.6, '폭탄!', '#ffe27a', 14, state);
-          SND.play('pickup');
+        if (Math.abs(s0[0] - r) + Math.abs(s0[1] - c) === 1) {
+          return trySwap(s0[0], s0[1], r, c);
         }
-        if (grp.length >= 5) addText(cellCx, cellCy - st.cell * 0.95, '빅 매치 +' + grp.length, '#fff3b0', 15, state);
-        fixSingletons(state);
-        consumeMove();
-        registerCombo();
+        state.sel = [r, c];
+        SND.play('ui');
         return true;
       }
 
@@ -2193,6 +2491,8 @@
         if (s.status !== 'playing') return;
         s.status = 'win';
         s.winT = 0; s.surge = false; s.drainGlowT = 0;
+        s.anim = null; s.phase = 'idle'; s.sel = null; s.drag = null;
+        s.doorOpen = 1;
         var bestCol = 0, bestN = -1;
         for (var i = 0; i < s.drainCols.length; i++) {
           if (s.drainCols[i] > bestN) { bestN = s.drainCols[i]; bestCol = i; }
@@ -2206,18 +2506,18 @@
         }
         s.best = storedBest;
         SND.play('win');
-        showBanner('탈출 문이 열린다!', 1.5, 'clear');
+        showBanner('탈출 문이 활짝 열렸다!', 1.5, 'clear');
         updateHud();
       }
 
       function beginCaught(s) {
         if (s.status !== 'playing') return;
         s.status = 'caught'; s.caughtT = 0; s.surge = true;
+        s.anim = null; s.phase = 'idle'; s.sel = null; s.drag = null;
         SND.play('lose');
         showBanner(s.st.chaserName + '에게 잡혔다!', 1.4, 'bad');
       }
 
-      /* ── 입력 ─────────────────────────────────── */
       function pointFromEvent(ev) {
         var rect = canvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return null;
@@ -2237,8 +2537,30 @@
         var p = pointFromEvent(ev);
         var cell = cellFromPoint(p);
         if (!cell) return;
-        handleTap(cell.r, cell.c);
+        drag = { r: cell.r, c: cell.c, x: p.x, y: p.y, moved: false };
       }, { passive: false });
+      listen(canvas, 'pointermove', function (ev) {
+        if (!drag || drag.moved || !state || state.status !== 'playing') return;
+        if (ev.cancelable) ev.preventDefault();
+        var p = pointFromEvent(ev);
+        if (!p) return;
+        var g = state.geom;
+        var dx = p.x - drag.x, dy = p.y - drag.y;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < g.cell * 0.42) return;
+        var nr = drag.r, nc = drag.c;
+        if (Math.abs(dx) > Math.abs(dy)) nc += dx > 0 ? 1 : -1; else nr += dy > 0 ? 1 : -1;
+        drag.moved = true;
+        if (state.phase !== 'idle') return;
+        if (nr < 0 || nr >= state.st.rows || nc < 0 || nc >= state.st.cols) return;
+        state.sel = null;
+        trySwap(drag.r, drag.c, nr, nc);
+      }, { passive: false });
+      listen(canvas, 'pointerup', function () {
+        if (!drag) return;
+        var d = drag; drag = null;
+        if (!d.moved) handleTap(d.r, d.c);
+      }, { passive: false });
+      listen(canvas, 'pointercancel', function () { drag = null; }, { passive: false });
 
       btnPrimary.addEventListener('click', function () {
         if (!state) return;
@@ -2325,6 +2647,15 @@
           }
 
           if (s.status === 'playing') {
+            /* 탈출 문은 자갈이 내려간 만큼(진행도 비율) 조금씩 서서히 열린다 */
+            var dtgt = clamp(s.drained / s.goal, 0, 1);
+            s.doorOpen += (dtgt - s.doorOpen) * Math.min(1, dt * 7);
+            if (Math.abs(dtgt - s.doorOpen) < 0.003) s.doorOpen = dtgt;
+
+            advanceAnim(s, dt);
+          }
+
+          if (s.status === 'playing') {
             if (s.timeLimit && !s.surge) {
               s.timeLeft = Math.max(0, s.timeLeft - dt);
               if (s.timeLeft <= 0) {
@@ -2341,24 +2672,23 @@
               s.surgeT += dt;
               if (s.surgeT >= SURGE_TIME) beginCaught(s);
             }
-            var tgt = chaserTargetOf(s);
-            var prevShown = s.chaserShown;
-            if (tgt > s.chaserTarget + 0.004) s.chaserHop = 1;
-            s.chaserTarget = tgt;
-            if (s.chaserShown < s.chaserTarget) {
-              s.chaserShown = Math.min(s.chaserTarget, s.chaserShown + (s.chaserTarget - s.chaserShown) * Math.min(1, dt * 7) + dt * 0.1);
-            } else {
-              s.chaserShown += (s.chaserTarget - s.chaserShown) * Math.min(1, dt * 7);
+            if (s.status === 'playing') {
+              var tgt = chaserTargetOf(s);
+              if (tgt > s.chaserTarget + 0.004) s.chaserHop = 1;
+              s.chaserTarget = tgt;
+              if (s.chaserShown < s.chaserTarget) {
+                s.chaserShown = Math.min(s.chaserTarget, s.chaserShown + (s.chaserTarget - s.chaserShown) * Math.min(1, dt * 9) + dt * 0.14);
+              } else {
+                s.chaserShown += (s.chaserTarget - s.chaserShown) * Math.min(1, dt * 9);
+              }
+              if (s.chaserHop > 0) s.chaserHop = Math.max(0, s.chaserHop - dt * 3.4);
+              if (s.status === 'playing' && s.drained >= s.goal) beginWin(s);
             }
-            if (s.chaserHop > 0) s.chaserHop = Math.max(0, s.chaserHop - dt * 3.4);
-            if (s.status === 'playing' && s.drained >= s.goal) beginWin(s);
           } else if (s.status === 'win') {
             s.winT += dt;
             var wt = s.winT;
-            /* 1) 먼저 문짝이 0 → 활짝 (WIN_DOOR_T 동안 명확하게) */
-            var dk = clamp(wt / WIN_DOOR_T, 0, 1);
-            s.doorOpen = dk < 1 ? 1 - Math.pow(1 - dk, 3) : 1;
-            /* 2) 문이 다 열린 뒤 퍼즐판 통로 블록을 위에서부터 치워 길을 낸다 */
+            s.doorOpen = 1;
+            /* 문이 활짝 열린 뒤 퍼즐판 chute 열 블록을 위에서부터 치워 길을 낸다 */
             if (wt >= WIN_DOOR_T) {
               var passK = clamp((wt - WIN_DOOR_T) / (WIN_HOP_END - WIN_DOOR_T), 0, 1);
               var passRow = Math.floor(passK * st.rows);
@@ -2404,7 +2734,7 @@
         state: function () {
           if (!state) return null;
           var g = state.geom, st = state.st;
-          var board = [], alive = 0, pebbles = [];
+          var board = [], alive = 0, pouring = 0, pebbles = [];
           for (var r = 0; r < st.rows; r++) {
             var row = [];
             for (var c = 0; c < st.cols; c++) {
@@ -2415,17 +2745,25 @@
           }
           for (var i = 0; i < state.pebbles.length; i++) {
             var p = state.pebbles[i];
-            if (p.alive) { alive++; pebbles.push({ x: Math.round(p.x), y: Math.round(p.y), r: +p.r.toFixed(1) }); }
+            if (p.alive) { alive++; if (p.mode === 'pour') pouring++; pebbles.push({ x: Math.round(p.x), y: Math.round(p.y), r: +p.r.toFixed(1), m: p.mode || 'pile', col: p.col == null ? -1 : p.col }); }
           }
+          var lines = scanLines(state.grid, st.cols, st.rows);
+          var vm = (state.status === 'playing') ? findValidMoves(state.grid, st.cols, st.rows) : [];
           return {
             stage: state.stageIdx, stageNo: state.stageIdx + 1, stageName: st.name, hint: st.hint,
-            shape: st.shape, chaser: st.chaser, chaserName: st.chaserName,
-            status: state.status, movesLeft: state.movesLeft, movesMax: state.movesMax,
+            shape: st.shape, chaser: st.chaser, chaserName: st.chaserName, colors: st.colors,
+            status: state.status, phase: state.phase, animKind: state.anim ? state.anim.kind : null,
+            sel: state.sel ? state.sel.slice() : null,
+            chain: state.chain, shuffleCount: state.shuffleCount, badSwaps: state.badSwaps,
+            lastMove: state.lastMove, lineCells: lines.keys.length, lineRuns: lines.runs.length, validMoves: vm.length,
+            validMoveList: vm.slice(0, 40),
+            movesLeft: state.movesLeft, movesMax: state.movesMax,
             timeLimit: state.timeLimit, timeLeft: state.timeLeft,
-            goal: state.goal, drained: state.drained, pebblesAlive: alive, pebblesTotal: st.pebbles,
+            goal: state.goal, drained: state.drained, pebblesAlive: alive, pebblesPouring: pouring, pebblesTotal: st.pebbles,
             surge: state.surge, surgeT: +state.surgeT.toFixed(2),
             chaserShown: +state.chaserShown.toFixed(3), chaserTarget: +state.chaserTarget.toFixed(3),
-            doorOpen: +state.doorOpen.toFixed(2), winT: +state.winT.toFixed(2), chuteCol: state.chuteCol,
+            doorOpen: +state.doorOpen.toFixed(3), doorPct: Math.round(clamp(state.drained / state.goal, 0, 1) * 100),
+            winT: +state.winT.toFixed(2), chuteCol: state.chuteCol,
             winPhase: state.status === 'win' ? (state.winT < WIN_DOOR_T ? 'door-opening' : state.winT < WIN_HOP_START ? 'door-open' : state.winT < WIN_HOP_END ? 'hop' : state.winT < WIN_SLIDE_END ? 'slide' : state.winT < WIN_ENTER_END ? 'enter' : 'inside') : state.status,
             best: storedBest, newRecord: !!state.newRecord,
             cols: st.cols, rows: st.rows, cell: g.cell, BX: g.BX, BY: BY, BB: g.BB, BW: g.BW,
@@ -2438,7 +2776,23 @@
           };
         },
         tapCell: function (r, c) { return handleTap(r, c); },
+        swapCells: function (r1, c1, r2, c2) { return trySwap(r1, c1, r2, c2); },
+        validMoves: function () { return state ? findValidMoves(state.grid, state.st.cols, state.st.rows) : []; },
+        scanLines: function () { return state ? scanLines(state.grid, state.st.cols, state.st.rows) : null; },
         forceStage: function (i) { startStage(i); },
+        setGrid: function (rowsArr) {
+          if (!state) return;
+          var st = state.st;
+          for (var r = 0; r < st.rows; r++) for (var c = 0; c < st.cols; c++) {
+            var v = rowsArr[r] && rowsArr[r][c];
+            if (v == null) state.grid[r][c] = null;
+            else if (typeof v === 'object') state.grid[r][c] = { t: v.t || 'block', c: v.c, born: 0 };
+            else state.grid[r][c] = { t: 'block', c: v, born: 0 };
+          }
+          state.sel = null; state.anim = null; state.phase = 'idle'; state.chain = 0;
+        },
+        checkBoard: function () { if (state && state.status === 'playing' && state.phase === 'idle') endTurn(state); },
+        setMoves: function (n) { if (state && !state.timeLimit) { state.movesLeft = Math.max(0, n | 0); updateHud(); } },
         cellCenter: function (r, c) {
           var g = state.geom;
           return { x: g.BX + c * g.cell + g.cell / 2, y: BY + r * g.cell + g.cell / 2 };

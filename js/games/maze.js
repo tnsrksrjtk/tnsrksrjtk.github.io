@@ -1,7 +1,8 @@
 /* 동구 아케이드 — 게임 5: 총과 폭탄 미로탈출 (Three.js 입체 대형 미로 · 열쇠 → 출구 탈출)
    · 스테이지마다 커지는 복잡한 미로(21×15 → 27×21, DFS 미로 생성 + 우회로 + 폭탄용 벽돌벽)
    · 출구 방향이 스테이지마다 바뀜(1 오른쪽 → 2 아래 → 3 왼쪽 → 4 위 → 반복)
-   · 적 3단계(약한 슬라임·중간 돌격병·강한 장갑병) + 벽에 막히는 탄을 쏘는 원거리 사수 */
+   · 적 3단계(약한 슬라임·중간 돌격병·강한 장갑병) + 벽에 막히는 탄을 쏘는 원거리 사수
+   2026-12-23 mz2: 통로 함정 2종 추가(주기적 화염 그릴 · 들락날락 톱날) — 예고 → 발동 → 꺼짐 반복, 스테이지마다 수·속도 증가, 시작점·출구 안전 구역 제외 */
 (function () {
   'use strict';
 
@@ -23,6 +24,12 @@
   var RESPAWN_MIN = 14, RESPAWN_MAX = 18; // 처치된 적이 다시 부활하기까지 걸리는 시간(초)
   var RESPAWN_WARN = 2.4;            // 부활 직전 반짝이는 소환 예고가 나타나는 시간(초)
   var RESPAWN_GAP = 4;               // 부활 칸은 플레이어로부터 맨해튼 4칸 이상 떨어져야 함
+  /* mz2 함정 상수 */
+  var TRAP_SAFE = 2;                 // 시작점·출구로부터 맨해튼 2칸 이내는 안전 구역(함정 배치 금지)
+  var TRAP_SPACING = 3;              // 함정끼리 맨해튼 최소 간격
+  var FLAME_HIT_R = 0.95;            // 화염 피격 반경(칸 중심 기준 — 통로 폭 전체)
+  var SAW_HIT_R = 0.95;              // 톱날 피격 반경(날 중심 기준)
+  var SAW_SWEEP = 0.42;              // 톱날 좌우 왕복 폭
 
   var COLS = 21, ROWS = 15;
 
@@ -74,6 +81,7 @@
               '<canvas class="mz-canvas" id="mz-canvas" role="img" aria-label="총과 폭탄 미로탈출 게임 화면"></canvas>' +
               '<div class="mz-mapinfo" id="mz-mapinfo">21×15 · 출구: 오른쪽 벽</div>' +
               '<div class="ac-banner" id="mz-banner" aria-live="polite"></div>' +
+              '<div class="mz-hurt-flash" id="mz-hurt-flash" aria-hidden="true"></div>' +
               '<div class="result-overlay" id="mz-overlay" role="dialog" aria-label="게임 결과">' +
                 '<h3 id="mz-ovtitle">GAME OVER</h3>' +
                 '<p id="mz-ovsub"></p>' +
@@ -93,10 +101,18 @@
                 '<button class="btn mz-act" type="button" data-k="bomb">💣 폭탄</button>' +
               '</div>' +
             '</div>' +
-            '<p class="mz-hint">PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span>/<span class="kbd">J</span> 발사 · <span class="kbd">B</span>/<span class="kbd">K</span> 폭탄 · 모바일: D패드 + 버튼 · 사수가 쏘는 느린 마법탄은 걸어서 피하거나 벽 뒤로 숨으세요! · 쓰러뜨린 적은 14~18초 뒤 소환 예고와 함께 안전한 곳에서 다시 부활합니다!</p>' +
+            '<p class="mz-hint">PC: <span class="kbd">←↑↓→</span>/<span class="kbd">WASD</span> 이동 · <span class="kbd">Space</span>/<span class="kbd">J</span> 발사 · <span class="kbd">B</span>/<span class="kbd">K</span> 폭탄 · 모바일: D패드 + 버튼 · 사수가 쏘는 느린 마법탄은 걸어서 피하거나 벽 뒤로 숨으세요! · 쓰러뜨린 적은 14~18초 뒤 소환 예고와 함께 안전한 곳에서 다시 부활합니다! · 통로의 <b>화염 그릴</b>·<b>톱날</b> 함정은 주황색 예고가 깜빡인 뒤 발동하니 타이밍을 맞춰 지나가세요!</p>' +
           '</div>' +
         '</div>';
 
+      if (!document.getElementById('mz-trap-style')) {
+        var mzStyle = document.createElement('style');
+        mzStyle.id = 'mz-trap-style';
+        mzStyle.textContent =
+          '.mz-hurt-flash{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .26s ease-out;background:radial-gradient(ellipse at center,rgba(255,60,40,0) 42%,rgba(255,50,30,.62) 100%);box-shadow:inset 0 0 46px rgba(255,70,30,.8);z-index:4;border-radius:12px}' +
+          '.mz-hurt-flash.show{opacity:1;transition:opacity .04s ease-out}';
+        document.head.appendChild(mzStyle);
+      }
       var $ = function (id) { return root.querySelector('#' + id); };
       var canvas = $('mz-canvas');
       var wrap = canvas.parentNode;
@@ -113,6 +129,8 @@
       var objectiveEl = $('mz-objective');
       var bannerEl = $('mz-banner');
       var mapInfoEl = $('mz-mapinfo');
+      var hurtFlashEl = $('mz-hurt-flash');
+      var hurtFlashTimer = 0;
 
       /* ── 씬 ───────────────────────────────────── */
       var renderer = K.makeRenderer(canvas, { maxDpr: 1.6 });
@@ -163,6 +181,8 @@
       /* 미로 밖 장식 (기둥·불빛) */
       var decoGroup = new THREE.Group();
       scene.add(decoGroup);
+      var trapGroup = new THREE.Group();
+      scene.add(trapGroup);
 
       /* 원거리 사수 · 마법탄 공용 발광 재질 (한 번만 생성) */
       var shooterHaloMat = new THREE.SpriteMaterial({
@@ -569,6 +589,7 @@
           player: { x: 0, z: 0, dir: { x: 0, z: -1 }, fireCd: 0, bombCd: 0, walk: 0 },
           enemies: [], bullets: [], enemyBullets: [], bombs: [], respawns: [],
           key: { got: false }, exitOpen: false,
+          traps: [], trapSummary: { flame: 0, saw: 0 },
           banner: null, bannerT: 0, clearT: 0, shake: 0
         };
       }
@@ -586,7 +607,8 @@
         var where = info ? EXIT_LABEL[info.exitDir] : '출구';
         if (state.key.got) objectiveEl.textContent = '🚪 출구가 열렸습니다! ' + where + ' 출구로 탈출하세요!';
         else objectiveEl.textContent = '🔑 열쇠를 찾아 ' + where + ' 출구로 가세요';
-        if (info) mapInfoEl.textContent = info.cols + '×' + info.rows + ' 미로 · 출구: ' + where;
+        if (info) mapInfoEl.textContent = info.cols + '×' + info.rows + ' 미로 · 출구: ' + where +
+          (state.traps && state.traps.length ? ' · 함정 ' + state.traps.length + '(화염 ' + state.trapSummary.flame + '·톱날 ' + state.trapSummary.saw + ')' : '');
       }
 
       function clearDynamic() {
@@ -648,6 +670,7 @@
       function respawnCellOk(c, r, self) {
         if (c < 0 || r < 0 || c >= COLS || r >= ROWS) return false;
         if (tileAt(c, r) !== FLOOR) return false;
+        if (trapAtCell(c, r)) return false;   // mz2: 함정 칸은 부활 칸에서 제외
         var p = state.player;
         var pc = cellOfWorld(p.x, p.z);
         if (Math.abs(c - pc[0]) + Math.abs(r - pc[1]) < RESPAWN_GAP) return false;
@@ -723,6 +746,329 @@
           c: homeOk ? en.homeC : en.c, r: homeOk ? en.homeR : en.r,
           t: rand(RESPAWN_MIN, RESPAWN_MAX), mesh: null
         });
+      }
+
+
+      /* ── mz2: 통로 함정 — 주기적 화염 그릴 · 들락날락 톱날 ───────────────────── */
+      var sawBladeGeo = null;
+      function getSawBladeGeo() {
+        if (sawBladeGeo) return sawBladeGeo;
+        var shape = new THREE.Shape();
+        var teeth = 14;
+        for (var i = 0; i < teeth * 2; i++) {
+          var a = (i / (teeth * 2)) * TAU;
+          var rad = (i % 2 === 0) ? 0.86 : 0.64;
+          var px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+          if (i === 0) shape.moveTo(px, py); else shape.lineTo(px, py);
+        }
+        shape.closePath();
+        var g = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false });
+        g.translate(0, 0, -0.06);
+        g.rotateX(-Math.PI / 2);
+        sawBladeGeo = g;
+        return g;
+      }
+      var trapRingGeo = null;
+      function getTrapRingGeo() {
+        if (!trapRingGeo) trapRingGeo = new THREE.RingGeometry(0.84, 1.08, 32);
+        return trapRingGeo;
+      }
+      function trapAtCell(c, r) {
+        if (!state || !state.traps) return false;
+        for (var i = 0; i < state.traps.length; i++) {
+          if (state.traps[i].c === c && state.traps[i].r === r) return true;
+        }
+        return false;
+      }
+      function trapFloorNeighbors(c, r) {
+        var n = 0, t;
+        t = tileAt(c + 1, r); if (t === FLOOR || t === EXIT) n++;
+        t = tileAt(c - 1, r); if (t === FLOOR || t === EXIT) n++;
+        t = tileAt(c, r + 1); if (t === FLOOR || t === EXIT) n++;
+        t = tileAt(c, r - 1); if (t === FLOOR || t === EXIT) n++;
+        return n;
+      }
+      function bfsCellPath(sc, sr, tc, tr) {
+        var prev = new Int32Array(COLS * ROWS); prev.fill(-1);
+        var q = [sr * COLS + sc]; prev[q[0]] = q[0];
+        for (var qi = 0; qi < q.length; qi++) {
+          var idx = q[qi];
+          if (idx === tr * COLS + tc) break;
+          var cc = idx % COLS, rr = (idx - cc) / COLS;
+          for (var k = 0; k < 4; k++) {
+            var nc = cc + (k === 0 ? 1 : k === 1 ? -1 : 0);
+            var nr = rr + (k === 2 ? 1 : k === 3 ? -1 : 0);
+            if (nc < 0 || nr < 0 || nc >= COLS || nr >= ROWS) continue;
+            var ni = nr * COLS + nc;
+            if (prev[ni] !== -1) continue;
+            var tt = grid[ni];
+            if (tt === STEEL || tt === BRICK) continue;
+            prev[ni] = idx;
+            q.push(ni);
+          }
+        }
+        var goal = tr * COLS + tc;
+        if (prev[goal] === -1) return null;
+        var out = [], cur = goal;
+        while (cur !== prev[cur]) { var c2 = cur % COLS; out.push([c2, (cur - c2) / COLS]); cur = prev[cur]; }
+        var c0 = cur % COLS; out.push([c0, (cur - c0) / COLS]);
+        out.reverse();
+        return out;
+      }
+
+      function makeFlameTrap(c, r, cfg) {
+        var x = cx(c), z = cz(r);
+        var g = new THREE.Group(); g.position.set(x, 0, z); trapGroup.add(g);
+        var rim = new THREE.Mesh(K.boxGeo(1.66, 0.09, 1.66), new THREE.MeshStandardMaterial({ color: 0x3a4258, roughness: 0.55, metalness: 0.35 }));
+        rim.position.y = 0.05; g.add(rim);
+        var pit = new THREE.Mesh(new THREE.PlaneGeometry(1.38, 1.38), new THREE.MeshBasicMaterial({ color: 0x090b12 }));
+        pit.rotation.x = -Math.PI / 2; pit.position.y = 0.105; g.add(pit);
+        var slatMat = new THREE.MeshStandardMaterial({ color: 0x9aa5ba, roughness: 0.38, metalness: 0.55 });
+        for (var si = -2; si <= 2; si++) {
+          var slat = new THREE.Mesh(K.boxGeo(1.34, 0.06, 0.12), slatMat);
+          slat.position.set(0, 0.125, si * 0.26); g.add(slat);
+        }
+        var glowMat = new THREE.MeshBasicMaterial({ color: 0xff7a1c, transparent: true, opacity: 0, depthWrite: false });
+        var glowPlate = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 1.36), glowMat);
+        glowPlate.rotation.x = -Math.PI / 2; glowPlate.position.y = 0.11; g.add(glowPlate);
+        var ringMat = new THREE.MeshBasicMaterial({ color: 0xffa23a, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+        var ring = new THREE.Mesh(getTrapRingGeo(), ringMat);
+        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.065; g.add(ring);
+        var flameGroup = new THREE.Group(); flameGroup.position.y = 0.12; g.add(flameGroup);
+        var cones = [];
+        var spec = [[0.74, 2.25, 0xff5a10, 0.85], [0.52, 1.85, 0xffa51e, 0.9], [0.32, 1.4, 0xfff2b0, 0.95]];
+        for (var fi = 0; fi < spec.length; fi++) {
+          var fm = new THREE.MeshBasicMaterial({ color: spec[fi][2], transparent: true, opacity: 0, depthWrite: false });
+          var cone = new THREE.Mesh(K.coneGeo(spec[fi][0], spec[fi][1], 10), fm);
+          cone.position.y = spec[fi][1] * 0.5;
+          flameGroup.add(cone);
+          cones.push({ mesh: cone, mat: fm, h: spec[fi][1], baseOp: spec[fi][3], ph: fi * 1.7 });
+        }
+        flameGroup.visible = false;
+        var sprMat = new THREE.SpriteMaterial({ map: K.glowTexture('rgba(255,170,60,.95)'), color: 0xff9a2e, transparent: true, opacity: 0, depthWrite: false });
+        var glow = new THREE.Sprite(sprMat); glow.scale.set(2.8, 2.8, 1); glow.position.y = 0.8; g.add(glow);
+        // 세로로 쌓은 불꽃 글로우(위에서 내려다보는 시점에서도 불기둥이 또렷하게 보이도록)
+        var coreMat = new THREE.SpriteMaterial({ map: K.glowTexture('rgba(255,238,170,.95)'), color: 0xffc24a, transparent: true, opacity: 0, depthWrite: false });
+        var coreSprites = [];
+        for (var cs2 = 0; cs2 < 3; cs2++) {
+          var csp = new THREE.Sprite(coreMat.clone());
+          csp.position.y = 0.5 + cs2 * 0.62;
+          csp.scale.set(1.9 - cs2 * 0.35, 1.9 - cs2 * 0.35, 1);
+          g.add(csp); coreSprites.push(csp);
+        }
+        return { kind: 'flame', c: c, r: r, x: x, z: z, group: g, phase: 'idle', cycle: 0, didHit: false,
+          warn: cfg.warn, active: cfg.active, idle: cfg.idle, period: cfg.warn + cfg.active + cfg.idle,
+          parts: { glowMat: glowMat, ringMat: ringMat, cones: cones, sprMat: sprMat, flameGroup: flameGroup, ring: ring, coreSprites: coreSprites } };
+      }
+
+      function makeSawTrap(c, r, cfg) {
+        var x = cx(c), z = cz(r);
+        var lf = tileAt(c - 1, r), rt = tileAt(c + 1, r);
+        var alongX = (lf === FLOOR || lf === EXIT) && (rt === FLOOR || rt === EXIT);   // 통로가 좌우로 뻗음 → 슬롯은 앞뒤(z)로
+        var g = new THREE.Group(); g.position.set(x, 0, z); trapGroup.add(g);
+        var slotGroup = new THREE.Group(); g.add(slotGroup);
+        var frameMat = new THREE.MeshStandardMaterial({ color: 0x444d63, roughness: 0.5, metalness: 0.45 });
+        var darkMat = new THREE.MeshBasicMaterial({ color: 0x07090f });
+        var capMat = new THREE.MeshBasicMaterial({ color: 0xffb020 });
+        if (alongX) {
+          var fr = new THREE.Mesh(K.boxGeo(0.56, 0.09, 1.78), frameMat); fr.position.y = 0.05; slotGroup.add(fr);
+          var sl = new THREE.Mesh(K.boxGeo(0.34, 0.02, 1.58), darkMat); sl.position.y = 0.105; slotGroup.add(sl);
+          var capA = new THREE.Mesh(K.boxGeo(0.62, 0.06, 0.13), capMat); capA.position.set(0, 0.1, 0.84); slotGroup.add(capA);
+          var capB = new THREE.Mesh(K.boxGeo(0.62, 0.06, 0.13), capMat); capB.position.set(0, 0.1, -0.84); slotGroup.add(capB);
+        } else {
+          var fr2 = new THREE.Mesh(K.boxGeo(1.78, 0.09, 0.56), frameMat); fr2.position.y = 0.05; slotGroup.add(fr2);
+          var sl2 = new THREE.Mesh(K.boxGeo(1.58, 0.02, 0.34), darkMat); sl2.position.y = 0.105; slotGroup.add(sl2);
+          var capC = new THREE.Mesh(K.boxGeo(0.13, 0.06, 0.62), capMat); capC.position.set(0.84, 0.1, 0); slotGroup.add(capC);
+          var capD = new THREE.Mesh(K.boxGeo(0.13, 0.06, 0.62), capMat); capD.position.set(-0.84, 0.1, 0); slotGroup.add(capD);
+        }
+        var ringMat = new THREE.MeshBasicMaterial({ color: 0xffb020, transparent: true, opacity: 0, side: THREE.DoubleSide, depthWrite: false });
+        var ring = new THREE.Mesh(getTrapRingGeo(), ringMat);
+        ring.rotation.x = -Math.PI / 2; ring.position.y = 0.065; g.add(ring);
+        var holder = new THREE.Group(); g.add(holder);
+        var bladeMat = new THREE.MeshStandardMaterial({ color: 0xf2f6ff, roughness: 0.25, metalness: 0.7, emissive: 0x3a465e, emissiveIntensity: 0.85 });
+        var blade = new THREE.Mesh(getSawBladeGeo(), bladeMat); holder.add(blade);
+        var hub = new THREE.Mesh(K.cylGeo(0.22, 0.22, 0.16, 12), new THREE.MeshBasicMaterial({ color: 0xd62828 })); hub.position.y = 0.08; holder.add(hub);
+        holder.visible = false;
+        var sprMat = new THREE.SpriteMaterial({ map: K.glowTexture('rgba(255,180,70,.95)'), color: 0xffb43a, transparent: true, opacity: 0, depthWrite: false });
+        var glow = new THREE.Sprite(sprMat); glow.scale.set(2.6, 2.6, 1); glow.position.y = 0.6; g.add(glow);
+        return { kind: 'saw', c: c, r: r, x: x, z: z, ax: alongX ? 'z' : 'x', group: g, slotGroup: slotGroup, holder: holder,
+          phase: 'idle', cycle: 0, didHit: false, hitX: x, hitZ: z,
+          warn: cfg.warn, active: cfg.active, idle: cfg.idle, period: cfg.warn + cfg.active + cfg.idle,
+          parts: { ringMat: ringMat, sprMat: sprMat } };
+      }
+
+      function buildTraps(info, n) {
+        while (trapGroup.children.length) trapGroup.remove(trapGroup.children[0]);
+        state.traps = [];
+        state.trapSummary = { flame: 0, saw: 0 };
+        var total = Math.min(16, 4 + n * 2);          // 스테이지 1: 6개 → 6: 16개
+        var nf = Math.ceil(total / 2), ns = total - nf;
+        var pathSet = {};
+        var p1 = bfsCellPath(info.startC, info.startR, info.keyC, info.keyR) || [];
+        var p2 = bfsCellPath(info.keyC, info.keyR, info.exitC, info.exitR) || [];
+        var pi, pj;
+        for (pi = 0; pi < p1.length; pi++) pathSet[p1[pi][0] + ',' + p1[pi][1]] = 1;
+        for (pj = 0; pj < p2.length; pj++) pathSet[p2[pj][0] + ',' + p2[pj][1]] = 1;
+        var pathCands = [], otherCands = [];
+        for (var r = 1; r < ROWS - 1; r++) {
+          for (var c = 1; c < COLS - 1; c++) {
+            if (tileAt(c, r) !== FLOOR) continue;
+            if (c === info.startC && r === info.startR) continue;
+            if (c === info.keyC && r === info.keyR) continue;
+            if (Math.abs(c - info.startC) + Math.abs(r - info.startR) <= TRAP_SAFE) continue;   // 시작 지점 안전 구역
+            if (Math.abs(c - info.exitC) + Math.abs(r - info.exitR) <= TRAP_SAFE) continue;     // 출구 직전 안전 구역
+            if (trapFloorNeighbors(c, r) < 2) continue;                                          // 막다른 주머니 제외
+            (pathSet[c + ',' + r] ? pathCands : otherCands).push([c, r]);
+          }
+        }
+        shuffle(pathCands); shuffle(otherCands);
+        var chosen = [];
+        function take(list, spacing) {
+          for (var i = 0; i < list.length && chosen.length < total; i++) {
+            var cc = list[i], ok = true;
+            for (var k = 0; k < chosen.length; k++) {
+              if (Math.abs(chosen[k][0] - cc[0]) + Math.abs(chosen[k][1] - cc[1]) < spacing) { ok = false; break; }
+            }
+            if (!ok) continue;
+            chosen.push(cc);
+            list.splice(i, 1); i--;
+          }
+        }
+        take(pathCands, TRAP_SPACING);
+        take(otherCands, TRAP_SPACING);
+        if (chosen.length < total) { take(pathCands, 2); take(otherCands, 2); }
+
+        // 스테이지가 올라갈수록 예고·발동은 짧아지고(빨라짐) 꺼짐 창도 좁아진다
+        var flameWarn = Math.max(0.62, 0.95 - (n - 1) * 0.055);
+        var flameAct  = Math.max(0.45, 0.72 - (n - 1) * 0.045);
+        var flameIdle = Math.max(0.75, 1.65 - (n - 1) * 0.15);
+        var sawWarn   = Math.max(0.60, 0.90 - (n - 1) * 0.05);
+        var sawAct    = Math.max(0.72, 1.05 - (n - 1) * 0.055);
+        var sawIdle   = Math.max(0.80, 1.75 - (n - 1) * 0.15);
+
+        var kinds = [];
+        for (var a = 0; a < nf; a++) kinds.push('flame');
+        for (var b2 = 0; b2 < ns; b2++) kinds.push('saw');
+        shuffle(kinds);
+        for (var ci = 0; ci < chosen.length; ci++) {
+          var kind = kinds[ci % kinds.length];
+          var cfg = kind === 'flame'
+            ? { warn: flameWarn, active: flameAct, idle: flameIdle }
+            : { warn: sawWarn, active: sawAct, idle: sawIdle };
+          var tp = kind === 'flame' ? makeFlameTrap(chosen[ci][0], chosen[ci][1], cfg) : makeSawTrap(chosen[ci][0], chosen[ci][1], cfg);
+          tp.cycle = tp.warn + tp.active + rand(0, tp.idle);   // 모두 '꺼짐' 상태에서 서로 다른 위상으로 시작
+          state.traps.push(tp);
+          state.trapSummary[kind]++;
+        }
+        return chosen.length;
+      }
+
+      function updateTraps(dt) {
+        var p = state.player;
+        for (var i = 0; i < state.traps.length; i++) {
+          var tp = state.traps[i];
+          tp.cycle += dt;
+          if (tp.cycle >= tp.period) tp.cycle -= tp.period;
+          var ph, prog;
+          if (tp.cycle < tp.warn) { ph = 'warn'; prog = tp.cycle / tp.warn; }
+          else if (tp.cycle < tp.warn + tp.active) { ph = 'active'; prog = (tp.cycle - tp.warn) / tp.active; }
+          else { ph = 'idle'; prog = (tp.cycle - tp.warn - tp.active) / tp.idle; }
+          if (ph !== tp.phase) {
+            if (ph === 'warn') SND.play('tick');
+            else if (ph === 'active') SND.play(tp.kind === 'flame' ? 'whoosh' : 'slash');
+            tp.phase = ph;
+            if (ph === 'active') tp.didHit = false;
+          }
+          var pt = tp.parts;
+          if (tp.kind === 'flame') {
+            if (ph === 'warn') {
+              var blink = Math.abs(Math.sin(state.time * 18));
+              pt.glowMat.opacity = 0.25 + 0.55 * blink;
+              pt.ringMat.opacity = 0.3 + 0.55 * Math.abs(Math.sin(state.time * 15));
+              pt.ring.scale.setScalar(0.86 + 0.2 * prog);
+              pt.sprMat.opacity = 0.1 + 0.22 * blink;
+              pt.flameGroup.visible = false;
+              for (var cs3 = 0; cs3 < pt.coreSprites.length; cs3++) pt.coreSprites[cs3].material.opacity = 0;
+              tp.didHit = false;
+            } else if (ph === 'active') {
+              var env = Math.max(0, Math.min(1, prog / 0.14) * Math.min(1, (1 - prog) / 0.2));
+              pt.glowMat.opacity = 1;
+              pt.ringMat.opacity = 0.8 * env;
+              pt.ring.scale.setScalar(1);
+              pt.sprMat.opacity = 0.85 * env;
+              pt.flameGroup.visible = true;
+              for (var cs4 = 0; cs4 < pt.coreSprites.length; cs4++) {
+                pt.coreSprites[cs4].material.opacity = (0.8 - cs4 * 0.16) * env;
+                pt.coreSprites[cs4].position.y = 0.5 + cs4 * 0.62 * env;
+              }
+              for (var fc = 0; fc < pt.cones.length; fc++) {
+                var cc = pt.cones[fc];
+                var fl = 0.82 + 0.18 * Math.sin(state.time * 34 + cc.ph);
+                var sy = Math.max(0.05, env * fl * 1.08);
+                cc.mesh.scale.set(0.8 + 0.25 * env, sy, 0.8 + 0.25 * env);
+                cc.mesh.position.y = cc.h * sy * 0.5;
+                cc.mat.opacity = cc.baseOp * env;
+              }
+              tp.fxT = (tp.fxT || 0) - dt;
+              if (tp.fxT <= 0) {
+                tp.fxT = 0.06;
+                fx.burst(tp.x + rand(-0.35, 0.35), 0.25, tp.z + rand(-0.35, 0.35), 0xffa028, 2, 2.2, { gravity: -3.5, spreadY: 1.3, spreadZ: 0.6, min: 0.08, max: 0.2, life: 0.7 });
+              }
+              if (!tp.didHit && state.invuln <= 0 && state.status === 'playing' && Math.hypot(p.x - tp.x, p.z - tp.z) < FLAME_HIT_R) {
+                if (hurtPlayer('flame')) tp.didHit = true;
+              }
+            } else {
+              pt.glowMat.opacity = Math.max(0, pt.glowMat.opacity - dt * 6);
+              pt.ringMat.opacity = 0;
+              pt.sprMat.opacity = 0;
+              pt.flameGroup.visible = false;
+              for (var cs5 = 0; cs5 < pt.coreSprites.length; cs5++) pt.coreSprites[cs5].material.opacity = 0;
+              tp.didHit = false;
+            }
+          } else {
+            if (ph === 'warn') {
+              var j = 0.022 + 0.03 * prog;
+              tp.slotGroup.position.x = Math.sin(state.time * 58) * j;
+              tp.slotGroup.position.z = Math.cos(state.time * 64) * j;
+              pt.ringMat.opacity = 0.32 + 0.52 * Math.abs(Math.sin(state.time * 18));
+              pt.sprMat.opacity = 0.14 + 0.28 * Math.abs(Math.sin(state.time * 20));
+              tp.holder.visible = false;
+              tp.fxT = (tp.fxT || 0) - dt;
+              if (tp.fxT <= 0) {
+                tp.fxT = 0.12;
+                fx.burst(tp.x, 0.14, tp.z, 0xffc83d, 1, 1.6, { gravity: 4, spreadY: 1.1, spreadZ: 0.5, min: 0.07, max: 0.14, life: 0.45 });
+              }
+              tp.didHit = false;
+            } else if (ph === 'active') {
+              tp.slotGroup.position.x = 0; tp.slotGroup.position.z = 0;
+              var rise = Math.min(1, prog / 0.14), fall = Math.min(1, (1 - prog) / 0.16);
+              var hRatio = Math.max(0, Math.min(rise, fall));
+              var off = Math.sin(prog * TAU * 1.5) * SAW_SWEEP * hRatio;
+              tp.hitX = tp.x + (tp.ax === 'x' ? off : 0);
+              tp.hitZ = tp.z + (tp.ax === 'z' ? off : 0);
+              tp.holder.visible = hRatio > 0.02;
+              tp.holder.position.set(tp.ax === 'x' ? off : 0, hRatio * 0.72, tp.ax === 'z' ? off : 0);
+              tp.holder.rotation.y = state.time * 30;
+              pt.ringMat.opacity = 0.8 * hRatio;
+              pt.sprMat.opacity = 0.5 * hRatio;
+              tp.fxT2 = (tp.fxT2 || 0) - dt;
+              if (tp.fxT2 <= 0 && hRatio > 0.4) {
+                tp.fxT2 = 0.09;
+                fx.burst(tp.hitX, 0.2, tp.hitZ, 0xe8eefb, 1, 2.4, { gravity: 5, spreadY: 1.2, spreadZ: 0.7, min: 0.07, max: 0.16, life: 0.4 });
+              }
+              if (!tp.didHit && hRatio > 0.45 && state.invuln <= 0 && state.status === 'playing' && Math.hypot(p.x - tp.hitX, p.z - tp.hitZ) < SAW_HIT_R) {
+                if (hurtPlayer('saw')) tp.didHit = true;
+              }
+            } else {
+              tp.slotGroup.position.x = 0; tp.slotGroup.position.z = 0;
+              tp.holder.visible = false;
+              tp.hitX = tp.x; tp.hitZ = tp.z;
+              pt.ringMat.opacity = 0;
+              pt.sprMat.opacity = 0;
+              tp.didHit = false;
+            }
+          }
+        }
       }
 
       function stageAccent(n) {
@@ -803,6 +1149,7 @@
         camX = state.player.x; camZ = state.player.z;
 
         clearDynamic();
+        buildTraps(info, n);
 
         exitMesh = makeExitMesh();
         exitMesh.position.set(cx(info.exitC), 0, cz(info.exitR));
@@ -820,6 +1167,7 @@
             var c = 1 + Math.floor(Math.random() * (COLS - 2));
             var r = 1 + Math.floor(Math.random() * (ROWS - 2));
             if (tileAt(c, r) !== FLOOR) continue;
+            if (trapAtCell(c, r)) continue;
             var ds = Math.abs(c - info.startC) + Math.abs(r - info.startR);
             var de = Math.abs(c - info.exitC) + Math.abs(r - info.exitR);
             if (ds < minFromStart || de < minFromExit) continue;
@@ -892,15 +1240,31 @@
         openExit();
         updateObjective();
       }
-      function hurtPlayer() {
-        if (state.invuln > 0 || state.status !== 'playing') return;
+      function hurtPlayer(src) {
+        if (state.invuln > 0 || state.status !== 'playing') return false;
         SND.play('hurt');
         state.hearts--;
         state.invuln = 1.7;
         state.shake = 0.9;
-        fx.burst(state.player.x, 1.1, state.player.z, 0xff4d6d, 12, 5);
+        if (src === 'flame') {
+          fx.burst(state.player.x, 1.1, state.player.z, 0xff7a1c, 16, 5.5, { spreadY: 1.4 });
+          fx.burst(state.player.x, 1.3, state.player.z, 0xffd23d, 8, 4.5, { spreadY: 1.4 });
+          SND.play('whoosh');
+        } else if (src === 'saw') {
+          fx.burst(state.player.x, 1.1, state.player.z, 0xff4d6d, 12, 5);
+          fx.burst(state.player.x, 1.2, state.player.z, 0xe8eefb, 10, 5);
+          SND.play('slash');
+        } else {
+          fx.burst(state.player.x, 1.1, state.player.z, 0xff4d6d, 12, 5);
+        }
+        if (hurtFlashEl) {
+          hurtFlashEl.classList.remove('show'); void hurtFlashEl.offsetWidth; hurtFlashEl.classList.add('show');
+          if (hurtFlashTimer) clearTimeout(hurtFlashTimer);
+          hurtFlashTimer = setTimeout(function () { if (hurtFlashEl) hurtFlashEl.classList.remove('show'); }, 170);
+        }
         if (state.hearts <= 0) gameOver();
         updateHud();
+        return true;
       }
 
       /* ── 미로 충돌 ────────────────────────────── */
@@ -1150,6 +1514,9 @@
           moveEntity(p, nx * 6.6 * dt, nz * 6.6 * dt, 0.58);
           p.walk += dt * 9;
         } else p.walk = 0;
+
+        // 함정 (mz2)
+        updateTraps(dt);
 
         // 열쇠
         if (!state.key.got && keyMesh && Math.hypot(p.x - keyMesh.position.x, p.z - keyMesh.position.z) < 1.1) pickKey();
@@ -1469,6 +1836,7 @@
         destroy: function () {
           destroyed = true;
           if (rafId) window.cancelAnimationFrame(rafId);
+          if (hurtFlashTimer) clearTimeout(hurtFlashTimer);
           try { ro.disconnect(); } catch (e) {}
           try { ac.abort(); } catch (e) {}
           renderer.dispose();

@@ -46,10 +46,6 @@
       '  border:2px solid #253066;background:#eef1ff;color:#1c2258;box-shadow:0 2px 0 #10174d;white-space:nowrap}',
       '.zr-stagebtn.is-active{background:linear-gradient(180deg,#ffe88f 0%,#ffb52e 55%,#ef8a12 100%);border-color:#fff0c0;color:#241302;box-shadow:0 2px 0 #8a4a00}',
       '.zr-stagebtn:disabled{opacity:.5;filter:grayscale(.6);cursor:not-allowed}',
-      '.zr-gprev{position:absolute;left:50%;top:44px;transform:translateX(-50%);z-index:10;pointer-events:none;display:inline-flex;align-items:center;gap:3px;',
-      '  padding:2px 10px;border-radius:999px;background:linear-gradient(180deg,#f0c6ff,#c79bff);border:1.5px solid #fff;color:#1a0838;',
-      '  font-size:10.5px;font-weight:900;white-space:nowrap;box-shadow:0 2px 0 #4a2a7a,0 0 14px rgba(200,150,255,.55)}',
-      '.zr-gprev[hidden]{display:none}',
       /* ── 최종 탈출 엔딩 오버레이 ── */
       '.zr-ending{position:absolute;inset:0;z-index:16;display:none;align-items:center;justify-content:center;padding:8px;overflow:auto;',
       '  background:linear-gradient(180deg,rgba(6,10,32,.5) 0%,rgba(4,6,20,.78) 100%)}',
@@ -286,7 +282,6 @@
       '  .zr-stages{order:4;flex:1 0 100%;gap:4px;padding-top:1px}',
       '  .zr-stagebtn{flex:1 1 0;font-size:8.5px;padding:2px 1px;min-height:27px;border-radius:7px}',
       '  .zr-wallet{order:2;font-size:10.5px;padding:2px 6px}',
-      '  .zr-gprev{top:63px;font-size:9px;padding:1px 8px}',
       '  .zr-ending{padding:3px}',
       '  .zr-ending-card{width:100%;padding:4px 6px 4px;border-radius:12px;border-width:2px}',
       '  .zr-end-top{font-size:8px;padding:1px 7px;margin-bottom:1px}',
@@ -693,12 +688,20 @@
     return arr[clamp(Math.floor(Number(lvl) || 0), 0, arr.length - 1)];
   }
 
-  /* ── 무기 8종 순차 진화 (🪃 새총 → 🚀 미사일 · 해금 + 3단계 강화) ───── */
+  /* ── 무기 9종 순차 진화 (🗡️ 범퍼 칼날 → 🚀 미사일 · 해금 + 3단계 강화) ───── */
   var WEAPONS = {
-    slingshot: {
-      id: 'slingshot', icon: '🪃', name: '새총', kind: 'bullet', cost: 0, upBase: 50,
-      range: 300, rate: 2.0, dmg: 11, projSpeed: 900, spread: 0.055, sfx: 'gun', spin: false, ammo: 40,
-      desc: '작은 돌멩이를 쏘는 시작 무기. 사거리가 짧아요.', stat: '연사 2.0/s · 피해 11 · 사거리 300'
+    /* 2026-12-23: 첫 번째 무기를 앞 범퍼에 장착하는 범퍼 칼날(근접 절단 램)로 전면 교체 */
+    bumperblade: {
+      id: 'bumperblade', icon: '🗡️', name: '범퍼 칼날', kind: 'melee', cost: 0, upBase: 50, maxLvl: 3, dmgStep: 0.5, rateStep: 0.25,
+      range: 42, rate: 2.6, dmg: 20, projSpeed: 0, spread: 0, sfx: 'slash', spin: false, ammo: 0,
+      gain: '공격+50 · 연사+25',
+      desc: '차 앞 범퍼에 비스듬히 달아낸 강철 칼날. 부딪히는 좀비를 베어 가른다.',
+      stat: '연사 2.6/s · 피해 20 · 근접 · 탄약 무한',
+      tiers: [
+        { icon: '🗡️', name: '스크랩 커터 칼날', desc: '폐철판을 갈아 만든 한쪽 날 범퍼 칼날' },
+        { icon: '⚔️', name: '쌍날 소우 램', desc: '앞 범퍼 위아래에 톱니 칼날을 세운 쌍날 램' },
+        { icon: '🪚', name: '쵸퍼 바이저 블레이드', desc: '커다란 굽은 톱니 칼날을 단 최종 절단 램' }
+      ]
     },
     blade: {
       id: 'blade', icon: '🛡️', name: '범퍼 배시', kind: 'melee', cost: 110, upBase: 120, maxLvl: 5, dmgStep: 0.35, rateStep: 0.2,
@@ -752,7 +755,7 @@
       stat: '초당 피해 110 · 관통 빔 · 사거리 560'
     }
   };
-  var WEAPON_ORDER = ['slingshot', 'blade', 'pistol', 'shotgun', 'flamer', 'gatling', 'cannon', 'missile', 'laser'];
+  var WEAPON_ORDER = ['bumperblade', 'blade', 'pistol', 'shotgun', 'flamer', 'gatling', 'cannon', 'missile', 'laser'];
   var WEAPON_MAX = 3;
   function weaponMaxLvl(id) { var w = WEAPONS[id]; return (w && w.maxLvl) || WEAPON_MAX; }
   function wDmgMul(w, lvl) { var step = (w && w.dmgStep != null) ? w.dmgStep : 0.5; return 1 + step * (Math.max(1, lvl || 1) - 1); }
@@ -874,14 +877,14 @@
   var SAVE_KEY = 'zombieroad_save';
   var BEST_KEY = 'best_zombieroad';
   /* v3 (2026-12-20): 이륜차(자전거·스쿠터·오토바이) 제거 — 시작 차량을 🚗 경차로 변경.
-     구버전 세이브는 1회성으로 경차 1대 · 새총 Lv.1 · 부품 6종·장갑 Lv.0(미장착) · 코인 0 최하위 상태로 되돌린다. */
+     구버전 세이브는 1회성으로 경차 1대 · 범퍼 칼날 Lv.1 · 부품 6종·장갑 Lv.0(미장착) · 코인 0 최하위 상태로 되돌린다. */
   var SAVE_VER = 3;
   var migratedSave = false;
 
   function defaultSave() {
     var w = {};
     WEAPON_ORDER.forEach(function (id) { w[id] = { owned: false, lvl: 0 }; });
-    w.slingshot = { owned: true, lvl: 1 };
+    w.bumperblade = { owned: true, lvl: 1 };
     return {
       saveVer: SAVE_VER,
       coins: 0,
@@ -894,7 +897,7 @@
       decal: 'none',
       decals: ['none'],
       weapons: w,
-      weapon: 'slingshot',
+      weapon: 'bumperblade',
       autoFire: true,
       stage: 1,
       unlockedStage: 1,
@@ -929,7 +932,7 @@
     try { raw = Arcade.storage.get(SAVE_KEY, null); } catch (e) { raw = null; }
     if (!raw || typeof raw !== 'object') return d;
     var s = raw;
-    /* 구버전 세이브(v2 이하) 1회성 전환: 차량=🚗 경차 1대(이륜차 제거) · 무기=🪃 새총 Lv.1 ·
+    /* 구버전 세이브(v2 이하) 1회성 전환: 차량=🚗 경차 1대(이륜차 제거) · 무기=🗡️ 범퍼 칼날 Lv.1 ·
        부품 6종·장갑 3부위(차체 장갑 포함) 모두 Lv.0(미장착) · 코인 0 으로 깔끔히 되돌린다.
        스테이지 해금/기록·날씨·도색·BGM 설정만 유지한다. */
     if (!(Number(s.saveVer) >= SAVE_VER)) {
@@ -981,8 +984,8 @@
     if (PAINTS[s.paint]) d.paint = s.paint;
     migrateLooks(d, s);
     if (s.weapons && typeof s.weapons === 'object') {
-      /* 옛 무기 id → 새 순차 트리 위치 (소총→권총, 발칸→기관총) */
-      var legacy = { rifle: 'pistol', vulcan: 'gatling' };
+      /* 옛 무기 id → 새 순차 트리 위치 (구형 1번 무기→범퍼 칼날, 소총→권총, 발칸→기관총) */
+      var legacy = { slingshot: 'bumperblade', rifle: 'pistol', vulcan: 'gatling' };
       var bestW = -1, bestLvl = 1;
       Object.keys(s.weapons).forEach(function (oid) {
         var w = s.weapons[oid];
@@ -1003,7 +1006,7 @@
       } else if (bestW >= 0) d.weapon = WEAPON_ORDER[bestW];
     }
     if (s.weapon && WEAPONS[s.weapon] && d.weapons[s.weapon].owned) d.weapon = s.weapon;
-    if (!d.weapon || !d.weapons[d.weapon] || !d.weapons[d.weapon].owned) d.weapon = 'slingshot';
+    if (!d.weapon || !d.weapons[d.weapon] || !d.weapons[d.weapon].owned) d.weapon = 'bumperblade';
     d.autoFire = s.autoFire !== false;
     d.unlockedStage = clamp(Math.floor(Number(s.unlockedStage) || 1), 1, STAGES.length);
     d.stage = clamp(Math.floor(Number(s.stage) || 1), 1, d.unlockedStage);
@@ -1682,7 +1685,7 @@
     hitStop: 0, combo: 0, comboT: 0, comboBest: 0, comboPop: 0, skids: [],
     time: 0, lastTs: 0, rafId: 0,
     bannerTimer: 0, resetArmAt: 0, hudT: 0,
-    activeTab: 'garage', turretAng: 0, aimWorld: 0, fireFlash: 0, flameOn: false, spawnBanner: 0, shopView: null,
+    activeTab: 'garage', turretAng: 0, aimWorld: 0, fireFlash: 0, flameOn: false, spawnBanner: 0,
     bossRef: null, showBossBar: false,
     weatherId: 'day', obstacles: [], lightFlash: 0, lightT: 2.5, beatBest: false, ammoEmptyShown: false,
     autoShopTimer: 0, lastRun: null, endingActive: false, endingPending: null, endDelay: 0, endFxT: 0
@@ -1716,7 +1719,6 @@
             '<canvas class="zr-canvas" id="zr-canvas" width="960" height="540" role="img" aria-label="동구 좀비 로드 게임 화면"></canvas>' +
             '<div class="zr-banner" id="zr-banner" aria-live="polite"></div>' +
             '<div class="zr-wxbadge" id="zr-wx"><span id="zr-wx-i">☀️</span><b id="zr-wx-n">황폐한 낮</b></div>' +
-            '<div class="zr-gprev" id="zr-gprev" hidden>👀 미리보기 중 — 구매 전 외형 확인</div>' +
             '<div class="zr-gtop" id="zr-gtop">' +
               '<span class="zr-gtitle">🔧 동구 정비소</span>' +
               '<span class="zr-gday" id="zr-gday">📅 DAY 1</span>' +
@@ -1824,7 +1826,6 @@
     els.rcoins = root.querySelector('#zr-rcoins');
     els.rbonus = root.querySelector('#zr-rbonus');
     els.newrec = root.querySelector('#zr-newrec');
-    els.gprev = root.querySelector('#zr-gprev');
     els.ending = root.querySelector('#zr-ending');
     els.confetti = root.querySelector('#zr-confetti');
     els.endDay = root.querySelector('#zr-end-day');
@@ -1891,34 +1892,8 @@
     return Math.round(d * (w.rate || 1) * st.weaponRateMul);
   }
 
-  /* ── 상점 미리보기(쇼핑) 상세 카드 ─────────────────────────────── */
-  function statsFor(over) {
-    var weapons = save.weapons;
-    var weapon = save.weapon;
-    if (over && over.weaponId) {
-      weapons = Object.assign({}, save.weapons);
-      weapons[over.weaponId] = Object.assign({}, save.weapons[over.weaponId], { owned: true, lvl: over.weaponLvl || 1 });
-      weapon = over.weaponId;
-    }
-    var sv = {
-      car: (over && over.car) || save.car,
-      parts: Object.assign({}, save.parts, (over && over.parts) || {}),
-      armorParts: Object.assign({}, save.armorParts || { front: 0, side: 0, rear: 0 }, (over && over.armorParts) || {}),
-      weapon: weapon,
-      weapons: weapons
-    };
-    return getStats(sv);
-  }
   function coinsNeed(cost) { return Math.max(0, Math.round(cost || 0) - save.coins); }
   function shortText(cost) { return '🪙 ' + fmtNum(coinsNeed(cost)) + ' 코인이 더 필요해요 (주행해서 모으기!)'; }
-  function shortNoteHtml(cost) {
-    if (coinsNeed(cost) <= 0) return '';
-    return '<div class="zr-short">' + shortText(cost) + '</div>';
-  }
-  function dRow(label, cur, nxt) {
-    var v = (nxt == null || nxt === cur) ? ('<b>' + cur + '</b>') : ('<b><em>' + cur + '</em> → <i>' + nxt + '</i></b>');
-    return '<div class="zr-drow"><span>' + label + '</span>' + v + '</div>';
-  }
 
   /* ── 업그레이드 카드용 짧은 스탯 배지: 레벨별 누적 효과 (Lv.0 = 기본, Lv.N = 1레벨 효과 × N) ── */
   function partGainText(id, isArmor, t) {
@@ -1937,18 +1912,6 @@
     if (id === 'exhaust') return '스피드+' + (3 * L) + ' · 가속+' + (4 * L);
     return '';
   }
-  function carGainText(id) {
-    var cur = getStats(), nxt = statsFor({ car: id });
-    var ds = Math.round(nxt.maxSpeed / 10 - cur.maxSpeed / 10);
-    var dh = Math.round(nxt.hpMax - cur.hpMax);
-    var dp = Math.round(nxt.hitPower - cur.hitPower);
-    var arr = [];
-    if (ds) arr.push('스피드' + (ds > 0 ? '+' : '') + ds);
-    if (dh) arr.push('내구' + (dh > 0 ? '+' : '') + dh);
-    if (!arr.length && dp) arr.push('돌파' + (dp > 0 ? '+' : '') + dp);
-    if (!arr.length) return '스피드' + Math.round(nxt.maxSpeed / 10) + ' · 내구' + nxt.hpMax;
-    return arr.slice(0, 2).join(' · ');
-  }
   function liveryCardHtml(kind, id) {
     var isPaint = kind === 'paint';
     var def = isPaint ? PAINTS[id] : DECALS[id];
@@ -1956,8 +1919,7 @@
     var eqId = isPaint ? save.paint : save.decal;
     var owned = list.indexOf(id) >= 0, eq = eqId === id;
     var cost = def.cost || 0;
-    var viewing = S.shopView && S.shopView.kind === kind && S.shopView.id === id;
-    var cls = 'zr-livcard' + (eq ? ' is-eq' : '') + (owned && !eq ? ' is-owned' : '') + (!owned ? ' is-locked' : '') + (viewing ? ' is-view' : '');
+    var cls = 'zr-livcard' + (eq ? ' is-eq' : '') + (owned && !eq ? ' is-owned' : '') + (!owned ? ' is-locked' : '');
     var tagTxt = eq ? '장착 중 ✓' : (owned ? '보유' : (cost <= 0 ? '무료' : '🪙 ' + fmtNum(cost)));
     var act = isPaint ? 'paint' : 'decal';
     var maybeBig = (cost <= 0 || owned) ? '' : (save.coins < cost ? '<span class="zr-tc-tag is-nocoin">🪙 ' + fmtNum(cost - save.coins) + ' 더 필요</span>' : '<span class="zr-tc-tag is-buy">구매 가능 ✓</span>');
@@ -1967,7 +1929,7 @@
     else foot = '<button type="button" class="zr-buy" data-action="' + act + '" data-id="' + id + '">' + (cost <= 0 ? '무료 장착' : '🪙 ' + fmtNum(cost) + ' 구매·장착') + '</button>' + maybeBig;
     var deco = isPaint ? '' : '<span class="zr-gain zr-gain-deco">꾸미기</span>';
     return '<div class="' + cls + '" data-liv="' + kind + ':' + id + '">' +
-      '<button type="button" class="zr-livtop" data-action="' + (isPaint ? 'viewPaint' : 'viewDecal') + '" data-id="' + id + '" title="미리보기">' +
+      '<button type="button" class="zr-livtop" data-action="' + act + '" data-id="' + id + '" title="누르면 구매·장착">' +
         '<canvas class="zr-thumb" data-tk="' + kind + '" data-ti="' + id + '" width="224" height="104" aria-hidden="true"></canvas>' +
       '</button>' +
       '<div class="zr-livmeta"><b>' + def.name + '</b>' + deco + '<span class="zr-tc-lv">' + tagTxt + '</span></div>' +
@@ -1975,163 +1937,17 @@
     '</div>';
   }
 
-  function carDetailHtml(id) {
-    var v = VEHICLES[id];
-    var owned = save.owned.indexOf(id) >= 0, sel = save.car === id;
-    var idx = vehIdx(id);
-    var unlocked = vehUnlocked(id);
-    var prevV = idx > 0 ? VEHICLES[VEH_ORDER[idx - 1]] : null;
-    var foot;
-    if (sel) foot = '<button type="button" class="zr-buy on" disabled>선택 중 ✓</button>';
-    else if (owned) foot = '<button type="button" class="zr-buy" data-action="selcar" data-id="' + id + '">이 차량으로 장착 (무료)</button>';
-    else if (!unlocked) foot = '<span class="zr-dnote">🔒 ' + (prevV ? prevV.name + '을(를) 먼저 해금하면 열려요' : '이전 차량을 먼저 해금하면 열려요') + '</span>';
-    else foot = '<button type="button" class="zr-buy" data-action="buycar" data-id="' + id + '">🪙 ' + fmtNum(v.cost) + ' 해금·장착</button>' + shortNoteHtml(v.cost);
-    return '<div class="zr-detail" data-detail="car:' + id + '">' +
-      '<div class="zr-dhead"><span>' + v.emoji + ' ' + v.name + '</span><small>' + (owned ? (sel ? '선택 중' : '보유') : (unlocked ? '🪙 ' + fmtNum(v.cost) : '🔒 잠김')) + '</small><button type="button" class="zr-dclose" data-action="closeView" aria-label="닫기">✕</button></div>' +
-      '<div class="zr-dfoot">' + foot + '</div>' +
-    '</div>';
-  }
-
-  function partTierSpec(id, t, isArmor) {
-    if (isArmor) {
-      if (t <= 0) return '장갑 없음 · 피해 그대로';
-      var dur = 55 + 45 * t, pct = 15 * t;
-      if (id === 'front') return '내구도 ' + dur + ' · 정면 피해 -' + pct + '% · 돌파력 +' + (10 * t) + '%';
-      if (id === 'side') return '내구도 ' + dur + ' · 측면 피해 -' + pct + '%';
-      return '내구도 ' + dur + ' · 후면 피해 -' + pct + '%';
-    }
-    if (t <= 0) {
-      if (id === 'armor') return '장갑 없음 · 기본 차체';
-      return '기본 성능 기준';
-    }
-    if (id === 'engine') return '최고속도 +' + (8 * t) + '% · 가속 +' + (6 * t) + '%';
-    if (id === 'gearbox') return '등판 가속 +' + (12 * t) + '% · 돌파력 +' + (4 * t) + '%';
-    if (id === 'wheels') return '접지력 +' + (10 * t) + '% · 충격 경감 ' + (8 * t) + '% · 서스펜션 +' + (7 * t) + '%';
-    if (id === 'boost') return '니트로 용량 +' + (25 * t) + '% · 점프 추진력 +' + (22 * t) + '%';
-    if (id === 'fuel') return '연료량 +' + (16 * t) + '%';
-    if (id === 'exhaust') return '최고속도 +' + (3 * t) + '% · 가속 +' + (4 * t) + '%';
-    return '내구도 +' + (22 * t) + '% · 충돌 피해 -' + (5 * t) + '%';
-  }
-
-  function partDetailHtml(p, tier) {
-    var lvl = save.parts[p.id] || 0;
-    var t = clamp(Math.floor(Number(tier == null ? lvl + 1 : tier) || 0), 0, PART_MAX);
-    var cur = getStats();
-    var ov = {}; ov[p.id] = t;
-    var nxt = statsFor({ parts: ov });
-    var rows;
-    if (p.id === 'engine') rows = dRow('최고속도', Math.round(cur.maxSpeed / 10) + 'km/h', Math.round(nxt.maxSpeed / 10) + 'km/h') + dRow('등판 가속', Math.round(cur.accel), Math.round(nxt.accel));
-    else if (p.id === 'gearbox') rows = dRow('등판 가속', Math.round(cur.accel), Math.round(nxt.accel)) + dRow('돌파력', Math.round(cur.hitPower), Math.round(nxt.hitPower));
-    else if (p.id === 'wheels') rows = dRow('접지력', cur.grip.toFixed(2), nxt.grip.toFixed(2)) + dRow('충격 피해 경감', Math.round((1 - cur.impactTaken) * 100) + '%', Math.round((1 - nxt.impactTaken) * 100) + '%') + dRow('서스펜션', cur.susp.toFixed(2), nxt.susp.toFixed(2));
-    else if (p.id === 'boost') rows = dRow('니트로 용량', Math.round(cur.boostMax), Math.round(nxt.boostMax)) + dRow('점프 추진력', Math.round(cur.boostAccel), Math.round(nxt.boostAccel));
-    else if (p.id === 'fuel') rows = dRow('연료량', Math.round(cur.fuelMax), Math.round(nxt.fuelMax));
-    else if (p.id === 'exhaust') rows = dRow('최고속도', Math.round(cur.maxSpeed / 10) + 'km/h', Math.round(nxt.maxSpeed / 10) + 'km/h') + dRow('등판 가속', Math.round(cur.accel), Math.round(nxt.accel));
-    else rows = dRow('내구도', cur.hpMax, nxt.hpMax) + dRow('충돌 피해 경감', Math.round((1 - cur.dmgTaken) * 100) + '%', Math.round((1 - nxt.dmgTaken) * 100) + '%');
-    var armorLook = p.id === 'armor';
-    var tT = partTier(p.id, t, false) || { icon: p.icon, name: p.name, desc: p.desc || '' };
-    var foot;
-    if (t === lvl) foot = '<button type="button" class="zr-buy on" disabled>' + (armorLook && lvl === 0 ? 'Lv.0 미장착' : '장착 중 ✓') + '</button>';
-    else if (t < lvl) foot = '<button type="button" class="zr-buy on" disabled>보유 중 · Lv.' + t + '</button>';
-    else {
-      var cost = PART_COSTS[t - 1];
-      foot = '<button type="button" class="zr-buy" data-action="buyPart" data-id="' + p.id + '" data-tier="' + t + '">' + (armorLook && lvl === 0 ? 'Lv.' + t + ' 장착' : 'Lv.' + t + (armorLook ? ' 장착' : ' 업그레이드')) + ' · 🪙 ' + fmtNum(cost) + '</button>' + shortNoteHtml(cost);
-    }
-    return '<div class="zr-detail" data-detail="part:' + p.id + ':' + t + '">' +
-      '<div class="zr-dhead"><span>' + tT.icon + ' ' + tT.name + ' <em style="font-style:normal;opacity:.75">(' + p.name + ' Lv.' + t + ')</em></span><small>' + (t === lvl ? (armorLook && lvl === 0 ? 'Lv.0 미장착' : '장착 중') : (t < lvl ? '보유' : (t === lvl + 1 ? '다음 단계' : '🔒 잠김'))) + '</small><button type="button" class="zr-dclose" data-action="closeView" aria-label="닫기">✕</button></div>' +
-      '<div class="zr-drows">' + rows + '</div>' +
-      '<div class="zr-dfoot">' + foot + '</div>' +
-    '</div>';
-  }
-
-  function armorDetailHtml(p, tier) {
-    var ap = save.armorParts || { front: 0, side: 0, rear: 0 };
-    var lvl = ap[p.id] || 0;
-    var t = clamp(Math.floor(Number(tier == null ? lvl + 1 : tier) || 0), 0, PART_MAX);
-    var cur = getStats();
-    var ov = {}; ov[p.id] = t;
-    var nxt = statsFor({ armorParts: ov });
-    var curDur = cur.armorMax[p.id], nxtDur = nxt.armorMax[p.id];
-    var rows = dRow('장갑 내구도', curDur ? curDur : '미장착', nxtDur ? nxtDur : '미장착') +
-      dRow('충돌 피해', '-' + Math.round((1 - cur[p.id + 'Taken']) * 100) + '%', '-' + Math.round((1 - nxt[p.id + 'Taken']) * 100) + '%');
-    if (p.id === 'front') rows += dRow('돌파력', Math.round(cur.hitPower), Math.round(nxt.hitPower));
-    var tT = partTier(p.id, t, true) || { icon: p.icon, name: p.name, desc: '' };
-    var foot;
-    if (t === lvl) foot = '<button type="button" class="zr-buy on" disabled>' + (lvl === 0 ? 'Lv.0 미장착' : '장착 중 ✓') + '</button>';
-    else if (t < lvl) foot = '<button type="button" class="zr-buy on" disabled>보유 중 · Lv.' + t + '</button>';
-    else {
-      var cost = ARMOR_COSTS[t - 1];
-      foot = '<button type="button" class="zr-buy" data-action="buyArmor" data-id="' + p.id + '" data-tier="' + t + '">' + (lvl === 0 ? 'Lv.' + t + ' 장착' : 'Lv.' + t + ' 장착') + ' · 🪙 ' + fmtNum(cost) + '</button>' + shortNoteHtml(cost);
-    }
-    return '<div class="zr-detail" data-detail="armor:' + p.id + ':' + t + '">' +
-      '<div class="zr-dhead"><span>' + tT.icon + ' ' + tT.name + ' <em style="font-style:normal;opacity:.75">(' + p.name + ' Lv.' + t + ')</em></span><small>' + (t === lvl ? (lvl === 0 ? 'Lv.0 미장착' : '장착 중') : (t < lvl ? '보유' : (t === lvl + 1 ? '다음 단계' : '🔒 잠김'))) + '</small><button type="button" class="zr-dclose" data-action="closeView" aria-label="닫기">✕</button></div>' +
-      '<div class="zr-drows">' + rows + '</div>' +
-      '<div class="zr-dfoot">' + foot + '</div>' +
-    '</div>';
-  }
-
-  function weaponDetailHtml(wid) {
-    var w = WEAPONS[wid], ws = save.weapons[wid];
-    var idx = WEAPON_ORDER.indexOf(wid);
-    var owned = ws.owned, eq = save.weapon === wid && owned;
-    var unlocked = weaponUnlocked(wid);
-    var prevW = idx > 0 ? WEAPONS[WEAPON_ORDER[idx - 1]] : null;
-    var lvl = owned ? ws.lvl : 0;
-    var maxLvl = weaponMaxLvl(wid);
-    var maxed = owned && lvl >= maxLvl;
-    var curLvl = owned ? lvl : 1;
-    var nxtLvl = owned ? Math.min(maxLvl, lvl + 1) : 1;
-    function spec(l) {
-      var dm = w.dmg * wDmgMul(w, l), rm = w.rate * wRateMul(w, l);
-      var dmgTxt;
-      if (w.kind === 'flame' || w.kind === 'laser') dmgTxt = Math.round(dm) + '/s';
-      else if (w.kind === 'melee') dmgTxt = Math.round(dm) + ' (근접)';
-      else if (w.pellets) dmgTxt = Math.round(dm) + '×' + w.pellets;
-      else dmgTxt = String(Math.round(dm));
-      return { dmg: dmgTxt, rate: w.rate > 0 ? rm.toFixed(1) + '/s' : '지속', ammo: weaponAmmoLabel(wid, l) };
-    }
-    var a = spec(curLvl), b = spec(nxtLvl);
-    var rows;
-    if (!owned) rows = dRow('Lv.1 피해', a.dmg) + dRow('Lv.1 연사', a.rate) + dRow('Lv.1 탄약', a.ammo);
-    else if (!maxed) rows = dRow('피해', a.dmg, b.dmg) + dRow('연사', a.rate, b.rate) + dRow('탄약', a.ammo, b.ammo);
-    else rows = dRow('피해 (MAX)', a.dmg) + dRow('연사', a.rate) + dRow('탄약', a.ammo);
-    if (w.tiers) {
-      var tierCur = w.tiers[clamp(curLvl - 1, 0, w.tiers.length - 1)], tierNxt = maxed ? null : w.tiers[clamp(nxtLvl - 1, 0, w.tiers.length - 1)];
-      rows = dRow('Lv.' + curLvl + ' 형태', tierCur.name, tierNxt ? tierNxt.name : null) + rows;
-    }
-    var foot = '';
-    if (!owned) {
-      if (!unlocked) foot = '<span class="zr-dnote">🔒 ' + (prevW ? prevW.name + '을(를) 먼저 해금하면 열려요' : '이전 무기를 먼저 해금하면 열려요') + '</span>';
-      else foot = '<button type="button" class="zr-buy" data-action="buyWeapon" data-id="' + wid + '">🪙 ' + fmtNum(w.cost) + ' 해금·장착</button>' + shortNoteHtml(w.cost);
-    } else {
-      if (!eq) foot += '<button type="button" class="zr-buy" data-action="eqWeapon" data-id="' + wid + '">장착</button>';
-      else foot += '<button type="button" class="zr-buy on" disabled>장착 중 ✓</button>';
-      if (maxed) foot += '<button type="button" class="zr-buy on" disabled>MAX 강화 완료</button>';
-      else {
-        var uc = weaponUpgradeCost(wid, lvl + 1);
-        foot += '<button type="button" class="zr-buy" data-action="upWeapon" data-id="' + wid + '">Lv.' + (lvl + 1) + ' 강화 · 🪙 ' + fmtNum(uc) + '</button>' + shortNoteHtml(uc);
-      }
-    }
-    return '<div class="zr-detail" data-detail="weapon:' + wid + '">' +
-      '<div class="zr-dhead"><span>' + w.icon + ' ' + w.name + (owned ? ' Lv.' + lvl : '') + ' 상세</span><small>' + (owned ? (eq ? '장착 중' : '보유') : (unlocked ? '미보유 · Lv.1' : '🔒 잠김')) + '</small><button type="button" class="zr-dclose" data-action="closeView" aria-label="닫기">✕</button></div>' +
-      '<p class="zr-ddesc">' + w.desc + ' · ' + w.stat + '</p>' +
-      '<div class="zr-drows">' + rows + '</div>' +
-      '<div class="zr-dfoot">' + foot + '</div>' +
-    '</div>';
-  }
   function carCardHtml(carId, idx) {
     var v = VEHICLES[carId];
     var owned = save.owned.indexOf(carId) >= 0;
     var sel = save.car === carId;
-    var prev = idx > 0 ? VEH_ORDER[idx - 1] : null;
-    var prevOwned = true;   /* 차량 선행 잠금 없음 — 코인만 있으면 바로 구매 */
-    var viewing = S.shopView && S.shopView.kind === 'car' && S.shopView.id === carId;
-    var cls = 'zr-car' + (sel ? ' is-sel' : '') + (owned ? ' is-owned' : '') + (!owned ? ' is-locked' : '') + (!owned && prevOwned ? ' is-next' : '') + (viewing ? ' is-view' : '');
+    var cls = 'zr-car' + (sel ? ' is-sel' : '') + (owned ? ' is-owned' : '') + (!owned ? ' is-locked' : '') + (!owned ? ' is-next' : '');
     var tag;
     if (sel) tag = '선택 중';
     else if (owned) tag = '보유';
-    else if (!prevOwned) tag = '🔒 이전 차량 먼저';
     else tag = '🪙 ' + fmtNum(v.cost);
-    return '<button type="button" class="' + cls + '" data-action="viewCar" data-id="' + carId + '">' +
+    var tip = sel ? '선택 중' : (owned ? '누르면 이 차량으로 장착' : '누르면 해금·장착');
+    return '<button type="button" class="' + cls + '" data-action="carClick" data-id="' + carId + '" title="' + tip + '">' +
       '<span class="zr-ce has-thumb">' + thumbHtml('car', carId) + '</span>' +
       '<span class="zr-ci"><b>' + v.name + '</b></span>' +
       '<span class="zr-ct">' + tag + '</span>' +
@@ -2142,7 +1958,6 @@
     var html = '<div class="zr-sect"><div class="zr-secttitle"><span>🚗 차량</span><small>경차 → 슈퍼 탱크 18종</small></div><div class="zr-carlist">';
     VEH_ORDER.forEach(function (id, i) { html += carCardHtml(id, i); });
     html += '</div></div>';
-    if (S.shopView && S.shopView.kind === 'car') html += carDetailHtml(S.shopView.id);
     html += '<div class="zr-sect"><div class="zr-secttitle"><span>🌤️ 시간대 · 날씨</span><small>' + (save.weather === 'auto' ? '자동 순환 (Day마다 낮→밤→눈→비)' : '고정 선택') + '</small></div><div class="zr-wxbtns">' +
       '<button type="button" class="zr-wxbtn' + (save.weather === 'auto' ? ' is-active' : '') + '" data-action="setWeather" data-id="auto">🔄 자동</button>';
     WEATHER_ORDER.forEach(function (wid) {
@@ -2175,23 +1990,23 @@
     var cost = t === 0 ? 0 : (isArmor ? ARMOR_COSTS[t - 1] : PART_COSTS[t - 1]);
     var armorLook = isArmor || p.id === 'armor';
     var kind = isArmor ? 'armor' : 'part';
-    var sv = S.shopView;
-    var viewing = sv && sv.kind === kind && sv.id === p.id && (sv.tier || 0) === t;
-    var cls = 'zr-tcard' + (sel ? ' is-sel' : '') + (owned && !sel ? ' is-owned' : '') + ((next || t > lvl) ? ' is-next' : '') + (viewing ? ' is-view' : '');
+    var buyAct = isArmor ? 'buyArmor' : 'buyPart';
+    var cls = 'zr-tcard' + (sel ? ' is-sel' : '') + (owned && !sel ? ' is-owned' : '') + ((next || t > lvl) ? ' is-next' : '');
     var foot;
     if (sel) {
       foot = '<button type="button" class="zr-buy on" disabled>' + (armorLook && t === 0 ? '미장착 (기본)' : '장착 중 ✓') + '</button>';
     } else if (owned) {
       foot = '<span class="zr-tc-tag is-owned">보유 ✓ Lv.' + t + '</span>';
     } else {
-      /* 선행 잠금 없음: 코인만 있으면 원하는 단계를 바로 구매·장착 */
+      /* 선행 잠금 없음: 카드를 누르면 원하는 단계를 바로 구매·장착 */
       var buyTxt = (t === 1 ? 'Lv.1 장착' : 'Lv.' + t + ' 업그레이드');
-      foot = '<button type="button" class="zr-buy" data-action="' + (isArmor ? 'buyArmor' : 'buyPart') + '" data-id="' + p.id + '" data-tier="' + t + '">' + buyTxt + ' · 🪙 ' + fmtNum(cost) + '</button>';
+      foot = '<button type="button" class="zr-buy" data-action="' + buyAct + '" data-id="' + p.id + '" data-tier="' + t + '">' + buyTxt + ' · 🪙 ' + fmtNum(cost) + '</button>';
       if (save.coins < cost) foot += '<span class="zr-tc-tag is-nocoin">🪙 ' + fmtNum(cost - save.coins) + ' 더 필요</span>';
       else foot += '<span class="zr-tc-tag is-buy">구매 가능 ✓</span>';
     }
+    var tip = sel ? '장착 중' : (owned ? '보유 ✓ Lv.' + t : (t === 1 ? '누르면 Lv.1 장착' : '누르면 Lv.' + t + ' 업그레이드'));
     return '<div class="' + cls + '" data-id="' + p.id + '" data-tier="' + t + '" data-kind="' + kind + '">' +
-      '<button type="button" class="zr-tcard-top" data-action="' + (isArmor ? 'viewArmor' : 'viewPart') + '" data-id="' + p.id + '" data-tier="' + t + '" title="상세 스펙 보기">' +
+      '<button type="button" class="zr-tcard-top" data-action="' + buyAct + '" data-id="' + p.id + '" data-tier="' + t + '" title="' + tip + '">' +
         '<span class="zr-tc-ic has-thumb">' + thumbHtml(isArmor ? 'armor' : 'part', p.id, t) + '</span>' +
         '<span class="zr-tc-tx"><b>' + T.name + '</b>' + (partGainText(p.id, armorLook, t) ? '<span class="zr-gain">' + partGainText(p.id, armorLook, t) + '</span>' : '') + '</span>' +
         '<span class="zr-tc-lv">Lv.' + t + '</span>' +
@@ -2206,8 +2021,6 @@
     var html = '<div class="zr-sect"><div class="zr-secttitle"><span>' + p.icon + ' ' + p.name + '</span><small>' + small + '</small></div><div class="zr-tlist">';
     for (var t = from; t < tiers.length; t++) html += partTierCardHtml(p, t, isArmor);
     html += '</div></div>';
-    var sv = S.shopView;
-    if (sv && sv.kind === (isArmor ? 'armor' : 'part') && sv.id === p.id) html += isArmor ? armorDetailHtml(p, sv.tier) : partDetailHtml(p, sv.tier);
     return html;
   }
 
@@ -2241,28 +2054,42 @@
     return '화력 ' + dm + (rm ? ' · 연사 ' + rm : '');
   }
 
-  /* 무기 카드: 부품 카드(.zr-tcard)와 같은 구도·테두리·버튼·배지로 통일 */
+  /* 무기 카드: 카드를 누르면 바로 해금·장착(또는 다음 레벨 강화), 아래 버튼으로도 같은 동작을 한 번에 처리 */
   function weaponCardHtml(wid, idx) {
     var w = WEAPONS[wid], ws = save.weapons[wid];
     var owned = ws.owned, eq = save.weapon === wid && owned;
     var unlocked = weaponUnlocked(wid);
-    var viewing = S.shopView && S.shopView.kind === 'weapon' && S.shopView.id === wid;
-    var cls = 'zr-tcard' + (eq ? ' is-sel' : '') + (owned && !eq ? ' is-owned' : '') + (!owned ? ' is-next' : '') + (viewing ? ' is-view' : '');
-    var foot;
-    if (eq) {
-      foot = '<button type="button" class="zr-buy on" disabled>장착 중 ✓</button>';
-    } else if (owned) {
-      foot = '<button type="button" class="zr-buy" data-action="eqWeapon" data-id="' + wid + '">장착하기</button>';
-    } else if (!unlocked) {
-      foot = '<span class="zr-dnote">🔒 이전 무기 먼저</span>';
+    var maxLvl = weaponMaxLvl(wid);
+    var maxed = owned && ws.lvl >= maxLvl;
+    var cls = 'zr-tcard' + (eq ? ' is-sel' : '') + (owned && !eq ? ' is-owned' : '') + (!owned ? ' is-next' : '');
+    var foot, tip;
+    if (!owned) {
+      if (!unlocked) {
+        foot = '<span class="zr-dnote">🔒 이전 무기 먼저</span>';
+        tip = '이전 무기를 먼저 해금하면 열려요';
+      } else {
+        foot = '<button type="button" class="zr-buy" data-action="buyWeapon" data-id="' + wid + '">🪙 ' + fmtNum(w.cost) + ' 해금·장착</button>';
+        if (save.coins < w.cost) foot += '<span class="zr-tc-tag is-nocoin">🪙 ' + fmtNum(w.cost - save.coins) + ' 더 필요</span>';
+        else foot += '<span class="zr-tc-tag is-buy">구매 가능 ✓</span>';
+        tip = '누르면 해금·장착';
+      }
     } else {
-      foot = '<button type="button" class="zr-buy" data-action="buyWeapon" data-id="' + wid + '">🪙 ' + fmtNum(w.cost) + ' 해금·장착</button>';
-      if (save.coins < w.cost) foot += '<span class="zr-tc-tag is-nocoin">🪙 ' + fmtNum(w.cost - save.coins) + ' 더 필요</span>';
-      else foot += '<span class="zr-tc-tag is-buy">구매 가능 ✓</span>';
+      if (eq) foot = '<button type="button" class="zr-buy on" disabled>장착 중 ✓</button>';
+      else foot = '<button type="button" class="zr-buy" data-action="eqWeapon" data-id="' + wid + '">장착하기</button>';
+      if (maxed) {
+        foot += '<button type="button" class="zr-buy on" disabled>MAX 강화 완료</button>';
+        tip = eq ? '장착 중 · 최고 레벨' : '누르면 장착';
+      } else {
+        var uc = weaponUpgradeCost(wid, ws.lvl + 1);
+        foot += '<button type="button" class="zr-buy" data-action="upWeapon" data-id="' + wid + '">Lv.' + (ws.lvl + 1) + ' 강화 · 🪙 ' + fmtNum(uc) + '</button>';
+        if (save.coins < uc) foot += '<span class="zr-tc-tag is-nocoin">🪙 ' + fmtNum(uc - save.coins) + ' 더 필요</span>';
+        else foot += '<span class="zr-tc-tag is-buy">강화 가능 ✓</span>';
+        tip = eq ? ('누르면 Lv.' + (ws.lvl + 1) + ' 강화') : '누르면 장착';
+      }
     }
     var lvTxt = owned ? ('Lv.' + ws.lvl) : 'Lv.1';
     return '<div class="' + cls + '" data-id="' + wid + '" data-kind="weapon">' +
-      '<button type="button" class="zr-tcard-top" data-action="viewWeapon" data-id="' + wid + '" title="상세 스펙 보기">' +
+      '<button type="button" class="zr-tcard-top" data-action="weaponClick" data-id="' + wid + '" title="' + tip + '">' +
         '<span class="zr-tc-ic has-thumb">' + thumbHtml('weapon', wid) + '</span>' +
         '<span class="zr-tc-tx"><b>' + w.name + '</b><span class="zr-gain">' + weaponGainText(wid, owned ? ws.lvl : 1) + '</span></span>' +
         '<span class="zr-tc-lv">' + lvTxt + '</span>' +
@@ -2272,11 +2099,10 @@
   }
 
   function renderWeaponTab() {
-    var html = '<div class="zr-sect"><div class="zr-secttitle"><span>🔫 무기</span><small>새총 → 레이저 9종</small></div>';
+    var html = '<div class="zr-sect"><div class="zr-secttitle"><span>🔫 무기</span><small>범퍼 칼날 → 레이저 9종</small></div>';
     html += '<div class="zr-tlist">';
     WEAPON_ORDER.forEach(function (wid, i) { html += weaponCardHtml(wid, i); });
     html += '</div></div>';
-    if (S.shopView && S.shopView.kind === 'weapon') html += weaponDetailHtml(S.shopView.id);
     html += '<div class="zr-sect"><button type="button" class="zr-toggle' + (save.autoFire ? ' on' : '') + '" data-action="toggleAuto">🎯 자동 사격: ' + (save.autoFire ? 'ON' : 'OFF') + '</button></div>';
     return html;
   }
@@ -2323,7 +2149,7 @@
       } else { els.glast.hidden = true; els.glast.textContent = ''; }
     }
     var hints = {
-      garage: '차량 카드를 누르면 선택·구매 · 코인이 모자라도 구경 OK!',
+      garage: '차량 카드를 누르면 바로 해금·장착! 보유 차량은 누르면 탑승!',
       engine: '⚙️ 엔진 · 코인만 있으면 원하는 단계를 바로 구매!',
       gearbox: '🔧 미션 · 코인만 있으면 원하는 단계를 바로 구매!',
       wheels: '🛞 바퀴 · 코인만 있으면 원하는 단계를 바로 구매!',
@@ -2331,12 +2157,10 @@
       fuel: '⛽ 연료 · 코인만 있으면 원하는 단계를 바로 구매!',
       exhaust: '💨 배기관 · 코인만 있으면 원하는 단계를 바로 구매!',
       armor: '🛡️ 장갑 · 코인만 있으면 원하는 단계를 바로 구매!',
-      weapon: '🔫 무기 · 한 번에 1종 장착 · 코인만 있으면 레이저까지 바로 구매!',
-      livery: '🎨 꾸미기 · 카드를 누르면 차고에서 미리보기 · 🪙 코인으로 구매·장착 (꾸미기용)'
+      weapon: '🔫 무기 · 카드를 누르면 해금·장착, 보유 무기는 바로 강화!',
+      livery: '🎨 꾸미기 · 카드를 누르면 바로 구매·장착 (꾸미기용)'
     };
     if (els.hint) els.hint.innerHTML = hints[S.activeTab] || hints.garage;
-    var pvNow = previewSave();
-    if (els.gprev) els.gprev.hidden = !pvNow;
     renderPerf();
     updateWeatherBadge();
     paintThumbs();
@@ -2454,34 +2278,6 @@
     hideEnding();
   }
 
-  /* ── 정비소 미리보기: 카드 선택(S.shopView) 시 잠긴/미구매 차량·아이템을 차고에 임시 장착해 보여준다 ── */
-  function previewSave() {
-    var sv = S.shopView;
-    if (!sv || !S.mounted) return null;
-    if (!(S.mode === 'garage' || (S.mode === 'running' && S.shopPaused))) return null;
-    var pv = { car: save.car, parts: Object.assign({}, save.parts || {}), armorParts: Object.assign({ front: 0, side: 0, rear: 0 }, save.armorParts || {}), weapon: save.weapon, weapons: save.weapons, paint: save.paint, decal: save.decal };
-    var changed = false;
-    if (sv.kind === 'car' && VEHICLES[sv.id]) { pv.car = sv.id; changed = sv.id !== save.car; }
-    else if (sv.kind === 'paint' && PAINTS[sv.id] && sv.id !== 'ghost') { pv.paint = sv.id; changed = sv.id !== save.paint; }
-    else if (sv.kind === 'decal' && DECALS[sv.id]) { pv.decal = sv.id; changed = sv.id !== save.decal; }
-    else if (sv.kind === 'part' && sv.id && PART_TIERS[sv.id]) {
-      var pt = clamp(Math.floor(Number(sv.tier) || 0), 0, PART_MAX);
-      pv.parts[sv.id] = pt;
-      changed = pt !== (Number(save.parts && save.parts[sv.id]) || 0);
-    } else if (sv.kind === 'armor' && ARMOR_TIERS[sv.id]) {
-      var at = clamp(Math.floor(Number(sv.tier) || 0), 0, PART_MAX);
-      pv.armorParts[sv.id] = at;
-      changed = at !== (Number(save.armorParts && save.armorParts[sv.id]) || 0);
-    } else if (sv.kind === 'weapon' && WEAPONS[sv.id]) {
-      var ws0 = save.weapons[sv.id] || { owned: false, lvl: 0 };
-      pv.weapons = Object.assign({}, save.weapons);
-      pv.weapons[sv.id] = { owned: true, lvl: Math.max(1, ws0.lvl || 1) };
-      pv.weapon = sv.id;
-      changed = sv.id !== save.weapon;
-    }
-    return changed ? pv : null;
-  }
-
   function startRun() {
     if (!S.mounted) return;
     clearTimeout(S.autoShopTimer); S.autoShopTimer = 0;
@@ -2513,7 +2309,6 @@
     S.cam.y = S.car.y - H * 0.62;
     S.cam.shake = 0; S.cam.shakeDX = 0; S.cam.shakeDY = 0; S.cam.shakeD = 0;
     S.hitStop = 0; S.combo = 0; S.comboT = 0; S.comboPop = 0; S.skids = [];
-    S.shopView = null;
     hideOverlays();
     keys.gas = keys.brake = keys.boost = keys.fire = keys.jump = false;
     touch.gas = touch.brake = touch.boost = touch.fire = touch.jump = false;
@@ -2682,7 +2477,7 @@
     clearTimeout(S.autoShopTimer); S.autoShopTimer = 0;
     ST = buildStageData(1);
     resetIdleCar();
-    S.shopView = null; S.activeTab = 'garage';
+    S.activeTab = 'garage';
     renderPanel(); updateHud();
     SND.play('start');
     showBanner('🔄 새로운 도전 시작! 스테이지 1부터 다시 질주!', 'good', 2600);
@@ -2715,7 +2510,6 @@
     clearTimeout(S.autoShopTimer); S.autoShopTimer = 0;
     if (els.result) els.result.classList.remove('show');
     resetIdleCar();
-    S.shopView = null;
     S.activeTab = save.coins > 0 ? 'engine' : 'garage';
     renderPanel();
     updateHud();
@@ -2759,14 +2553,12 @@
     if (tab) S.activeTab = normTab(tab);
     if (S.mode === 'running') {
       pauseDrivingForShop();
-      if (changed) S.shopView = null;
       SND.play('click');
       renderPanel(); updateHud();
       showBanner('🔧 정비소 — 일시정지 중! 강화 후 ▶ 계속 출발!', 'good', 1500);
       scrollPanelIntoView();
       return;
     }
-    if (changed) S.shopView = null;
     SND.play('click');
     renderPanel();
     scrollPanelIntoView();
@@ -2787,7 +2579,6 @@
   function resumeRun() {
     if (S.mode !== 'running' || !S.shopPaused) return;
     S.shopPaused = false;
-    S.shopView = null;
     keys.gas = keys.brake = keys.boost = keys.fire = keys.jump = false;
     touch.gas = touch.brake = touch.boost = touch.fire = touch.jump = false;
     clearDownButtons();
@@ -2822,36 +2613,37 @@
     /* 주행 중에도 상점 버튼은 항상 작동한다: 주행을 잠시 멈추고 모은 코인을 정산한 뒤 구매 */
     if (S.mode === 'running' && !S.shopPaused) pauseDrivingForShop();
     var st = getStats();
-    /* 상점 구경(쇼핑): 카드를 누르면 상세 스펙·다음 레벨 효과를 열고 닫는다 (코인 유무 무관) */
-    if (action === 'viewCar' || action === 'viewPart' || action === 'viewArmor' || action === 'viewWeapon' || action === 'viewPaint' || action === 'viewDecal') {
-      var vk = action === 'viewCar' ? 'car' : action === 'viewPart' ? 'part' : action === 'viewArmor' ? 'armor' : action === 'viewWeapon' ? 'weapon' : action === 'viewPaint' ? 'paint' : 'decal';
-      var tv = (vk === 'part' || vk === 'armor') && tier != null ? clamp(Math.floor(Number(tier) || 0), 0, PART_MAX) : null;
-      if (S.shopView && S.shopView.kind === vk && S.shopView.id === id && (S.shopView.tier || 0) === (tv || 0)) S.shopView = null;
-      else S.shopView = { kind: vk, id: id, tier: tv };
-      SND.play('click');
-      renderPanel();
-      if (S.shopView) {
-        try {
-          var dEl = els.tabbody.querySelector('.zr-detail');
-          if (dEl && dEl.scrollIntoView) dEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-        } catch (err) {}
+    /* 카드 자체를 누르면 바로 처리한다: 차량 = 해금·장착 / 보유 차량 = 탑승, 무기 = 해금·장착 / 장착 / 다음 레벨 강화 */
+    if (action === 'carClick') {
+      if (!VEHICLES[id]) return;
+      if (save.owned.indexOf(id) >= 0) {
+        if (save.car === id) { SND.play('click'); return; }
+        doAction('selcar', id);
+      } else {
+        doAction('buycar', id);
       }
       return;
     }
-    if (action === 'closeView') {
-      S.shopView = null; SND.play('click'); renderPanel(); return;
+    if (action === 'weaponClick') {
+      var wc = WEAPONS[id];
+      if (!wc) return;
+      var wcs = save.weapons[id];
+      if (!wcs.owned) { doAction('buyWeapon', id); return; }
+      if (save.weapon !== id) { doAction('eqWeapon', id); return; }
+      if (wcs.lvl < weaponMaxLvl(id)) { doAction('upWeapon', id); return; }
+      SND.play('click');
+      return;
     }
     if (action === 'buycar') {
       var v = VEHICLES[id];
       if (!v || save.owned.indexOf(id) >= 0) return;
       var idx = vehIdx(id);
       if (idx < 0) return;
-      if (!vehUnlocked(id)) { S.shopView = { kind: 'car', id: id }; renderPanel(); showBanner('이전 차량을 먼저 해금하세요!', 'bad', 1300); return; }
-      if (save.coins < v.cost) { S.shopView = { kind: 'car', id: id }; SND.play('wrong'); renderPanel(); showBanner(shortText(v.cost), 'bad', 2000); return; }
+      if (!vehUnlocked(id)) { SND.play('wrong'); renderPanel(); showBanner('이전 차량을 먼저 해금하세요!', 'bad', 1300); return; }
+      if (save.coins < v.cost) { SND.play('wrong'); renderPanel(); showBanner(shortText(v.cost), 'bad', 2000); return; }
       save.coins -= v.cost;
       save.owned.push(id);
       save.car = id;
-      S.shopView = { kind: 'car', id: id };
       saveGame();
       SND.play('upgrade');
       showBanner('🎉 ' + v.name + ' 해금!', 'good', 1500);
@@ -2862,7 +2654,7 @@
     }
     if (action === 'selcar') {
       if (!VEHICLES[id] || save.owned.indexOf(id) < 0) return;
-      save.car = id; S.shopView = { kind: 'car', id: id }; saveGame(); SND.play('select');
+      save.car = id; saveGame(); SND.play('select');
       if (S.mode === 'garage') resetIdleCar();
       else if (S.mode === 'running') reseatCarForLoadout();
       renderPanel(); updateHud();
@@ -2878,10 +2670,9 @@
       var wantT = (tier != null && isFinite(Number(tier))) ? clamp(Math.floor(Number(tier) || 0), 1, PART_MAX) : lvl + 1;
       if (wantT <= lvl) return;
       var cost = PART_COSTS[wantT - 1];
-      if (save.coins < cost) { S.shopView = { kind: 'part', id: id, tier: wantT }; SND.play('wrong'); renderPanel(); showBanner(shortText(cost), 'bad', 2000); return; }
+      if (save.coins < cost) { SND.play('wrong'); renderPanel(); showBanner(shortText(cost), 'bad', 2000); return; }
       save.coins -= cost;
       save.parts[id] = wantT;
-      S.shopView = { kind: 'part', id: id, tier: wantT };
       saveGame();
       SND.play('upgrade');
       var ntP = partTier(id, wantT, false) || part;
@@ -2922,10 +2713,9 @@
       var awant = (tier != null && isFinite(Number(tier))) ? clamp(Math.floor(Number(tier) || 0), 1, PART_MAX) : alvl + 1;
       if (awant <= alvl) return;
       var acost = ARMOR_COSTS[awant - 1];
-      if (save.coins < acost) { S.shopView = { kind: 'armor', id: id, tier: awant }; SND.play('wrong'); renderPanel(); showBanner(shortText(acost), 'bad', 2000); return; }
+      if (save.coins < acost) { SND.play('wrong'); renderPanel(); showBanner(shortText(acost), 'bad', 2000); return; }
       save.coins -= acost;
       save.armorParts[id] = awant;
-      S.shopView = { kind: 'armor', id: id, tier: awant };
       saveGame();
       SND.play('upgrade');
       var ntA = partTier(id, awant, true) || apart;
@@ -2963,12 +2753,11 @@
       var w = WEAPONS[id]; if (!w) return;
       var ws = save.weapons[id];
       if (ws.owned) return;
-      if (!weaponUnlocked(id)) { S.shopView = { kind: 'weapon', id: id }; SND.play('wrong'); renderPanel(); showBanner('이전 무기를 먼저 해금하세요!', 'bad', 1300); return; }
-      if (save.coins < w.cost) { S.shopView = { kind: 'weapon', id: id }; SND.play('wrong'); renderPanel(); showBanner(shortText(w.cost), 'bad', 2000); return; }
+      if (!weaponUnlocked(id)) { SND.play('wrong'); renderPanel(); showBanner('이전 무기를 먼저 해금하세요!', 'bad', 1300); return; }
+      if (save.coins < w.cost) { SND.play('wrong'); renderPanel(); showBanner(shortText(w.cost), 'bad', 2000); return; }
       save.coins -= w.cost;
       ws.owned = true; ws.lvl = 1;
       save.weapon = id;
-      S.shopView = { kind: 'weapon', id: id };
       saveGame(); SND.play('upgrade');
       syncCarWeapon();
       showBanner('🔫 ' + w.name + ' 장착!', 'good', 1500);
@@ -2977,7 +2766,7 @@
     }
     if (action === 'eqWeapon') {
       if (!WEAPONS[id] || !save.weapons[id].owned) return;
-      save.weapon = id; S.shopView = { kind: 'weapon', id: id }; saveGame(); SND.play('select');
+      save.weapon = id; saveGame(); SND.play('select');
       syncCarWeapon();
       renderPanel(); updateHud();
       return;
@@ -2987,10 +2776,9 @@
       var ww2 = save.weapons[id];
       if (!ww2.owned || ww2.lvl >= weaponMaxLvl(id)) return;
       var uc = weaponUpgradeCost(id, ww2.lvl + 1);
-      if (save.coins < uc) { S.shopView = { kind: 'weapon', id: id }; SND.play('wrong'); renderPanel(); showBanner(shortText(uc), 'bad', 2000); return; }
+      if (save.coins < uc) { SND.play('wrong'); renderPanel(); showBanner(shortText(uc), 'bad', 2000); return; }
       save.coins -= uc;
       ww2.lvl++;
-      S.shopView = { kind: 'weapon', id: id };
       saveGame(); SND.play('upgrade');
       syncCarWeapon();
       showBanner(ww.icon + ' ' + ww.name + ' Lv.' + ww2.lvl + ' 강화! (탄약 ' + weaponAmmoLabel(id, ww2.lvl) + ')', 'good', 1400);
@@ -3013,7 +2801,6 @@
       showBanner('새 게임으로 초기화했습니다', 'good', 1600);
       ST = buildStageData(1);
       S.shopPaused = false;
-      S.shopView = null;
       resetIdleCar();
       renderPanel(); updateHud();
       return;
@@ -3866,7 +3653,9 @@
         var mzx = mz.cling ? mz.clingX : mz.x, mzy = mz.cling ? mz.clingY : mz.y - mt.h * 0.5;
         if (mzx > x0 - mt.r * 0.5 && mzx < x1 + mt.r && mzy > topY && mzy < botY) {
           damageZombie(mz, mdmg, 'blade');
-          if (mz.alive) spawnSpark(mzx - 6, mzy, 4, '#eaf3ff');
+          /* 범퍼 칼날: 칼날이 스치는 지점에서 밝은 베기 스파크가 튄다 */
+          if (mz.alive) spawnSpark(mzx - 6, mzy, (w.id === 'bumperblade' ? 7 : 4), (w.id === 'bumperblade' ? '#ffe9b0' : '#eaf3ff'));
+          if (w.id === 'bumperblade' && mz.alive) spawnSpark(mzx - 2, mzy + (Math.random() - 0.5) * 12, 3, '#9fd8ff');
           for (var mb = 0; mb < 3; mb++) spawnBlood(mzx, mzy, 1);
           hitAny = true;
         }
@@ -3876,7 +3665,7 @@
         if (mob.broken || (mob.layer || 0) !== cl0) continue;
         if (mob.x + mob.w * 0.5 > x0 && mob.x - mob.w * 0.5 < x1) {
           damageObstacle(mob, mdmg * 0.35);
-          spawnSpark(mob.x - mob.w * 0.4, mob.y - mob.h * 0.5, 3, '#eaf3ff');
+          spawnSpark(mob.x - mob.w * 0.4, mob.y - mob.h * 0.5, (w.id === 'bumperblade' ? 5 : 3), (w.id === 'bumperblade' ? '#ffd9a0' : '#eaf3ff'));
           hitAny = true;
         }
       }
@@ -3884,6 +3673,8 @@
         c.weaponCd = 1 / (w.rate * st.weaponRateMul);
         c.recoil = Math.min(1, c.recoil + 0.35);
         if (Math.random() < 0.6) SND.play(w.sfx || 'whoosh');
+        /* 범퍼 칼날 전용 금속 베기 효과음 */
+        if (w.id === 'bumperblade' && Math.random() < 0.75) ZRAudio.play('bladeSlice');
       }
       return;
     }
@@ -6972,11 +6763,148 @@
     ctx.restore();
   }
 
+  /* ── 2026-12-23: 1번 무기 '범퍼 칼날' 전용 아트 (정비소·주행·썸네일 공용)
+     앞 범퍼에 마운트한 절단 칼날 램 — Lv.1 외날 커터 → Lv.2 쌍날 소우 램 → Lv.3 굽은 톱니 쵸퍼 블레이드 ── */
+  function drawBumperBlade(ctx, v, lv, c, t) {
+    lv = clamp(Math.floor(lv || 1), 1, 3);
+    var g0 = bumperGeomArt(v), bx = g0.bx, top = g0.top, bot = g0.bot, h = g0.h, cy = (top + bot) / 2;
+    var kd = clamp(v.len / 170, 0.75, 1.35);
+    var bite = (c && c.recoil ? c.recoil : 0);
+    ctx.save();
+    ctx.translate(bx, 0);
+    function rivet(x, y, r) {
+      r = r || 1.6;
+      ctx.fillStyle = '#141b2b'; ctx.beginPath(); ctx.arc(x, y, r + 0.8, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#e9f1ff'; ctx.beginPath(); ctx.arc(x - 0.4, y - 0.5, r, 0, TAU); ctx.fill();
+    }
+    function steelGrad(y0, y1) {
+      var g = ctx.createLinearGradient(0, y0, 0, y1);
+      g.addColorStop(0, '#f8fbff'); g.addColorStop(0.28, '#c3d1e6'); g.addColorStop(0.62, '#74839d'); g.addColorStop(1, '#2b3449');
+      return g;
+    }
+    /* 차체-범퍼 마운트 브래킷 */
+    ctx.fillStyle = '#2a3145'; ctx.strokeStyle = '#070b14'; ctx.lineWidth = 1.8; ctx.lineJoin = 'round';
+    rr(ctx, -9 * kd, top + h * 0.14, 13 * kd, Math.max(5, h * 0.18), 2); ctx.fill(); ctx.stroke();
+    rr(ctx, -9 * kd, top + h * 0.68, 13 * kd, Math.max(5, h * 0.18), 2); ctx.fill(); ctx.stroke();
+    /* 베기 반동: 칼날이 살짝 뒤로 물어뜯었다가 돌아온다 */
+    ctx.save();
+    ctx.translate(-bite * 2.8, 0);
+    var gl = 0.55 + 0.45 * Math.sin(t * 7.5 + lv);
+    if (lv === 1) {
+      /* Lv.1 스크랩 커터 칼날 — 앞으로 비스듬히 뻗은 외날 절단 칼날 */
+      var d1 = 19 * kd;
+      ctx.beginPath();
+      ctx.moveTo(-2, top + 1.5);
+      ctx.lineTo(d1 * 0.52, top - 1);
+      ctx.quadraticCurveTo(d1 * 0.94, cy - h * 0.16, d1 + 2 * kd, cy + h * 0.12);
+      ctx.quadraticCurveTo(d1 * 0.82, bot + 2, d1 * 0.42, bot + 1);
+      ctx.lineTo(-2, bot - 1);
+      ctx.closePath();
+      ctx.fillStyle = steelGrad(top - 2, bot + 2); ctx.fill();
+      ctx.strokeStyle = '#070b14'; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.stroke();
+      /* 등쪽 스크랩 철판 + 리벳 */
+      ctx.fillStyle = 'rgba(22,30,46,.42)'; ctx.beginPath();
+      ctx.moveTo(-1, top + 4); ctx.lineTo(d1 * 0.46, top + 2.4); ctx.lineTo(d1 * 0.50, bot - 3.2); ctx.lineTo(-1, bot - 4); ctx.closePath(); ctx.fill();
+      for (var r1 = 0; r1 < 3; r1++) rivet(d1 * 0.28, top + 8 + r1 * (h - 16) / 2, 1.5);
+      /* 날 끝 하이라이트 + 베기 글로우 */
+      ctx.strokeStyle = 'rgba(255,255,255,.78)'; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(d1 * 0.60, top + 1.5); ctx.quadraticCurveTo(d1 * 0.95, cy - h * 0.14, d1 + 1.2 * kd, cy + h * 0.10); ctx.stroke();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(255,236,190,' + (0.45 * gl).toFixed(2) + ')'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(d1 * 0.66, cy - h * 0.22); ctx.quadraticCurveTo(d1 * 1.0, cy - h * 0.04, d1 + 1.5 * kd, cy + h * 0.16); ctx.stroke();
+      ctx.restore();
+    } else if (lv === 2) {
+      /* Lv.2 쌍날 소우 램 — 위아래 톱니 칼날 두 자루가 입처럼 마주 선 절단 램 */
+      var d2 = 23 * kd;
+      for (var side = 0; side < 2; side++) {
+        var sgn = side ? 1 : -1;
+        var yOut = side ? bot + 3 : top - 3, yIn = side ? cy + 0.8 : cy - 0.8, yIn2 = side ? cy + h * 0.10 : cy - h * 0.10;
+        ctx.beginPath();
+        ctx.moveTo(-2, yOut);
+        ctx.lineTo(d2 * 0.60, yOut + sgn * 1.0);
+        ctx.lineTo(d2, yIn);
+        ctx.lineTo(d2 * 0.56, yIn + sgn * 0.6);
+        ctx.lineTo(-2, yIn2);
+        ctx.closePath();
+        ctx.fillStyle = steelGrad(Math.min(yOut, yIn), Math.max(yOut, yIn)); ctx.fill();
+        ctx.strokeStyle = '#070b14'; ctx.lineWidth = 2.3; ctx.lineJoin = 'round'; ctx.stroke();
+        /* 앞 대각선을 따라 톱니 4개 */
+        for (var s2 = 0; s2 < 4; s2++) {
+          var u = (s2 + 0.32) / 4;
+          var px = d2 * 0.60 + (d2 - d2 * 0.60) * u;
+          var py = (yOut + sgn * 1.0) + (yIn - (yOut + sgn * 1.0)) * u;
+          ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 4.6 * kd, py + sgn * 1.4); ctx.lineTo(px - 1.4, py + sgn * 3.0); ctx.closePath();
+          ctx.fillStyle = '#eef4ff'; ctx.fill(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 1.3; ctx.stroke();
+        }
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        ctx.strokeStyle = 'rgba(255,236,190,' + (0.4 * gl).toFixed(2) + ')'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(d2 * 0.66, yIn + sgn * 1.6); ctx.lineTo(d2 + 2 * kd, yIn); ctx.stroke();
+        ctx.restore();
+        rivet(d2 * 0.22, (yOut * 0.55 + yIn * 0.45), 1.4);
+      }
+      /* 중앙 유압 피스톤 + 경고 표시 */
+      ctx.fillStyle = '#1c2130'; rr(ctx, -2, cy - 2.6, d2 * 0.40, 5.2, 2); ctx.fill();
+      ctx.strokeStyle = '#070b14'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#ffd23d'; ctx.fillRect(1.5, cy - 1.0, d2 * 0.2, 2.0);
+    } else {
+      /* Lv.3 쵸퍼 바이저 블레이드 — 굽은 대형 톱니 칼날 + 유압 암 + 달궈진 붉은 날 */
+      var d3 = 26 * kd;
+      /* 유압 암 2개 */
+      ctx.strokeStyle = '#394054'; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-8 * kd, top + h * 0.26); ctx.lineTo(2, cy - h * 0.16); ctx.moveTo(-8 * kd, top + h * 0.74); ctx.lineTo(2, cy + h * 0.16); ctx.stroke();
+      ctx.strokeStyle = '#c9d2e0'; ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.moveTo(-3, top + h * 0.28); ctx.lineTo(2, cy - h * 0.15); ctx.moveTo(-3, top + h * 0.72); ctx.lineTo(2, cy + h * 0.15); ctx.stroke();
+      /* 굽은 톱니 초승달 칼날 (바깥 원호에 톱니 11개) */
+      var cxb = -4, R = d3 + 5 * kd, a0 = -1.02, a1 = 1.02, teeth = 11;
+      function bladePt(a, r) { return [cxb + Math.cos(a) * r, cy + Math.sin(a) * r]; }
+      ctx.beginPath();
+      var p0 = bladePt(a0, d3 * 0.32), p1 = bladePt(a0, R * 0.94);
+      ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]);
+      for (var k3 = 1; k3 <= teeth * 2; k3++) {
+        var a3 = a0 + (a1 - a0) * (k3 / (teeth * 2));
+        var rr3 = (k3 % 2 === 1) ? R : R * 0.855;
+        var pp = bladePt(a3, rr3);
+        ctx.lineTo(pp[0], pp[1]);
+      }
+      var pEnd = bladePt(a1, d3 * 0.32);
+      ctx.lineTo(pEnd[0], pEnd[1]);
+      ctx.closePath();
+      ctx.fillStyle = steelGrad(top - 8, bot + 8); ctx.fill();
+      ctx.strokeStyle = '#070b14'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.stroke();
+      /* 안쪽 어두운 보강판 + 리벳 + 경고 스트라이프 */
+      ctx.fillStyle = 'rgba(22,30,46,.42)'; ctx.beginPath();
+      ctx.moveTo(-1, top - 1); ctx.lineTo(d3 * 0.34, top + 1); ctx.lineTo(d3 * 0.40, cy); ctx.lineTo(d3 * 0.34, bot - 1); ctx.lineTo(-1, bot + 1); ctx.closePath(); ctx.fill();
+      for (var r3 = 0; r3 < 3; r3++) rivet(d3 * 0.22, cy + (r3 - 1) * h * 0.28, 1.5);
+      ctx.fillStyle = '#e8b62a'; ctx.fillRect(2, top + 3, 3.4, Math.max(4, h * 0.18)); ctx.fillRect(2, bot - 3 - Math.max(4, h * 0.18), 3.4, Math.max(4, h * 0.18));
+      /* 달궈진 붉은 날 글로우 */
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      ctx.strokeStyle = 'rgba(255,120,70,' + (0.34 * gl).toFixed(2) + ')'; ctx.lineWidth = 5;
+      ctx.beginPath();
+      var gp0 = bladePt(a0 + 0.10, R * 0.80);
+      ctx.moveTo(gp0[0], gp0[1]);
+      for (var g3 = 1; g3 <= 10; g3++) { var ga = a0 + 0.10 + (a1 - a0 - 0.20) * (g3 / 10); var gpp = bladePt(ga, R * 0.80); ctx.lineTo(gpp[0], gpp[1]); }
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,240,220,' + (0.55 * gl).toFixed(2) + ')'; ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.restore();
+      /* 열기 스파크 점 (날 끝 부근) */
+      var sp = bladePt(0.15, R * 0.72);
+      ctx.fillStyle = 'rgba(255,225,170,' + (0.6 + 0.4 * Math.sin(t * 12 + 1)) .toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(sp[0], sp[1], 1.5, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+    ctx.restore();
+  }
+
   function drawWeapon(ctx, st, c, t) {
     var w = st.weapon;
     if (!w) return;
     var v = st.v, m = weaponMount(v);
-    /* 근접 무기(범퍼 배시): 앞 범퍼에 딱 붙는 부착물 */
+    /* 근접 무기: 1번 무기 '범퍼 칼날'은 전용 칼날 램 아트, 2번 '범퍼 배시'는 기존 범퍼 부착물 아트 */
+    if (w.id === 'bumperblade') {
+      drawBumperBlade(ctx, v, clamp(Math.floor(st.weaponLvl || 1), 1, 3), c, t);
+      return;
+    }
     if (w.kind === 'melee') {
       drawBumperAttach(ctx, v, Math.max(1, st.weaponLvl || 1), c, t);
       return;
@@ -6990,19 +6918,7 @@
     var rec = c.recoil * (w.kind === 'shell' ? 7 : (w.kind === 'missile' ? 4 : 1.8));
     ctx.translate(-rec, 0);
     var tip = 34;
-    if (w.id === 'slingshot') {
-      // Y자 나무 새총 + 고무줄
-      ctx.strokeStyle = '#6b4a2a'; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.beginPath(); ctx.moveTo(-6, 5); ctx.lineTo(2, -3); ctx.lineTo(14, -9); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(2, -3); ctx.lineTo(14, 3); ctx.stroke();
-      ctx.strokeStyle = '#1c2130'; ctx.lineWidth = 1.3;
-      ctx.beginPath(); ctx.moveTo(-6, 5); ctx.lineTo(2, -3); ctx.lineTo(14, -9); ctx.moveTo(2, -3); ctx.lineTo(14, 3); ctx.stroke();
-      var pull = (c.recoil || 0) * 6;
-      ctx.strokeStyle = '#e0857a'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(14, -9); ctx.lineTo(4 - pull, -3); ctx.lineTo(14, 3); ctx.stroke();
-      ctx.fillStyle = '#22283a'; rr(ctx, 0 - pull, -6, 7, 6, 2); ctx.fill();
-      tip = 18;
-    } else if (w.id === 'pistol') {
+    if (w.id === 'pistol') {
       ctx.fillStyle = '#3a4152'; rr(ctx, -4, -7, 26, 8, 2); ctx.fill(); ctx.strokeStyle = '#0a0c14'; ctx.lineWidth = 1.4; ctx.stroke();
       ctx.fillStyle = '#7b8496'; ctx.fillRect(20, -5.5, 8, 3);
       ctx.fillStyle = '#2a3145'; ctx.save(); ctx.rotate(0.28); ctx.fillRect(0, 0, 7, 11); ctx.restore();
@@ -8028,7 +7944,7 @@
   }
 
   function drawGarageScene(ctx, t) {
-    var pvG = previewSave();
+    var pvG = null;   /* 카드 미리보기 제거: 정비소는 항상 실제 보유 상태로 표시 */
     SAVE_OVERRIDE = pvG;
     var st = pvG ? getStats(pvG) : getStats();
     var v = st.v;
@@ -9320,7 +9236,6 @@
       var btn = e.target && e.target.closest ? e.target.closest('.zr-tab') : null;
       if (!btn) return;
       var tab = normTab(btn.getAttribute('data-tab') || 'garage');
-      if (tab !== S.activeTab) S.shopView = null;
       if (S.mode === 'running') { openShop(tab); return; }
       S.activeTab = tab;
       SND.play('click');
@@ -9355,7 +9270,7 @@
     buildDom(root);
     S.mounted = true; S.destroyed = false; S.lastTs = 0; S.time = 0;
     S.activeTab = 'garage'; S.resetArmAt = 0;
-    S.shopPaused = false; S.shopView = null;
+    S.shopPaused = false;
     save = loadSave();
     if (migratedSave) { migratedSave = false; saveGame(); }
     /* zr13: 나가기 저장 스냅샷으로 최고 거리가 올라갔을 수 있어 홈 카드용 최고 기록 키도 맞춘다 */
@@ -9421,7 +9336,7 @@
     try { Arcade.storage.set(SAVE_KEY, sv); } catch (e) { return false; }
     save = loadSave();
     ST = buildStageData(save.stage);
-    S.shopView = null; S.activeTab = 'garage';
+    S.activeTab = 'garage';
     resetIdleCar();
     renderPanel(); updateHud();
     return true;
@@ -9446,13 +9361,13 @@
         var c = S.car, st = S.stats || getStats();
         var wx = curWeather();
         return {
-          mode: S.mode, shopPaused: !!S.shopPaused, activeTab: S.activeTab, shopView: S.shopView ? { kind: S.shopView.kind, id: S.shopView.id } : null,
+          mode: S.mode, shopPaused: !!S.shopPaused, activeTab: S.activeTab, shopView: null,
           panelShopMode: !!(els.root && els.root.classList.contains('is-garage') && els.root.classList.contains('is-paused')), shopBannerShown: !!(els.gsheet && getComputedStyle(els.gsheet).display !== 'none'), goText: els.go ? els.go.textContent : '', shopLabel: els.shopbtn ? els.shopbtn.textContent : '',
           garageScreen: !!(els.root && els.root.classList.contains('is-garage')), pausedChip: !!(els.root && els.root.classList.contains('is-paused')), perfCount: els.perf ? els.perf.querySelectorAll('.zr-stat').length : 0,
           bottomShown: !!(els.bottom && getComputedStyle(els.bottom).display !== 'none'), sheetShown: !!(els.gsheet && getComputedStyle(els.gsheet).display !== 'none'),
           perf: els.perf ? Array.prototype.map.call(els.perf.querySelectorAll('.zr-stat'), function (el) { return el.textContent; }) : [],
           stage: save.stage, save: JSON.parse(JSON.stringify(save)),
-          previewCar: (function () { var pv = previewSave(); return pv ? pv.car : save.car; })(),
+          previewCar: save.car,
           endingActive: !!S.endingActive,
           car: c ? { x: c.x, y: c.y, vx: c.vx, vy: c.vy, ang: c.ang, av: c.av, fuel: c.fuel, hp: c.hp, boost: c.boost, onGround: c.onGround, airTime: c.airTime, stuckT: c.stuckT, boosting: c.boosting, layer: c.curLayer || 0, ammo: c.ammo, ammoMax: c.ammoMax, jumpCd: c.jumpCd || 0, jumped: !!c.jumped,
             armorDur: c.armorDur ? Object.assign({}, c.armorDur) : null, armorLv: c.armorLv ? Object.assign({}, c.armorLv) : null, bodyHits: c.bodyHits || 0 } : null,
@@ -9494,7 +9409,7 @@
             confetti: els.confetti ? els.confetti.querySelectorAll('i').length : 0,
             pending: !!S.endingPending
           },
-          preview: { shown: !!(els.gprev && !els.gprev.hidden), text: els.gprev ? els.gprev.textContent : '', garageCar: S.car && S.stats ? (S.stats.v ? S.stats.v.id : '') : '', weapon: (function () { var pv = previewSave(); return pv ? pv.weapon : save.weapon; })(), car: (function () { var pv = previewSave(); return pv ? pv.car : save.car; })() },
+          preview: { shown: false, text: '', garageCar: S.car && S.stats ? (S.stats.v ? S.stats.v.id : '') : '', weapon: save.weapon, car: save.car },
           stageCount: STAGES.length,
           stageBtns: els.stages ? Array.prototype.map.call(els.stages.querySelectorAll('.zr-stagebtn'), function (b) { return { n: b.getAttribute('data-stage'), t: b.textContent, disabled: b.disabled, active: b.classList.contains('is-active') }; }) : []
         };
@@ -9551,7 +9466,7 @@
       setBoost: function (frac) { S.car.boost = clamp(frac, 0, 1); },
       spawnZombie: function (type, dx, hp, layer) { var z = makeZombieOne(type || 'walker', S.car.x + (dx || 300), layer); if (hp) { z.hp = hp; z.maxHp = hp; } S.zombies.push(z); return z.id; },
       killAll: function () { for (var i = 0; i < S.zombies.length; i++) S.zombies[i].alive = false; },
-      openTab: function (tab) { S.activeTab = normTab(tab); S.shopView = null; renderPanel(); },
+      openTab: function (tab) { S.activeTab = normTab(tab); renderPanel(); },
       setLoadout: function (o) {
         o = o || {};
         if (o.owned) save.owned = o.owned.slice();
@@ -9902,6 +9817,13 @@
         return;
       }
       if (name === 'record') { st.records++; return; }
+      if (name === 'bladeSlice') {
+        /* 범퍼 칼날: 금속 칼날이 좀비를 베는 "촤악" + 묵직한 타격 */
+        st.sfx2++;
+        noiseBurst(0.10, 3600, 900, 'bandpass', 2.4, 0.34);
+        if (ensure() && master) { blip(2250, 720, 0.075, 'sawtooth', 0.11); blip(300, 110, 0.11, 'square', 0.14); }
+        return;
+      }
       if (name === 'laser') {
         st.lasers++;
         if (!ensure() || !master) return;
