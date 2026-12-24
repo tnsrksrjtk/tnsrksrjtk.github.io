@@ -1,7 +1,8 @@
 /* 동구 아케이드 — 게임 1: 현대 타워 디펜스 (2026-12-20 4차 개편: 30×15 와이드 전장 · 교차로 3곳 미로 경로 · 외계 생체 괴물 군단 · 유도탄 추적 버그 수정 · 하단 슬림 타워 독)
    2026-12-22: 밝은 주간(낮) 팔레트 전면 개편 · 1×→2×→3× 배속 · PC 전장 확대(주입 CSS)
    2026-12-23 td2: 전용 2D 아트(지형·타워·적·기지 디테일) · 타격감(Juice: 총구 섬광·폭발·파티클·방향성 화면 흔들림·배너) · Web Audio 타워별 효과음 (밸런스·경로·배속·저장 로직 불변)
-   2026-12-23 td4: 타워 선택 바 대비 개선(고대비 흰색 #fff·#eef4ff·#cbd8ec) · 유도 미사일 대폭 너프(공격력·스플래시·사거리·연사·가격) · 다른 타워 Lv.4·Lv.5 공격력 1.5배 · 웨이브 22부터 적 HP 증가율 완화 */
+   2026-12-23 td4: 타워 선택 바 대비 개선(고대비 흰색 #fff·#eef4ff·#cbd8ec) · 유도 미사일 대폭 너프(공격력·스플래시·사거리·연사·가격) · 다른 타워 Lv.4·Lv.5 공격력 1.5배 · 웨이브 22부터 적 HP 증가율 완화
+   2026-12-24 td5: 구매 가능 타워 버튼 연노란색(#fff8d9→#fbe9a3·앰버 테두리) · 골드 부족 버튼 차분한 슬레이트 회색(#e6eaf2→#d2d9e6) · 선택 버튼 초록 링 강조 */
 (function () {
   'use strict';
 
@@ -2435,8 +2436,8 @@
             'body.in-game:not(.game-zoomed) #game-view:not(:fullscreen) .td-shop{max-width:min(100%, calc((100dvh - 306px) * 2))}' +
             'body.in-game:not(.game-zoomed) #game-view:not(:fullscreen) .td-footer{max-width:min(100%, calc((100dvh - 306px) * 2))}' +
             'body.in-game #game-view:has(.td-root) .td-stage-wrap{background:#e9f2e5;border-color:#2f7a57;box-shadow:0 0 0 2px rgba(255,255,255,.9),0 12px 26px rgba(18,60,38,.28)}' +
-            'body.in-game #game-view:has(.td-root) .td-shop-btn.poor{opacity:.66}' +
-            'body.in-game #game-view:has(.td-root) .td-shop-btn.poor .ts-name{color:#46527a}' +
+            'body.in-game #game-view:has(.td-root) .td-shop-btn.poor{opacity:1}' +
+            'body.in-game #game-view:has(.td-root) .td-shop-btn.poor .ts-name{color:#4a5470}' +
           '}' +
           '.td-root .td-stage-wrap{background:#e9f2e5;border-color:#2f7a57}' +
           /* ── td4: 타워 정보 바 · 업그레이드 패널 · 뱃지 · 상점(잠김/선택 포함) 고대비 색 보정 ── */
@@ -2450,13 +2451,22 @@
           '.td-root #td-upgrade.btn{color:#1c1226 !important}' +
           '.td-root #td-upgrade.btn.poor{opacity:1 !important;filter:none !important;background:linear-gradient(180deg,#dbe3f2 0%,#b9c5de 100%) !important;border-color:#e2e8f5 !important;color:#1c2258 !important;box-shadow:0 4px 0 #7a88a8 !important;animation:none !important}' +
           '.td-root #td-upgrade.btn:disabled{opacity:1 !important;filter:none !important;background:linear-gradient(180deg,#cbd5e8 0%,#a7b4cf 100%) !important;border-color:#dbe3f2 !important;color:#101830 !important;box-shadow:0 4px 0 #6b7896 !important;animation:none !important}' +
-          '.td-root .td-shop-btn .ts-name{color:#1c2258 !important}' +
-          '.td-root .td-shop-btn .ts-cost{color:#a63a00 !important}' +
+          /* ── td5: 구매 가능 = 연노란색 · 골드 부족 = 슬레이트 회색 · 선택 = 초록 링 ── */
+          '.td-root .td-shop-btn{background:linear-gradient(180deg,#fff8d9 0%,#fbe9a3 100%) !important;border-color:#b37a0e !important;box-shadow:0 3px 0 #8a5a06,inset 0 1px 0 rgba(255,255,255,.85) !important}' +
+          '.td-root .td-shop-btn .ts-name{color:#3d2500 !important}' +
+          '.td-root .td-shop-btn .ts-cost{color:#9c3d00 !important;text-shadow:none !important}' +
+          '.td-root .td-shop-btn:hover{filter:brightness(1.05) !important;border-color:#9a6608 !important}' +
+          '.td-root .td-shop-btn:active{box-shadow:0 1px 0 #8a5a06 !important}' +
+          '.td-root .td-shop-btn.poor{opacity:1 !important;background:linear-gradient(180deg,#e6eaf2 0%,#d2d9e6 100%) !important;border-color:#64708e !important;box-shadow:0 3px 0 #8a93a8,inset 0 1px 0 rgba(255,255,255,.6) !important}' +
+          '.td-root .td-shop-btn.poor .ts-name{color:#4a5470 !important}' +
+          '.td-root .td-shop-btn.poor .ts-cost{color:#7a4a10 !important}' +
+          '.td-root .td-shop-btn.poor:hover{filter:none !important;border-color:#64708e !important}' +
+          '.td-root .td-shop-btn.poor:active{box-shadow:0 1px 0 #8a93a8 !important}' +
+          '.td-root .td-shop-btn.on{background:linear-gradient(180deg,#d9ffec 0%,#a9f4cc 100%) !important;border-color:#067a4c !important;box-shadow:0 0 0 2px rgba(255,255,255,.95),0 0 0 4px #0b9a5f,0 0 16px rgba(11,154,95,.55),0 4px 0 #05663f !important}' +
+          '.td-root .td-shop-btn.on:hover{border-color:#067a4c !important;filter:brightness(1.03) !important}' +
           '.td-root .td-shop-btn.on .ts-name{color:#064e33 !important}' +
           '.td-root .td-shop-btn.on .ts-cost{color:#7a3500 !important}' +
-          '.td-root .td-shop-btn.poor{opacity:.85 !important}' +
-          '.td-root .td-shop-btn.poor .ts-name{color:#2a3560 !important}' +
-          '.td-root .td-shop-btn.poor .ts-cost{color:#8a4a10 !important}';
+          '.td-root .td-shop-btn.on:active{box-shadow:0 0 0 2px rgba(255,255,255,.95),0 0 0 4px #0b9a5f,0 2px 0 #05663f !important}';
         document.head.appendChild(bstyle);
       }
       var shopHtml = '';
