@@ -1,5 +1,6 @@
 /* 동구 아케이드 — 게임 29: 🧟 동구 좀비 로드 (차고 업그레이드 · 11종 차량 · 무기 5종 · 좀비 돌파) */
-/* zr15 (2026-12-24): 미보유(코인 부족) 아이템 클릭 시 정비소 프리뷰에 장착 모습 미리보기 + '미리보기' 배지 */
+/* zr16 (2026-12-24): 차종별 맞춤 장갑 — 경차/승용·스포츠/SUV·픽업·지프/트럭·버스·화물/장갑차·탱크 5클래스 18차종의 윤곽을 따라
+   전면·측면·후면·차체 철갑 모양이 달라진다 (zr15 미리보기·배지는 유지) */
 (function () {
   'use strict';
 
@@ -5781,253 +5782,938 @@
     }
     ctx.restore();
   }
+  /* ══ zr16: 차종별 맞춤 장갑 (18차종 · 5개 차체 클래스) ══════════════════════════
+     같은 장갑이라도 차체 윤곽을 따라 모양이 달라진다.
+       mini(경차)               : 본체 색·윤곽이 남는 얇은 립/스트랩/경량 프레임
+       sport(승용·머슬·슈퍼)     : 낮은 에어로 스커트·루버·슬림 스플리터·디퓨저
+       offroad(SUV·픽업·지프·험비·버기): 롤케이지·불바·펜더 플레어·록 슬라이더
+       heavy(트럭·버스·소방차·화물): 각진 공업용 빔·측면 슬랫·도저 가드
+       mil(장갑차·MLRS·탱크·슈퍼탱크): 경사 장갑판·리벳·헤비 사이드 스커트·ERA ── */
+  var ARMOR_ART = {
+    compact:   { cls: 'mini',    roofY: -33, roofX0: -34, roofX1: 4,   windX0: 10, windX1: 34, hoodY: -11, noseX: 63,  noseTop: -6,  noseBot: 14, tailX: -64,  tailTop: -14, winY0: -29, winY1: -13, winX0: -52, winX1: 26, sillY: 10, glassRearX0: -50, glassRearX1: -19 },
+    sedan:     { cls: 'sport',   roofY: -29, roofX0: -24, roofX1: 12,  windX0: 20, windX1: 42, hoodY: -9,  noseX: 75,  noseTop: -5,  noseBot: 15, tailX: -75,  tailTop: -8,  winY0: -25, winY1: -11, winX0: -39, winX1: 38, sillY: 11, glassRearX0: -40, glassRearX1: -4 },
+    muscle:    { cls: 'sport',   roofY: -25, roofX0: -16, roofX1: 8,   windX0: 12, windX1: 28, hoodY: -7,  noseX: 87,  noseTop: -4,  noseBot: 15, tailX: -88,  tailTop: -9,  winY0: -24, winY1: -10, winX0: -42, winX1: 26, sillY: 11, glassRearX0: -44, glassRearX1: -2 },
+    super:     { cls: 'sport',   roofY: -22, roofX0: -20, roofX1: 6,   windX0: 8,  windX1: 30, hoodY: -6,  noseX: 91,  noseTop: -2,  noseBot: 14, tailX: -92,  tailTop: -9,  winY0: -21, winY1: -11, winX0: -18, winX1: 24, sillY: 10, glassRearX0: -48, glassRearX1: -16 },
+    suv:       { cls: 'offroad', roofY: -32, roofX0: -36, roofX1: 18,  windX0: 24, windX1: 44, hoodY: -9,  noseX: 84,  noseTop: -5,  noseBot: 15, tailX: -82,  tailTop: -18, winY0: -28, winY1: -18, winX0: -70, winX1: 30, sillY: 10, glassRearX0: -70, glassRearX1: 12 },
+    pickup:    { cls: 'offroad', roofY: -28, roofX0: -12, roofX1: 16,  windX0: 18, windX1: 30, hoodY: -9,  noseX: 86,  noseTop: -3,  noseBot: 15, tailX: -85,  tailTop: -12, winY0: -26, winY1: -11, winX0: -14, winX1: 24, sillY: 11, glassRearX0: -14, glassRearX1: 14, bedX0: -82, bedX1: -20, bedY: -12 },
+    jeep:      { cls: 'offroad', roofY: -27, roofX0: -74, roofX1: 12,  windX0: 16, windX1: 24, hoodY: -10, noseX: 84,  noseTop: -5,  noseBot: 15, tailX: -80,  tailTop: -12, winY0: -31, winY1: -13, winX0: 16,  winX1: 24, sillY: 10, glassRearX0: -70, glassRearX1: -8 },
+    humvee:    { cls: 'offroad', roofY: -40, roofX0: -26, roofX1: 40,  windX0: 40, windX1: 62, hoodY: -12, noseX: 88,  noseTop: -7,  noseBot: 16, tailX: -86,  tailTop: -22, winY0: -35, winY1: -18, winX0: -62, winX1: 46, sillY: 12, glassRearX0: -62, glassRearX1: 40 },
+    buggy:     { cls: 'offroad', roofY: -14, roofX0: -20, roofX1: 8,   windX0: 18, windX1: 28, hoodY: -7,  noseX: 68,  noseTop: -2,  noseBot: 14, tailX: -66,  tailTop: -8,  winY0: -40, winY1: -14, winX0: 4,   winX1: 26, sillY: 11, glassRearX0: -20, glassRearX1: 8 },
+    truck:     { cls: 'heavy',   roofY: -33, roofX0: 14, roofX1: 86,  windX0: 86, windX1: 108, hoodY: -8, noseX: 110, noseTop: -8,  noseBot: 17, tailX: -109, tailTop: -39, winY0: -29, winY1: -10, winX0: 44,  winX1: 104, sillY: 13, cargoX0: -109, cargoX1: 8,  cargoTop: -39, cargoBot: 13, glassRearX0: 44, glassRearX1: 82, stackX: 13 },
+    bigtruck:  { cls: 'heavy',   roofY: -50, roofX0: 8,  roofX1: 70,  windX0: 70, windX1: 112, hoodY: -30, noseX: 126, noseTop: -10, noseBot: 19, tailX: -129, tailTop: -51, winY0: -44, winY1: -14, winX0: 52,  winX1: 120, sillY: 14, cargoX0: -129, cargoX1: 0, cargoTop: -51, cargoBot: 13, glassRearX0: 52, glassRearX1: 94, stackX: -3 },
+    schoolbus: { cls: 'heavy',   roofY: -41, roofX0: 88, roofX1: 114, windX0: 96, windX1: 114, hoodY: -38, noseX: 118, noseTop: -30, noseBot: 17, tailX: -118, tailTop: -41, winY0: -34, winY1: -17, winX0: -100, winX1: 112, sillY: 10, cargoX0: -114, cargoX1: 88, cargoTop: -41, cargoBot: 12, glassRearX0: -100, glassRearX1: 90, roofAvoid: [62, 108] },
+    firetruck: { cls: 'heavy',   roofY: -42, roofX0: 84, roofX1: 110, windX0: 92, windX1: 110, hoodY: -40, noseX: 114, noseTop: -32, noseBot: 17, tailX: -114, tailTop: -42, winY0: -36, winY1: -16, winX0: -110, winX1: 104, sillY: 11, cargoX0: -110, cargoX1: 84, cargoTop: -42, cargoBot: 12, glassRearX0: -110, glassRearX1: 84, roofAvoid: [-104, 76] },
+    miltruck:  { cls: 'heavy',   roofY: -38, roofX0: 16, roofX1: 70,  windX0: 70, windX1: 102, hoodY: -12, noseX: 106, noseTop: -2,  noseBot: 17, tailX: -113, tailTop: -40, winY0: -32, winY1: -14, winX0: 20,  winX1: 90,  sillY: 11, cargoX0: -113, cargoX1: 14, cargoTop: -40, cargoBot: 12, glassRearX0: 20, glassRearX1: 76 },
+    apc:       { cls: 'mil',     roofY: -24, roofX0: -42, roofX1: 30,  windX0: 34, windX1: 86, hoodY: -8,  noseX: 104, noseTop: 4,   noseBot: 16, tailX: -108, tailTop: -8,  winY0: -16, winY1: -6,  winX0: -80, winX1: 90,  sillY: 14, skirt: 'wheel' },
+    mlrs:      { cls: 'mil',     roofY: -24, roofX0: -60, roofX1: 30,  windX0: 34, windX1: 86, hoodY: -8,  noseX: 104, noseTop: 4,   noseBot: 16, tailX: -108, tailTop: -8,  winY0: -16, winY1: -6,  winX0: -80, winX1: 90,  sillY: 14, skirt: 'wheel', roofAvoid: [-86, 14] },
+    tank:      { cls: 'mil',     roofY: -22, roofX0: -60, roofX1: 34,  windX0: 36, windX1: 100, hoodY: -4, noseX: 115, noseTop: 8,   noseBot: 18, tailX: -112, tailTop: -6,  winY0: -18, winY1: -8,  winX0: -60, winX1: 90,  sillY: 18, skirt: 'track', roofAvoid: [-50, 34] },
+    supertank: { cls: 'mil',     roofY: -26, roofX0: -70, roofX1: 40,  windX0: 44, windX1: 116, hoodY: -4, noseX: 131, noseTop: 8,   noseBot: 20, tailX: -128, tailTop: -8, winY0: -22, winY1: -10, winX0: -70, winX1: 110, sillY: 20, skirt: 'track', roofAvoid: [-60, 40] }
+  };
+
+  function armGeom(v) {
+    var A = ARMOR_ART[v.shape];
+    if (!A) return null;
+    var L = v.len / 2, by = v.axleY + 5, R = v.wheelR;
+    var wTop = v.axleY + v.restExt - R;
+    return {
+      s: v.shape, cls: A.cls, A: A, L: L, xr: -L, xf: L, by: by, R: R,
+      w0: -v.wb / 2, w1: v.wb / 2, wTop: wTop, wcy: wTop + R - 3, roofY: A.roofY, H: by - A.roofY
+    };
+  }
+  function armPolyPath(ctx, pts) {
+    ctx.beginPath();
+    for (var i = 0; i < pts.length; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]); else ctx.lineTo(pts[i][0], pts[i][1]); }
+    ctx.closePath();
+  }
+  function armPath(ctx, pts) {
+    ctx.beginPath();
+    for (var i = 0; i < pts.length; i++) { if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]); else ctx.lineTo(pts[i][0], pts[i][1]); }
+  }
+  function armQuad(ctx, pts, tone, lw) {
+    var y0 = 1e9, y1 = -1e9;
+    for (var i = 0; i < pts.length; i++) { if (pts[i][1] < y0) y0 = pts[i][1]; if (pts[i][1] > y1) y1 = pts[i][1]; }
+    ctx.save();
+    ctx.fillStyle = armSteel(ctx, y0, Math.max(y1, y0 + 1), tone);
+    armPolyPath(ctx, pts); ctx.fill();
+    ctx.strokeStyle = '#070b14'; ctx.lineWidth = lw == null ? 2.2 : lw; ctx.lineJoin = 'round'; ctx.stroke();
+    ctx.restore();
+  }
+  function armTubeCols(tone) {
+    if (tone === 'rust') return ['#e0bd90', '#9a6c3e'];
+    if (tone === 'olive') return ['#cdd9b8', '#7b8a66'];
+    if (tone === 'dark') return ['#b9c6da', '#69778f'];
+    return ['#f0f5fc', '#aebdd2'];
+  }
+  function armTube(ctx, pts, w, tone) {
+    var c = armTubeCols(tone);
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#070b14'; ctx.lineWidth = w + 3.2; armPath(ctx, pts); ctx.stroke();
+    ctx.strokeStyle = c[1]; ctx.lineWidth = w; armPath(ctx, pts); ctx.stroke();
+    ctx.strokeStyle = c[0]; ctx.globalAlpha = 0.9; ctx.lineWidth = Math.max(1.1, w * 0.32);
+    ctx.save(); ctx.translate(0, -Math.max(0.8, w * 0.15)); armPath(ctx, pts); ctx.stroke(); ctx.restore();
+    ctx.restore();
+  }
+  function armArcTube(ctx, cx, cy, r, a0, a1, w, tone) {
+    var c = armTubeCols(tone);
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = '#070b14'; ctx.lineWidth = w + 3.2; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke();
+    ctx.strokeStyle = c[1]; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(cx, cy, r, a0, a1); ctx.stroke();
+    ctx.strokeStyle = c[0]; ctx.globalAlpha = 0.9; ctx.lineWidth = Math.max(1.1, w * 0.32);
+    ctx.beginPath(); ctx.arc(cx, cy, r - w * 0.12, a0 + 0.08, a1 - 0.08); ctx.stroke();
+    ctx.restore();
+  }
+  function armFender(ctx, cx, cy, R, tone, w) { armArcTube(ctx, cx, cy, R + 4.2, Math.PI + 0.42, TAU - 0.42, w || 4.2, tone); }
+  function armXStrap(ctx, x0, x1, y0, y1, tone) {
+    ctx.save(); ctx.lineCap = 'round';
+    ctx.strokeStyle = '#070b14'; ctx.lineWidth = 5.2;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.moveTo(x1, y0); ctx.lineTo(x0, y1); ctx.stroke();
+    ctx.strokeStyle = tone === 'rust' ? '#b07a42' : '#aab8ce'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.moveTo(x1, y0); ctx.lineTo(x0, y1); ctx.stroke();
+    ctx.restore();
+  }
+  function armLouver(ctx, x0, x1, y, h, n, tone, skew) {
+    var t = Math.max(2.6, (h / n) * 0.55);
+    for (var i = 0; i < n; i++) {
+      var yy = y + (h - t) * (n === 1 ? 0 : i / (n - 1));
+      armQuad(ctx, [[x0, yy + (skew || 0)], [x1, yy], [x1, yy + t], [x0, yy + t + (skew || 0)]], tone, 1.7);
+    }
+  }
+  function armSlats(ctx, x0, x1, y0, y1, n, tone, w) {
+    for (var i = 0; i < n; i++) {
+      var xx = x0 + (x1 - x0) * (n === 1 ? 0.5 : i / (n - 1));
+      armPlate(ctx, xx - w / 2, y0, w, y1 - y0, 1.4, tone, 1.6);
+    }
+  }
+  function armEraRow(ctx, x0, y0, x1, n, bw, bh, tone) {
+    for (var i = 0; i < n; i++) {
+      var bx = n === 1 ? (x0 + x1 - bw) / 2 : x0 + (x1 - x0 - bw) * (i / (n - 1));
+      ctx.save();
+      ctx.fillStyle = armSteel(ctx, y0, y0 + bh, tone || 'olive');
+      rr(ctx, bx, y0, bw, bh, 2); ctx.fill();
+      ctx.strokeStyle = '#060a12'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,.34)'; ctx.fillRect(bx + 1.5, y0 + 1.3, Math.max(0, bw - 3), 1.8);
+      ctx.fillStyle = '#e8b62a'; ctx.fillRect(bx + bw * 0.42, y0 - 1.2, Math.max(2.4, bw * 0.14), 3.2);
+      ctx.restore();
+    }
+  }
+  function armHitFlash(ctx, x, y, w, h, hit) {
+    if (!hit || hit < 0.05) return;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,255,255,' + (0.55 * clamp(hit, 0, 1)).toFixed(2) + ')';
+    rr(ctx, x, y, w, h, 3); ctx.fill(); ctx.restore();
+  }
+  function armWearMarks(ctx, x, y, w, h, dmg) {
+    if (dmg <= 0.28) return;
+    ctx.save(); ctx.strokeStyle = 'rgba(10,12,22,.85)'; ctx.lineWidth = 1.7; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(x + w * 0.25, y + h * 0.1); ctx.lineTo(x + w * 0.55, y + h * 0.42); ctx.lineTo(x + w * 0.32, y + h * 0.68); ctx.stroke();
+    if (dmg > 0.58) {
+      ctx.beginPath(); ctx.moveTo(x + w * 0.75, y + h * 0.92); ctx.lineTo(x + w * 0.5, y + h * 0.56); ctx.lineTo(x + w * 0.82, y + h * 0.24); ctx.stroke();
+      ctx.fillStyle = 'rgba(12,14,24,.3)'; ctx.beginPath(); ctx.ellipse(x + w * 0.5, y + h * 0.8, w * 0.26, Math.max(2, h * 0.1), 0.2, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function armRoofSeg(ctx, x0, x1, A, y, h, tone, lw) {
+    /* 지붕 위 장비(사다리·경광등)를 피해서 구간을 나눠 그린다 */
+    var av = A.roofAvoid;
+    if (!av) { armPlate(ctx, x0, y, x1 - x0, h, 2, tone, lw); return; }
+    if (av[0] > x0) armPlate(ctx, x0, y, Math.min(av[0], x1) - x0, h, 2, tone, lw);
+    if (av[1] < x1) armPlate(ctx, Math.max(av[1], x0), y, x1 - Math.max(av[1], x0), h, 2, tone, lw);
+  }
+
+  /* ─────────────────────────── 차체 장갑: MINI (경차) ─────────────────────── */
+  function armBodyMini(ctx, g, ar, t) {
+    var A = g.A, by = g.by, roofY = A.roofY, L = g.L, xr = g.xr;
+    var winY0 = A.winY0, winY1 = A.winY1, winX0 = A.winX0, winX1 = A.winX1;
+    var tone = ar >= 5 ? 'dark' : 'std';
+    var rwX0 = winX0 + 2, rwX1 = -L * 0.30, fwX0 = -L * 0.22, fwX1 = winX1 - 4;
+    if (ar === 1) {
+      armXStrap(ctx, rwX0 + 2, rwX1 - 1, winY0 + 2, winY1 - 1, 'rust');
+      armXStrap(ctx, fwX0 + 2, fwX1 - 3, winY0 + 2, winY1 - 1, 'rust');
+      armPlate(ctx, A.roofX0, roofY - 2.5, A.roofX1 - A.roofX0, 4, 2, 'rust', 1.6);
+      armPlate(ctx, A.windX1 - 8, A.hoodY - 4, 16, 4, 1.5, 'rust', 1.5);
+      armPlate(ctx, -L * 0.60, -13, 6, 22, 2, 'rust', 1.5);
+      return;
+    }
+    if (ar === 2) {
+      armPlate(ctx, -L * 0.82, winY1 + 0.5, L * 0.48, 10.5, 2.5, 'std', 2);
+      armPlate(ctx, -L * 0.28, winY1 + 0.5, L * 0.66, 10.5, 2.5, 'std', 2);
+      armWeld(ctx, -L * 0.80, winY1 + 2, -L * 0.36, winY1 + 2);
+      armWeld(ctx, -L * 0.26, winY1 + 2, L * 0.36, winY1 + 2);
+      armRivets(ctx, -L * 0.78, -L * 0.38, winY1 + 7.5, 3, 1.5);
+      armRivets(ctx, -L * 0.24, L * 0.34, winY1 + 7.5, 4, 1.5);
+      armPlate(ctx, A.roofX0 - 1, roofY - 3.2, (A.roofX1 - A.roofX0) + 4, 4.5, 2, 'std', 1.8);
+      armRivets(ctx, A.roofX0 + 4, A.roofX1 - 2, roofY - 0.9, 4, 1.4);
+      armPlate(ctx, A.windX1 - 6, A.hoodY - 4.4, 18, 4.5, 1.8, 'std', 1.6);
+      return;
+    }
+    /* Lv.3+: 경량 프레임 케이지 — 색·윤곽 위에 가는 강철 프레임만 얹는다 */
+    var railY = roofY - (ar >= 5 ? 5.5 : (ar >= 4 ? 4.5 : 3.4));
+    armTube(ctx, [[A.roofX0 - 3, roofY + 3], [A.roofX0 + 1, railY + 1.4], [A.roofX1 - 1, railY + 1.4], [A.windX0 + 1, roofY - 1], [A.windX1 - 2, A.hoodY + 1]], 4, tone);
+    armTube(ctx, [[-L * 0.74, roofY + 3.5], [-L * 0.74, by - 6]], 3.4, tone);
+    armTube(ctx, [[-L * 0.22, roofY + 2.5], [-L * 0.22, by - 6]], 3.4, tone);
+    armPlate(ctx, -L * 0.78, winY1 + 0.5, L * 0.46, 8.5, 2.2, tone, 1.9);
+    armPlate(ctx, -L * 0.25, winY1 + 0.5, L * 0.62, 8.5, 2.2, tone, 1.9);
+    armRivets(ctx, -L * 0.75, -L * 0.34, winY1 + 4.6, 3, 1.4);
+    armRivets(ctx, -L * 0.22, L * 0.34, winY1 + 4.6, 4, 1.4);
+    armFender(ctx, g.w0, g.wcy, g.R, tone, ar >= 5 ? 5 : 4);
+    armFender(ctx, g.w1, g.wcy, g.R, tone, ar >= 5 ? 5 : 4);
+    if (ar >= 4) {
+      armTube(ctx, [[rwX0 + 9, winY0], [rwX0 + 9, winY1 - 1]], 2.3, 'std');
+      armTube(ctx, [[rwX0 + 19, winY0], [rwX0 + 19, winY1 - 1]], 2.3, 'std');
+      armTube(ctx, [[fwX0 + 12, winY0], [fwX0 + 12, winY1 - 1]], 2.3, 'std');
+      armTube(ctx, [[fwX0 + 26, winY0], [fwX0 + 26, winY1 - 1]], 2.3, 'std');
+      armPlate(ctx, A.roofX1 - 24, railY - 4.6, 26, 4.4, 2, 'dark', 1.6);
+      ctx.save(); ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(A.roofX1 - 17, railY - 2.4, 2.2, 0, TAU); ctx.arc(A.roofX1 - 5, railY - 2.4, 2.2, 0, TAU); ctx.fill(); ctx.restore();
+      armEraRow(ctx, -L * 0.68, winY1 + 11, L * 0.32, 3, 15, 6, 'olive');
+    } else {
+      armTube(ctx, [[fwX0 + 12, winY0 + 1], [fwX0 + 12, winY1 - 1]], 2.3, 'std');
+      armTube(ctx, [[fwX0 + 26, winY0 + 1], [fwX0 + 26, winY1 - 1]], 2.3, 'std');
+    }
+    if (ar >= 5) {
+      armEraRow(ctx, A.roofX0 + 14, railY - 10.5, A.roofX1 - 26, 3, 15, 6.5, 'olive');
+      armEraRow(ctx, -L * 0.80, winY1 + 18.5, L * 0.36, 5, 15, 6.2, 'olive');
+      armPlate(ctx, -L * 0.82, by - 4.5, L * 1.16, 3.4, 1.2, 'dark', 1.4);
+      armHazard(ctx, -L * 0.82, winY1 + 25.5, 14, 4.2, '#e8b62a', '#151a26');
+      armHazard(ctx, L * 0.32, winY1 + 25.5, 14, 4.2, '#e8b62a', '#151a26');
+    }
+  }
+
+  /* ─────────────────────────── 차체 장갑: SPORT (승용·머슬·슈퍼) ───────────── */
+  function armBodySport(ctx, g, ar, t) {
+    var A = g.A, by = g.by, roofY = A.roofY, L = g.L, xr = g.xr, xf = g.xf;
+    var gr0 = A.glassRearX0, gr1 = A.glassRearX1;
+    var tone = ar >= 2 ? 'dark' : 'rust';
+    if (ar === 1) {
+      armPlate(ctx, A.windX1 + 4, A.hoodY - 3.6, (A.noseX - A.windX1) * 0.5, 3.6, 1.5, 'rust', 1.5);
+      armLouver(ctx, gr0, gr1, roofY + 3, 11, 3, 'rust', -2.5);
+      armPlate(ctx, -L * 0.62, by - 7, L * 1.24, 4, 1.5, 'rust', 1.4);
+      armPlate(ctx, xr + 2, A.tailTop - 2.5, 12, 3.4, 1.5, 'rust', 1.5);
+      return;
+    }
+    /* 루버(뒷유리·뒤 데크) — 스포츠카 특유의 낮은 슬랫 */
+    var lvN = ar === 2 ? 4 : (ar === 3 ? 5 : 6);
+    var lvH = ar === 2 ? 14 : (ar === 3 ? 17 : 19);
+    armLouver(ctx, gr0, gr1, roofY + (ar === 2 ? 1.5 : 0.5), lvH, lvN, tone, -3);
+    /* 루프 스트립 (슬림) */
+    armPlate(ctx, A.roofX0, roofY - (ar >= 4 ? 4.6 : 3.2), A.roofX1 - A.roofX0, 3.4, 1.5, tone, 1.6);
+    /* 보닛 벤트(루버) */
+    var hv0 = A.windX1 + (A.noseX - A.windX1) * 0.26, hv1 = A.windX1 + (A.noseX - A.windX1) * 0.62;
+    armLouver(ctx, hv0, hv1, A.hoodY - 2.6, ar >= 4 ? 6 : 4.4, ar >= 4 ? 3 : 2, tone, 0.8);
+    /* 펜더 립 (바퀴 아치) */
+    armFender(ctx, g.w0, g.wcy, g.R, tone, ar >= 4 ? 4.2 : 3.4);
+    armFender(ctx, g.w1, g.wcy, g.R, tone, ar >= 4 ? 4.2 : 3.4);
+    if (ar >= 3) {
+      /* 리어 윙 (로우) */
+      var wy = A.tailTop - (ar >= 5 ? 15 : (ar >= 4 ? 12 : 9.5));
+      armPlate(ctx, xr - 5, wy, 22, 3.6, 1.6, 'dark', 1.7);
+      if (ar >= 4) { armQuad(ctx, [[xr - 5, wy], [xr - 10, wy - 4], [xr - 10, wy + 3], [xr - 5, wy + 3.6]], 'dark', 1.6); armQuad(ctx, [[xr + 17, wy], [xr + 22, wy - 4], [xr + 22, wy + 3.8], [xr + 17, wy + 3.6]], 'dark', 1.6); }
+      armTube(ctx, [[xr + 8, wy + 3.4], [xr + 10, A.tailTop - 1]], 2.6, 'dark');
+      /* 루프 스쿱 (앞쪽 루프) */
+      armQuad(ctx, [[A.roofX1 - 20, roofY - 1], [A.roofX1 - 10, roofY - (ar >= 5 ? 9.5 : 7.5)], [A.roofX1 + 2, roofY - (ar >= 5 ? 8 : 6.2)], [A.roofX1 + 4, roofY - 1]], tone, 1.8);
+      /* 사이드 가드 블레이드 (도어 상단 얇게) */
+      armPlate(ctx, -L * 0.62, A.winY1 + 1, L * 0.52, 7.5, 2.2, tone, 1.8);
+      armPlate(ctx, 4, A.winY1 + 1, L * 0.56, 7.5, 2.2, tone, 1.8);
+      armRivets(ctx, -L * 0.60, -L * 0.14, A.winY1 + 4.6, 3, 1.3);
+      armRivets(ctx, 8, L * 0.56, A.winY1 + 4.6, 3, 1.3);
+    }
+    if (ar >= 4) {
+      /* 도어 ERA 슬림 3개 */
+      armEraRow(ctx, -L * 0.54, A.winY1 + 10, L * 0.40, 3, 14, 5.4, 'olive');
+      /* 디퓨저 핀 (후미 하단) — 3부위 후면과 별개로 상단 스포일러 립 */
+      armPlate(ctx, xr + 1, A.tailTop - 4, 14, 3.2, 1.4, 'dark', 1.5);
+    }
+    if (ar >= 5) {
+      /* 슬림 장갑 하이퍼: 루버 위 ERA + 루프 ERA + 윈드실드 경사 스트립 */
+      armEraRow(ctx, gr0 + 4, roofY - 7, gr1 - 6, 3, 15, 6, 'olive');
+      armEraRow(ctx, -L * 0.50, A.winY1 + 16.5, L * 0.36, 4, 14, 5.6, 'olive');
+      armQuad(ctx, [[A.windX0 + 2, roofY + 0.5], [A.windX1 - 1, A.hoodY - 2], [A.windX1 - 1, A.hoodY + 3], [A.windX0 + 5, roofY + 4]], 'dark', 1.9);
+      armHazard(ctx, -L * 0.62, A.winY1 + 9.2, 12, 4, '#e8b62a', '#151a26');
+    }
+  }
+
+  /* ─────────────────────────── 차체 장갑: OFFROAD (SUV·픽업·지프·험비·버기) ── */
+  function armBodyOffroad(ctx, g, ar, t) {
+    var A = g.A, by = g.by, L = g.L, xr = g.xr, xf = g.xf;
+    var roofY = A.roofY, rx0 = A.roofX0, rx1 = A.roofX1;
+    var isBuggy = (g.s === 'buggy');
+    if (isBuggy) { rx0 = -24; rx1 = 12; roofY = -46; }
+    var tone = ar <= 1 ? 'rust' : (ar >= 4 ? 'olive' : 'std');
+    var extra = isBuggy ? [0, 1, 2.5, 3.5, 4.5, 6] : [0, 2, 4, 6, 9, 15];
+    var topY = roofY - extra[ar];
+    if (ar === 1) {
+      armFender(ctx, g.w0, g.wcy, g.R, 'rust', 4.2); armFender(ctx, g.w1, g.wcy, g.R, 'rust', 4.2);
+      armTube(ctx, [[rx0 + 1, roofY + 1.4], [rx0 + 1, topY + 1.6], [rx1 - 1, topY + 1.6], [rx1 - 1, roofY + 1.4]], 3, 'rust');
+      armTube(ctx, [[rx0 + 1, (roofY + topY) / 2 + 0.6], [rx1 - 1, (roofY + topY) / 2 + 0.6]], 2.4, 'rust');
+      armPlate(ctx, A.windX1 - 4, A.hoodY - 4, 16, 4, 1.6, 'rust', 1.5);
+      armPlate(ctx, xr + 1, by - 12, 6, 14, 2, 'rust', 1.6);
+      return;
+    }
+    /* 롤 케이지 (지붕 위로 튀어나온 외장 바) + 루프 랙 */
+    var hx0 = rx0 + 2, hx1 = rx1 - 2, midX = (hx0 + hx1) / 2;
+    armTube(ctx, [[hx0, roofY + 3], [hx0, topY + 1.6], [hx1, topY + 1.6], [hx1, roofY + 3]], 4.2, tone);
+    armTube(ctx, [[midX, roofY + 2], [midX, topY + 1.6]], 3.4, tone);
+    if (ar >= 3) armTube(ctx, [[hx0, topY + 3.4], [midX, roofY + 3.2]], 2.8, tone);
+    /* 루프 랙 바스켓 */
+    var by0 = topY - (ar >= 5 ? 4.6 : 3.6);
+    armPlate(ctx, hx0 - 6, by0, (hx1 - hx0) + 12, 3.6, 1.8, tone, 1.8);
+    armSlats(ctx, hx0 - 2, hx1 + 2, by0 + 1.6, topY + 2.6, ar >= 4 ? 5 : 3, tone, 3);
+    armRivets(ctx, hx0 - 2, hx1 + 2, by0 + 1.8, 4, 1.4);
+    /* 펜더 플레어 (굵게) */
+    armFender(ctx, g.w0, g.wcy, g.R, tone, ar >= 4 ? 5.4 : 4.6);
+    armFender(ctx, g.w1, g.wcy, g.R, tone, ar >= 4 ? 5.4 : 4.6);
+    /* 보닛 가운데 플레이트 */
+    armPlate(ctx, A.windX1 + 2, A.hoodY - 4.6, (A.noseX - A.windX1) * 0.52, 4.6, 1.8, tone, 1.7);
+    /* 도어 상단 가드 */
+    armPlate(ctx, -L * 0.62, A.winY1 + 0.5, L * 0.40, 8.5, 2.2, tone, 1.9);
+    armPlate(ctx, -L * 0.16, A.winY1 + 0.5, L * 0.44, 8.5, 2.2, tone, 1.9);
+    armRivets(ctx, -L * 0.60, -L * 0.26, A.winY1 + 4.6, 3, 1.4);
+    armRivets(ctx, -L * 0.14, L * 0.24, A.winY1 + 4.6, 3, 1.4);
+    if (g.s === 'pickup') {
+      armPlate(ctx, A.bedX0, A.bedY - 4.6, A.bedX1 - A.bedX0, 4.6, 1.8, tone, 1.8);
+      armRivets(ctx, A.bedX0 + 4, A.bedX1 - 4, A.bedY - 2.4, 4, 1.4);
+    }
+    /* 창문 슬랫 가드 (Lv.3+) — 유리 앞에 세로 창살 */
+    if (ar >= 3 && !isBuggy && g.s !== 'jeep' && g.s !== 'humvee') {
+      var nb = ar >= 4 ? 3 : 2;
+      for (var i = 0; i < nb; i++) {
+        var bx = A.winX0 + 10 + (A.winX1 - A.winX0 - 20) * (nb === 1 ? 0.5 : i / (nb - 1));
+        armTube(ctx, [[bx, A.winY0 + 1], [bx, A.winY1 - 1]], 2.6, tone);
+      }
+    } else if (ar >= 3 && g.s === 'humvee') {
+      for (var j = 0; j < 4; j++) {
+        var bx2 = -56 + j * 26;
+        armTube(ctx, [[bx2, A.winY0 + 1], [bx2, A.winY1 - 1]], 2.6, tone);
+      }
+    }
+    if (ar >= 4) {
+      /* 루프 랙 라이트 바 + 도어 ERA */
+      armPlate(ctx, hx1 - 22, by0 - 4.4, 24, 4.2, 1.8, 'dark', 1.6);
+      ctx.save(); ctx.fillStyle = '#ffe27a'; ctx.beginPath(); ctx.arc(hx1 - 15, by0 - 2.4, 2.1, 0, TAU); ctx.arc(hx1 - 4, by0 - 2.4, 2.1, 0, TAU); ctx.fill(); ctx.restore();
+      armEraRow(ctx, -L * 0.44, A.winY1 + 10.5, L * 0.22, 3, 15, 6, 'olive');
+      armPlate(ctx, -L * 0.60, by - 6, L * 0.96, 4, 1.6, 'olive', 1.6);
+    }
+    if (ar >= 5) {
+      armEraRow(ctx, -L * 0.50, A.winY1 + 17.5, L * 0.26, 4, 15, 6.4, 'olive');
+      armEraRow(ctx, hx0 + 4, by0 - 10.5, hx1 - 20, 3, 15, 6.2, 'olive');
+      armHazard(ctx, -L * 0.60, by - 4.6, 14, 4, '#e8b62a', '#151a26');
+      if (g.s === 'pickup') armHazard(ctx, A.bedX1 - 16, A.bedY - 4.4, 14, 4, '#e8b62a', '#151a26');
+    }
+  }
+
+  /* ─────────────────────────── 차체 장갑: HEAVY (트럭·버스·소방차·화물) ─────── */
+  function armBodyHeavy(ctx, g, ar, t) {
+    var A = g.A, by = g.by, L = g.L, xr = g.xr, xf = g.xf;
+    var s = g.s, isBoxBody = (s === 'schoolbus' || s === 'firetruck');
+    var cx0 = A.cargoX0, cx1 = A.cargoX1, cTop = A.cargoTop, cBot = A.cargoBot;
+    var tone = ar >= 5 ? 'dark' : (ar >= 4 ? 'std' : 'std');
+    var roofY = A.roofY, rx0 = A.roofX0, rx1 = A.roofX1;
+    if (ar === 1) {
+      armPlate(ctx, rx0 + 2, roofY - 2.6, (rx1 - rx0) - 4, 4, 2, 'rust', 1.6);
+      armPlate(ctx, cx0 + 2, cBot - 4, (cx1 - cx0) - 4, 5, 1.6, 'rust', 1.6);
+      armWeld(ctx, cx0 + 12, cTop + 8, cx0 + 40, cBot - 12, 'rgba(190,130,70,.85)');
+      armWeld(ctx, cx1 - 14, cTop + 8, cx1 - 40, cBot - 12, 'rgba(190,130,70,.85)');
+      return;
+    }
+    /* 화물칸(또는 버스 차체) 측면 슬랫 빔 */
+    var slatTop = isBoxBody ? A.winY1 + 2 : cTop + 4;
+    var slatBot = cBot - 2;
+    var nSlat = clamp(Math.round((cx1 - cx0) / (ar >= 3 ? 26 : 36)), 3, ar >= 3 ? 8 : 5);
+    var slatW = ar >= 4 ? 5 : 4;
+    if (ar === 2) {
+      armPlate(ctx, cx0 + 1, cBot - 5, (cx1 - cx0) - 2, 6, 1.6, 'std', 1.8);
+      armSlats(ctx, cx0 + 14, cx1 - 14, slatTop + 8, slatBot - 4, Math.min(nSlat, 3), tone, 4);
+      armPlate(ctx, rx0 + 1, roofY - 3.4, (rx1 - rx0) - 2, 4.6, 2, 'std', 1.8);
+      armRivets(ctx, rx0 + 5, rx1 - 5, roofY - 1, 4, 1.4);
+      armPlate(ctx, A.windX1 - 10, A.hoodY - 4.5, (A.noseX - A.windX1) * 0.7, 4.5, 1.8, 'std', 1.7);
+      return;
+    }
+    /* Lv.3+: 공업용 빔 프레임 — 화물칸 상·하단 I빔 + 세로 슬랫 */
+    armPlate(ctx, cx0 + 1, cBot - 7, (cx1 - cx0) - 2, 8, 2, tone, 2.1);
+    armRivets(ctx, cx0 + 6, cx1 - 6, cBot - 3, Math.max(4, Math.round((cx1 - cx0) / 24)), 1.8);
+    armPlate(ctx, cx0 + 1, cTop + 1, (cx1 - cx0) - 2, isBoxBody ? 5 : 7, 2, tone, 2.1);
+    armRivets(ctx, cx0 + 6, cx1 - 6, cTop + (isBoxBody ? 3.5 : 4.5), Math.max(4, Math.round((cx1 - cx0) / 26)), 1.7);
+    armSlats(ctx, cx0 + 12, cx1 - 12, slatTop + 3, slatBot - 6, nSlat, tone, slatW);
+    if (ar >= 4) {
+      var midY = (slatTop + slatBot) / 2;
+      armPlate(ctx, cx0 + 4, midY - 2.5, (cx1 - cx0) - 8, 5, 1.6, tone, 1.8);
+      armRivets(ctx, cx0 + 10, cx1 - 10, midY, Math.max(4, Math.round((cx1 - cx0) / 28)), 1.6);
+      armHazard(ctx, cx0 + 4, cBot - 6.2, 22, 6, '#e8b62a', '#151a26');
+      armHazard(ctx, cx1 - 26, cBot - 6.2, 22, 6, '#e8b62a', '#151a26');
+    }
+    if (ar >= 5) {
+      armHazard(ctx, cx0 + 4, cTop + 1.4, 22, 5, '#e8b62a', '#151a26');
+      armHazard(ctx, cx1 - 26, cTop + 1.4, 22, 5, '#e8b62a', '#151a26');
+      var eraN = clamp(Math.round((cx1 - cx0) / 44), 3, 6);
+      armEraRow(ctx, cx0 + 12, slatBot - 16, cx1 - 26, eraN, (cx1 - cx0 - 44) / eraN - 4, 8, 'olive');
+    }
+    /* 캡(운전석) 루프 장갑 + 창살 + 문짝 상단 판 */
+    armRoofSeg(ctx, rx0 + 1, rx1 - 1, A, roofY - (ar >= 5 ? 5.2 : 3.6), ar >= 5 ? 5.2 : 4.4, tone, 1.9);
+    armRivets(ctx, rx0 + 6, rx1 - 6, roofY - 1.4, Math.max(3, Math.round((rx1 - rx0) / 22)), 1.5);
+    if (ar >= 5) {
+      armEraRow(ctx, rx0 + 8, roofY - 12, rx1 - 26, clamp(Math.round((rx1 - rx0) / 36), 2, 4), 16, 6.4, 'olive');
+      armEraRow(ctx, -L * 0.60, by - 22, L * 0.24, 3, 16, 6.4, 'olive');
+    }
+    /* 창살 (운전석 유리 앞 세로 바) */
+    var bars = ar >= 4 ? 4 : 3;
+    var wx0 = A.glassRearX0, wx1 = A.glassRearX1;
+    for (var i = 0; i < bars; i++) {
+      var bx = wx0 + (wx1 - wx0) * ((i + 0.5) / bars);
+      if (A.stackX != null && Math.abs(bx - A.stackX) < 6) continue;
+      armTube(ctx, [[bx, A.winY0 + 1], [bx, A.winY1 - 1]], ar >= 4 ? 3.2 : 2.7, tone);
+    }
+    if (ar >= 3) {
+      /* 캡 상단/하단 가로 프레임 */
+      armPlate(ctx, rx0 + 2, A.winY1 + 0.5, (rx1 - rx0) - 4, 6.4, 2, tone, 1.9);
+      armRivets(ctx, rx0 + 8, rx1 - 8, A.winY1 + 3.8, Math.max(3, Math.round((rx1 - rx0) / 24)), 1.4);
+    }
+    if (ar >= 4) {
+      armPlate(ctx, A.windX1 - 8, A.hoodY - 4.6, (A.noseX - A.windX1) * 0.8, 5, 2, tone, 1.8);
+    }
+  }
+
+  /* ─────────────────────────── 차체 장갑: MIL (장갑차·MLRS·탱크·슈퍼탱크) ───── */
+  function armBodyMil(ctx, g, ar, t) {
+    var A = g.A, by = g.by, L = g.L, xr = g.xr, xf = g.xf;
+    var roofY = A.roofY;
+    var tone = ar >= 5 ? 'dark' : (ar >= 3 ? 'olive' : 'std');
+    var hTop = A.winY0, hBot = A.winY1;
+    if (ar === 1) {
+      for (var i = 0; i < 3; i++) {
+        var x0 = xr + 18 + i * (g.L * 0.62);
+        armWeld(ctx, x0, roofY + 6, x0 + 28, by - 8, 'rgba(190,130,70,.85)');
+      }
+      armPlate(ctx, A.roofX0 + 4, roofY - 2.4, 60, 3.8, 1.8, 'rust', 1.6);
+      return;
+    }
+    /* 경사진 차체 측면 장갑판 (스커트 위 ~ 어깨선) */
+    var upY = roofY + 4, loY = A.skirt === 'track' ? roofY + 13 : (g.wTop - 6);
+    if (loY < upY + 12) loY = upY + 12;
+    if (ar === 2) {
+      armPlate(ctx, xr + 12, upY, (xf - 12) - (xr + 12), 12, 3, 'std', 2);
+      armRivets(ctx, xr + 18, xf - 18, upY + 6, Math.max(5, Math.round((xf - xr) / 24)), 1.6);
+      armQuad(ctx, [[A.noseX - 46, A.noseTop - 10], [A.noseX - 12, A.noseTop - 5], [A.noseX - 2, A.noseTop + 3], [A.noseX - 2, A.noseBot], [A.noseX - 40, A.noseBot], [A.noseX - 52, A.noseTop + 2]], 'std', 2);
+      return;
+    }
+    /* 경사 장갑: 앞 글라시스 + 측면 상단 + 데크 */
+    armQuad(ctx, [[A.noseX - 54, A.noseTop - 12], [A.noseX - 12, A.noseTop - 6], [A.noseX + 1, A.noseTop + 4], [A.noseX + 1, A.noseBot], [A.noseX - 42, A.noseBot], [A.noseX - 60, A.noseTop + 2]], tone, 2.3);
+    armRivets(ctx, A.noseX - 46, A.noseX - 8, A.noseBot - 5, 4, 1.7);
+    armPlate(ctx, xr + 10, upY, (xf - 10) - (xr + 10), loY - upY, 3, tone, 2.2);
+    armRivets(ctx, xr + 16, xf - 16, upY + 4.5, Math.max(5, Math.round((xf - xr) / 26)), 1.8);
+    armRivets(ctx, xr + 16, xf - 16, loY - 4.5, Math.max(5, Math.round((xf - xr) / 26)), 1.8);
+    /* 데크 (지붕) 장갑 — 발사관·포탑·안테나 구간은 피한다 */
+    var rd0 = A.roofX0 - 4, rd1 = A.roofX1 + 4;
+    if (A.roofAvoid) {
+      if (A.roofAvoid[0] > rd0) armPlate(ctx, rd0, roofY - (ar >= 4 ? 5 : 3.4), A.roofAvoid[0] - rd0, 4.4, 2, tone, 1.9);
+      if (A.roofAvoid[1] < rd1) armPlate(ctx, A.roofAvoid[1], roofY - (ar >= 4 ? 5 : 3.4), rd1 - A.roofAvoid[1], 4.4, 2, tone, 1.9);
+    } else armPlate(ctx, rd0, roofY - (ar >= 4 ? 5 : 3.4), rd1 - rd0, 4.4, 2, tone, 1.9);
+    /* 측면 경계 이음선 */
+    ctx.save(); ctx.strokeStyle = 'rgba(8,12,22,.55)'; ctx.lineWidth = 1.8;
+    var seams = Math.max(2, Math.round((xf - xr) / 70));
+    for (var k = 1; k < seams; k++) { var sx = xr + (xf - xr) * (k / seams); ctx.beginPath(); ctx.moveTo(sx, upY + 2); ctx.lineTo(sx, loY - 2); ctx.stroke(); }
+    ctx.restore();
+    if (ar >= 4) {
+      /* 슬랫 케이지 (측면 격자) + ERA 블록 */
+      var cageX0 = xr + 14, cageX1 = xf - 18, cageY0 = upY - 2, cageY1 = loY + 2;
+      var nBar = clamp(Math.round((cageX1 - cageX0) / 22), 6, 11);
+      for (var b = 0; b <= nBar; b++) {
+        var bx = cageX0 + (cageX1 - cageX0) * (b / nBar);
+        armTube(ctx, [[bx, cageY0], [bx, cageY1]], 2.3, tone);
+      }
+      armTube(ctx, [[cageX0, cageY0], [cageX1, cageY0]], 2.6, tone);
+      armEraRow(ctx, xr + 20, upY + 2, xf - 36, clamp(Math.round((xf - xr) / 52), 3, 6), 20, 7.4, 'olive');
+    }
+    if (ar >= 5) {
+      var eraN = clamp(Math.round((xf - xr) / 42), 4, 7);
+      if (A.roofAvoid) {
+        if (A.roofAvoid[0] > A.roofX0) armEraRow(ctx, A.roofX0 - 2, roofY - 12.5, A.roofAvoid[0] - 6, Math.max(1, Math.round((A.roofAvoid[0] - A.roofX0) / 38)), 16, 7, 'olive');
+        if (A.roofAvoid[1] < A.roofX1) armEraRow(ctx, A.roofAvoid[1] + 2, roofY - 12.5, A.roofX1, Math.max(1, Math.round((A.roofX1 - A.roofAvoid[1]) / 38)), 16, 7, 'olive');
+      }
+      armEraRow(ctx, xr + 22, upY - 9.4, xf - 38, eraN, 20, 7, 'olive');
+      armHazard(ctx, xr + 12, loY - 8, 20, 5.4, '#e8b62a', '#151a26');
+      armHazard(ctx, xf - 32, loY - 8, 20, 5.4, '#e8b62a', '#151a26');
+    }
+  }
+
   function drawArmorBody(ctx, v, ar, t) {
     ar = clamp(Math.floor(ar || 0), 0, 5);
     if (ar <= 0) return;
-    var s = v.shape;
-    if (ART_MOTOS[s]) return;
-    var L = v.len / 2, by = v.axleY + 5;
-    var roofY = roofYOfArt(v);
-    var H = Math.max(20, by - roofY);
-    var xr = -L + 2, xf = L - 2;
-    var isTank = (s === 'tank' || s === 'supertank' || s === 'apc' || s === 'mlrs');
-    var isBus = (s === 'schoolbus' || s === 'firetruck' || s === 'miltruck' || s === 'bigtruck');
-    var wX0 = -v.wb / 2, wX1 = v.wb / 2, wTop = v.axleY + v.restExt - v.wheelR;
-    var winY0 = roofY + H * 0.12, winY1 = roofY + H * 0.42;
-    var winX0 = -L * 0.60, winX1 = isBus ? L * 0.46 : L * 0.10;
-    /* Lv.2부터는 이전 단계의 조잡한 철판을 상위 장갑이 덮으므로 레벨별 조합을 깔끔하게 유지한다 */
-    if (ar === 0) return;
+    if (ART_MOTOS[v.shape]) return;
+    var g = armGeom(v);
+    if (!g) return;
+    if (g.cls === 'mini') armBodyMini(ctx, g, ar, t);
+    else if (g.cls === 'sport') armBodySport(ctx, g, ar, t);
+    else if (g.cls === 'offroad') armBodyOffroad(ctx, g, ar, t);
+    else if (g.cls === 'heavy') armBodyHeavy(ctx, g, ar, t);
+    else armBodyMil(ctx, g, ar, t);
+  }
 
-    if (ar >= 1) {
-      if (!isTank) {
-        /* Lv.1: 창문 X자 보강 스트랩 (Lv.2+는 철판·창살로 대체) */
-        var xs = [winX0, isBus ? L * 0.12 : -L * 0.16];
-        var xw = isBus ? L * 0.28 : L * 0.34;
-        for (var gi = 0; gi < (ar === 1 ? 2 : 0); gi++) {
-          var gx0 = xs[gi], gx1 = Math.min(winX1, gx0 + xw);
-          if (gx1 - gx0 < 8) continue;
-          ctx.save();
-          ctx.strokeStyle = '#070b14'; ctx.lineWidth = 6.2; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(gx0, winY0 + 1); ctx.lineTo(gx1, winY1); ctx.moveTo(gx1, winY0 + 1); ctx.lineTo(gx0, winY1); ctx.stroke();
-          ctx.strokeStyle = '#aab8ce'; ctx.lineWidth = 3.1;
-          ctx.beginPath(); ctx.moveTo(gx0, winY0 + 1); ctx.lineTo(gx1, winY1); ctx.moveTo(gx1, winY0 + 1); ctx.lineTo(gx0, winY1); ctx.stroke();
-          ctx.restore();
-          armRivets(ctx, gx0, gx1, winY0 + 1, 2, 1.6); armRivets(ctx, gx0, gx1, winY1, 2, 1.6);
-        }
-      } else {
-        for (var di = 0; di < 2; di++) {
-          var dx = -L * 0.55 + di * L * 0.52;
-          ctx.save(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 6.4; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(dx, roofY + H * 0.2); ctx.lineTo(dx + L * 0.34, by - 4); ctx.stroke();
-          ctx.strokeStyle = '#93a2b8'; ctx.lineWidth = 3.2; ctx.stroke(); ctx.restore();
-        }
-      }
-      /* 루프 잡기 스트랩 (Lv.1 전용 조잡 외형) · 앞 범퍼 판자 · 측면 하단 스크랩 철판 · 뒤 판자 */
-      if (ar === 1) {
-        armPlate(ctx, -L * 0.46, roofY - 1.5, L * 0.70, 4, 2, 'rust', 1.6);
-        ctx.save();
-        var pg = ctx.createLinearGradient(0, by - H * 0.44, 0, by + 8);
-        pg.addColorStop(0, '#c99257'); pg.addColorStop(0.5, '#9a6a3a'); pg.addColorStop(1, '#6d4722');
-        ctx.fillStyle = pg; rr(ctx, xf - 8, by - H * 0.44, 12, H * 0.44 + 10, 2); ctx.fill();
-        ctx.strokeStyle = '#2e1c0c'; ctx.lineWidth = 1.8; ctx.stroke();
-        ctx.strokeStyle = 'rgba(60,36,14,.55)'; ctx.lineWidth = 1;
-        for (var pl = 0; pl < 3; pl++) { var py2 = by - H * 0.44 + 5 + pl * 7; ctx.beginPath(); ctx.moveTo(xf - 6, py2); ctx.lineTo(xf + 2, py2 + 1.5); ctx.stroke(); }
-        ctx.restore();
-        armPlate(ctx, xf - 11, by - H * 0.30, 6, 12, 2, 'std', 1.6);
-        armRivets(ctx, xf - 2, xf - 2, by - H * 0.34, 1, 1.7);
-        armPlate(ctx, -L * 0.86, by - 14, L * 0.64, 15, 3, 'rust', 2);
-        armRivets(ctx, -L * 0.82, -L * 0.28, by - 7, 4, 1.7);
-        ctx.save(); ctx.fillStyle = '#8f5f30'; rr(ctx, xr + 2, by - 11, L * 0.22, 12, 2); ctx.fill();
-        ctx.strokeStyle = '#2e1c0c'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.restore();
-        armPlate(ctx, xr - 7, by - H * 0.34, 8, H * 0.34 + 7, 2, 'std', 1.8);
-      }
+  /* ══ 3부위 장갑(전면·측면·후면) — 차종별 맞춤 장착 ═══════════════════════ */
+  function drawArmor3(ctx, v, st, t, c) {
+    var c3 = c || S.car;
+    if (!c3 || !c3.armorDur || !c3.armorLv) return;
+    var lv = c3.armorLv, dur = c3.armorDur, mx = c3.armorMax || {}, hit = c3.armorHit || {};
+    var s = v.shape;
+    if (ART_MOTOS[s]) {
+      armMoto3(ctx, v, lv, dur, mx, hit);
+      return;
     }
-    if (ar >= 2) {
-      /* Lv.2: 문짝·펜더·뒷패널을 덮는 용접 철판 + 묵직한 앞 범퍼 가드 */
-      armPlate(ctx, -L * 0.90, roofY + H * 0.45, L * 0.42, H * 0.55 + 5, 5, 'std', 2.2);
-      armPlate(ctx, -L * 0.45, roofY + H * 0.45, L * 0.80, H * 0.55 + 5, 5, 'std', 2.2);
-      armWeld(ctx, -L * 0.88, roofY + H * 0.48, -L * 0.50, roofY + H * 0.48);
-      armWeld(ctx, -L * 0.43, roofY + H * 0.48, L * 0.33, roofY + H * 0.48);
-      armRivets(ctx, -L * 0.86, -L * 0.50, by + 0.5, 4, 1.8);
-      armRivets(ctx, -L * 0.42, L * 0.31, by + 0.5, 6, 1.8);
-      armPlate(ctx, L * 0.34, roofY + H * 0.14, L * 0.54, H * 0.30, 4, 'std', 2);
-      armWeld(ctx, L * 0.40, roofY + H * 0.16, L * 0.84, roofY + H * 0.16);
-      if (isTank) {
-        armPlate(ctx, -L * 0.90, by - 3, L * 1.80, 10, 3, 'std', 2);
-      } else {
-        [-1, 1].forEach(function (sd) {
-          var cxw = sd > 0 ? wX1 : wX0;
-          armPlate(ctx, cxw - v.wheelR - 5, wTop - 1, v.wheelR * 2 + 10, 10, 4, 'std', 1.9);
-          armRivets(ctx, cxw - v.wheelR + 1, cxw + v.wheelR - 1, wTop + 4, 3, 1.5);
-        });
-      }
-      armPlate(ctx, -L * 0.60, roofY - 4, L * 0.96, 6.5, 3, 'std', 2);
-      armRivets(ctx, -L * 0.54, L * 0.30, roofY - 1, 5, 1.5);
-      if (!isTank && ar === 2) {
-        ctx.save(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 5; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(winX0, (winY0 + winY1) / 2); ctx.lineTo(winX1, (winY0 + winY1) / 2); ctx.stroke();
-        ctx.strokeStyle = '#aab8ce'; ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore();
-      }
-      armPlate(ctx, xf - 3, by - H * 0.50, 13, H * 0.50 + 11, 3, 'dark', 2.4);
-      ctx.save(); ctx.fillStyle = '#8d9bb2'; ctx.strokeStyle = '#070b14'; ctx.lineWidth = 1.8;
-      rr(ctx, xf + 6, by - H * 0.46, 5, H * 0.5 + 6, 2); ctx.fill(); ctx.stroke(); ctx.restore();
-      armRivets(ctx, xf + 1, xf + 6, by - H * 0.40, 2, 1.7);
-      armRivets(ctx, xf + 1, xf + 6, by - H * 0.05, 2, 1.7);
-      armPlate(ctx, xr - 8, by - H * 0.42, 10, H * 0.42 + 9, 3, 'dark', 2.2);
+    var g = armGeom(v);
+    if (!g) return;
+    if (lv.side > 0 && dur.side > 0) {
+      var sd = 1 - clamp(dur.side / Math.max(1, mx.side), 0, 1);
+      if (g.cls === 'mini') armPartSideMini(ctx, g, lv.side, sd, hit.side || 0);
+      else if (g.cls === 'sport') armPartSideSport(ctx, g, lv.side, sd, hit.side || 0);
+      else if (g.cls === 'offroad') armPartSideOffroad(ctx, g, lv.side, sd, hit.side || 0);
+      else if (g.cls === 'heavy') armPartSideHeavy(ctx, g, lv.side, sd, hit.side || 0);
+      else armPartSideMil(ctx, g, lv.side, sd, hit.side || 0);
     }
-    if (ar >= 3) {
-      /* Lv.3: 차체 전체를 감싸는 리벳 철갑 플레이트 + 창문 쇠창살 + 전면 불바/스파이크 범퍼 */
-      armPlate(ctx, -L * 0.92, winY1 - 1, L * 1.82, by - winY1 + 7, 6, 'mil', 2.4);
-      armRivets(ctx, -L * 0.88, L * 0.86, winY1 + 5, Math.max(4, Math.round(v.len / 26)), 1.9);
-      armRivets(ctx, -L * 0.88, L * 0.86, by + 1, Math.max(4, Math.round(v.len / 26)), 1.9);
-      ctx.save(); ctx.strokeStyle = 'rgba(8,12,22,.55)'; ctx.lineWidth = 1.8;
-      [-L * 0.30, L * 0.30].forEach(function (sx) { ctx.beginPath(); ctx.moveTo(sx, winY1 + 1); ctx.lineTo(sx, by + 4); ctx.stroke(); }); ctx.restore();
-      armPlate(ctx, -L * 0.88, roofY - 6, L * 1.66, 8, 3, 'mil', 2.4);
-      armRivets(ctx, -L * 0.82, L * 0.72, roofY - 2, Math.max(4, Math.round(v.len / 30)), 1.7);
-      armPlate(ctx, L * 0.36, roofY + H * 0.14, L * 0.52, H * 0.32, 4, 'mil', 2.2);
-      armPlate(ctx, -L * 0.92, roofY + 1, L * 0.38, H * 0.30, 4, 'mil', 2.2);
-      if (!isTank) {
-        var bars = isBus ? 5 : 4;
-        for (var bi2 = 0; bi2 < bars; bi2++) {
-          var bx2 = winX0 + (winX1 - winX0) * ((bi2 + 0.5) / bars);
-          ctx.save(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 5.4; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(bx2, winY0 - 1); ctx.lineTo(bx2, winY1 + 1); ctx.stroke();
-          ctx.strokeStyle = '#b9c6d9'; ctx.lineWidth = 2.6; ctx.stroke(); ctx.restore();
-        }
-        ctx.save(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 5.2; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(winX0 - 2, winY0 + (winY1 - winY0) * 0.5); ctx.lineTo(winX1 + 2, winY0 + (winY1 - winY0) * 0.5); ctx.stroke();
-        ctx.strokeStyle = '#b9c6d9'; ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore();
-      }
-      armPlate(ctx, xf - 4, by - H * 0.52, 10, H * 0.52 + 12, 3, 'dark', 2.4);
-      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#070b14'; ctx.lineWidth = 8;
-      ctx.beginPath(); ctx.moveTo(xf + 4, by - H * 0.44); ctx.lineTo(xf + 11, by - H * 0.44); ctx.lineTo(xf + 11, by - H * 0.06); ctx.lineTo(xf + 4, by - H * 0.06); ctx.moveTo(xf + 5, by - H * 0.25); ctx.lineTo(xf + 11, by - H * 0.25); ctx.stroke();
-      ctx.strokeStyle = '#9eacbf'; ctx.lineWidth = 4.2;
-      ctx.beginPath(); ctx.moveTo(xf + 4, by - H * 0.44); ctx.lineTo(xf + 11, by - H * 0.44); ctx.lineTo(xf + 11, by - H * 0.06); ctx.lineTo(xf + 4, by - H * 0.06); ctx.moveTo(xf + 5, by - H * 0.25); ctx.lineTo(xf + 11, by - H * 0.25); ctx.stroke();
-      ctx.restore();
-      for (var sk = 0; sk < 4; sk++) armSpike(ctx, xf + 11, by - H * 0.44 + (H * 0.38) * (sk / 3), 7, 4.0, 1);
-      armPlate(ctx, xr - 9, by - H * 0.46, 10, H * 0.46 + 9, 3, 'dark', 2.2);
-      armSpike(ctx, xr - 9, by - H * 0.30, 10, 4, -1); armSpike(ctx, xr - 9, by - H * 0.10, 10, 4, -1);
+    if (lv.front > 0 && dur.front > 0) {
+      var fd = 1 - clamp(dur.front / Math.max(1, mx.front), 0, 1);
+      if (g.cls === 'mini') armPartFrontMini(ctx, g, lv.front, fd, hit.front || 0);
+      else if (g.cls === 'sport') armPartFrontSport(ctx, g, lv.front, fd, hit.front || 0);
+      else if (g.cls === 'offroad') armPartFrontOffroad(ctx, g, lv.front, fd, hit.front || 0);
+      else if (g.cls === 'heavy') armPartFrontHeavy(ctx, g, lv.front, fd, hit.front || 0);
+      else armPartFrontMil(ctx, g, lv.front, fd, hit.front || 0);
     }
-    if (ar >= 4) {
-      /* Lv.4: 군용 슬랫(격자) 장갑 + 측면 두꺼운 장갑 스커트 + 전면 대형 가시 램 */
-      armPlate(ctx, -L * 0.92, winY1 - 2, L * 1.84, by - winY1 + 8, 6, 'olive', 2.5);
-      armRivets(ctx, -L * 0.88, L * 0.86, by + 2, Math.max(4, Math.round(v.len / 28)), 1.9);
-      armPlate(ctx, -L * 0.90, roofY - 8, L * 1.72, 9, 3, 'olive', 2.5);
-      armRivets(ctx, -L * 0.84, L * 0.74, roofY - 3.5, Math.max(4, Math.round(v.len / 30)), 1.7);
-      armPlate(ctx, -L * 0.90, roofY + 1, L * 0.46, H * 0.28, 4, 'olive', 2.2);
-      armPlate(ctx, isBus ? L * 0.22 : L * 0.06, roofY + 1, isBus ? L * 0.42 : L * 0.30, H * 0.28, 4, 'olive', 2.2);
-      if (!isTank) {
-        ctx.save(); ctx.fillStyle = '#0b1220';
-        rr(ctx, winX0 + L * 0.08, winY0 + 2, L * 0.26, Math.max(4, (winY1 - winY0) * 0.42), 2); ctx.fill();
-        ctx.fillStyle = 'rgba(120,220,255,.75)'; ctx.fillRect(winX0 + L * 0.10, winY0 + 2 + Math.max(4, (winY1 - winY0) * 0.42) * 0.45, L * 0.22, 1.8);
-        ctx.restore();
-      }
-      armPlate(ctx, -L * 0.90, by - 4, L * 1.80, 14, 4, 'olive', 2.6);
-      armRivets(ctx, -L * 0.86, L * 0.86, by + 3, Math.max(5, Math.round(v.len / 24)), 1.8);
-      var sx0 = -L * 0.90, sx1 = L * 0.86, sy0 = roofY + H * 0.26, sy1 = by + 9;
-      ctx.save(); ctx.lineCap = 'round';
-      ctx.strokeStyle = '#070b14'; ctx.lineWidth = 5.4;
-      ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy0); ctx.moveTo(sx0, sy1); ctx.lineTo(sx1, sy1); ctx.stroke();
-      var nSlat = clamp(Math.round(v.len / 22), 6, 12);
-      for (var sl = 0; sl <= nSlat; sl++) { var sx = sx0 + (sx1 - sx0) * (sl / nSlat); ctx.beginPath(); ctx.moveTo(sx, sy0 - 3); ctx.lineTo(sx - 3, sy1 + 3); ctx.stroke(); }
-      ctx.strokeStyle = '#7e917f'; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.moveTo(sx0, sy0); ctx.lineTo(sx1, sy0); ctx.moveTo(sx0, sy1); ctx.lineTo(sx1, sy1); ctx.stroke();
-      for (var sl2 = 0; sl2 <= nSlat; sl2++) { var sx2 = sx0 + (sx1 - sx0) * (sl2 / nSlat); ctx.beginPath(); ctx.moveTo(sx2, sy0 - 3); ctx.lineTo(sx2 - 3, sy1 + 3); ctx.stroke(); }
-      ctx.fillStyle = '#4a5668';
-      for (var so = 0; so <= nSlat; so += 2) { var sox = sx0 + (sx1 - sx0) * (so / nSlat); ctx.fillRect(sox - 2, sy0 - 5, 4, 5); ctx.fillRect(sox - 2, sy1, 4, 5); }
-      ctx.restore();
-      ctx.save();
-      var rg = ctx.createLinearGradient(xf - 4, 0, xf + 16, 0);
-      rg.addColorStop(0, '#b7c4d8'); rg.addColorStop(0.45, '#7a8a9f'); rg.addColorStop(1, '#333d4f');
-      ctx.fillStyle = rg;
-      ctx.beginPath();
-      ctx.moveTo(xf - 6, by - H * 0.54); ctx.lineTo(xf + 10, by - H * 0.48); ctx.lineTo(xf + 13, by - H * 0.08); ctx.lineTo(xf + 8, by + 10); ctx.lineTo(xf - 6, by + 7); ctx.closePath();
-      ctx.fill(); ctx.strokeStyle = '#070b14'; ctx.lineWidth = 2.8; ctx.lineJoin = 'round'; ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(xf - 2, by - H * 0.50, 10, 3);
-      armHazard(ctx, xf + 1, by - H * 0.16, 10, 6, '#e8b62a', '#151a26');
-      ctx.restore();
-      for (var rs = 0; rs < 4; rs++) armSpike(ctx, xf + 10, by - H * 0.44 + (H * 0.40) * (rs / 3), 7, 4.2, 1);
-      armRivets(ctx, xf - 4, xf - 4, by - H * 0.40, 1, 2.1); armRivets(ctx, xf - 4, xf - 4, by - H * 0.06, 1, 2.1);
-      ctx.save(); ctx.strokeStyle = '#2c3444'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(xf - L * 0.30, by - H * 0.50); ctx.lineTo(xf + 4, by - H * 0.34); ctx.stroke();
-      ctx.strokeStyle = '#c9d4e4'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
-      armPlate(ctx, xr - 10, by - H * 0.50, 11, H * 0.50 + 11, 3, 'olive', 2.4);
-      armSpike(ctx, xr - 10, by - H * 0.36, 12, 4.6, -1); armSpike(ctx, xr - 10, by - H * 0.14, 12, 4.6, -1);
-    }
-    if (ar >= 5) {
-      /* Lv.5: 전체 풀 철갑 + 반응 장갑 블록(ERA) + 전면 초대형 좀비 분쇄 쐐기/도저 램 */
-      armPlate(ctx, -L * 0.94, winY1 - 3, L * 1.88, by - winY1 + 9, 7, 'dark', 2.8);
-      armRivets(ctx, -L * 0.90, L * 0.88, winY1 + 4, Math.max(5, Math.round(v.len / 24)), 2);
-      armRivets(ctx, -L * 0.90, L * 0.88, by + 2, Math.max(5, Math.round(v.len / 24)), 2);
-      armPlate(ctx, -L * 0.92, roofY - 7, L * 1.76, 10, 4, 'dark', 2.7);
-      var nEraRoof = clamp(Math.round(v.len / 46), 3, 6);
-      for (var er = 0; er < nEraRoof; er++) {
-        var ex = -L * 0.80 + (L * 1.44) * (er / Math.max(1, nEraRoof - 1)) - 9;
-        ctx.save(); ctx.fillStyle = armSteel(ctx, roofY - 17, roofY - 7, 'olive');
-        rr(ctx, ex, roofY - 17, 18, 10, 2.5); ctx.fill();
-        ctx.strokeStyle = '#070b14'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#e8b62a'; ctx.fillRect(ex + 2, roofY - 15.4, 14, 2.2);
-        ctx.restore();
-      }
-      armPlate(ctx, -L * 0.94, roofY - 2, L * 0.60, H * 0.34, 5, 'dark', 2.6);
-      armPlate(ctx, L * 0.24, roofY - 2, L * 0.66, H * 0.34, 5, 'dark', 2.6);
-      ctx.save();
-      ctx.fillStyle = '#070b12'; rr(ctx, -L * 0.32, winY0 + 1, L * 0.52, Math.max(5, H * 0.14), 2.5); ctx.fill();
-      ctx.fillStyle = 'rgba(120,220,255,.8)'; ctx.fillRect(-L * 0.30, winY0 + 2 + Math.max(5, H * 0.14) * 0.42, L * 0.48, 1.8);
-      ctx.strokeStyle = '#b7c4d8'; ctx.lineWidth = 1.6; ctx.strokeRect(-L * 0.32, winY0 + 1, L * 0.52, Math.max(5, H * 0.14));
-      ctx.restore();
-      var nEra = clamp(Math.round(v.len / 44), 4, 8);
-      for (var row = 0; row < 2; row++) {
-        for (var eb = 0; eb < nEra; eb++) {
-          var bx = -L * 0.86 + (L * 1.56) * (eb / nEra) + 2;
-          var bw = (L * 1.56) / nEra - 4;
-          var byy = winY1 + 5 + row * 13;
-          if (byy + 10 > by + 4) continue;
-          var eg = ctx.createLinearGradient(0, byy, 0, byy + 11);
-          eg.addColorStop(0, row === 0 ? '#a8b890' : '#889878'); eg.addColorStop(0.5, '#5d6c50'); eg.addColorStop(1, '#2c3626');
-          ctx.fillStyle = eg; rr(ctx, bx, byy, bw, 11, 2.5); ctx.fill();
-          ctx.strokeStyle = '#060a12'; ctx.lineWidth = 2; ctx.stroke();
-          ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.fillRect(bx + 2, byy + 1.6, Math.max(0, bw - 4), 2);
-          ctx.fillStyle = '#e8b62a'; ctx.fillRect(bx + bw * 0.40, byy - 1.4, 3.4, 4);
-        }
-      }
-      armPlate(ctx, -L * 0.94, by - 6, L * 1.88, 17, 4, 'dark', 2.8);
-      armRivets(ctx, -L * 0.90, L * 0.90, by + 4, Math.max(5, Math.round(v.len / 22)), 1.9);
-      armHazard(ctx, -L * 0.90, by + 1, 20, 6, '#e8b62a', '#141926');
-      armHazard(ctx, L * 0.90 - 20, by + 1, 20, 6, '#e8b62a', '#141926');
-      ctx.save();
-      var wg = ctx.createLinearGradient(xf - 10, 0, xf + 22, 0);
-      wg.addColorStop(0, '#c9d6e8'); wg.addColorStop(0.30, '#8897ad'); wg.addColorStop(0.65, '#4b576e'); wg.addColorStop(1, '#232b3c');
-      ctx.fillStyle = wg;
-      ctx.beginPath();
-      ctx.moveTo(xf - 10, by - H * 0.62); ctx.lineTo(xf + 14, by - H * 0.56); ctx.lineTo(xf + 19, by - H * 0.10); ctx.lineTo(xf + 14, by + 15); ctx.lineTo(xf - 10, by + 9); ctx.closePath();
-      ctx.fill(); ctx.strokeStyle = '#060a12'; ctx.lineWidth = 3.2; ctx.lineJoin = 'round'; ctx.stroke();
-      ctx.strokeStyle = 'rgba(10,14,24,.65)'; ctx.lineWidth = 2.2;
-      [0.22, 0.5, 0.76].forEach(function (rv) {
-        ctx.beginPath(); ctx.moveTo(xf - 4, by - H * 0.58 + H * 0.62 * rv); ctx.lineTo(xf + 13, by - H * 0.52 + H * 0.58 * rv); ctx.stroke();
-      });
-      ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(xf - 4, by - H * 0.58, 15, 3.4);
-      armHazard(ctx, xf + 2, by - H * 0.24, 14, 7, '#e8b62a', '#141926');
-      ctx.restore();
-      for (var wt = 0; wt < 5; wt++) armSpike(ctx, xf + 14, by - H * 0.52 + (H * 0.60) * (wt / 4), 8, 5, 1);
-      ctx.save();
-      [0.34, 0.66].forEach(function (py) {
-        ctx.lineCap = 'round';
-        ctx.strokeStyle = '#070b14'; ctx.lineWidth = 6.4;
-        ctx.beginPath(); ctx.moveTo(xf - L * 0.36, by - H * py); ctx.lineTo(xf + 2, by - H * (py - 0.08)); ctx.stroke();
-        ctx.strokeStyle = '#c9d4e4'; ctx.lineWidth = 3.2; ctx.stroke();
-        ctx.strokeStyle = '#070b14'; ctx.lineWidth = 8;
-        ctx.beginPath(); ctx.moveTo(xf - L * 0.16, by - H * (py - 0.04)); ctx.lineTo(xf + 2, by - H * (py - 0.08)); ctx.stroke();
-        ctx.strokeStyle = '#8f9cb3'; ctx.lineWidth = 4.4; ctx.stroke();
-      });
-      ctx.restore();
-      armPlate(ctx, xr - 12, by - H * 0.56, 13, H * 0.56 + 13, 3, 'dark', 2.6);
-      armSpike(ctx, xr - 12, by - H * 0.42, 14, 5.2, -1); armSpike(ctx, xr - 12, by - H * 0.20, 14, 5.2, -1); armSpike(ctx, xr - 12, by - 1, 13, 4.6, -1);
-      ctx.save(); ctx.fillStyle = armSteel(ctx, by - H * 0.36, by - H * 0.20, 'olive');
-      rr(ctx, xr - 16, by - H * 0.36, 8, H * 0.18, 2); ctx.fill(); ctx.strokeStyle = '#060a12'; ctx.lineWidth = 1.8; ctx.stroke(); ctx.restore();
+    if (lv.rear > 0 && dur.rear > 0) {
+      var rd = 1 - clamp(dur.rear / Math.max(1, mx.rear), 0, 1);
+      if (g.cls === 'mini') armPartRearMini(ctx, g, lv.rear, rd, hit.rear || 0);
+      else if (g.cls === 'sport') armPartRearSport(ctx, g, lv.rear, rd, hit.rear || 0);
+      else if (g.cls === 'offroad') armPartRearOffroad(ctx, g, lv.rear, rd, hit.rear || 0);
+      else if (g.cls === 'heavy') armPartRearHeavy(ctx, g, lv.rear, rd, hit.rear || 0);
+      else armPartRearMil(ctx, g, lv.rear, rd, hit.rear || 0);
     }
   }
+  function armMoto3(ctx, v, lv, dur, mx, hit) {
+    /* 이륜차(구 아트)용 기존 소형 장갑 */
+    var geom;
+    if (v.shape === 'moto') geom = { front: { x: 28, top: -26, bot: 4, w: 6 }, side: { x0: -28, x1: 14, y: 2, h: 7 }, rear: { x: -52, top: -16, bot: 10, w: 6 } };
+    else if (v.shape === 'bike') geom = { front: { x: 34, top: -14, bot: 6, w: 5 }, side: { x0: -24, x1: 14, y: 2, h: 6 }, rear: { x: -42, top: -12, bot: 8, w: 5 } };
+    else geom = { front: { x: 38, top: -12, bot: 6, w: 6 }, side: { x0: -34, x1: 22, y: 3, h: 8 }, rear: { x: -46, top: -14, bot: 10, w: 6 } };
+    if (lv.side > 0 && dur.side > 0) { var sd = 1 - clamp(dur.side / Math.max(1, mx.side), 0, 1); drawArmorPlate(ctx, geom.side.x0, geom.side.y, geom.side.x1 - geom.side.x0, geom.side.h, lv.side, sd, false, hit.side || 0); }
+    if (lv.front > 0 && dur.front > 0) { var fd = 1 - clamp(dur.front / Math.max(1, mx.front), 0, 1); drawArmorPlate(ctx, geom.front.x, geom.front.top, geom.front.w, geom.front.bot - geom.front.top, lv.front, fd, true, hit.front || 0); }
+    if (lv.rear > 0 && dur.rear > 0) { var rd = 1 - clamp(dur.rear / Math.max(1, mx.rear), 0, 1); drawArmorPlate(ctx, geom.rear.x, geom.rear.top, geom.rear.w, geom.rear.bot - geom.rear.top, lv.rear, rd, true, hit.rear || 0); }
+  }
+  function drawArmorPlate(ctx, x, y, w, h, lvl, dmg, vertical, flash) {
+    if (w <= 0 || h <= 0) return;
+    var g = ctx.createLinearGradient(0, y, 0, y + h);
+    g.addColorStop(0, '#eaf1fb'); g.addColorStop(0.45, '#9aa7be'); g.addColorStop(1, '#4c566c');
+    ctx.fillStyle = g; rr(ctx, x, y, w, h, 3); ctx.fill();
+    ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    if (vertical) {
+      for (var yy = y + 7; yy < y + h - 4; yy += 11) { ctx.beginPath(); ctx.arc(x + 2.8, yy, 1.4, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(x + w - 2.8, yy, 1.4, 0, TAU); ctx.fill(); }
+    } else {
+      for (var xx = x + 9; xx < x + w - 6; xx += 18) { ctx.beginPath(); ctx.arc(xx, y + 3.2, 1.4, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.arc(xx, y + h - 3.2, 1.4, 0, TAU); ctx.fill(); }
+    }
+    if (lvl >= 4) { ctx.fillStyle = 'rgba(255,208,90,.85)'; ctx.fillRect(x + 1, y + h * 0.42, w - 2, 2.4); }
+    if (dmg > 0.28) {
+      ctx.strokeStyle = 'rgba(10,12,22,.85)'; ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.moveTo(x + w * 0.28, y + 1); ctx.lineTo(x + w * 0.5, y + h * 0.36); ctx.lineTo(x + w * 0.3, y + h * 0.62); ctx.stroke();
+      if (dmg > 0.58) { ctx.beginPath(); ctx.moveTo(x + w * 0.72, y + h); ctx.lineTo(x + w * 0.52, y + h * 0.55); ctx.lineTo(x + w * 0.8, y + h * 0.26); ctx.stroke(); ctx.fillStyle = 'rgba(12,14,24,.3)'; ctx.beginPath(); ctx.ellipse(x + w * 0.5, y + h * 0.78, w * 0.28, h * 0.1, 0.2, 0, TAU); ctx.fill(); }
+    }
+    if (flash > 0.05) { ctx.fillStyle = 'rgba(255,255,255,' + (0.5 * flash).toFixed(2) + ')'; rr(ctx, x, y, w, h, 3); ctx.fill(); }
+  }
+
+  /* ── MINI: 얇은 립 범퍼 · 도어 스트립 · 소형 리어 가드 ── */
+  function armPartFrontMini(ctx, g, lv, dmg, hit) {
+    var A = g.A, nx = A.noseX, nt = A.noseTop, nb = Math.min(A.noseBot, g.by + 1);
+    var tone = lv >= 5 ? 'dark' : 'std';
+    var h = nb - nt;
+    var lip = [[nx - 9, nt + 2.5], [nx - 3, nt - 0.5], [nx + 4, nt + 2.5], [nx + 4, nb - 2], [nx - 2, nb + 1], [nx - 10, nb - 3]];
+    armQuad(ctx, lip, tone, 2.1);
+    ctx.save(); ctx.strokeStyle = 'rgba(10,14,24,.55)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(nx - 3, nt + 3); ctx.lineTo(nx - 3, nb - 2); ctx.moveTo(nx + 1, nt + 3); ctx.lineTo(nx + 1, nb - 2.4); ctx.stroke(); ctx.restore();
+    armRivets(ctx, nx - 5.5, nx - 5.5, nt + 5, 1, 1.5); armRivets(ctx, nx - 5.5, nx - 5.5, nb - 5, 1, 1.5);
+    var nT = lv >= 5 ? 3 : 2, sl = 3 + lv * 0.9;
+    for (var i = 0; i < nT; i++) { var yy = nt + 5 + (h - 8) * (i / Math.max(1, nT - 1)); armSpike(ctx, nx + 4, yy, sl, 2.8, 1); }
+    if (lv >= 4) {
+      armPlate(ctx, nx + 2, nt + 3, 4.2, h - 4, 1.5, 'dark', 1.6);
+      armHazard(ctx, nx + 3, nb - 7.5, 3.2, 5, '#e8b62a', '#151a26');
+    }
+    armWearMarks(ctx, nx - 6, nt + 2, 9, h, dmg);
+    armHitFlash(ctx, nx - 6, nt, 12, h + 2, hit);
+  }
+  function armPartSideMini(ctx, g, lv, dmg, hit) {
+    var A = g.A, y = A.sillY + 1, h = 6.4 + (lv >= 4 ? 1 : 0);
+    var x0 = Math.max(g.w0 - g.R * 0.35, g.xr + 4), x1 = Math.min(g.w1 + g.R * 0.35, g.xf - 4);
+    var tone = lv >= 5 ? 'dark' : 'std';
+    armPlate(ctx, x0, y, x1 - x0, h, 3, tone, 1.9);
+    armRivets(ctx, x0 + 6, x1 - 6, y + h - 2.4, Math.max(4, Math.round((x1 - x0) / 18)), 1.3);
+    if (lv >= 3) {
+      armPlate(ctx, -g.L * 0.36, y - 4.5, 22, h + 4.5, 2.4, 'std', 1.9);
+      armPlate(ctx, 6, y - 4.5, 26, h + 4.5, 2.4, 'std', 1.9);
+      armRivets(ctx, -g.L * 0.36 + 4, -g.L * 0.36 + 18, y - 1.6, 2, 1.3);
+      armRivets(ctx, 10, 28, y - 1.6, 2, 1.3);
+    }
+    if (lv >= 4) {
+      armSlats(ctx, x0 + 12, x1 - 12, y - 2.6, y + 1.4, 5, tone, 3);
+    }
+    if (lv >= 5) {
+      armEraRow(ctx, x0 + 8, y - 9.4, x1 - 24, Math.max(2, Math.round((x1 - x0) / 22)), 15, 6, 'olive');
+      armHazard(ctx, x0, y + 0.6, 12, 5, '#e8b62a', '#151a26');
+      armHazard(ctx, x1 - 12, y + 0.6, 12, 5, '#e8b62a', '#151a26');
+    }
+    armWearMarks(ctx, (x0 + x1) / 2 - 14, y, 28, h, dmg);
+    armHitFlash(ctx, x0 + 4, y, x1 - x0 - 8, h, hit);
+  }
+  function armPartRearMini(ctx, g, lv, dmg, hit) {
+    var A = g.A, tx = A.tailX, tt = A.tailTop, by = g.by;
+    var tone = lv >= 5 ? 'dark' : 'std';
+    var top = Math.max(tt + 6, by - 22), bot = by + 1;
+    var rp = [[tx + 3, top], [tx - 4, top + 3], [tx - 4, bot - 3], [tx + 2, bot], [tx + 7, bot - 2], [tx + 5, top + 2]];
+    armQuad(ctx, rp, tone, 2);
+    armRivets(ctx, tx - 1, tx - 1, top + 7, 1, 1.4); armRivets(ctx, tx - 1, tx - 1, bot - 7, 1, 1.4);
+    var nSp = lv >= 4 ? 2 : 1, rsl = 5 + lv * 1.0;
+    for (var i = 0; i < nSp; i++) armSpike(ctx, tx - 4, top + 7 + (bot - top - 14) * (nSp === 1 ? 0.5 : i / (nSp - 1)), rsl, 3, -1);
+    if (lv >= 4) armPlate(ctx, tx - 3, bot - 8, 3.4, 5.4, 1.2, 'dark', 1.4);
+    armWearMarks(ctx, tx - 4, top + 2, 9, bot - top - 2, dmg);
+    armHitFlash(ctx, tx - 4, top, 12, bot - top, hit);
+  }
+
+  /* ── SPORT: 슬림 프론트 스플리터 · 로우 에어로 스커트 · 리어 디퓨저 ── */
+  function armPartFrontSport(ctx, g, lv, dmg, hit) {
+    var A = g.A, nx = A.noseX, by = g.by;
+    var tone = 'dark';
+    var y0 = by - 6.5, y1 = by + 4.2;
+    /* 낮은 웨지 스플리터 */
+    var sp = [[nx - 14, y0], [nx + 7, y0 + 1.6], [nx + 14, y1 - 1.4], [nx - 14, y1]];
+    armQuad(ctx, sp, tone, 1.9);
+    ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.22)'; ctx.fillRect(nx - 10, y0 + 1, 20, 1.6); ctx.restore();
+    /* 스트럿 2개 */
+    armTube(ctx, [[nx - 6, y0], [nx - 8, y0 - 5]], 2.4, tone);
+    armTube(ctx, [[nx + 2, y0 + 0.5], [nx + 3, y0 - 4.4]], 2.4, tone);
+    if (lv >= 3) {
+      /* 카나드 (작은 측면 핀) */
+      armQuad(ctx, [[nx - 6, y0 - 1], [nx + 5, y0 - 4.6], [nx + 6, y0 - 1.6], [nx - 4, y0 + 1]], tone, 1.6);
+      armQuad(ctx, [[nx - 12, y0 + 1.6], [nx + 1, y0 - 1.2], [nx + 2, y0 + 1.8], [nx - 10, y0 + 3.8]], tone, 1.6);
+    }
+    if (lv >= 4) {
+      /* 두꺼운 이층 립 + 옐로 엣지 */
+      armQuad(ctx, [[nx - 12, y1 - 1], [nx + 12, y1 - 1.6], [nx + 15, y1 + 1.6], [nx - 12, y1 + 2.4]], 'dark', 1.9);
+      ctx.save(); ctx.fillStyle = '#e8b62a'; ctx.fillRect(nx - 6, y1 + 0.2, 14, 1.6); ctx.restore();
+    }
+    if (lv >= 5) {
+      for (var i = 0; i < 3; i++) armSpike(ctx, nx + 12, y1 - 1.4 + i * 1.8, 4.4, 1.8, 1);
+    }
+    armWearMarks(ctx, nx - 10, y0, 22, y1 - y0, dmg);
+    armHitFlash(ctx, nx - 12, y0 - 1, 26, y1 - y0 + 3, hit);
+  }
+  function armPartSideSport(ctx, g, lv, dmg, hit) {
+    var by = g.by, L = g.L;
+    var x0 = -L * 0.66, x1 = L * 0.66;
+    var h = lv >= 4 ? 10 : 8.6, y = by - 7.5;
+    var tone = 'dark';
+    /* 로커 스커트 */
+    armQuad(ctx, [[x0, y + 1.5], [x1, y + 1.5], [x1 - 5, y + h + 1], [x0 - 3, y + h + 1]], tone, 1.9);
+    if (lv >= 3) {
+      /* 앤드 핀 */
+      armQuad(ctx, [[x0, y + 1.5], [x0 - 5, y - 3.4], [x0 - 4, y + h + 1], [x0 - 3, y + h + 1]], tone, 1.7);
+      armQuad(ctx, [[x1, y + 1.5], [x1 + 5, y - 3.4], [x1 + 2, y + h + 1], [x1 - 5, y + h + 1]], tone, 1.7);
+    }
+    if (lv >= 4) {
+      /* 스커트 벤트 슬랫 */
+      armSlats(ctx, x0 + 26, x1 - 26, y + 3.2, y + h - 1.4, 5, 'std', 3.4);
+    }
+    if (lv >= 5) {
+      armEraRow(ctx, x0 + 14, y - 5.2, x1 - 26, Math.max(3, Math.round((x1 - x0) / 34)), 15, 5.2, 'olive');
+      armHazard(ctx, x0 - 2, y + h - 3.6, 13, 4, '#e8b62a', '#151a26');
+    }
+    armWearMarks(ctx, -16, y, 32, h, dmg);
+    armHitFlash(ctx, x0, y, x1 - x0, h + 2, hit);
+  }
+  function armPartRearSport(ctx, g, lv, dmg, hit) {
+    var A = g.A, tx = A.tailX, by = g.by;
+    var tone = 'dark';
+    var y0 = by - 5.5, y1 = by + 4.2;
+    /* 디퓨저 본체 */
+    var dp = [[tx + 2, y0], [tx + 16, y0 + 1], [tx + 12, y1], [tx - 5, y1 - 0.4]];
+    armQuad(ctx, dp, tone, 1.9);
+    /* 디퓨저 핀 */
+    var nFin = lv >= 4 ? 4 : 3;
+    for (var i = 0; i < nFin; i++) {
+      var fx = tx + 1 + (11 * i / (nFin - 1));
+      armQuad(ctx, [[fx, y0 + 1.6], [fx + 2.4, y0 + 1.6], [fx + 1.2, y1 - 0.4], [fx - 1.6, y1 - 0.4]], 'std', 1.4);
+    }
+    if (lv >= 3) armPlate(ctx, tx + 4, y0 - 3.8, 12, 3.6, 1.6, tone, 1.6);
+    if (lv >= 4) {
+      armQuad(ctx, [[tx + 4, y0 - 4], [tx - 3, y0 - 8.4], [tx - 2, y0 - 2], [tx + 4, y0 - 2]], tone, 1.6);
+    }
+    if (lv >= 5) {
+      for (var k = 0; k < 2; k++) armSpike(ctx, tx - 4, y0 + 2 + k * 4, 4.4, 1.8, -1);
+    }
+    armWearMarks(ctx, tx - 2, y0, 16, y1 - y0, dmg);
+    armHitFlash(ctx, tx - 2, y0, 20, y1 - y0 + 2, hit);
+  }
+
+  /* ── OFFROAD: 불바 · 록 슬라이더 · 리어 튜브 바 ── */
+  function armPartFrontOffroad(ctx, g, lv, dmg, hit) {
+    var A = g.A, nx = A.noseX, by = g.by;
+    var top = A.hoodY - 2, bot = by + 6;
+    var tone = lv >= 4 ? 'olive' : 'std';
+    var bx = nx + (lv >= 4 ? 11 : 9);
+    /* A자 불바 튜브 */
+    armTube(ctx, [[nx - 3, top + 3], [bx, top + 1], [bx, bot - 2], [nx - 2, bot - 1]], 4.6, tone);
+    armTube(ctx, [[nx - 2, (top + bot) / 2], [bx, (top + bot) / 2]], 3.8, tone);
+    armTube(ctx, [[nx - 4, top + 6], [bx - 1, top + 4]], 3.2, tone);
+    /* 하단 스키드 플레이트 */
+    if (lv >= 2) armQuad(ctx, [[nx - 6, bot - 5], [bx + 1, bot - 5], [bx + 3, bot + 1], [nx - 10, bot + 1.4]], 'dark', 1.9);
+    /* 스파이크 (Lv.3+) */
+    if (lv >= 3) {
+      var nS = lv >= 5 ? 3 : 2, sl = 4 + lv * 0.8;
+      for (var i = 0; i < nS; i++) armSpike(ctx, bx, top + 7 + ((bot - top - 16) * i / Math.max(1, nS - 1)), sl, 2.8, 1);
+    }
+    if (lv >= 4) {
+      armPlate(ctx, bx - 1, top + 3, 3.6, (bot - top) - 8, 1.6, 'dark', 1.6);
+      armHazard(ctx, bx - 0.8, bot - 9.5, 3.2, 4.6, '#e8b62a', '#151a26');
+    }
+    if (lv >= 5) {
+      /* 윈치 블록 + 대형 램 */
+      armPlate(ctx, nx - 2, (top + bot) / 2 - 4, 9, 8, 2, 'dark', 1.7);
+      armQuad(ctx, [[bx + 1, top + 4], [bx + 7, top + 6], [bx + 7, bot - 6], [bx + 1, bot - 4]], 'olive', 1.8);
+    }
+    armWearMarks(ctx, bx - 4, top, 12, bot - top, dmg);
+    armHitFlash(ctx, bx - 4, top, 16, bot - top, hit);
+  }
+  function armPartSideOffroad(ctx, g, lv, dmg, hit) {
+    var A = g.A, by = g.by, L = g.L;
+    var tone = lv >= 4 ? 'olive' : 'std';
+    var x0 = Math.max(g.w0 - g.R * 0.55, g.xr + 6), x1 = Math.min(g.w1 + g.R * 0.55, g.xf - 6);
+    var yy = by - 2.4;
+    /* 록 슬라이더 튜브 + 스텝 */
+    armTube(ctx, [[x0, yy + 2], [x0 + 6, yy], [x1 - 6, yy], [x1, yy + 2]], 4.4, tone);
+    armTube(ctx, [[x0 + 4, yy], [x0 + 10, yy - 5]], 3, tone);
+    armTube(ctx, [[x1 - 4, yy], [x1 - 10, yy - 5]], 3, tone);
+    if (lv >= 2) {
+      armPlate(ctx, -L * 0.30, yy - 1.4, L * 0.34, 4.2, 1.6, 'std', 1.6);
+      armPlate(ctx, 4, yy - 1.4, L * 0.26, 4.2, 1.6, 'std', 1.6);
+    }
+    if (lv >= 3) {
+      /* 로어 사이드 가드 패널 (바퀴 사이 구간) */
+      var px0 = -L * 0.52, px1 = L * 0.48, ph = 10;
+      armPlate(ctx, px0, yy - 6.5, px1 - px0, ph, 2.2, tone, 1.9);
+      armRivets(ctx, px0 + 4, px1 - 4, yy - 3.6, Math.max(3, Math.round((px1 - px0) / 20)), 1.3);
+    }
+    if (lv >= 4) {
+      armSlats(ctx, -L * 0.44, L * 0.40, yy - 7.4, yy - 4, 5, 'std', 3);
+    }
+    if (lv >= 5) {
+      armEraRow(ctx, -L * 0.46, yy - 14, L * 0.34, 3, 15, 5.8, 'olive');
+      armHazard(ctx, x0, yy + 0.2, 12, 4.4, '#e8b62a', '#151a26');
+    }
+    armWearMarks(ctx, -14, yy - 6, 28, 12, dmg);
+    armHitFlash(ctx, x0, yy - 6, x1 - x0, 14, hit);
+  }
+  function armPartRearOffroad(ctx, g, lv, dmg, hit) {
+    var A = g.A, tx = A.tailX, by = g.by;
+    var tone = lv >= 4 ? 'olive' : 'std';
+    var top = by - 20, bot = by + 6;
+    var rx = tx - 8;
+    /* 리어 튜브 바 */
+    armTube(ctx, [[tx + 4, top + 2], [rx, top], [rx, bot - 3], [tx + 3, bot - 1]], 4.4, tone);
+    armTube(ctx, [[rx, (top + bot) / 2], [tx + 2, (top + bot) / 2 + 1]], 3.6, tone);
+    if (lv >= 2) armQuad(ctx, [[tx + 2, top + 6], [rx + 1, top + 6], [rx + 1, bot - 5], [tx + 1, bot - 4]], 'dark', 1.9);
+    if (lv >= 3) {
+      var nS = lv >= 5 ? 3 : 2, sl = 5 + lv * 0.9;
+      for (var i = 0; i < nS; i++) armSpike(ctx, rx, top + 6 + ((bot - top - 14) * i / Math.max(1, nS - 1)), sl, 2.9, -1);
+    }
+    if (lv >= 4) {
+      armPlate(ctx, rx - 0.4, top + 4, 3.4, (bot - top) - 10, 1.5, 'dark', 1.6);
+      armHazard(ctx, rx, bot - 10, 3, 4.6, '#e8b62a', '#151a26');
+    }
+    if (lv >= 5) armPlate(ctx, rx - 3, (top + bot) / 2 - 5, 8, 10, 2, 'olive', 1.8);
+    armWearMarks(ctx, rx - 2, top + 2, 12, bot - top, dmg);
+    armHitFlash(ctx, rx - 4, top, 16, bot - top, hit);
+  }
+
+  /* ── HEAVY: 도저형 푸시 가드 · 공업용 사이드 빔/슬랫 · 리어 언더라이드 빔 ── */
+  function armPartFrontHeavy(ctx, g, lv, dmg, hit) {
+    var A = g.A, nx = A.noseX, by = g.by;
+    var top = A.hoodY - (lv >= 4 ? 6 : 3), bot = by + (lv >= 4 ? 9 : 7);
+    var tone = lv >= 5 ? 'dark' : 'std';
+    var gap = lv >= 3 ? 4 : 2;
+    var bx0 = nx - 2, bx1 = nx + 8 + lv * (lv >= 4 ? 1.6 : 0.9);
+    /* 수직 가드 빔 2개 + 가로 빔 */
+    armPlate(ctx, bx0, top, 6.4, bot - top, 2, tone, 2);
+    armPlate(ctx, bx0 + 6 + gap, top + 2, 6.4, bot - top - 2, 2, tone, 2);
+    armPlate(ctx, bx0 - 1, top + (bot - top) * 0.18, bx1 - bx0 + 1, 6, 1.8, tone, 2);
+    armPlate(ctx, bx0 - 1, bot - 13, bx1 - bx0 + 1, 6, 1.8, tone, 2);
+    armRivets(ctx, bx0 + 3.2, bx0 + 3.2, top + 9, 2, 1.6);
+    armRivets(ctx, bx0 + 6 + gap + 3.2, bx0 + 6 + gap + 3.2, top + 10, 2, 1.6);
+    if (lv >= 3) {
+      /* 푸시 플레이트(도저 블레이드) */
+      var pl = [[bx0 - 3, top + 5], [bx1 + 4, top + 1], [bx1 + 6, bot - 3], [bx0 - 3, bot]];
+      armQuad(ctx, pl, tone, 2);
+      armHazard(ctx, bx1 - 2, top + 6, 5.4, bot - top - 12, '#e8b62a', '#151a26');
+    }
+    if (lv >= 4) {
+      /* 대형 도저 쐐기 램 */
+      var wedge = [[nx - 6, bot - 22], [bx1 + 10, bot - 20], [bx1 + 14, bot - 3], [nx - 4, bot + 2]];
+      armQuad(ctx, wedge, 'dark', 2.2);
+      ctx.save(); ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(nx + 2, bot - 20, bx1 - nx + 2, 2.2); ctx.restore();
+      for (var i = 0; i < 4; i++) armSpike(ctx, bx1 + 12, bot - 18 + i * 4.6, 5 + lv * 0.6, 2.6, 1);
+      armHazard(ctx, bx1 - 4, bot - 18, 5, 14, '#e8b62a', '#151a26');
+    }
+    if (lv >= 5) {
+      armPlate(ctx, bx0 - 2, top - 2, 14, 5, 2, 'olive', 1.8);
+      for (var k = 0; k < 3; k++) armSpike(ctx, bx0 - 2, top + 3 + k * 5, 6, 2.6, -1);
+    }
+    armWearMarks(ctx, bx0, top + 2, 12, bot - top - 4, dmg);
+    armHitFlash(ctx, bx0 - 2, top, bx1 - bx0 + 8, bot - top, hit);
+  }
+  function armPartSideHeavy(ctx, g, lv, dmg, hit) {
+    var A = g.A, by = g.by, L = g.L;
+    var tone = lv >= 5 ? 'dark' : 'std';
+    var x0 = A.cargoX0 + 2, x1 = A.cargoX1 - 2;
+    var y = by - 7.6, h = lv >= 4 ? 12 : 10;
+    /* 화물칸 하단 I빔 레일 */
+    armPlate(ctx, x0, y, x1 - x0, h, 2, tone, 2.1);
+    armRivets(ctx, x0 + 6, x1 - 6, y + h * 0.5, Math.max(4, Math.round((x1 - x0) / 24)), 1.7);
+    /* 캡 도어 가드 */
+    var cx0 = x1 + 2, cx1 = Math.min(g.xf - 12, Math.max(A.roofX0 + 4, g.xf - 44));
+    if (cx1 - cx0 > 12) armPlate(ctx, cx0, y - 2, cx1 - cx0, h + 2, 2, tone, 2);
+    if (lv >= 2) {
+      /* 세로 슬랫 (화물칸) */
+      var topY = A.cargoTop + 8;
+      armSlats(ctx, x0 + 16, x1 - 16, topY, y - 2, clamp(Math.round((x1 - x0) / 26), 3, 7), tone, 4);
+    }
+    if (lv >= 3) {
+      armPlate(ctx, x0 + 2, y - 4.6, (x1 - x0) - 4, 5, 1.8, tone, 1.9);
+      armRivets(ctx, x0 + 8, x1 - 8, y - 2.2, Math.max(4, Math.round((x1 - x0) / 26)), 1.5);
+      armRivets(ctx, x0 + 8, x1 - 8, y + h - 2.2, Math.max(4, Math.round((x1 - x0) / 26)), 1.5);
+    }
+    if (lv >= 4) {
+      armSlats(ctx, x0 + 20, x1 - 20, y + 2.4, y + h - 2.2, 6, 'dark', 3.2);
+      armHazard(ctx, x0 + 2, y + h * 0.24, 24, h * 0.52, '#e8b62a', '#151a26');
+      armHazard(ctx, x1 - 26, y + h * 0.24, 24, h * 0.52, '#e8b62a', '#151a26');
+    }
+    if (lv >= 5) {
+      armEraRow(ctx, x0 + 14, y - 11.2, x1 - 30, clamp(Math.round((x1 - x0) / 48), 3, 5), 18, 6.2, 'olive');
+      armPlate(ctx, cx0 + 2, y - 10, cx1 - cx0 - 4, 7, 2, 'olive', 1.8);
+    }
+    armWearMarks(ctx, x0 + 14, y, 30, h, dmg);
+    armHitFlash(ctx, x0, y, x1 - x0, h, hit);
+  }
+  function armPartRearHeavy(ctx, g, lv, dmg, hit) {
+    var A = g.A, tx = A.tailX, by = g.by;
+    var tone = lv >= 5 ? 'dark' : 'std';
+    var top = by - (lv >= 4 ? 26 : 20), bot = by + (lv >= 4 ? 11 : 8);
+    /* 리어 언더라이드 가드 빔 */
+    armPlate(ctx, tx - 6, bot - 12, 14, 12, 2, tone, 2.1);
+    armPlate(ctx, tx - 6, top + 8, 12, 5, 1.8, tone, 2);
+    armTube(ctx, [[tx - 1, top + 10], [tx - 1, bot - 8]], 4, tone);
+    armRivets(ctx, tx - 1, tx - 1, top + 16, 3, 1.7);
+    armHazard(ctx, tx - 4, bot - 13, 10, 5, '#e8b62a', '#151a26');
+    if (lv >= 2) armPlate(ctx, tx - 4, top + 16, 9, (bot - 10) - (top + 16), 2, tone, 1.9);
+    if (lv >= 3) {
+      var nS = lv >= 5 ? 3 : 2, sl = 5 + lv * 0.8;
+      for (var i = 0; i < nS; i++) armSpike(ctx, tx - 6, top + 10 + ((bot - 14 - top - 10) * i / Math.max(1, nS - 1)), sl, 2.8, -1);
+    }
+    if (lv >= 4) {
+      armPlate(ctx, tx - 9, top, 6, (bot - top) * 0.62, 2, 'dark', 1.9);
+    }
+    if (lv >= 5) armPlate(ctx, tx - 8, top - 4, 8, 8, 2, 'olive', 1.8);
+    armWearMarks(ctx, tx - 6, top + 4, 12, bot - top - 4, dmg);
+    armHitFlash(ctx, tx - 8, top, 18, bot - top, hit);
+  }
+
+  /* ── MIL: 경사 전면 장갑 · 헤비 사이드 스커트 · 경사 후면 장갑 ── */
+  function armPartFrontMil(ctx, g, lv, dmg, hit) {
+    var A = g.A, nx = A.noseX, by = g.by, nt = A.noseTop, nb = A.noseBot;
+    var tone = lv >= 5 ? 'dark' : 'olive';
+    var top = nt - (lv >= 4 ? 14 : 8), bot = Math.min(nb + 2, by + 1);
+    var x0 = nx - 56, x1 = nx + 2;
+    /* 경사 글라시스 장갑판 */
+    var gl = [[x0, top + 2], [nx - 16, top], [x1, top + 8], [x1, bot], [nx - 34, bot + 0.6], [x0 - 4, top + 8]];
+    armQuad(ctx, gl, tone, 2.3);
+    armRivets(ctx, x0 + 6, nx - 22, top + 8, 4, 1.7);
+    armRivets(ctx, nx - 26, nx - 2, bot - 6, 4, 1.7);
+    ctx.save(); ctx.strokeStyle = 'rgba(8,12,22,.5)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(nx - 26, top + 4); ctx.lineTo(nx - 30, bot); ctx.stroke(); ctx.restore();
+    if (lv >= 3) {
+      /* V자 와이어 커터 / 램 프라우 */
+      armQuad(ctx, [[x1 - 2, top + 6], [x1 + 6, top + 12], [x1 + 8, bot - 2], [x1 - 1, bot]], 'dark', 2.1);
+      armSpike(ctx, x1 + 7, (top + bot) / 2 + 2, 6 + lv * 0.8, 3.4, 1);
+    }
+    if (lv >= 4) {
+      armQuad(ctx, [[nx - 4, top - 2], [x1 + 10, top + 6], [x1 + 12, top + 15], [nx - 4, top + 7]], 'dark', 2);
+      for (var i = 0; i < 3; i++) armSpike(ctx, x1 + 10, top + 8 + i * 4.6, 5 + lv * 0.8, 2.6, 1);
+      armHazard(ctx, x1 - 1, top + 13, 4.6, bot - top - 15, '#e8b62a', '#151a26');
+    }
+    if (lv >= 5) {
+      armPlate(ctx, nx - 34, top - 8, 24, 7, 2, 'olive', 1.9);
+      armEraRow(ctx, nx - 30, top - 1, nx - 8, 2, 14, 5.6, 'olive');
+    }
+    armWearMarks(ctx, nx - 26, top + 4, 22, bot - top - 4, dmg);
+    armHitFlash(ctx, nx - 20, top, 30, bot - top + 2, hit);
+  }
+  function armPartSideMil(ctx, g, lv, dmg, hit) {
+    var A = g.A, by = g.by, L = g.L;
+    var tone = lv >= 5 ? 'dark' : 'olive';
+    var isTrack = (A.skirt === 'track');
+    var x0, x1, y, h;
+    if (isTrack) {
+      x0 = g.xr + (g.s === 'supertank' ? 18 : 14); x1 = g.xf - (g.s === 'supertank' ? 20 : 14);
+      y = A.roofY + (g.s === 'supertank' ? 10 : 8) + 12; h = lv >= 3 ? 20 : 18;
+      y = Math.max(y, -10); /* 궤도 상단을 덮는 스커트 */
+    } else {
+      x0 = Math.max(g.w0 - g.R - 3, g.xr + 6); x1 = Math.min(g.w1 + g.R + 3, g.xf - 6);
+      y = g.wTop - 5; h = lv >= 3 ? 20 : 18;
+    }
+    /* 두꺼운 사이드 스커트 (경사 앤드) */
+    armQuad(ctx, [[x0 + 4, y], [x1 - 4, y], [x1, y + 5], [x1 - 3, y + h], [x0 + 3, y + h], [x0, y + 5]], tone, 2.3);
+    armRivets(ctx, x0 + 12, x1 - 12, y + 5.5, Math.max(4, Math.round((x1 - x0) / 26)), 1.8);
+    armRivets(ctx, x0 + 10, x1 - 10, y + h - 4.5, Math.max(4, Math.round((x1 - x0) / 26)), 1.8);
+    ctx.save(); ctx.strokeStyle = 'rgba(8,12,22,.5)'; ctx.lineWidth = 1.8;
+    var nSeg = Math.max(2, Math.round((x1 - x0) / 52));
+    for (var i = 1; i < nSeg; i++) { var sx = x0 + (x1 - x0) * (i / nSeg); ctx.beginPath(); ctx.moveTo(sx, y + 3); ctx.lineTo(sx, y + h - 2); ctx.stroke(); }
+    ctx.restore();
+    if (lv >= 3) {
+      /* 경사 보강 스트립 + 상단 슬랫 바 */
+      armQuad(ctx, [[x0 + 8, y + h * 0.44], [x1 - 8, y + h * 0.44], [x1 - 10, y + h * 0.44 + 5], [x0 + 10, y + h * 0.44 + 5]], 'std', 1.8);
+      var cageY = Math.max(A.roofY + 4, y - 16);
+      armTube(ctx, [[x0 + 10, cageY], [x1 - 10, cageY]], 2.8, tone);
+      var nBar = clamp(Math.round((x1 - x0) / 30), 4, 9);
+      for (var b = 0; b <= nBar; b++) {
+        var bx = x0 + 10 + (x1 - x0 - 20) * (b / nBar);
+        armTube(ctx, [[bx, cageY], [bx, y + 1]], 2.3, tone);
+      }
+    }
+    if (lv >= 4) {
+      armEraRow(ctx, x0 + 16, y - 10.6, x1 - 30, clamp(Math.round((x1 - x0) / 44), 3, 6), 20, 7, 'olive');
+      armHazard(ctx, x0 + 6, y + h - 9, 20, 5.4, '#e8b62a', '#151a26');
+    }
+    if (lv >= 5) {
+      armEraRow(ctx, x0 + 18, y + 6.4, x1 - 32, clamp(Math.round((x1 - x0) / 46), 3, 6), 20, 6.6, 'olive');
+      armHazard(ctx, x1 - 28, y + 2, 20, 4.2, '#e8b62a', '#151a26');
+    }
+    armWearMarks(ctx, -14, y + 2, 28, h - 4, dmg);
+    armHitFlash(ctx, x0 + 4, y, x1 - x0 - 8, h, hit);
+  }
+  function armPartRearMil(ctx, g, lv, dmg, hit) {
+    var A = g.A, tx = A.tailX, by = g.by;
+    var tone = lv >= 5 ? 'dark' : 'olive';
+    var top = Math.max(A.roofY + 6, by - 26), bot = Math.min(A.skirt === 'track' ? by + 2 : by + 3, g.by + 2);
+    var x0 = tx - 2, x1 = tx + 18;
+    var rp = [[x0 + 2, top], [x1, top + 3], [x1 + 3, bot], [x0 + 3, bot], [x0 - 3, bot - 6], [x0 - 1, top + 5]];
+    armQuad(ctx, rp, tone, 2.3);
+    armRivets(ctx, x0 + 2, x1 - 2, top + 6, 3, 1.7);
+    armRivets(ctx, x0 + 4, x1, bot - 5, 3, 1.7);
+    if (lv >= 2) armPlate(ctx, x0 - 2, top + 8, 7, bot - top - 14, 2, tone, 1.9);
+    if (lv >= 3) {
+      var nS = lv >= 5 ? 3 : 2, sl = 5 + lv * 0.9;
+      for (var i = 0; i < nS; i++) armSpike(ctx, x0 - 2, top + 9 + ((bot - top - 18) * i / Math.max(1, nS - 1)), sl, 3, -1);
+    }
+    if (lv >= 4) {
+      armEraRow(ctx, x0 + 2, top + 12, x1 - 4, 2, 12, 6, 'olive');
+      armHazard(ctx, x0 + 1, bot - 11, 13, 5, '#e8b62a', '#151a26');
+    }
+    if (lv >= 5) {
+      armPlate(ctx, x0 - 5, (top + bot) / 2 - 6, 9, 12, 2, 'dark', 1.9);
+    }
+    armWearMarks(ctx, x0, top + 4, 14, bot - top - 6, dmg);
+    armHitFlash(ctx, x0 - 2, top, 20, bot - top, hit);
+  }
+
 
   function drawCarBody(ctx, v, paintId, st, t, c) {
     drawCarBodyShape(ctx, v, paintId, st, t, c);
@@ -7216,137 +7902,8 @@
     ctx.restore();
   }
 
-  /* ── 3부위 장갑(앞·옆·뒤) 차체 장착 렌더 ────────────────────────── */
-  function armorGeom(v) {
-    var by = v.axleY + 5, bt = by - v.bodyH, s = v.shape;
-    if (s === 'moto') {
-      return { small: true, front: { x: 28, top: -26, bot: 4, w: 6 }, side: { x0: -28, x1: 14, y: 2, h: 7 }, rear: { x: -52, top: -16, bot: 10, w: 6 } };
-    }
-    if (s === 'bike') {
-      return { small: true, front: { x: 34, top: -14, bot: 6, w: 5 }, side: { x0: -24, x1: 14, y: 2, h: 6 }, rear: { x: -42, top: -12, bot: 8, w: 5 } };
-    }
-    if (s === 'scooter') {
-      return { small: true, front: { x: 38, top: -12, bot: 6, w: 6 }, side: { x0: -34, x1: 22, y: 3, h: 8 }, rear: { x: -46, top: -14, bot: 10, w: 6 } };
-    }
-    var L = v.len / 2;
-    return {
-      small: false,
-      front: { x: L + 1, top: bt + v.bodyH * 0.2, bot: by + 4, w: 9 },
-      side: { x0: -L * 0.8, x1: L * 0.74, y: by - v.bodyH * 0.34, h: 12 },
-      rear: { x: -L - 5, top: bt + v.bodyH * 0.28, bot: by + 4, w: 9 }
-    };
-  }
-  function drawArmorPlate(ctx, x, y, w, h, lvl, dmg, vertical, flash) {
-    if (w <= 0 || h <= 0) return;
-    var g = ctx.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, '#eaf1fb'); g.addColorStop(0.45, '#9aa7be'); g.addColorStop(1, '#4c566c');
-    ctx.fillStyle = g; rr(ctx, x, y, w, h, 3); ctx.fill();
-    ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.55)';
-    if (vertical) {
-      for (var yy = y + 7; yy < y + h - 4; yy += 11) {
-        ctx.beginPath(); ctx.arc(x + 2.8, yy, 1.4, 0, TAU); ctx.fill();
-        ctx.beginPath(); ctx.arc(x + w - 2.8, yy, 1.4, 0, TAU); ctx.fill();
-      }
-    } else {
-      for (var xx = x + 9; xx < x + w - 6; xx += 18) {
-        ctx.beginPath(); ctx.arc(xx, y + 3.2, 1.4, 0, TAU); ctx.fill();
-        ctx.beginPath(); ctx.arc(xx, y + h - 3.2, 1.4, 0, TAU); ctx.fill();
-      }
-    }
-    if (lvl >= 4) { ctx.fillStyle = 'rgba(255,208,90,.85)'; ctx.fillRect(x + 1, y + h * 0.42, w - 2, 2.4); }
-    if (dmg > 0.28) {
-      ctx.strokeStyle = 'rgba(10,12,22,.85)'; ctx.lineWidth = 1.7;
-      ctx.beginPath(); ctx.moveTo(x + w * 0.28, y + 1); ctx.lineTo(x + w * 0.5, y + h * 0.36); ctx.lineTo(x + w * 0.3, y + h * 0.62); ctx.stroke();
-      if (dmg > 0.58) {
-        ctx.beginPath(); ctx.moveTo(x + w * 0.72, y + h); ctx.lineTo(x + w * 0.52, y + h * 0.55); ctx.lineTo(x + w * 0.8, y + h * 0.26); ctx.stroke();
-        ctx.fillStyle = 'rgba(12,14,24,.3)'; ctx.beginPath(); ctx.ellipse(x + w * 0.5, y + h * 0.78, w * 0.28, h * 0.1, 0.2, 0, TAU); ctx.fill();
-      }
-    }
-    if (flash > 0.05) { ctx.fillStyle = 'rgba(255,255,255,' + (0.5 * flash).toFixed(2) + ')'; rr(ctx, x, y, w, h, 3); ctx.fill(); }
-  }
-  function drawArmor3(ctx, v, st, t, c) {
-    var c3 = c || S.car;
-    if (!c3 || !c3.armorDur || !c3.armorLv) return;
-    var lv = c3.armorLv, dur = c3.armorDur, mx = c3.armorMax || {}, hit = c3.armorHit || {};
-    var geom = armorGeom(v);
-    /* 옆 장갑 */
-    if (lv.side > 0 && dur.side > 0) {
-      var sd = 1 - clamp(dur.side / Math.max(1, mx.side), 0, 1);
-      var sh = geom.side.h + (lv.side >= 3 ? 3 : 0);
-      var sy = geom.side.y - sh / 2 + 4;
-      drawArmorPlate(ctx, geom.side.x0, sy, geom.side.x1 - geom.side.x0, sh, lv.side, sd, false, hit.side || 0);
-      if (lv.side >= 3) {
-        ctx.fillStyle = '#2a3145';
-        for (var xx2 = geom.side.x0 + 14; xx2 < geom.side.x1 - 10; xx2 += 34) ctx.fillRect(xx2, sy - 2.5, 4, 5);
-      }
-    }
-    /* 앞쪽 장갑 (가시 강철 범퍼) */
-    if (lv.front > 0 && dur.front > 0) {
-      var fd = 1 - clamp(dur.front / Math.max(1, mx.front), 0, 1);
-      var fg = geom.front;
-      var pw = geom.small ? fg.w : fg.w + 3;
-      var fh = fg.bot - fg.top;
-      var fx = geom.small ? fg.x : fg.x - 4;
-      drawArmorPlate(ctx, fx, fg.top, pw, fh, lv.front, fd, true, hit.front || 0);
-      ctx.fillStyle = '#394054';
-      ctx.fillRect(fx - 8, fg.top + fh * 0.18, 9, 4);
-      ctx.fillRect(fx - 8, fg.bot - fh * 0.24 - 4, 9, 4);
-      var spikes = lv.front >= 5 ? 4 : 3;
-      var tipX = fx + pw;
-      var sl = (geom.small ? 4 : 3.5) + lv.front * (geom.small ? 0.6 : 1.1);
-      ctx.fillStyle = '#e2eaf7'; ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 1.4;
-      for (var s = 0; s < spikes; s++) {
-        var spy = fg.top + 6 + (fh - 12) * (s / Math.max(1, spikes - 1));
-        ctx.beginPath(); ctx.moveTo(tipX, spy - 4); ctx.lineTo(tipX + sl, spy); ctx.lineTo(tipX, spy + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
-      }
-      if (lv.front >= 4) {
-        ctx.fillStyle = 'rgba(255,200,80,.9)'; ctx.fillRect(fx + 1, fg.top + 2, 3, fh - 4);
-        /* 두꺼운 램 립 플레이트 (Lv.4+) — 길게 튀어나오지 않고 범퍼에 딱 붙는다 */
-        var bladeX = fx + pw - 1, bladeW = 7;
-        var blg = ctx.createLinearGradient(bladeX, 0, bladeX + bladeW, 0);
-        blg.addColorStop(0, '#eef3fb'); blg.addColorStop(0.5, '#9aa7be'); blg.addColorStop(1, '#3a4356');
-        ctx.fillStyle = blg;
-        ctx.beginPath(); ctx.moveTo(bladeX, fg.top - 3); ctx.lineTo(bladeX + bladeW, fg.top + 2); ctx.lineTo(bladeX + bladeW + 1, fg.bot - 2); ctx.lineTo(bladeX, fg.bot + 4); ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#e8b62a'; ctx.fillRect(bladeX + 3, fg.top + 5, 3, fh - 8);
-        ctx.fillStyle = '#0c101c'; for (var hz2 = 0; hz2 < 4; hz2++) ctx.fillRect(bladeX + 3, fg.top + 7 + hz2 * (fh - 10) / 4, 3, 2.6);
-        if (lv.front >= 5) { /* 짧은 램 이빨 */ ctx.fillStyle = '#e2eaf7'; for (var th2 = 0; th2 < 4; th2++) { var ty2 = fg.top + 2 + th2 * (fh - 4) / 3; ctx.beginPath(); ctx.moveTo(bladeX + bladeW, ty2); ctx.lineTo(bladeX + bladeW + 5, ty2 + 2); ctx.lineTo(bladeX + bladeW, ty2 + 4.5); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
-      }
-    }
-    /* 측면 창문 철판 (Lv.2+) */
-    if (lv.side >= 1 && dur.side > 0 && !geom.small) {
-      var sd2 = 1 - clamp(dur.side / Math.max(1, mx.side), 0, 1);
-      var btA = (v.axleY + 5) - v.bodyH;
-      var wy = btA + v.bodyH * 0.16, wh2 = v.bodyH * (0.2 + (lv.side >= 4 ? 0.06 : 0));
-      var wxs = [-v.len * 0.3, -v.len * 0.08];
-      for (var wi2 = 0; wi2 < wxs.length; wi2++) {
-        if (lv.side < 2 && wi2 > 0) break;
-        drawArmorPlate(ctx, wxs[wi2], wy, v.len * 0.18, wh2, lv.side, sd2, false, hit.side || 0);
-      }
-      if (lv.side >= 3) {
-        ctx.strokeStyle = '#1b2030'; ctx.lineWidth = 2;
-        for (var wb2 = 0; wb2 < wxs.length; wb2++) { ctx.beginPath(); ctx.moveTo(wxs[wb2] + v.len * 0.06, wy); ctx.lineTo(wxs[wb2] + v.len * 0.06, wy + wh2); ctx.stroke(); }
-      }
-    }
-    /* 뒤쪽 장갑 (리어 가드) */
-    if (lv.rear > 0 && dur.rear > 0) {
-      var rd = 1 - clamp(dur.rear / Math.max(1, mx.rear), 0, 1);
-      var rg = geom.rear;
-      var rw = geom.small ? rg.w : rg.w + 3;
-      var rh = rg.bot - rg.top;
-      var rx = geom.small ? rg.x : rg.x - 2;
-      drawArmorPlate(ctx, rx, rg.top, rw, rh, lv.rear, rd, true, hit.rear || 0);
-      var rsp = lv.rear >= 3 ? 3 : 2;
-      var rtip = rx;
-      var rsl = (geom.small ? 6 : 7) + lv.rear * (geom.small ? 0.7 : 1);
-      ctx.fillStyle = '#e2eaf7'; ctx.strokeStyle = '#0c101c'; ctx.lineWidth = 1.4;
-      for (var s2 = 0; s2 < rsp; s2++) {
-        var rpy = rg.top + 6 + (rh - 12) * (s2 / Math.max(1, rsp - 1));
-        ctx.beginPath(); ctx.moveTo(rtip, rpy - 4); ctx.lineTo(rtip - rsl, rpy); ctx.lineTo(rtip, rpy + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
-      }
-    }
-  }
+  /* zr16: 3부위 장갑(전면·측면·후면)은 위 차종별 맞춤 장갑 모듈(drawArmor3)에서 그린다 */
+
   /* 차체 긁힘·찌그러짐 (내구도가 닳수록) */
   function drawBodyDamage(ctx, v, st, c) {
     if (S.mode === 'garage' || !c || !st || st.hpMax <= 0) return;
@@ -9596,6 +10153,7 @@
       step: function (dt) { update(dt || 1 / 60); return this.snapshot(); },
       render: function () { render(); },
       getS: function () { return S; },
+      armorArt: function () { var r = {}; for (var k in ARMOR_ART) r[k] = { cls: ARMOR_ART[k].cls, roofY: ARMOR_ART[k].roofY, noseX: ARMOR_ART[k].noseX, roofX0: ARMOR_ART[k].roofX0, roofX1: ARMOR_ART[k].roofX1, avoid: ARMOR_ART[k].roofAvoid || null, skirt: ARMOR_ART[k].skirt || null }; return r; },
       groundAt: function (x) { return groundAt(x); },
       /* 스테이지 배치(미터 단위) — 밸런스 점검용 */
       layout: function () {
