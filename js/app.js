@@ -1370,6 +1370,52 @@
         '<g class="a-pulse" fill="#ffe27a"><path d="M48 62 l2.4 5.6 6 .6 -4.6 4 1.4 6 -5.2 -3 -5.2 3 1.4 -6 -4.6 -4 6 -.6z"/></g>' +
         '<rect x="3" y="3" width="234" height="134" rx="13" fill="none" stroke="rgba(255,240,210,.5)" stroke-width="2"/>' +
       '</svg>',
+    hydrostrike:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="hsArtSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b93e0"/><stop offset=".6" stop-color="#6fd0f7"/><stop offset="1" stop-color="#d8f6ff"/></linearGradient>' +
+          '<linearGradient id="hsArtSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fe0d0"/><stop offset=".55" stop-color="#12a6c6"/><stop offset="1" stop-color="#0a6f96"/></linearGradient>' +
+          '<linearGradient id="hsArtHull" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ce8ff"/><stop offset=".55" stop-color="#18c8e8"/><stop offset="1" stop-color="#0a78a8"/></linearGradient>' +
+          '<linearGradient id="hsArtRival" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9f6b"/><stop offset="1" stop-color="#e8365d"/></linearGradient>' +
+        '</defs>' +
+        '<rect x="3" y="3" width="234" height="134" rx="13" fill="url(#hsArtSky)"/>' +
+        '<circle cx="196" cy="34" r="24" fill="#fff3b0" opacity=".55"/><circle cx="196" cy="34" r="15" fill="#fff8d0"/>' +
+        '<g fill="rgba(255,255,255,.8)"><circle cx="42" cy="30" r="10"/><circle cx="56" cy="24" r="13"/><circle cx="72" cy="31" r="9"/><rect x="33" y="27" width="48" height="12" rx="6"/></g>' +
+        '<path d="M8 86 L46 52 L84 86 Z" fill="#f0cf84" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
+        '<path d="M46 52 L84 86 L58 86 Z" fill="#d9b061"/>' +
+        '<path d="M70 86 L96 62 L122 86 Z" fill="#e7c274" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '<path d="M3 86 Q60 76 120 84 T237 80 V137 H3 Z" fill="url(#hsArtSea)"/>' +
+        '<g stroke="rgba(255,255,255,.65)" stroke-width="2.4" stroke-linecap="round" fill="none">' +
+          '<path d="M16 100 q10 -5 20 0"/><path d="M118 98 q10 -5 20 0"/><path d="M186 104 q10 -5 20 0"/>' +
+          '<path d="M40 118 q12 -6 24 0"/><path d="M152 122 q12 -6 24 0"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<path d="M166 96 q18 -14 42 -6 q8 4 8 10 q-26 6 -50 -4z" fill="url(#hsArtRival)" stroke="#fff" stroke-width="2"/>' +
+          '<circle cx="190" cy="86" r="7" fill="#ffe14a" stroke="#fff" stroke-width="1.6"/>' +
+          '<circle cx="196" cy="86" r="2.6" fill="#14213a"/>' +
+          '<path d="M142 106 q14 -8 26 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<ellipse cx="96" cy="118" rx="60" ry="9" fill="rgba(4,40,70,.3)"/>' +
+          '<path d="M40 104 q10 -16 30 -18 L98 82 q26 2 40 16 q6 8 2 14 q-34 8 -78 2 q-18 -2 -22 -10z" fill="url(#hsArtHull)" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>' +
+          '<path d="M70 88 q12 -6 26 -2 l6 8 q-18 4 -34 0z" fill="#eefcff" stroke="#fff" stroke-width="1.4"/>' +
+          '<path d="M100 86 l12 -14 14 12 z" fill="#0c6a96" opacity=".85"/>' +
+          '<path d="M102 86 q-4 -18 6 -26 q12 -4 18 6 q4 10 -2 20z" fill="#ffe14a" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
+          '<circle cx="116" cy="58" r="11" fill="#ffffff" stroke="#1b2a4a" stroke-width="2"/>' +
+          '<path d="M108 58 a8 8 0 0 1 16 0 v3 h-16z" fill="#14213a"/>' +
+          '<rect x="112" y="72" width="18" height="5" rx="2.5" fill="#14213a" transform="rotate(-18 112 72)"/>' +
+        '</g>' +
+        '<g class="a-flame"><path d="M36 112 q-14 -4 -20 -16" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round"/></g>' +
+        '<g class="a-zoom">' +
+          '<path d="M128 96 L170 74" stroke="rgba(125,243,255,.8)" stroke-width="8" stroke-linecap="round"/>' +
+          '<path d="M168 76 l14 -8 4 6 -12 9z" fill="#ffffff" stroke="#fff" stroke-width="1.4"/>' +
+          '<circle cx="184" cy="69" r="5" fill="#ff4d5d"/>' +
+          '<circle cx="146" cy="88" r="10" fill="rgba(255,220,120,.5)" class="a-pulse"/>' +
+        '</g>' +
+        '<g class="a-pulse"><ellipse cx="214" cy="100" rx="8" ry="18" fill="none" stroke="#7df3ff" stroke-width="4"/><ellipse cx="214" cy="100" rx="3" ry="10" fill="rgba(125,243,255,.35)"/></g>' +
+        '<path d="M212 44 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
+        '<rect x="3" y="3" width="234" height="134" rx="13" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2"/>' +
+      '</svg>',
   };
 
   var registry = new Map();
@@ -1690,9 +1736,9 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (33종 · 5개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (34종 · 5개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
-    { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'desertprince', 'maze', 'crowd', 'shooter', 'defender'] },
+    { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'desertprince', 'maze', 'crowd', 'shooter', 'defender', 'hydrostrike'] },
     { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['freekick', 'homerun', 'pitching', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
     { id: 'board', label: '♟️ 보드 · 카드', tab: '♟️ 보드·카드', ids: ['janggi', 'omok', 'matgo', 'onecard'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'merge', 'tetris' ] },
@@ -1815,7 +1861,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|bp|dp|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc|ft|zr|tt)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|bp|dp|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc|ft|zr|tt|hs)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
@@ -2316,7 +2362,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 33종';
+    document.title = '동구 아케이드 — 무료 미니게임 34종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
