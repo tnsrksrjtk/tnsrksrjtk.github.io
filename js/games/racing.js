@@ -277,7 +277,308 @@
         kicks: counts.kicks, snares: counts.snares, hats: counts.hats, bass: counts.bass, leads: counts.leads, bpm: BPM
       };
     }
-    return { unlock: unlockAudio, update: update, destroy: destroy, state: state };
+    return { unlock: unlockAudio, update: update, destroy: destroy, state: state, context: function () { return ensure(); } };
+  })();
+
+  /* ── 2026-12-24: 동구 스피드 부스터 가동 효과음 (점화 팡! + 지속 제트 험)
+     · 부스트 진입: 밴드패스 스윕 노이즈 whoosh + 상승 피치 스윕 + 저역 쿵
+     · 부스트 지속: 루프 노이즈 + 낮은 제트 톱니 + 터보 휘슬을 감싼 부드러운 험
+     · DGSound 음소거·볼륨을 실시간 반영하고, 부스트 종료/일시정지/게임오버/언마운트 시 즉시 페이드아웃·정리
+     · 만든 노드는 전부 추적해 onended에서 disconnect → 연속 입력·재진입에도 누수 0 ── */
+  var RCBOOST = (function () {
+    var MASTER_SCALE = 0.62, MASTER_TC = 0.03;
+    var master = null, noiseBuf = null;
+    var tracked = [];          /* 활성 사운드 세트 { srcs, nodes, gain, done, finish } */
+    var humSet = null;         /* 지속 험 세트 */
+    var timer = 0, want = false;
+    var lastIgniteAt = -1e9, lastHumStartAt = -1e9;
+    var counts = { ignitions: 0, skipped: 0, humStarts: 0, humStops: 0 };
+    var failed = false, peakSources = 0;
+
+    function nowMs() {
+      return (window.performance && window.performance.now) ? performance.now() : Date.now();
+    }
+    function isPaused() {
+      try {
+        if (window.Arcade && Arcade.isPaused && Arcade.isPaused()) return true;
+        if (typeof document !== 'undefined' && document.hidden) return true;
+      } catch (e) {}
+      return false;
+    }
+    function readCfg() {
+      var cfg = { mute: false, vol: 0.7 };
+      try {
+        if (window.DGSound && window.DGSound.getSettings) {
+          var s = window.DGSound.getSettings();
+          var v = Number(s.vol);
+          if (isFinite(v)) cfg.vol = v;
+          cfg.mute = !!(window.DGSound.isMuted ? window.DGSound.isMuted() : s.mute);
+        }
+      } catch (e) {}
+      return cfg;
+    }
+    function context() {
+      if (failed) return null;
+      var c = RCBGM.context();
+      if (!c) { failed = true; return null; }
+      try {
+        if (!master) {
+          master = c.createGain();
+          master.gain.value = 0.0001;
+          master.connect(c.destination);
+        }
+        if (!noiseBuf) {
+          var len = Math.max(1, Math.floor(c.sampleRate * 1.2));
+          noiseBuf = c.createBuffer(1, len, c.sampleRate);
+          var d = noiseBuf.getChannelData(0);
+          for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        }
+      } catch (e) { failed = true; return null; }
+      return c;
+    }
+    function liveCounts() {
+      var src = 0, nodes = 0;
+      for (var i = 0; i < tracked.length; i++) {
+        src += tracked[i].srcs.length;
+        nodes += tracked[i].srcs.length + tracked[i].nodes.length;
+      }
+      return { src: src, nodes: nodes };
+    }
+    function makeSet(nodes, srcs) {
+      var set = { srcs: srcs, nodes: nodes, done: false, gain: null };
+      var remaining = srcs.length;
+      function finish() {
+        if (set.done) return;
+        set.done = true;
+        for (var i = 0; i < nodes.length; i++) { try { nodes[i].disconnect(); } catch (e) {} }
+        for (var s = 0; s < srcs.length; s++) { try { srcs[s].disconnect(); } catch (e) {} }
+        var k = tracked.indexOf(set);
+        if (k >= 0) tracked.splice(k, 1);
+        if (humSet === set) humSet = null;
+      }
+      set.finish = finish;
+      function oneEnded() {
+        remaining--;
+        if (remaining <= 0) finish();
+      }
+      for (var j = 0; j < srcs.length; j++) {
+        (function (src) { try { src.onended = oneEnded; } catch (e) {} })(srcs[j]);
+      }
+      tracked.push(set);
+      var lc = liveCounts();
+      if (lc.src > peakSources) peakSources = lc.src;
+      return set;
+    }
+    function startTimer() { if (!timer) timer = setInterval(tick, 32); }
+    function stopTimer() { if (timer) { clearInterval(timer); timer = 0; } }
+    function applyMaster(cfg, c, silent) {
+      if (!master || !c) return;
+      try {
+        var vf = Math.pow(isFinite(cfg.vol) ? cfg.vol : 0.7, 1.5);
+        master.gain.setTargetAtTime((silent || cfg.mute || cfg.vol <= 0) ? 0 : vf * MASTER_SCALE, c.currentTime, MASTER_TC);
+      } catch (e) {}
+    }
+
+    /* 점화 팡! — whoosh + 라이징 피치 스윕 + 저역 쿵 */
+    function ignite() {
+      var t = nowMs();
+      if (t - lastIgniteAt < 340) { counts.skipped++; return false; }
+      var c = context();
+      if (!c) return false;
+      var cfg = readCfg();
+      if (cfg.mute || cfg.vol <= 0 || isPaused()) { counts.skipped++; return false; }
+      lastIgniteAt = t;
+      counts.ignitions++;
+      applyMaster(cfg, c);
+      var now = c.currentTime;
+      try {
+        /* 밴드패스 whoosh — 420→2800 Hz로 솟구쳤다가 1500 Hz로 가라앉는다 */
+        var nSrc = c.createBufferSource(); nSrc.buffer = noiseBuf;
+        var bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.15;
+        bp.frequency.setValueAtTime(420, now);
+        bp.frequency.exponentialRampToValueAtTime(2800, now + 0.24);
+        bp.frequency.exponentialRampToValueAtTime(1500, now + 0.42);
+        var ng = c.createGain();
+        ng.gain.setValueAtTime(0.0001, now);
+        ng.gain.exponentialRampToValueAtTime(0.34, now + 0.025);
+        ng.gain.exponentialRampToValueAtTime(0.0001, now + 0.44);
+        nSrc.connect(bp); bp.connect(ng); ng.connect(master);
+        nSrc.start(now, Math.random() * 0.4, 0.46);
+
+        /* 라이징 피치 스윕 — 150→560 Hz 톱니 + 열리는 로우패스 */
+        var o = c.createOscillator(); o.type = 'sawtooth';
+        o.frequency.setValueAtTime(150, now);
+        o.frequency.exponentialRampToValueAtTime(560, now + 0.22);
+        var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2.5;
+        lp.frequency.setValueAtTime(900, now);
+        lp.frequency.exponentialRampToValueAtTime(2400, now + 0.22);
+        var og = c.createGain();
+        og.gain.setValueAtTime(0.0001, now);
+        og.gain.exponentialRampToValueAtTime(0.105, now + 0.02);
+        og.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+        o.connect(lp); lp.connect(og); og.connect(master);
+        o.start(now); o.stop(now + 0.32);
+
+        /* 저역 쿵 — 점화 배기 펄스 */
+        var k = c.createOscillator(); k.type = 'sine';
+        k.frequency.setValueAtTime(125, now);
+        k.frequency.exponentialRampToValueAtTime(44, now + 0.17);
+        var kg = c.createGain();
+        kg.gain.setValueAtTime(0.0001, now);
+        kg.gain.exponentialRampToValueAtTime(0.28, now + 0.008);
+        kg.gain.exponentialRampToValueAtTime(0.0001, now + 0.21);
+        k.connect(kg); kg.connect(master);
+        k.start(now); k.stop(now + 0.23);
+
+        makeSet([bp, ng, lp, og, kg], [nSrc, o, k]);
+      } catch (e) {}
+      startHum();
+      startTimer();
+      return true;
+    }
+
+    /* 지속 제트/터보 험 — 루프 노이즈 + 배기 톱니 + 터보 휘슬 (9 Hz 플러터) */
+    function startHum() {
+      var c = context();
+      if (!c || !master || humSet) return;
+      var cfg = readCfg();
+      var t = nowMs();
+      if (cfg.mute || cfg.vol <= 0 || isPaused()) return;
+      if (t - lastHumStartAt < 40) return;
+      lastHumStartAt = t;
+      var now = c.currentTime;
+      try {
+        var hg = c.createGain();
+        hg.gain.setValueAtTime(0.0001, now);
+        hg.gain.exponentialRampToValueAtTime(0.24, now + 0.09);
+        var flut = c.createGain(); flut.gain.value = 0.85;   /* LFO로 0.70~1.00 사이를 오간다 */
+        var lfo = c.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 9;
+        var lfoDepth = c.createGain(); lfoDepth.gain.value = 0.15;
+        lfo.connect(lfoDepth); lfoDepth.connect(flut.gain);
+        hg.connect(flut); flut.connect(master);
+
+        /* 제트 노이즈 (루프) */
+        var n = c.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
+        var nf = c.createBiquadFilter(); nf.type = 'bandpass'; nf.frequency.value = 620; nf.Q.value = 0.6;
+        var ng = c.createGain(); ng.gain.value = 0.5;
+        n.connect(nf); nf.connect(ng); ng.connect(hg);
+
+        /* 낮은 제트 배기 톱니 */
+        var lo = c.createOscillator(); lo.type = 'sawtooth'; lo.frequency.value = 54;
+        var lof = c.createBiquadFilter(); lof.type = 'lowpass'; lof.frequency.value = 320; lof.Q.value = 1.2;
+        var log = c.createGain(); log.gain.value = 0.46;
+        lo.connect(lof); lof.connect(log); log.connect(hg);
+
+        /* 중역 터보 톱니 (살짝 디튠) */
+        var mid = c.createOscillator(); mid.type = 'sawtooth'; mid.frequency.value = 108; mid.detune.value = 7;
+        var mf = c.createBiquadFilter(); mf.type = 'bandpass'; mf.frequency.value = 430; mf.Q.value = 1.6;
+        var mg = c.createGain(); mg.gain.value = 0.18;
+        mid.connect(mf); mf.connect(mg); mg.connect(hg);
+
+        /* 터보 휘슬 */
+        var hi = c.createOscillator(); hi.type = 'sine';
+        hi.frequency.setValueAtTime(560, now);
+        hi.frequency.exponentialRampToValueAtTime(720, now + 0.35);
+        var hg2 = c.createGain(); hg2.gain.value = 0.045;
+        hi.connect(hg2); hg2.connect(hg);
+
+        n.start(now); lo.start(now); mid.start(now); hi.start(now); lfo.start(now);
+        humSet = makeSet([hg, flut, lfoDepth, nf, ng, lof, log, mf, mg, hg2], [n, lo, mid, hi, lfo]);
+        humSet.gain = hg;
+        counts.humStarts++;
+      } catch (e) {}
+    }
+
+    function stopHum() {
+      if (!humSet) return;
+      var set = humSet; humSet = null;
+      counts.humStops++;
+      var now = 0;
+      try { var c = RCBGM.context(); now = c ? c.currentTime : 0; } catch (e) {}
+      if (set.gain) {
+        try {
+          set.gain.gain.cancelScheduledValues(now);
+          set.gain.gain.setTargetAtTime(0.0001, now, 0.035);
+        } catch (e) {}
+      }
+      try { for (var i = 0; i < set.srcs.length; i++) set.srcs[i].stop(now + 0.16); } catch (e) {}
+    }
+
+    /* 짧은 점화 잔향까지 빠르게 거둔다 (게임오버) */
+    function silence() {
+      want = false;
+      stopHum();
+      var c = null; try { c = RCBGM.context(); } catch (e) {}
+      var now = c ? c.currentTime : 0;
+      for (var i = tracked.length - 1; i >= 0; i--) {
+        var set = tracked[i];
+        try { for (var s = 0; s < set.srcs.length; s++) set.srcs[s].stop(now + 0.05); } catch (e) {}
+      }
+    }
+
+    function setActive(on) {
+      want = !!on;
+      if (want) {
+        var c = context();
+        if (c) startTimer();
+      }
+    }
+
+    function tick() {
+      var cfg = readCfg();
+      var c = RCBGM.context();
+      var paused = isPaused();
+      var muted = cfg.mute || cfg.vol <= 0;
+      var active = want && !paused && !muted;
+      if (!want && !humSet && tracked.length === 0) {
+        if (master && c) {
+          try { master.gain.cancelScheduledValues(0); master.gain.value = 0; } catch (e) {}
+        }
+        stopTimer();
+        return;
+      }
+      if (c && master) applyMaster(cfg, c, paused);
+      if (active) {
+        if (!humSet) startHum();
+      } else if (humSet) {
+        stopHum();
+      }
+    }
+
+    function destroy() {
+      stopTimer();
+      want = false;
+      for (var i = tracked.length - 1; i >= 0; i--) {
+        var set = tracked[i];
+        try { for (var s = 0; s < set.srcs.length; s++) set.srcs[s].stop(0); } catch (e) {}
+        set.finish();
+      }
+      tracked.length = 0;
+      humSet = null;
+      if (master) { try { master.disconnect(); } catch (e) {} }
+      master = null; noiseBuf = null; failed = false;
+      lastIgniteAt = -1e9; lastHumStartAt = -1e9;
+      counts.ignitions = 0; counts.skipped = 0; counts.humStarts = 0; counts.humStops = 0;
+      peakSources = 0;
+    }
+
+    function state() {
+      var cfg = readCfg();
+      var lc = liveCounts();
+      return {
+        ignitions: counts.ignitions, skipped: counts.skipped, humStarts: counts.humStarts, humStops: counts.humStops,
+        humming: !!humSet, want: want, paused: isPaused(), timer: !!timer,
+        masterGain: master ? +master.gain.value.toFixed(4) : 0,
+        liveSources: lc.src, liveNodes: lc.nodes, peakSources: peakSources,
+        mute: cfg.mute, vol: cfg.vol, failed: failed
+      };
+    }
+
+    return {
+      ignite: ignite, setActive: setActive, silence: silence,
+      stop: function () { want = false; if (humSet) stopHum(); },
+      destroy: destroy, state: state
+    };
   })();
 
   Arcade.register({
@@ -822,6 +1123,7 @@
       var gates = [];
       var fx = K.makeParticles(scene, { max: 220 });
       var themeIdx = 0;
+      var sfxBoostOn = false;
 
       function newState() {
         return {
@@ -913,6 +1215,8 @@
         state.status = 'playing';
         state.clearT = 0;
         state.crashCd = 0;
+        sfxBoostOn = false;
+        RCBOOST.stop();
         applyTheme(n - 1);
         // 트래픽 초기화
         for (var i = 0; i < traffic.length; i++) scene.remove(traffic[i].mesh);
@@ -928,6 +1232,7 @@
       }
 
       function gameOver(reason) {
+        RCBOOST.silence(); sfxBoostOn = false;
         SND.play('gameover');
         state.status = 'over';
         var isNew = state.score > state.best;
@@ -940,6 +1245,7 @@
       }
 
       function stageClear() {
+        RCBOOST.stop(); sfxBoostOn = false;
         SND.play('clear');
         state.status = 'clear';
         state.clearT = 0;
@@ -1020,9 +1326,11 @@
         st.carX = clamp(st.carX + st.steer * lateral * dt, -ROAD_W / 2 + 1.3, ROAD_W / 2 - 1.3);
 
         // 속도
-        var wasBoost = st.boosting;
         st.boosting = !!keys.boost && st.boost > 1 && !keys.brake;
-        if (st.boosting && !wasBoost) SND.play('boost');
+        // 부스터 효과음: 가동 시작에 점화 팡!, 유지 중 제트 험 (연료가 바닥나 1 근처에서 깜빡일 때는 울리지 않게 5 이상일 때만)
+        var boostSfx = st.boosting && st.boost > 5;
+        if (boostSfx && !sfxBoostOn) RCBOOST.ignite();
+        sfxBoostOn = boostSfx;
         st.braking = !!keys.brake;
         var base = 40 + st.stage * 3.2;
         if (st.braking) st.targetSpeed = base * 0.6;
@@ -1240,6 +1548,7 @@
         /* BGM: 게임오버가 아니면 연주 유지 · 부스터/고속 주행 시 에너지 상승 */
         var baseSpd = 40 + state.stage * 3.2;
         RCBGM.update(state.status !== 'over', state.boosting ? 1 : clamp((state.speed - baseSpd) / 30, 0, 0.7));
+        RCBOOST.setActive(state.status === 'playing' && state.boosting && state.boost > 5);
         rafId = window.requestAnimationFrame(frame);
       }
 
@@ -1276,8 +1585,12 @@
         state: function () {
           return {
             status: state.status, stage: state.stage, speed: +state.speed.toFixed(1), boosting: !!state.boosting,
+            boost: +state.boost.toFixed(1),
+            hearts: state.hearts, fuel: +state.fuel.toFixed(1),
+            dist: Math.floor(state.dist), goal: state.goal,
             score: state.score, timeLeft: +state.timeLeft.toFixed(1), overlayShown: overlay.classList.contains('show'),
             bgm: RCBGM.state(),
+            boostSfx: RCBOOST.state(),
             dgsound: (window.DGSound && window.DGSound.getSettings) ? window.DGSound.getSettings() : null
           };
         }
@@ -1289,6 +1602,7 @@
           if (rafId) window.cancelAnimationFrame(rafId);
           try { ro.disconnect(); } catch (e) {}
           try { ac.abort(); } catch (e) {}
+          RCBOOST.destroy();
           RCBGM.destroy();
           if (window.__RC__) { try { delete window.__RC__; } catch (e2) { window.__RC__ = undefined; } }
           renderer.dispose();
