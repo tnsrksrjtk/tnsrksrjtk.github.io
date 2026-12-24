@@ -1,5 +1,6 @@
 /* 동구 아케이드 — 게임 33: 🗡️ 동구 사막의 왕자
-   (오리지널 액션 플랫포머 · 달리기·도약 점프·난간 매달리기/오르기·무너지는 발판·가시 함정·발판 스위치 철창 문·체력 물약·경비병 막기/찌르기 칼싸움 · 5스테이지 · 제한 시간)
+   (오리지널 액션 플랫포머 · 5층 수직 미로 15스테이지 · 달리기·도약 점프·난간 매달리기/오르기·사다리·무너지는 다리·움직이는 석판·
+    가시 함정·발판 스위치 철창 문·화살 발사기·천장 낙석·화염구·철창문 잠긴 탈출구(보스 5·10·15 격파 후 개방)·체력 물약·경비병 막기/찌르기 칼싸움 · 제한 시간)
    80~90년대 오락실·도스풍의 둥글둥글하고 아기자기한 레트로 그래픽 (각진 도트 금지) */
 (function () {
   'use strict';
@@ -9,7 +10,7 @@
   var SND = window.DGSound || { play: function () {} };
 
   /* ── 상수 ─────────────────────────────────────────── */
-  var W = 960, H = 600;
+  var W = 960, H = 720;            /* dp4: 5층이 한 화면에 모두 보이도록 세로 720 */
   var BEST_KEY = 'best_desertprince';
   var SAVE_KEY = 'save_desertprince';
   var TAU = Math.PI * 2;
@@ -18,741 +19,1369 @@
 
   var GRAV = 1700, RUN = 215, ACC = 2900, FRIC = 3400, JUMP_V = 640, MAX_FALL = 980;
   var PW = 11, PH = 54;            /* 플레이어 반폭 · 키 */
-  var FLOOR_Y = 540;               /* 1층(지하·바닥) */
-  var F2 = 372, F3 = 210;          /* 2층(중간 복도) · 3층(위층 회랑) */
-  var FLOOR_H = 28;                /* 복층 바닥 두께 */
+  var FLOOR_Y = 650;               /* 1층(지하·바닥) */
+  var F2 = 522, F3 = 394, F4 = 266, F5 = 138;   /* 2~5층 복층 회랑 (층간 128) */
+  var FLOOR_H = 18;                /* 복층 바닥 두께 */
   var LADDER_UP = 132, LADDER_DOWN = 178;
   var MAX_HP = 5, MAX_HP_CAP = 7, START_HP = 4;
-  var GROUND_SPIKE_Y = 556;
-  var GUARD_ALERT = 0.22, GUARD_WINDUP = 0.42;   /* dp3: 경비병 반응·예비동작을 살짝 더 빠르게 */
+  var GROUND_SPIKE_Y = 666, GROUND_SPIKE_H = 54;
+  var GUARD_ALERT = 0.22, GUARD_WINDUP = 0.42;
+  var DART_WARN = 0.5, ROCK_WARN = 0.55;         /* dp4: 화살·낙석 예고 시간 */
 
-  /* ── 스테이지 데이터 ──────────────────────────────────
-     grounds: 1층 바닥 구간 [x1,x2] · floors: 위층 바닥 {y, segs:[[x1,x2],..]}
-     plats: 낱개 발판/블록/무너지는 타일(type: stone|block|crumble, chain:'id' 면 연쇄 붕괴 다리)
-     ladders: {x, top, bottom} 사다리 · springs: {x, y, power} 도약 발판
+  /* ── 스테이지 데이터 (dp4: 5층 수직 미로 × 15스테이지) ──────────────
+     grounds: 1층 바닥 구간 [x1,x2] · floors: 2~5층 바닥 {y, segs:[[x1,x2],..]}
+     plats: 무너지는 발판(type:'crumble', chain:'id' 면 연쇄 붕괴 다리)
+     ladders: {x, top, bottom} 사다리 · springs: {x, y, power} 도약 발판(2칸 상승)
      movers: {x, y, w, axis:'h'|'v', dist, spd, phase} 움직이는 석판/리프트
      blades: {type:'saw', x, y, range, spd, phase} | {type:'chopper', x, y, len, amp, spd, phase}
-     gems: 보너스 보석 · elixirs: 황금 물약(최대 체력 +1) · switches: {x, y, gate, hold, mode:'close'}  */
+     darts: {x, y, dir, interval, phase, spd, range} 타이밍 화살 발사기
+     rocks: {x, y, floorY, trig, delay, cd} 천장 낙석 · fireballs: {x, y, dir, interval, phase, spd, dist} 주기적 화염구
+     gates/switches: 발판 스위치로 여는 철창 문(양쪽 스위치) · exit.locked: 보스 격파 전 잠긴 탈출구
+     gems: 보너스 보석 · elixirs: 황금 물약(최대 체력 +1)  */
   var STAGES = [
-    /* ── 1. 사막 성문 앞 ─────────────────────────────── */
+    /* ── 1. 사막 성문 앞 🏜️ ───────────────────────────── */
     {
-      name: '사막 성문 앞', icon: '🏜️', theme: 0, w: 2500, time: 125,
+      name: '사막 성문 앞', icon: '🏜️', theme: 0, w: 2960, time: 125,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 520], [620, 1150], [1230, 1660], [1740, 2500]],
+      grounds: [[0, 511], [808, 1111], [1267, 1731], [1916, 2960]],
       floors: [
-        { y: F2, segs: [[300, 660], [760, 1180], [1400, 1760], [1860, 2080]] },
-        { y: F3, segs: [[1380, 1720]] }
+        { y: F2, segs: [[0, 437], [604, 929], [1196, 1623], [1797, 2960]] },
+        { y: F3, segs: [[0, 507], [669, 1142], [1297, 1735], [1920, 2960]] },
+        { y: F4, segs: [[0, 444], [610, 1049], [1230, 1615], [1785, 2102], [2285, 2960]] },
+        { y: F5, segs: [[0, 512], [763, 1107], [1278, 1631], [1724, 2960]] }
       ],
       plats: [
-        { x: 1185, y: F2, w: 52, type: 'crumble', chain: 'c1' },
-        { x: 1238, y: F2, w: 52, type: 'crumble', chain: 'c1' },
-        { x: 1291, y: F2, w: 52, type: 'crumble', chain: 'c1' },
-        { x: 1344, y: F2, w: 52, type: 'crumble', chain: 'c1' }
+        { x: 437, y: F2, w: 52, type: 'crumble', chain: 'b1' },
+        { x: 489, y: F2, w: 52, type: 'crumble', chain: 'b1' },
+        { x: 541, y: F2, w: 63, type: 'crumble', chain: 'b1' },
+        { x: 1623, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1675, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1727, y: F2, w: 70, type: 'crumble', chain: 'b3' },
+        { x: 1142, y: F3, w: 52, type: 'crumble', chain: 'c2' },
+        { x: 1194, y: F3, w: 52, type: 'crumble', chain: 'c2' },
+        { x: 1246, y: F3, w: 51, type: 'crumble', chain: 'c2' },
+        { x: 1735, y: F3, w: 52, type: 'crumble', chain: 'c3' },
+        { x: 1787, y: F3, w: 52, type: 'crumble', chain: 'c3' },
+        { x: 1839, y: F3, w: 52, type: 'crumble', chain: 'c3' },
+        { x: 1891, y: F3, w: 29, type: 'crumble', chain: 'c3' },
+        { x: 1049, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1101, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1153, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1205, y: F4, w: 25, type: 'crumble', chain: 'd2' },
+        { x: 1107, y: F5, w: 52, type: 'crumble', chain: 'e2' },
+        { x: 1159, y: F5, w: 52, type: 'crumble', chain: 'e2' },
+        { x: 1211, y: F5, w: 67, type: 'crumble', chain: 'e2' }
       ],
       ladders: [
-        { x: 632, top: F2, bottom: FLOOR_Y },
-        { x: 1752, top: F2, bottom: FLOOR_Y },
-        { x: 1408, top: F3, bottom: F2 }
+        { x: 170, top: F2, bottom: FLOOR_Y },
+        { x: 842, top: F2, bottom: FLOOR_Y },
+        { x: 1310, top: F2, bottom: FLOOR_Y },
+        { x: 2678, top: F3, bottom: F2 },
+        { x: 1334, top: F4, bottom: F3 },
+        { x: 290, top: F5, bottom: F4 },
+        { x: 2450, top: F5, bottom: F4 }
       ],
-      springs: [{ x: 250, y: FLOOR_Y, power: 1020 }],
-      movers: [],
+      springs: [],
+      movers: [{ x: 1145, y: FLOOR_Y, w: 88, axis: 'h', dist: 46, spd: 1.15, phase: 0.21 }, { x: 1780, y: FLOOR_Y, w: 88, axis: 'h', dist: 60, spd: 1.27, phase: 2.21 }, { x: 544, y: F3, w: 88, axis: 'h', dist: 49, spd: 1.31, phase: 2.9 }, { x: 483, y: F4, w: 88, axis: 'h', dist: 51, spd: 1.24, phase: 1.65 }, { x: 1656, y: F4, w: 88, axis: 'h', dist: 53, spd: 1.37, phase: 2.3 }, { x: 2150, y: F4, w: 88, axis: 'h', dist: 60, spd: 1.3, phase: 1.35 }],
       blades: [
-        { type: 'saw', x: 880, y: F2, range: 70, spd: 1.5, phase: 0 },
-        { type: 'chopper', x: 1630, y: 75, len: 100, amp: 1.5, spd: 1.8, phase: 0.5 }
+        { type: 'saw', x: 1991, y: F2, range: 48, spd: 1.76, phase: 0.51 },
+        { type: 'saw', x: 2030, y: FLOOR_Y, range: 50, spd: 1.7, phase: 0.7 },
+        { type: 'chopper', x: 1489, y: 414, len: 88, amp: 1.5, spd: 1.65, phase: 2.12 }
       ],
       spikes: [
-        { x: 520, w: 100, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1150, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1660, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1040, w: 56, y: 526, h: 14, type: 'pulse', phase: 0 }
+        { x: 511, w: 297, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1111, w: 156, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1731, w: 185, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1806, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 1.63 },
+        { x: 673, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 1.04 }
       ],
-      gates: [{ id: 'g1', x: 2130, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 1560, y: F2, gate: 'g1', hold: 16 }],
-      potions: [{ x: 800, y: 350 }, { x: 2040, y: 518 }],
-      elixirs: [{ x: 1690, y: 180 }],
-      gems: [{ x: 1450, y: 180 }, { x: 1500, y: 180 }, { x: 1660, y: 180 }],
+      gates: [],
+      switches: [],
+      darts: [],
+      rocks: [],
+      fireballs: [],
+      potions: [{ x: 426, y: FLOOR_Y - 22 }, { x: 50, y: F2 - 22 }, { x: 67, y: F3 - 22 }, { x: 2313, y: F4 - 22 }, { x: 170, y: F5 - 22 }],
+      elixirs: [{ x: 1786, y: F5 - 22 }],
+      gems: [{ x: 315, y: F2 - 22 }, { x: 359, y: F2 - 22 }, { x: 403, y: F2 - 22 }, { x: 2321, y: F2 - 22 }, { x: 2365, y: F2 - 22 }, { x: 2409, y: F2 - 22 }, { x: 2596, y: F5 - 22 }, { x: 2640, y: F5 - 22 }, { x: 2684, y: F5 - 22 }],
       guards: [
-        { x: 850, y: FLOOR_Y, minX: 740, maxX: 1010, hp: 3, dir: 1 },
-        { x: 1880, y: FLOOR_Y, minX: 1800, maxX: 2020, hp: 3, dir: -1 },
-        { x: 2240, y: FLOOR_Y, minX: 2170, maxX: 2310, hp: 3, dir: -1 }
+        { x: 2908, y: F2, minX: 2861, maxX: 2949, hp: 2, dir: 1 },
+        { x: 2617, y: FLOOR_Y, minX: 2584, maxX: 2672, hp: 2, dir: 1 },
+        { x: 2543, y: F2, minX: 2513, maxX: 2601, hp: 2, dir: -1 },
+        { x: 105, y: F4, minX: 80, maxX: 168, hp: 2, dir: -1 }
       ],
-      exit: { x: 2340, y: FLOOR_Y, w: 64, h: 92 },
-      palms: [84, 430, 1500, 2190]
+      exit: { x: 2868, y: F3, w: 64, h: 92 },
+      torches: [130, 386, 713, 1019, 1282, 1594, 1879, 2207, 2511, 2831]
     },
-    /* ── 2. 횃불 회랑 ────────────────────────────────── */
+
+    /* ── 2. 횃불 회랑 🕯️ ───────────────────────────── */
     {
-      name: '횃불 회랑', icon: '🕯️', theme: 1, w: 2900, time: 140,
+      name: '횃불 회랑', icon: '🕯️', theme: 1, w: 3040, time: 155,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 560], [660, 1120], [1460, 1780], [1860, 2320], [2370, 2900]],
+      grounds: [[0, 481], [644, 1072], [1269, 1688], [2023, 3040]],
       floors: [
-        { y: F2, segs: [[980, 1400], [1760, 2820]] },
-        { y: F3, segs: [[1250, 1400], [1900, 2140], [2320, 2680]] }
+        { y: F2, segs: [[0, 459], [651, 976], [1160, 1532], [1699, 2189], [2381, 3040]] },
+        { y: F3, segs: [[0, 999], [1197, 1635], [1832, 3040]] },
+        { y: F4, segs: [[0, 517], [874, 1183], [1378, 1821], [2011, 3040]] },
+        { y: F5, segs: [[0, 515], [609, 1024], [1196, 1609], [1767, 2119], [2285, 3040]] }
       ],
       plats: [
-        { x: 1405, y: F2, w: 56, type: 'crumble', chain: 'c1' },
-        { x: 1463, y: F2, w: 56, type: 'crumble', chain: 'c1' },
-        { x: 1521, y: F2, w: 56, type: 'crumble', chain: 'c1' },
-        { x: 1579, y: F2, w: 56, type: 'crumble', chain: 'c1' },
-        { x: 1637, y: F2, w: 56, type: 'crumble', chain: 'c1' },
-        { x: 1695, y: F2, w: 56, type: 'crumble', chain: 'c1' },
-        { x: 2145, y: F3, w: 42, type: 'crumble', chain: 'c2' },
-        { x: 2189, y: F3, w: 42, type: 'crumble', chain: 'c2' },
-        { x: 2233, y: F3, w: 42, type: 'crumble', chain: 'c2' },
-        { x: 2277, y: F3, w: 42, type: 'crumble', chain: 'c2' }
+        { x: 481, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 533, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 585, y: FLOOR_Y, w: 59, type: 'crumble', chain: 'a1' },
+        { x: 459, y: F2, w: 52, type: 'crumble', chain: 'b1' },
+        { x: 511, y: F2, w: 52, type: 'crumble', chain: 'b1' },
+        { x: 563, y: F2, w: 52, type: 'crumble', chain: 'b1' },
+        { x: 615, y: F2, w: 36, type: 'crumble', chain: 'b1' },
+        { x: 976, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1028, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1080, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1132, y: F2, w: 28, type: 'crumble', chain: 'b2' },
+        { x: 1532, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1584, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1636, y: F2, w: 63, type: 'crumble', chain: 'b3' },
+        { x: 1635, y: F3, w: 52, type: 'crumble', chain: 'c2' },
+        { x: 1687, y: F3, w: 52, type: 'crumble', chain: 'c2' },
+        { x: 1739, y: F3, w: 52, type: 'crumble', chain: 'c2' },
+        { x: 1791, y: F3, w: 41, type: 'crumble', chain: 'c2' },
+        { x: 1183, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1235, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1287, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1339, y: F4, w: 39, type: 'crumble', chain: 'd2' },
+        { x: 1821, y: F4, w: 52, type: 'crumble', chain: 'd3' },
+        { x: 1873, y: F4, w: 52, type: 'crumble', chain: 'd3' },
+        { x: 1925, y: F4, w: 52, type: 'crumble', chain: 'd3' },
+        { x: 1977, y: F4, w: 34, type: 'crumble', chain: 'd3' },
+        { x: 2119, y: F5, w: 52, type: 'crumble', chain: 'e4' },
+        { x: 2171, y: F5, w: 52, type: 'crumble', chain: 'e4' },
+        { x: 2223, y: F5, w: 62, type: 'crumble', chain: 'e4' }
       ],
       ladders: [
-        { x: 988, top: F2, bottom: FLOOR_Y },
-        { x: 1308, top: F3, bottom: F2 },
-        { x: 1868, top: F2, bottom: FLOOR_Y },
-        { x: 1908, top: F3, bottom: F2 },
-        { x: 2472, top: F2, bottom: FLOOR_Y },
-        { x: 2812, top: F2, bottom: FLOOR_Y }
+        { x: 290, top: F2, bottom: FLOOR_Y },
+        { x: 2426, top: F2, bottom: FLOOR_Y },
+        { x: 1874, top: F3, bottom: F2 },
+        { x: 410, top: F4, bottom: F3 },
+        { x: 170, top: F5, bottom: F4 },
+        { x: 2690, top: F5, bottom: F4 }
       ],
       springs: [],
-      movers: [{ x: 1150, y: 524, w: 90, axis: 'h', dist: 120, spd: 1.4, phase: 0 }],
+      movers: [{ x: 1126, y: FLOOR_Y, w: 88, axis: 'h', dist: 66, spd: 1.35, phase: 1.67 }, { x: 2241, y: F2, w: 88, axis: 'h', dist: 64, spd: 1.38, phase: 1.46 }, { x: 1054, y: F3, w: 88, axis: 'h', dist: 67, spd: 1.25, phase: 1.02 }, { x: 1066, y: F5, w: 88, axis: 'h', dist: 54, spd: 1.2, phase: 1.3 }, { x: 1644, y: F5, w: 88, axis: 'h', dist: 47, spd: 1.16, phase: 1.29 }],
       blades: [
-        { type: 'saw', x: 1115, y: F2, range: 55, spd: 1.8, phase: 0 },
-        { type: 'chopper', x: 2060, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.3 },
-        { type: 'chopper', x: 2590, y: 70, len: 100, amp: 1.5, spd: 1.8, phase: 0.8 }
+        { type: 'saw', x: 2211, y: FLOOR_Y, range: 52, spd: 1.78, phase: 1.8 },
+        { type: 'saw', x: 2816, y: F2, range: 44, spd: 1.75, phase: 1.64 },
+        { type: 'chopper', x: 884, y: 542, len: 88, amp: 1.5, spd: 1.81, phase: 0.15 }
       ],
       spikes: [
-        { x: 560, w: 100, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1120, w: 340, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1780, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 2320, w: 50, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1960, w: 56, y: 526, h: 14, type: 'pulse', phase: 1.1 },
-        { x: 2120, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.3 },
-        { x: 2380, w: 56, y: 358, h: 14, type: 'pulse', phase: 0.5 },
-        { x: 2650, w: 56, y: 358, h: 14, type: 'pulse', phase: 1.2 }
+        { x: 481, w: 163, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1072, w: 197, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1688, w: 335, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2080, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 1.95 },
+        { x: 1615, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 0.51 }
       ],
-      gates: [{ id: 'g1', x: 2030, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 1840, y: F2, gate: 'g1', hold: 14 }],
-      potions: [{ x: 1180, y: 350 }, { x: 2450, y: 518 }],
-      elixirs: [{ x: 2280, y: 518 }],
-      gems: [
-        { x: 1300, y: 178 }, { x: 1360, y: 178 },
-        { x: 1960, y: 178 }, { x: 2060, y: 178 },
-        { x: 2380, y: 178 }, { x: 2480, y: 178 }, { x: 2600, y: 178 },
-        { x: 2200, y: 518 }, { x: 2240, y: 518 }
-      ],
+      gates: [],
+      switches: [],
+      darts: [],
+      rocks: [],
+      fireballs: [],
+      potions: [{ x: 2654, y: FLOOR_Y - 22 }, { x: 1241, y: F2 - 22 }, { x: 66, y: F3 - 22 }, { x: 2366, y: F4 - 22 }, { x: 2074, y: F5 - 22 }],
+      elixirs: [{ x: 2805, y: F5 - 22 }],
+      gems: [{ x: 949, y: F4 - 22 }, { x: 993, y: F4 - 22 }, { x: 1037, y: F4 - 22 }, { x: 2549, y: F2 - 22 }, { x: 2593, y: F2 - 22 }, { x: 2637, y: F2 - 22 }, { x: 2864, y: F5 - 22 }, { x: 2908, y: F5 - 22 }, { x: 2952, y: F5 - 22 }],
       guards: [
-        { x: 850, y: FLOOR_Y, minX: 720, maxX: 1060, hp: 3, dir: 1 },
-        { x: 1240, y: F2, minX: 1170, maxX: 1380, hp: 3, dir: -1 },
-        { x: 2500, y: FLOOR_Y, minX: 2420, maxX: 2640, hp: 3, dir: 1 }
+        { x: 39, y: F4, minX: 11, maxX: 99, hp: 2, dir: 1 },
+        { x: 2803, y: F4, minX: 2766, maxX: 2854, hp: 2, dir: 1 },
+        { x: 2534, y: F4, minX: 2471, maxX: 2559, hp: 2, dir: 1 },
+        { x: 2581, y: FLOOR_Y, minX: 2525, maxX: 2613, hp: 2, dir: 1 }
       ],
-      exit: { x: 2740, y: F2, w: 64, h: 92 },
-      torches: [120, 460, 800, 1260, 1540, 1870, 2400, 2640]
+      exit: { x: 2948, y: F4, w: 64, h: 92 },
+      torches: [130, 436, 725, 1008, 1300, 1558, 1847, 2174, 2430, 2744]
     },
-    /* ── 3. 아치 홀 ──────────────────────────────────── */
+
+    /* ── 3. 아치 홀 🕌 ───────────────────────────── */
     {
-      name: '아치 홀', icon: '🕌', theme: 2, w: 3000, time: 155,
+      name: '아치 홀', icon: '🕌', theme: 2, w: 3120, time: 130,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 530], [610, 1170], [1240, 1400], [2060, 2520], [2590, 3000]],
+      grounds: [[0, 440], [724, 1081], [1239, 1737], [1911, 3120]],
       floors: [
-        { y: F2, segs: [[320, 980], [1080, 1400], [1530, 2130], [2225, 2700]] },
-        { y: F3, segs: [[1100, 1500], [1960, 2120]] }
+        { y: F2, segs: [[0, 470], [559, 904], [1055, 1467], [1620, 2002], [2168, 3120]] },
+        { y: F3, segs: [[0, 431], [722, 1095], [1271, 1620], [1817, 2145], [2304, 3120]] },
+        { y: F4, segs: [[0, 435], [598, 1117], [1305, 1662], [2018, 3120]] },
+        { y: F5, segs: [[0, 445], [603, 1023], [1201, 1683], [1982, 3120]] }
       ],
       plats: [
-        { x: 2130, y: F2, w: 45, type: 'crumble' },
-        { x: 2180, y: F2, w: 45, type: 'crumble' }
+        { x: 1081, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1133, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1185, y: FLOOR_Y, w: 54, type: 'crumble', chain: 'a2' },
+        { x: 1467, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1519, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1571, y: F2, w: 49, type: 'crumble', chain: 'b3' },
+        { x: 2002, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2054, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2106, y: F2, w: 62, type: 'crumble', chain: 'b4' },
+        { x: 1620, y: F3, w: 52, type: 'crumble', chain: 'c3' },
+        { x: 1672, y: F3, w: 52, type: 'crumble', chain: 'c3' },
+        { x: 1724, y: F3, w: 52, type: 'crumble', chain: 'c3' },
+        { x: 1776, y: F3, w: 41, type: 'crumble', chain: 'c3' },
+        { x: 2145, y: F3, w: 52, type: 'crumble', chain: 'c4' },
+        { x: 2197, y: F3, w: 52, type: 'crumble', chain: 'c4' },
+        { x: 2249, y: F3, w: 55, type: 'crumble', chain: 'c4' },
+        { x: 435, y: F4, w: 52, type: 'crumble', chain: 'd1' },
+        { x: 487, y: F4, w: 52, type: 'crumble', chain: 'd1' },
+        { x: 539, y: F4, w: 59, type: 'crumble', chain: 'd1' },
+        { x: 1117, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1169, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1221, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1273, y: F4, w: 32, type: 'crumble', chain: 'd2' },
+        { x: 445, y: F5, w: 52, type: 'crumble', chain: 'e1' },
+        { x: 497, y: F5, w: 52, type: 'crumble', chain: 'e1' },
+        { x: 549, y: F5, w: 54, type: 'crumble', chain: 'e1' },
+        { x: 1023, y: F5, w: 52, type: 'crumble', chain: 'e2' },
+        { x: 1075, y: F5, w: 52, type: 'crumble', chain: 'e2' },
+        { x: 1127, y: F5, w: 74, type: 'crumble', chain: 'e2' }
       ],
       ladders: [
-        { x: 972, top: F2, bottom: FLOOR_Y },
-        { x: 1340, top: F3, bottom: F2 },
-        { x: 2072, top: F2, bottom: FLOOR_Y },
-        { x: 2690, top: F2, bottom: FLOOR_Y },
-        { x: 1968, top: F3, bottom: F2 }
+        { x: 290, top: F2, bottom: FLOOR_Y },
+        { x: 1946, top: F2, bottom: FLOOR_Y },
+        { x: 1310, top: F3, bottom: F2 },
+        { x: 290, top: F4, bottom: F3 },
+        { x: 758, top: F4, bottom: F3 },
+        { x: 2462, top: F4, bottom: F3 },
+        { x: 1466, top: F5, bottom: F4 },
+        { x: 2174, top: F5, bottom: F4 }
       ],
       springs: [],
-      movers: [{ x: 1400, y: 462, w: 130, axis: 'v', dist: 94, spd: 1.3, phase: 0, dwell: true }],
+      movers: [{ x: 1780, y: FLOOR_Y, w: 88, axis: 'h', dist: 55, spd: 1.27, phase: 1 }, { x: 936, y: F2, w: 88, axis: 'h', dist: 44, spd: 1.34, phase: 2.33 }, { x: 1139, y: F3, w: 88, axis: 'h', dist: 56, spd: 1.16, phase: 2.9 }],
       blades: [
-        { type: 'saw', x: 1830, y: F2, range: 50, spd: 1.7, phase: 0.2 },
-        { type: 'chopper', x: 2520, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.3 }
+        { type: 'saw', x: 718, y: F5, range: 50, spd: 1.94, phase: 2.57 },
+        { type: 'saw', x: 1399, y: FLOOR_Y, range: 54, spd: 1.74, phase: 2.21 },
+        { type: 'chopper', x: 935, y: 286, len: 88, amp: 1.5, spd: 1.98, phase: 2.87 }
       ],
       spikes: [
-        { x: 530, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1170, w: 70, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1440, w: 620, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 2520, w: 70, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 700, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.2 }
+        { x: 440, w: 284, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1081, w: 158, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1737, w: 174, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 613, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 1.61 },
+        { x: 99, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 0.11 }
       ],
-      gates: [
-        { id: 'g1', x: 1600, y: 252, w: 24, h: 120 },
-        { id: 'g2', x: 2390, y: 252, w: 24, h: 120, inverted: true }
-      ],
-      switches: [
-        { x: 1200, y: F3, gate: 'g1', hold: 10 },
-        { x: 2660, y: F2, gate: 'g2', hold: 4, mode: 'close' }
-      ],
-      potions: [{ x: 860, y: 350 }, { x: 1260, y: 188 }, { x: 1960, y: 188 }, { x: 2540, y: 518 }, { x: 2680, y: 518 }],
-      elixirs: [{ x: 2636, y: 350 }],
-      gems: [
-        { x: 500, y: 350 }, { x: 620, y: 350 }, { x: 740, y: 350 },
-        { x: 2000, y: 188 }, { x: 2050, y: 188 }, { x: 2100, y: 188 },
-        { x: 2360, y: 518 }, { x: 2400, y: 518 }, { x: 2440, y: 518 },
-        { x: 2450, y: 350 }, { x: 2560, y: 350 }
-      ],
+      gates: [],
+      switches: [],
+      darts: [],
+      rocks: [],
+      fireballs: [],
+      potions: [{ x: 936, y: FLOOR_Y - 22 }, { x: 2213, y: F2 - 22 }, { x: 2081, y: F3 - 22 }, { x: 973, y: F4 - 22 }, { x: 984, y: F5 - 22 }],
+      elixirs: [{ x: 1368, y: F4 - 22 }],
+      gems: [{ x: 1574, y: FLOOR_Y - 22 }, { x: 1618, y: FLOOR_Y - 22 }, { x: 1662, y: FLOOR_Y - 22 }, { x: 2969, y: F3 - 22 }, { x: 3013, y: F3 - 22 }, { x: 3057, y: F3 - 22 }, { x: 714, y: F2 - 22 }, { x: 758, y: F2 - 22 }, { x: 802, y: F2 - 22 }],
       guards: [
-        { x: 850, y: FLOOR_Y, minX: 740, maxX: 1080, hp: 3, dir: 1 },
-        { x: 1990, y: F2, minX: 1880, maxX: 2070, hp: 3, dir: -1 },
-        { x: 2340, y: FLOOR_Y, minX: 2260, maxX: 2440, hp: 3, dir: 1 },
-        { x: 2800, y: FLOOR_Y, minX: 2700, maxX: 2880, hp: 3, dir: -1 }
+        { x: 873, y: FLOOR_Y, minX: 814, maxX: 902, hp: 2, dir: 1 },
+        { x: 2525, y: FLOOR_Y, minX: 2481, maxX: 2569, hp: 2, dir: 1 },
+        { x: 1022, y: FLOOR_Y, minX: 979, maxX: 1067, hp: 2, dir: 1 },
+        { x: 1500, y: F3, minX: 1458, maxX: 1546, hp: 2, dir: 1 }
       ],
-      exit: { x: 2900, y: FLOOR_Y, w: 64, h: 92 },
-      torches: [140, 500, 860, 1240, 1700, 2040, 2480, 2800]
+      exit: { x: 3028, y: F5, w: 64, h: 92 },
+      torches: [130, 445, 736, 1045, 1372, 1698, 2011, 2333, 2663, 2967]
     },
-    /* ── 4. 지하 감옥 ────────────────────────────────── */
+
+    /* ── 4. 지하 감옥 🗝️ ───────────────────────────── */
     {
-      name: '지하 감옥', icon: '🗝️', theme: 3, w: 3200, time: 165,
+      name: '지하 감옥', icon: '🗝️', theme: 3, w: 3200, time: 150,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 480], [580, 1040], [1120, 1560], [1640, 1900], [2020, 2100], [2180, 2640], [2720, 3200]],
+      grounds: [[0, 480], [665, 1148], [1241, 1708], [1879, 2236], [2545, 3200]],
       floors: [
-        { y: F2, segs: [[520, 1000], [1200, 1700], [1792, 1900], [2020, 2600], [2680, 3100]] },
-        { y: F3, segs: [[600, 900], [1340, 1880], [2080, 2190], [2800, 3140]] }
+        { y: F2, segs: [[0, 495], [649, 1013], [1292, 1644], [1804, 2143], [2329, 3200]] },
+        { y: F3, segs: [[0, 497], [691, 1135], [1304, 1615], [1804, 2276], [2573, 3200]] },
+        { y: F4, segs: [[0, 520], [704, 1200], [1537, 1895], [2065, 3200]] },
+        { y: F5, segs: [[0, 422], [519, 921], [1019, 1457], [1657, 2101], [2298, 3200]] }
       ],
       plats: [
-        { x: 1700, y: F2, w: 44, type: 'crumble' },
-        { x: 1748, y: F2, w: 44, type: 'crumble' }
+        { x: 480, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 532, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 584, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 636, y: FLOOR_Y, w: 29, type: 'crumble', chain: 'a1' },
+        { x: 1708, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a3' },
+        { x: 1760, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a3' },
+        { x: 1812, y: FLOOR_Y, w: 67, type: 'crumble', chain: 'a3' },
+        { x: 1644, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1696, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1748, y: F2, w: 56, type: 'crumble', chain: 'b3' },
+        { x: 2143, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2195, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2247, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2299, y: F2, w: 30, type: 'crumble', chain: 'b4' }
       ],
       ladders: [
-        { x: 992, top: F2, bottom: FLOOR_Y },
-        { x: 1692, top: F2, bottom: FLOOR_Y },
-        { x: 1872, top: F3, bottom: F2 },
-        { x: 2092, top: F3, bottom: F2 },
-        { x: 2812, top: F3, bottom: F2 },
-        { x: 3092, top: F2, bottom: FLOOR_Y }
+        { x: 950, top: F2, bottom: FLOOR_Y },
+        { x: 2582, top: F2, bottom: FLOOR_Y },
+        { x: 290, top: F3, bottom: F2 },
+        { x: 2978, top: F3, bottom: F2 },
+        { x: 866, top: F4, bottom: F3 },
+        { x: 2738, top: F4, bottom: F3 },
+        { x: 1058, top: F5, bottom: F4 },
+        { x: 2942, top: F5, bottom: F4 }
       ],
-      springs: [{ x: 450, y: FLOOR_Y, power: 1170 }],
-      movers: [
-        { x: 1058, y: F2, w: 84, axis: 'h', dist: 124, spd: 1.5, phase: 0 },
-        { x: 1895, y: 462, w: 130, axis: 'v', dist: 90, spd: 1.35, phase: 0.25, dwell: true }
-      ],
+      springs: [],
+      movers: [{ x: 528, y: F2, w: 88, axis: 'h', dist: 45, spd: 1.45, phase: 1.58 }, { x: 550, y: F3, w: 88, axis: 'h', dist: 65, spd: 1.21, phase: 0.55 }, { x: 1176, y: F3, w: 88, axis: 'h', dist: 52, spd: 1.07, phase: 1.64 }, { x: 1666, y: F3, w: 88, axis: 'h', dist: 62, spd: 1.38, phase: 2.98 }, { x: 568, y: F4, w: 88, axis: 'h', dist: 60, spd: 1.33, phase: 2.66 }, { x: 1936, y: F4, w: 88, axis: 'h', dist: 53, spd: 1.19, phase: 0.76 }, { x: 1513, y: F5, w: 88, axis: 'h', dist: 68, spd: 1.36, phase: 1.52 }, { x: 2156, y: F5, w: 88, axis: 'h', dist: 66, spd: 1.28, phase: 1.55 }],
       blades: [
-        { type: 'chopper', x: 1450, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0 },
-        { type: 'chopper', x: 1700, y: 70, len: 100, amp: 1.5, spd: 1.8, phase: 0.3 }
+        { type: 'saw', x: 1721, y: F4, range: 45, spd: 2.04, phase: 1.08 },
+        { type: 'saw', x: 2804, y: F2, range: 51, spd: 2, phase: 0.04 },
+        { type: 'saw', x: 729, y: F5, range: 53, spd: 1.74, phase: 1.68 },
+        { type: 'chopper', x: 380, y: 158, len: 88, amp: 1.5, spd: 1.89, phase: 0.91 },
+        { type: 'chopper', x: 1034, y: 286, len: 88, amp: 1.5, spd: 1.68, phase: 2.06 }
       ],
       spikes: [
-        { x: 480, w: 100, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1040, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1560, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 2100, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 2640, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 780, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.3 },
-        { x: 2300, w: 56, y: 526, h: 14, type: 'pulse', phase: 0 },
-        { x: 2560, w: 56, y: 526, h: 14, type: 'pulse', phase: 1.0 },
-        { x: 2520, w: 56, y: 358, h: 14, type: 'pulse', phase: 0.6 },
-        { x: 880, w: 56, y: 358, h: 14, type: 'pulse', phase: 0.9 }
+        { x: 480, w: 185, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1148, w: 93, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1708, w: 171, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2236, w: 309, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1875, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 2.2 },
+        { x: 1342, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 2.31 },
+        { x: 2391, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 2.22 }
       ],
-      gates: [{ id: 'g1', x: 2310, y: 252, w: 24, h: 120 }],
-      switches: [{ x: 2150, y: F3, gate: 'g1', hold: 6 }],
-      potions: [{ x: 1260, y: 350 }, { x: 1660, y: 518 }, { x: 2760, y: 350 }, { x: 2220, y: 518 }, { x: 2900, y: 188 }],
-      elixirs: [{ x: 1760, y: 188 }],
-      gems: [
-        { x: 1720, y: 518 }, { x: 1820, y: 518 },
-        { x: 1400, y: 188 }, { x: 1560, y: 188 }, { x: 1840, y: 188 },
-        { x: 2260, y: 518 }, { x: 2380, y: 518 }, { x: 2520, y: 518 },
-        { x: 2840, y: 188 }, { x: 2960, y: 188 },
-        { x: 2820, y: 350 }, { x: 2920, y: 350 }
-      ],
+      gates: [{ id: 'g1', x: 1834, y: F5 - 86, w: 24, h: 86 }],
+      switches: [{ x: 1696, y: F5, gate: 'g1', hold: 6 }, { x: 1990, y: F5, gate: 'g1', hold: 6 }],
+      darts: [{ x: 2834, y: FLOOR_Y, dir: 1, interval: 2.6, phase: 0.14, spd: 380, range: 170 }],
+      rocks: [],
+      fireballs: [],
+      potions: [{ x: 2162, y: FLOOR_Y - 22 }, { x: 2352, y: F2 - 22 }, { x: 2872, y: F3 - 22 }, { x: 1571, y: F4 - 22 }, { x: 1234, y: F5 - 22 }],
+      elixirs: [{ x: 380, y: F3 - 22 }],
+      gems: [{ x: 2567, y: F5 - 22 }, { x: 2611, y: F5 - 22 }, { x: 2655, y: F5 - 22 }, { x: 126, y: F5 - 22 }, { x: 170, y: F5 - 22 }, { x: 214, y: F5 - 22 }, { x: 234, y: FLOOR_Y - 22 }, { x: 278, y: FLOOR_Y - 22 }, { x: 322, y: FLOOR_Y - 22 }],
       guards: [
-        { x: 850, y: FLOOR_Y, minX: 740, maxX: 1010, hp: 2, dir: 1 },
-        { x: 1640, y: F2, minX: 1560, maxX: 1690, hp: 2, dir: -1 },
-        { x: 1780, y: FLOOR_Y, minX: 1700, maxX: 1860, hp: 2, dir: 1 },
-        { x: 2900, y: F2, minX: 2740, maxX: 3040, hp: 2, dir: -1 },
-        { x: 2980, y: F3, minX: 2900, maxX: 3030, hp: 2, dir: -1 },
-        { x: 2840, y: FLOOR_Y, minX: 2760, maxX: 3000, hp: 2, dir: 1 }
+        { x: 1396, y: F3, minX: 1355, maxX: 1443, hp: 3, dir: 1 },
+        { x: 1539, y: F3, minX: 1508, maxX: 1596, hp: 3, dir: -1 },
+        { x: 2035, y: FLOOR_Y, minX: 1993, maxX: 2081, hp: 3, dir: -1 },
+        { x: 67, y: F3, minX: 35, maxX: 123, hp: 3, dir: -1 },
+        { x: 2017, y: F3, minX: 1989, maxX: 2077, hp: 3, dir: -1 }
       ],
-      exit: { x: 3060, y: F3, w: 64, h: 92 },
-      torches: [130, 430, 700, 1200, 1600, 1930, 2450, 2960]
+      exit: { x: 3108, y: F2, w: 64, h: 92 },
+      torches: [130, 389, 668, 970, 1283, 1585, 1838, 2093, 2344, 2662, 2940]
     },
-    /* ── 5. 왕좌의 탑 ────────────────────────────────── */
+
+    /* ── 5. 왕좌의 탑 👑 ───────────────────────────── */
     {
-      name: '왕좌의 탑', icon: '👑', theme: 4, w: 3400, time: 175,
+      name: '왕좌의 탑', icon: '👑', theme: 4, w: 3320, time: 155,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 500], [600, 1060], [1140, 1560], [1660, 2520], [2600, 3400]],
+      grounds: [[0, 476], [658, 991], [1163, 1485], [1648, 1984], [2140, 3320]],
       floors: [
-        { y: F2, segs: [[640, 1020], [1180, 1500], [1700, 2040], [2660, 3320]] },
-        { y: F3, segs: [[660, 1000], [1220, 1460], [2740, 3260]] }
+        { y: F2, segs: [[0, 483], [656, 998], [1278, 1613], [1773, 2206], [2404, 3320]] },
+        { y: F3, segs: [[0, 517], [713, 3320]] },
+        { y: F4, segs: [[0, 508], [707, 1015], [1298, 1554], [1845, 2133], [2399, 3320]] },
+        { y: F5, segs: [[0, 512], [704, 1111], [1202, 1659], [1739, 2223], [2309, 3320]] }
       ],
       plats: [
-        { x: 1502, y: F2, w: 49, type: 'crumble', chain: 'c1' },
-        { x: 1552, y: F2, w: 49, type: 'crumble', chain: 'c1' },
-        { x: 1602, y: F2, w: 49, type: 'crumble', chain: 'c1' },
-        { x: 1652, y: F2, w: 49, type: 'crumble', chain: 'c1' }
+        { x: 1485, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a3' },
+        { x: 1537, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a3' },
+        { x: 1589, y: FLOOR_Y, w: 59, type: 'crumble', chain: 'a3' }
       ],
       ladders: [
-        { x: 740, top: F3, bottom: F2 },
-        { x: 1300, top: F3, bottom: F2 },
-        { x: 2800, top: F3, bottom: F2 },
-        { x: 3300, top: F2, bottom: FLOOR_Y }
+        { x: 818, top: F2, bottom: FLOOR_Y },
+        { x: 170, top: F3, bottom: F2 },
+        { x: 1934, top: F3, bottom: F2 },
+        { x: 878, top: F4, bottom: F3 },
+        { x: 410, top: F5, bottom: F4 },
+        { x: 1454, top: F5, bottom: F4 },
+        { x: 2006, top: F5, bottom: F4 },
+        { x: 2558, top: F5, bottom: F4 }
       ],
-      springs: [{ x: 986, y: F2, power: 1020 }],
-      movers: [{ x: 2218, y: F2, w: 90, axis: 'h', dist: 158, spd: 1.1, phase: 0 }],
+      springs: [{ x: 1156, y: F3, power: 1020 }],
+      movers: [{ x: 523, y: FLOOR_Y, w: 88, axis: 'h', dist: 59, spd: 1.48, phase: 0.98 }, { x: 1033, y: FLOOR_Y, w: 88, axis: 'h', dist: 54, spd: 1.3, phase: 0.35 }, { x: 2018, y: FLOOR_Y, w: 88, axis: 'h', dist: 46, spd: 1.44, phase: 1.42 }, { x: 526, y: F2, w: 88, axis: 'h', dist: 54, spd: 1.15, phase: 0.58 }, { x: 1649, y: F2, w: 88, axis: 'h', dist: 48, spd: 1.24, phase: 1.78 }, { x: 2261, y: F2, w: 88, axis: 'h', dist: 67, spd: 1.21, phase: 2.31 }, { x: 571, y: F3, w: 88, axis: 'h', dist: 66, spd: 1.46, phase: 1.92 }, { x: 564, y: F4, w: 88, axis: 'h', dist: 68, spd: 1.24, phase: 1.77 }, { x: 564, y: F5, w: 88, axis: 'h', dist: 64, spd: 1.47, phase: 1.33 }],
       blades: [
-        { type: 'chopper', x: 1400, y: 70, len: 100, amp: 1.5, spd: 1.8, phase: 0.5 },
-        { type: 'chopper', x: 2650, y: 70, len: 100, amp: 1.5, spd: 1.8, phase: 0.2 },
-        { type: 'saw', x: 2200, y: FLOOR_Y, range: 50, spd: 1.7, phase: 0.6 }
+        { type: 'saw', x: 201, y: F4, range: 56, spd: 1.98, phase: 0.04 },
+        { type: 'saw', x: 378, y: F3, range: 54, spd: 2.04, phase: 0.84 },
+        { type: 'saw', x: 913, y: F5, range: 49, spd: 1.69, phase: 2.72 },
+        { type: 'chopper', x: 2764, y: 158, len: 88, amp: 1.5, spd: 1.66, phase: 2.39 },
+        { type: 'chopper', x: 1394, y: 414, len: 88, amp: 1.5, spd: 1.9, phase: 0.29 }
       ],
       spikes: [
-        { x: 500, w: 100, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1060, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 1560, w: 100, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 2520, w: 80, y: GROUND_SPIKE_Y, h: 44 },
-        { x: 2140, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.2 },
-        { x: 2700, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.8 },
-        { x: 2780, w: 56, y: 358, h: 14, type: 'pulse', phase: 0.5 }
+        { x: 476, w: 182, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 991, w: 172, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1485, w: 163, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1984, w: 156, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2352, w: 56, y: F5 - 14, h: 14, type: 'pulse', phase: 0.69 },
+        { x: 1859, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 0.5 },
+        { x: 901, w: 56, y: FLOOR_Y - 14, h: 14, type: 'pulse', phase: 0.55 }
       ],
-      gates: [{ id: 'g1', x: 2960, y: 252, w: 24, h: 120 }],
-      switches: [{ x: 2780, y: F3, gate: 'g1', hold: 14 }],
-      potions: [{ x: 1300, y: 350 }, { x: 2820, y: 188 }, { x: 2480, y: 518 }, { x: 2640, y: 518 }],
-      elixirs: [{ x: 900, y: 188 }],
-      gems: [
-        { x: 700, y: 188 }, { x: 780, y: 188 }, { x: 860, y: 188 },
-        { x: 1250, y: 188 }, { x: 1400, y: 188 },
-        { x: 2900, y: 188 }, { x: 3180, y: 188 },
-        { x: 2100, y: 518 }, { x: 2230, y: 518 }, { x: 2380, y: 518 },
-        { x: 2640, y: 518 }, { x: 2780, y: 518 }
-      ],
+      gates: [{ id: 'g1', x: 272, y: FLOOR_Y - 86, w: 24, h: 86 }],
+      switches: [{ x: 166, y: FLOOR_Y, gate: 'g1', hold: 6 }, { x: 430, y: FLOOR_Y, gate: 'g1', hold: 6 }],
+      darts: [{ x: 275, y: F5, dir: -1, interval: 2.6, phase: 0.37, spd: 380, range: 170 }],
+      rocks: [],
+      fireballs: [],
+      potions: [{ x: 1772, y: FLOOR_Y - 22 }, { x: 3253, y: F2 - 22 }, { x: 2153, y: F3 - 22 }, { x: 747, y: F4 - 22 }, { x: 1821, y: F5 - 22 }],
+      elixirs: [{ x: 2468, y: F4 - 22 }],
+      gems: [{ x: 1259, y: FLOOR_Y - 22 }, { x: 1303, y: FLOOR_Y - 22 }, { x: 1347, y: FLOOR_Y - 22 }, { x: 1669, y: F3 - 22 }, { x: 1713, y: F3 - 22 }, { x: 1757, y: F3 - 22 }, { x: 3141, y: F5 - 22 }, { x: 3185, y: F5 - 22 }, { x: 3229, y: F5 - 22 }],
       guards: [
-        { x: 2430, y: FLOOR_Y, minX: 2300, maxX: 2500, hp: 3, dir: -1 },
-        { x: 3150, y: F2, minX: 2980, maxX: 3300, hp: 3, dir: -1 }
+        { x: 68, y: F3, minX: 10, maxX: 98, hp: 3, dir: -1 },
+        { x: 3123, y: F4, minX: 3068, maxX: 3156, hp: 3, dir: -1 },
+        { x: 361, y: F2, minX: 298, maxX: 386, hp: 3, dir: -1 },
+        { x: 1877, y: FLOOR_Y, minX: 1813, maxX: 1901, hp: 3, dir: -1 },
+        { x: 992, y: F3, minX: 967, maxX: 1055, hp: 3, dir: -1 }
       ],
-      boss: { type: 'captain', name: '근위대장', title: '왕좌의 문지기', x: 3180, y: FLOOR_Y, minX: 2960, maxX: 3330, hp: 12, cd: 1.25 },
-      exit: null,
-      torches: [150, 470, 820, 1160, 1500, 1880, 2300, 2600, 3020, 3240]
+      boss: { type: 'captain', name: '근위대장', title: '왕좌의 문지기', x: 3206, y: FLOOR_Y, minX: 2210, maxX: 3276, hp: 12, cd: 1.25 },
+      exit: { x: 3228, y: F4, w: 64, h: 92, locked: true },
+      torches: [130, 449, 720, 1022, 1332, 1662, 1956, 2248, 2551, 2841, 3141]
     },
 
-    /* ── 6. 불타는 회랑 ────────────────────────────────── */
+    /* ── 6. 불타는 회랑 🔥 ───────────────────────────── */
     {
-      name: "불타는 회랑", icon: "🔥", theme: 1, w: 3500, time: 175,
+      name: '불타는 회랑', icon: '🔥', theme: 1, w: 3380, time: 165,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 520], [620, 1160], [1256, 1700], [1800, 2260], [2350, 2800], [2900, 3500]],
+      grounds: [[0, 1106], [1288, 1610], [1776, 2097], [2297, 3380]],
       floors: [
-        { y: F2, segs: [[44, 476], [1300, 1656], [2394, 2756]] },
-        { y: F3, segs: [[2444, 2706]] }
+        { y: F2, segs: [[0, 358], [669, 1074], [1245, 1567], [1764, 2166], [2344, 3380]] },
+        { y: F3, segs: [[0, 466], [561, 1005], [1181, 2151], [2435, 3380]] },
+        { y: F4, segs: [[0, 422], [697, 1171], [1347, 1619], [1925, 2344], [2515, 3380]] },
+        { y: F5, segs: [[0, 518], [705, 1216], [1413, 1724], [1820, 2206], [2360, 3380]] }
       ],
-      ladders: [{ x: 434, top: F2, bottom: FLOOR_Y }, { x: 1614, top: F2, bottom: FLOOR_Y }, { x: 2714, top: F2, bottom: FLOOR_Y }, { x: 2478, top: F3, bottom: F2 }],
+      plats: [
+        { x: 1106, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 1158, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 1210, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 1262, y: FLOOR_Y, w: 26, type: 'crumble', chain: 'a1' },
+        { x: 1610, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1662, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1714, y: FLOOR_Y, w: 62, type: 'crumble', chain: 'a2' },
+        { x: 2097, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a3' },
+        { x: 2149, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a3' },
+        { x: 2201, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a3' },
+        { x: 2253, y: FLOOR_Y, w: 44, type: 'crumble', chain: 'a3' },
+        { x: 1074, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1126, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1178, y: F2, w: 67, type: 'crumble', chain: 'b2' },
+        { x: 1567, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1619, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1671, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1723, y: F2, w: 41, type: 'crumble', chain: 'b3' },
+        { x: 2166, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2218, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2270, y: F2, w: 74, type: 'crumble', chain: 'b4' },
+        { x: 1171, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1223, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1275, y: F4, w: 72, type: 'crumble', chain: 'd2' },
+        { x: 2344, y: F4, w: 52, type: 'crumble', chain: 'd4' },
+        { x: 2396, y: F4, w: 52, type: 'crumble', chain: 'd4' },
+        { x: 2448, y: F4, w: 67, type: 'crumble', chain: 'd4' },
+        { x: 518, y: F5, w: 52, type: 'crumble', chain: 'e1' },
+        { x: 570, y: F5, w: 52, type: 'crumble', chain: 'e1' },
+        { x: 622, y: F5, w: 52, type: 'crumble', chain: 'e1' },
+        { x: 674, y: F5, w: 31, type: 'crumble', chain: 'e1' },
+        { x: 1216, y: F5, w: 52, type: 'crumble', chain: 'e2' },
+        { x: 1268, y: F5, w: 52, type: 'crumble', chain: 'e2' },
+        { x: 1320, y: F5, w: 52, type: 'crumble', chain: 'e2' },
+        { x: 1372, y: F5, w: 41, type: 'crumble', chain: 'e2' },
+        { x: 2206, y: F5, w: 52, type: 'crumble', chain: 'e4' },
+        { x: 2258, y: F5, w: 52, type: 'crumble', chain: 'e4' },
+        { x: 2310, y: F5, w: 50, type: 'crumble', chain: 'e4' }
+      ],
+      ladders: [
+        { x: 1934, top: F2, bottom: FLOOR_Y },
+        { x: 290, top: F3, bottom: F2 },
+        { x: 3074, top: F3, bottom: F2 },
+        { x: 1382, top: F4, bottom: F3 },
+        { x: 2090, top: F4, bottom: F3 },
+        { x: 2558, top: F4, bottom: F3 },
+        { x: 290, top: F5, bottom: F4 },
+        { x: 1574, top: F5, bottom: F4 }
+      ],
       springs: [],
-      movers: [],
+      movers: [{ x: 1049, y: F3, w: 88, axis: 'h', dist: 56, spd: 1.18, phase: 2.33 }],
       blades: [
-        { type: 'saw', x: 1451, y: FLOOR_Y, range: 52, spd: 1.75, phase: 0.81 },
-        { type: 'chopper', x: 2575, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+        { type: 'saw', x: 1478, y: FLOOR_Y, range: 45, spd: 1.65, phase: 1.16 },
+        { type: 'saw', x: 2722, y: F3, range: 50, spd: 2.02, phase: 1.53 },
+        { type: 'saw', x: 2740, y: F4, range: 56, spd: 1.68, phase: 2.37 },
+        { type: 'chopper', x: 3033, y: 542, len: 88, amp: 1.5, spd: 1.86, phase: 2.59 },
+        { type: 'chopper', x: 3274, y: 414, len: 88, amp: 1.5, spd: 1.85, phase: 0.82 }
       ],
       spikes: [
-        { x: 520, w: 100, y: 556, h: 44 },
-        { x: 1160, w: 96, y: 556, h: 44 },
-        { x: 1700, w: 100, y: 556, h: 44 },
-        { x: 2260, w: 90, y: 556, h: 44 },
-        { x: 2800, w: 100, y: 556, h: 44 },
-        { x: 740, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.57 },
-        { x: 2470, w: 56, y: 526, h: 14, type: 'pulse', phase: 1.68 }
+        { x: 1106, w: 182, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1610, w: 166, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2097, w: 200, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 94, w: 56, y: F5 - 14, h: 14, type: 'pulse', phase: 1.56 },
+        { x: 2684, w: 56, y: FLOOR_Y - 14, h: 14, type: 'pulse', phase: 0.97 },
+        { x: 145, w: 56, y: F3 - 14, h: 14, type: 'pulse', phase: 1.18 }
       ],
-      gates: [{ id: 'g1', x: 2412, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 1858, y: FLOOR_Y, gate: 'g1', hold: 6 }],
-      potions: [{ x: 700, y: 518 }, { x: 1860, y: 518 }, { x: 2960, y: 518 }, { x: 1500, y: 350 }, { x: 1500, y: 188 }],
-      elixirs: [{ x: 2560, y: 350 }],
-      gems: [{ x: 560, y: 350 }, { x: 330, y: 188 }, { x: 390, y: 188 }, { x: 2920, y: 518 }, { x: 2980, y: 518 }],
+      gates: [{ id: 'g1', x: 2718, y: F2 - 86, w: 24, h: 86 }],
+      switches: [{ x: 2450, y: F2, gate: 'g1', hold: 6 }, { x: 3018, y: F2, gate: 'g1', hold: 6 }],
+      darts: [{ x: 742, y: F4, dir: 1, interval: 2.3, phase: 0.21, spd: 380, range: 170 }],
+      rocks: [],
+      fireballs: [],
+      potions: [{ x: 232, y: FLOOR_Y - 22 }, { x: 2947, y: F2 - 22 }, { x: 1729, y: F3 - 22 }, { x: 1116, y: F4 - 22 }, { x: 1025, y: F5 - 22 }],
+      elixirs: [{ x: 1665, y: F3 - 22 }],
+      gems: [{ x: 3249, y: FLOOR_Y - 22 }, { x: 3293, y: FLOOR_Y - 22 }, { x: 3337, y: FLOOR_Y - 22 }, { x: 3217, y: F4 - 22 }, { x: 3261, y: F4 - 22 }, { x: 3305, y: F4 - 22 }, { x: 1478, y: F3 - 22 }, { x: 1522, y: F3 - 22 }, { x: 1566, y: F3 - 22 }],
       guards: [
-        { x: 280, y: FLOOR_Y, minX: 130, maxX: 410, hp: 2, dir: 1 },
-        { x: 2050, y: FLOOR_Y, minX: 1930, maxX: 2150, hp: 2, dir: -1 },
-        { x: 3220, y: FLOOR_Y, minX: 3030, maxX: 3390, hp: 2, dir: -1 },
-        { x: 2544, y: F2, minX: 2414, maxX: 2736, hp: 2, dir: 1 }
+        { x: 2101, y: F2, minX: 2054, maxX: 2142, hp: 3, dir: -1 },
+        { x: 442, y: F5, minX: 392, maxX: 480, hp: 3, dir: 1 },
+        { x: 2868, y: F2, minX: 2825, maxX: 2913, hp: 3, dir: -1 },
+        { x: 2287, y: F4, minX: 2235, maxX: 2323, hp: 3, dir: -1 },
+        { x: 1043, y: F4, minX: 983, maxX: 1071, hp: 3, dir: 1 }
       ],
-      exit: { x: 3380, y: FLOOR_Y, w: 64, h: 92 },
-      torches: [120, 527, 935, 1342, 1750, 2157, 2565, 2972, 3380]
+      exit: { x: 3288, y: F5, w: 64, h: 92 },
+      torches: [130, 421, 734, 1005, 1308, 1579, 1849, 2122, 2440, 2751, 3002, 3317]
     },
 
-    /* ── 7. 모래 폭풍의 광장 ────────────────────────────────── */
+    /* ── 7. 모래 폭풍의 광장 🌪️ ───────────────────────────── */
     {
-      name: "모래 폭풍의 광장", icon: "🌪️", theme: 5, w: 3700, time: 185,
+      name: '모래 폭풍의 광장', icon: '🌪️', theme: 5, w: 3440, time: 180,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 600], [700, 1250], [1350, 1800], [1900, 2380], [2480, 3000], [3100, 3700]],
+      grounds: [[0, 441], [629, 1134], [1308, 1752], [1948, 2441], [2633, 3440]],
       floors: [
-        { y: F2, segs: [[744, 1206], [1944, 2336], [3144, 3656]] },
-        { y: F3, segs: [[1994, 2286]] }
+        { y: F2, segs: [[0, 499], [650, 964], [1287, 1777], [1955, 2357], [2540, 3440]] },
+        { y: F3, segs: [[0, 514], [677, 1703], [1863, 2307], [2596, 3440]] },
+        { y: F4, segs: [[0, 427], [583, 1034], [1347, 1828], [1996, 2336], [2486, 3440]] },
+        { y: F5, segs: [[0, 479], [683, 1149], [1231, 1558], [1745, 2047], [2231, 3440]] }
       ],
-      ladders: [{ x: 1164, top: F2, bottom: FLOOR_Y }, { x: 2294, top: F2, bottom: FLOOR_Y }, { x: 3614, top: F2, bottom: FLOOR_Y }, { x: 2028, top: F3, bottom: F2 }],
+      plats: [
+        { x: 2441, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a4' },
+        { x: 2493, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a4' },
+        { x: 2545, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a4' },
+        { x: 2597, y: FLOOR_Y, w: 36, type: 'crumble', chain: 'a4' },
+        { x: 499, y: F2, w: 52, type: 'crumble', chain: 'b1' },
+        { x: 551, y: F2, w: 52, type: 'crumble', chain: 'b1' },
+        { x: 603, y: F2, w: 47, type: 'crumble', chain: 'b1' },
+        { x: 1777, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1829, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1881, y: F2, w: 74, type: 'crumble', chain: 'b3' },
+        { x: 2357, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2409, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2461, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2513, y: F2, w: 27, type: 'crumble', chain: 'b4' },
+        { x: 514, y: F3, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 566, y: F3, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 618, y: F3, w: 59, type: 'crumble', chain: 'c1' },
+        { x: 479, y: F5, w: 52, type: 'crumble', chain: 'e1' },
+        { x: 531, y: F5, w: 52, type: 'crumble', chain: 'e1' },
+        { x: 583, y: F5, w: 52, type: 'crumble', chain: 'e1' },
+        { x: 635, y: F5, w: 48, type: 'crumble', chain: 'e1' },
+        { x: 1558, y: F5, w: 52, type: 'crumble', chain: 'e3' },
+        { x: 1610, y: F5, w: 52, type: 'crumble', chain: 'e3' },
+        { x: 1662, y: F5, w: 52, type: 'crumble', chain: 'e3' },
+        { x: 1714, y: F5, w: 31, type: 'crumble', chain: 'e3' },
+        { x: 2047, y: F5, w: 52, type: 'crumble', chain: 'e4' },
+        { x: 2099, y: F5, w: 52, type: 'crumble', chain: 'e4' },
+        { x: 2151, y: F5, w: 52, type: 'crumble', chain: 'e4' },
+        { x: 2203, y: F5, w: 28, type: 'crumble', chain: 'e4' }
+      ],
+      ladders: [
+        { x: 290, top: F2, bottom: FLOOR_Y },
+        { x: 1994, top: F2, bottom: FLOOR_Y },
+        { x: 2234, top: F3, bottom: F2 },
+        { x: 722, top: F4, bottom: F3 },
+        { x: 3230, top: F4, bottom: F3 },
+        { x: 170, top: F5, bottom: F4 },
+        { x: 1502, top: F5, bottom: F4 }
+      ],
       springs: [],
-      movers: [],
+      movers: [{ x: 491, y: FLOOR_Y, w: 88, axis: 'h', dist: 62, spd: 1.26, phase: 1.75 }, { x: 1177, y: FLOOR_Y, w: 88, axis: 'h', dist: 55, spd: 1.19, phase: 1.74 }, { x: 1806, y: FLOOR_Y, w: 88, axis: 'h', dist: 66, spd: 1.19, phase: 0.99 }, { x: 1739, y: F3, w: 88, axis: 'h', dist: 48, spd: 1.25, phase: 0.22 }, { x: 461, y: F4, w: 88, axis: 'h', dist: 46, spd: 1.27, phase: 2.53 }, { x: 1868, y: F4, w: 88, axis: 'h', dist: 52, spd: 1.26, phase: 0.14 }, { x: 2367, y: F4, w: 88, axis: 'h', dist: 43, spd: 1.17, phase: 2.28 }],
       blades: [
-        { type: 'saw', x: 895, y: FLOOR_Y, range: 52, spd: 1.75, phase: 0.48 },
-        { type: 'saw', x: 2095, y: FLOOR_Y, range: 52, spd: 1.75, phase: 1.14 },
-        { type: 'saw', x: 3295, y: FLOOR_Y, range: 56, spd: 1.85, phase: 1.8 },
-        { type: 'chopper', x: 2140, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+        { type: 'saw', x: 904, y: F4, range: 53, spd: 1.69, phase: 2.41 },
+        { type: 'saw', x: 1438, y: FLOOR_Y, range: 47, spd: 1.88, phase: 0.58 },
+        { type: 'saw', x: 1540, y: F3, range: 54, spd: 1.9, phase: 0.32 },
+        { type: 'saw', x: 2191, y: FLOOR_Y, range: 55, spd: 1.79, phase: 2.13 },
+        { type: 'chopper', x: 1643, y: 542, len: 88, amp: 1.5, spd: 1.68, phase: 2.34 },
+        { type: 'chopper', x: 799, y: 414, len: 88, amp: 1.5, spd: 1.95, phase: 1.07 },
+        { type: 'chopper', x: 1647, y: 414, len: 88, amp: 1.5, spd: 1.93, phase: 0.47 }
       ],
       spikes: [
-        { x: 600, w: 100, y: 556, h: 44 },
-        { x: 1250, w: 100, y: 556, h: 44 },
-        { x: 1800, w: 100, y: 556, h: 44 },
-        { x: 2380, w: 100, y: 556, h: 44 },
-        { x: 3000, w: 100, y: 556, h: 44 },
-        { x: 1470, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.94 }
+        { x: 441, w: 188, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1134, w: 174, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1752, w: 196, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2441, w: 192, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 3315, w: 56, y: FLOOR_Y - 14, h: 14, type: 'pulse', phase: 0.13 },
+        { x: 2506, w: 56, y: F5 - 14, h: 14, type: 'pulse', phase: 0.12 },
+        { x: 1148, w: 56, y: F3 - 14, h: 14, type: 'pulse', phase: 1.46 },
+        { x: 3104, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 0.49 }
       ],
-      gates: [{ id: 'g1', x: 1962, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 1408, y: FLOOR_Y, gate: 'g1', hold: 6 }],
-      potions: [{ x: 640, y: 518 }, { x: 1650, y: 518 }, { x: 2420, y: 518 }, { x: 3040, y: 518 }, { x: 1700, y: 350 }],
-      elixirs: [{ x: 3200, y: 350 }],
-      gems: [{ x: 800, y: 350 }, { x: 860, y: 350 }, { x: 3250, y: 188 }, { x: 3310, y: 188 }, { x: 2850, y: 518 }, { x: 2910, y: 518 }],
+      gates: [{ id: 'g1', x: 870, y: FLOOR_Y - 86, w: 24, h: 86 }, { id: 'g2', x: 2690, y: F4 - 86, w: 24, h: 86 }],
+      switches: [{ x: 730, y: FLOOR_Y, gate: 'g1', hold: 6 }, { x: 1030, y: FLOOR_Y, gate: 'g1', hold: 6 }, { x: 2571, y: F4, gate: 'g2', hold: 6 }, { x: 2962, y: F4, gate: 'g2', hold: 6 }],
+      darts: [{ x: 1973, y: F5, dir: -1, interval: 2.4, phase: 0.25, spd: 380, range: 170 }, { x: 2686, y: F2, dir: 1, interval: 2.3, phase: 0.35, spd: 380, range: 170 }],
+      rocks: [{ x: 2855, y: F4 - 128 + FLOOR_H, floorY: F4, trig: 44, delay: 0.55, cd: 2.6 }],
+      fireballs: [],
+      potions: [{ x: 803, y: FLOOR_Y - 22 }, { x: 3067, y: F2 - 22 }, { x: 1670, y: F3 - 22 }, { x: 1391, y: F4 - 22 }, { x: 448, y: F5 - 22 }],
+      elixirs: [{ x: 2076, y: F3 - 22 }],
+      gems: [{ x: 3318, y: F2 - 22 }, { x: 3362, y: F2 - 22 }, { x: 3406, y: F2 - 22 }, { x: 47, y: F2 - 22 }, { x: 91, y: F2 - 22 }, { x: 135, y: F2 - 22 }],
       guards: [
-        { x: 320, y: FLOOR_Y, minX: 130, maxX: 490, hp: 2, dir: 1 },
-        { x: 2760, y: FLOOR_Y, minX: 2610, maxX: 2890, hp: 2, dir: 1 },
-        { x: 3294, y: F2, minX: 3164, maxX: 3636, hp: 2, dir: 1 }
+        { x: 1469, y: F2, minX: 1442, maxX: 1530, hp: 3, dir: -1 },
+        { x: 73, y: F4, minX: 11, maxX: 99, hp: 3, dir: -1 },
+        { x: 1357, y: F2, minX: 1317, maxX: 1405, hp: 3, dir: -1 },
+        { x: 3388, y: F4, minX: 3341, maxX: 3429, hp: 3, dir: -1 },
+        { x: 298, y: F4, minX: 256, maxX: 344, hp: 3, dir: 1 },
+        { x: 2199, y: F4, minX: 2151, maxX: 2239, hp: 3, dir: 1 }
       ],
-      exit: { x: 3560, y: FLOOR_Y, w: 64, h: 92 },
-      torches: [120, 552, 985, 1417, 1850, 2282, 2715, 3147, 3580]
+      exit: { x: 3348, y: F3, w: 64, h: 92 },
+      torches: [130, 430, 698, 970, 1290, 1612, 1906, 2189, 2444, 2744, 3052, 3351]
     },
 
-    /* ── 8. 오아시스 달빛 길 ────────────────────────────────── */
+    /* ── 8. 오아시스 달빛 길 🌙 ───────────────────────────── */
     {
-      name: "오아시스 달빛 길", icon: "🌙", theme: 6, w: 3900, time: 195,
+      name: '오아시스 달빛 길', icon: '🌙', theme: 6, w: 3500, time: 160,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 560], [660, 1100], [1200, 1700], [1800, 2300], [2400, 2860], [2960, 3400], [3500, 3900]],
+      grounds: [[0, 511], [863, 1249], [1412, 1735], [1907, 2338], [2510, 3500]],
       floors: [
-        { y: F2, segs: [[704, 1056], [1844, 2256], [3004, 3356]] },
-        { y: F3, segs: [[754, 1006], [1894, 2206]] }
+        { y: F2, segs: [[0, 488], [638, 1128], [1283, 1651], [1941, 2317], [2515, 3500]] },
+        { y: F3, segs: [[0, 465], [631, 1124], [1408, 1870], [2038, 2402], [2587, 3500]] },
+        { y: F4, segs: [[0, 515], [699, 1132], [1282, 1592], [1747, 2095], [2400, 3500]] },
+        { y: F5, segs: [[0, 427], [578, 905], [989, 1370], [1545, 2041], [2137, 2471], [2561, 3500]] }
       ],
-      ladders: [{ x: 1014, top: F2, bottom: FLOOR_Y }, { x: 2214, top: F2, bottom: FLOOR_Y }, { x: 3314, top: F2, bottom: FLOOR_Y }, { x: 788, top: F3, bottom: F2 }, { x: 1928, top: F3, bottom: F2 }],
+      plats: [
+        { x: 1735, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a3' },
+        { x: 1787, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a3' },
+        { x: 1839, y: FLOOR_Y, w: 68, type: 'crumble', chain: 'a3' },
+        { x: 2338, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a4' },
+        { x: 2390, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a4' },
+        { x: 2442, y: FLOOR_Y, w: 68, type: 'crumble', chain: 'a4' },
+        { x: 1128, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1180, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1232, y: F2, w: 51, type: 'crumble', chain: 'b2' },
+        { x: 2317, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2369, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2421, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2473, y: F2, w: 42, type: 'crumble', chain: 'b4' },
+        { x: 515, y: F4, w: 52, type: 'crumble', chain: 'd1' },
+        { x: 567, y: F4, w: 52, type: 'crumble', chain: 'd1' },
+        { x: 619, y: F4, w: 52, type: 'crumble', chain: 'd1' },
+        { x: 671, y: F4, w: 28, type: 'crumble', chain: 'd1' },
+        { x: 1132, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1184, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1236, y: F4, w: 46, type: 'crumble', chain: 'd2' },
+        { x: 1592, y: F4, w: 52, type: 'crumble', chain: 'd3' },
+        { x: 1644, y: F4, w: 52, type: 'crumble', chain: 'd3' },
+        { x: 1696, y: F4, w: 51, type: 'crumble', chain: 'd3' }
+      ],
+      ladders: [
+        { x: 410, top: F2, bottom: FLOOR_Y },
+        { x: 1454, top: F2, bottom: FLOOR_Y },
+        { x: 674, top: F3, bottom: F2 },
+        { x: 2750, top: F3, bottom: F2 },
+        { x: 170, top: F4, bottom: F3 },
+        { x: 2990, top: F4, bottom: F3 },
+        { x: 1034, top: F5, bottom: F4 },
+        { x: 2726, top: F5, bottom: F4 }
+      ],
       springs: [],
-      movers: [],
+      movers: [{ x: 1286, y: FLOOR_Y, w: 88, axis: 'h', dist: 50, spd: 1.26, phase: 0.84 }, { x: 519, y: F2, w: 88, axis: 'h', dist: 43, spd: 1.42, phase: 0.55 }, { x: 504, y: F3, w: 88, axis: 'h', dist: 51, spd: 1.15, phase: 0.74 }, { x: 1910, y: F3, w: 88, axis: 'h', dist: 52, spd: 1.41, phase: 2.4 }, { x: 2450, y: F3, w: 88, axis: 'h', dist: 60, spd: 1.41, phase: 0.62 }, { x: 458, y: F5, w: 88, axis: 'h', dist: 44, spd: 1.27, phase: 0.63 }, { x: 1414, y: F5, w: 88, axis: 'h', dist: 56, spd: 1.15, phase: 2.14 }],
       blades: [
-        { type: 'saw', x: 1395, y: FLOOR_Y, range: 52, spd: 1.75, phase: 0.81 },
-        { type: 'saw', x: 3155, y: FLOOR_Y, range: 58, spd: 1.9, phase: 1.8 },
-        { type: 'chopper', x: 2050, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+        { type: 'saw', x: 2131, y: F2, range: 44, spd: 2.04, phase: 1.49 },
+        { type: 'saw', x: 1404, y: F4, range: 54, spd: 1.83, phase: 0.38 },
+        { type: 'saw', x: 357, y: F3, range: 54, spd: 1.95, phase: 0.18 },
+        { type: 'saw', x: 172, y: F2, range: 52, spd: 2.04, phase: 0.48 },
+        { type: 'chopper', x: 1021, y: 414, len: 88, amp: 1.5, spd: 1.89, phase: 0.64 },
+        { type: 'chopper', x: 3173, y: 414, len: 88, amp: 1.5, spd: 1.83, phase: 0.38 },
+        { type: 'chopper', x: 2237, y: 542, len: 88, amp: 1.5, spd: 1.67, phase: 2.35 }
       ],
       spikes: [
-        { x: 560, w: 100, y: 556, h: 44 },
-        { x: 1100, w: 100, y: 556, h: 44 },
-        { x: 1700, w: 100, y: 556, h: 44 },
-        { x: 2300, w: 100, y: 556, h: 44 },
-        { x: 2860, w: 100, y: 556, h: 44 },
-        { x: 3400, w: 100, y: 556, h: 44 },
-        { x: 120, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.2 },
-        { x: 2520, w: 56, y: 526, h: 14, type: 'pulse', phase: 1.68 }
+        { x: 511, w: 352, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1249, w: 163, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1735, w: 172, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2338, w: 172, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1561, w: 56, y: FLOOR_Y - 14, h: 14, type: 'pulse', phase: 2.42 },
+        { x: 3306, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 2.53 },
+        { x: 824, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 1.01 },
+        { x: 1558, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 2.17 }
       ],
-      gates: [{ id: 'g1', x: 1862, y: 420, w: 24, h: 120 }, { id: 'g2', x: 3022, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 718, y: FLOOR_Y, gate: 'g1', hold: 10 }, { x: 2458, y: FLOOR_Y, gate: 'g2', hold: 6 }],
-      potions: [{ x: 600, y: 518 }, { x: 1140, y: 518 }, { x: 1750, y: 518 }, { x: 2350, y: 518 }, { x: 2900, y: 518 }, { x: 3450, y: 518 }, { x: 1700, y: 350 }],
-      elixirs: [{ x: 3150, y: 350 }],
-      gems: [{ x: 800, y: 350 }, { x: 860, y: 350 }, { x: 3200, y: 188 }, { x: 3260, y: 188 }, { x: 3600, y: 518 }, { x: 3660, y: 518 }],
+      gates: [{ id: 'g1', x: 150, y: FLOOR_Y - 86, w: 24, h: 86 }, { id: 'g2', x: 908, y: F4 - 86, w: 24, h: 86 }],
+      switches: [{ x: 46, y: FLOOR_Y, gate: 'g1', hold: 6 }, { x: 324, y: FLOOR_Y, gate: 'g1', hold: 6 }, { x: 795, y: F4, gate: 'g2', hold: 6 }, { x: 1090, y: F4, gate: 'g2', hold: 6 }],
+      darts: [{ x: 267, y: F4, dir: 1, interval: 2.9, phase: 0.69, spd: 380, range: 170 }, { x: 2335, y: F3, dir: -1, interval: 2.7, phase: 0.44, spd: 380, range: 170 }],
+      rocks: [{ x: 2935, y: F2 - 128 + FLOOR_H, floorY: F2, trig: 44, delay: 0.55, cd: 2.62 }],
+      fireballs: [],
+      potions: [{ x: 2029, y: FLOOR_Y - 22 }, { x: 3047, y: F2 - 22 }, { x: 2075, y: F3 - 22 }, { x: 3418, y: F4 - 22 }, { x: 1142, y: F5 - 22 }],
+      elixirs: [{ x: 814, y: F5 - 22 }],
+      gems: [{ x: 985, y: F3 - 22 }, { x: 1029, y: F3 - 22 }, { x: 1073, y: F3 - 22 }, { x: 2555, y: F2 - 22 }, { x: 2599, y: F2 - 22 }, { x: 2643, y: F2 - 22 }],
       guards: [
-        { x: 900, y: FLOOR_Y, minX: 790, maxX: 990, hp: 2, dir: -1 },
-        { x: 2070, y: FLOOR_Y, minX: 1930, maxX: 2190, hp: 3, dir: -1 },
-        { x: 3720, y: FLOOR_Y, minX: 3630, maxX: 3790, hp: 2, dir: 1 },
-        { x: 1994, y: F2, minX: 1864, maxX: 2236, hp: 2, dir: 1 },
-        { x: 3154, y: F2, minX: 3024, maxX: 3336, hp: 2, dir: 1 }
+        { x: 57, y: F3, minX: 12, maxX: 100, hp: 3, dir: -1 },
+        { x: 2360, y: F5, minX: 2327, maxX: 2415, hp: 3, dir: -1 },
+        { x: 974, y: FLOOR_Y, minX: 931, maxX: 1019, hp: 3, dir: -1 },
+        { x: 71, y: F4, minX: 12, maxX: 100, hp: 3, dir: -1 },
+        { x: 1700, y: F5, minX: 1667, maxX: 1755, hp: 3, dir: 1 },
+        { x: 3174, y: F5, minX: 3126, maxX: 3214, hp: 3, dir: -1 }
       ],
-      exit: { x: 3740, y: FLOOR_Y, w: 64, h: 92 },
-      torches: [120, 577, 1035, 1492, 1950, 2407, 2865, 3322, 3780]
+      exit: { x: 3408, y: F2, w: 64, h: 92 },
+      torches: [130, 451, 775, 1100, 1384, 1704, 1977, 2274, 2534, 2808, 3130, 3422]
     },
 
-    /* ── 9. 유령의 지하 신전 ────────────────────────────────── */
+    /* ── 9. 유령의 지하 신전 💀 ───────────────────────────── */
     {
-      name: "유령의 지하 신전", icon: "💀", theme: 3, w: 4100, time: 205,
+      name: '유령의 지하 신전', icon: '💀', theme: 3, w: 3560, time: 165,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 520], [620, 1050], [1150, 1650], [1750, 2200], [2300, 2760], [2860, 3300], [3400, 4100]],
+      grounds: [[0, 431], [596, 1040], [1242, 2248], [2405, 3560]],
       floors: [
-        { y: F2, segs: [[664, 1006], [1794, 2156], [2904, 3256]] },
-        { y: F3, segs: [[714, 956], [1844, 2106]] }
+        { y: F2, segs: [[0, 439], [771, 1690], [2014, 2464], [2665, 3560]] },
+        { y: F3, segs: [[0, 459], [648, 1040], [1317, 1807], [1896, 2213], [2374, 2730], [2920, 3560]] },
+        { y: F4, segs: [[0, 466], [632, 1133], [1225, 1612], [1968, 2297], [2595, 3560]] },
+        { y: F5, segs: [[0, 514], [676, 1072], [1348, 1715], [1920, 2402], [2490, 3560]] }
       ],
-      ladders: [{ x: 964, top: F2, bottom: FLOOR_Y }, { x: 2114, top: F2, bottom: FLOOR_Y }, { x: 3214, top: F2, bottom: FLOOR_Y }, { x: 748, top: F3, bottom: F2 }, { x: 1878, top: F3, bottom: F2 }],
-      springs: [],
-      movers: [],
+      plats: [
+        { x: 431, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 483, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 535, y: FLOOR_Y, w: 61, type: 'crumble', chain: 'a1' },
+        { x: 2464, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 2516, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 2568, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 2620, y: F2, w: 45, type: 'crumble', chain: 'b3' },
+        { x: 459, y: F3, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 511, y: F3, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 563, y: F3, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 615, y: F3, w: 33, type: 'crumble', chain: 'c1' },
+        { x: 2213, y: F3, w: 52, type: 'crumble', chain: 'c4' },
+        { x: 2265, y: F3, w: 52, type: 'crumble', chain: 'c4' },
+        { x: 2317, y: F3, w: 57, type: 'crumble', chain: 'c4' },
+        { x: 466, y: F4, w: 52, type: 'crumble', chain: 'd1' },
+        { x: 518, y: F4, w: 52, type: 'crumble', chain: 'd1' },
+        { x: 570, y: F4, w: 62, type: 'crumble', chain: 'd1' },
+        { x: 514, y: F5, w: 52, type: 'crumble', chain: 'e1' },
+        { x: 566, y: F5, w: 52, type: 'crumble', chain: 'e1' },
+        { x: 618, y: F5, w: 58, type: 'crumble', chain: 'e1' },
+        { x: 1715, y: F5, w: 52, type: 'crumble', chain: 'e3' },
+        { x: 1767, y: F5, w: 52, type: 'crumble', chain: 'e3' },
+        { x: 1819, y: F5, w: 52, type: 'crumble', chain: 'e3' },
+        { x: 1871, y: F5, w: 49, type: 'crumble', chain: 'e3' }
+      ],
+      ladders: [
+        { x: 170, top: F2, bottom: FLOOR_Y },
+        { x: 1286, top: F2, bottom: FLOOR_Y },
+        { x: 926, top: F3, bottom: F2 },
+        { x: 2414, top: F3, bottom: F2 },
+        { x: 170, top: F4, bottom: F3 },
+        { x: 1358, top: F4, bottom: F3 },
+        { x: 2006, top: F4, bottom: F3 },
+        { x: 950, top: F5, bottom: F4 },
+        { x: 2246, top: F5, bottom: F4 },
+        { x: 3350, top: F5, bottom: F4 }
+      ],
+      springs: [{ x: 1852, y: FLOOR_Y, power: 1020 }],
+      movers: [{ x: 1097, y: FLOOR_Y, w: 88, axis: 'h', dist: 69, spd: 1.35, phase: 2.06 }, { x: 2282, y: FLOOR_Y, w: 88, axis: 'h', dist: 46, spd: 1.16, phase: 1.24 }, { x: 2781, y: F3, w: 88, axis: 'h', dist: 63, spd: 1.42, phase: 2.39 }],
       blades: [
-        { type: 'saw', x: 195, y: FLOOR_Y, range: 52, spd: 1.75, phase: 0.15 },
-        { type: 'saw', x: 2495, y: FLOOR_Y, range: 52, spd: 1.75, phase: 1.47 },
-        { type: 'chopper', x: 1975, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+        { type: 'saw', x: 353, y: F3, range: 53, spd: 2.01, phase: 2.75 },
+        { type: 'saw', x: 760, y: F3, range: 45, spd: 1.84, phase: 1.91 },
+        { type: 'saw', x: 2062, y: F5, range: 54, spd: 1.89, phase: 0.41 },
+        { type: 'saw', x: 248, y: F5, range: 47, spd: 1.83, phase: 0.24 },
+        { type: 'chopper', x: 3091, y: 542, len: 88, amp: 1.5, spd: 1.78, phase: 1.91 },
+        { type: 'chopper', x: 1453, y: 542, len: 88, amp: 1.5, spd: 1.99, phase: 0.48 },
+        { type: 'chopper', x: 3444, y: 542, len: 88, amp: 1.5, spd: 1.88, phase: 2.5 }
       ],
       spikes: [
-        { x: 520, w: 100, y: 556, h: 44 },
-        { x: 1050, w: 100, y: 556, h: 44 },
-        { x: 1650, w: 100, y: 556, h: 44 },
-        { x: 2200, w: 100, y: 556, h: 44 },
-        { x: 2760, w: 100, y: 556, h: 44 },
-        { x: 3300, w: 100, y: 556, h: 44 },
-        { x: 1260, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.89 },
-        { x: 1440, w: 56, y: 526, h: 14, type: 'pulse', phase: 1.32 },
-        { x: 2980, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.05 }
+        { x: 431, w: 165, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1040, w: 202, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2248, w: 157, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2177, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 2.26 },
+        { x: 2028, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 0.93 },
+        { x: 26, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 1.72 },
+        { x: 388, w: 56, y: F5 - 14, h: 14, type: 'pulse', phase: 0.51 }
       ],
-      gates: [{ id: 'g1', x: 1212, y: 420, w: 24, h: 120 }, { id: 'g2', x: 2922, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 678, y: FLOOR_Y, gate: 'g1', hold: 6 }, { x: 2358, y: FLOOR_Y, gate: 'g2', hold: 6 }],
-      potions: [{ x: 580, y: 518 }, { x: 1100, y: 518 }, { x: 1700, y: 518 }, { x: 2250, y: 518 }, { x: 2810, y: 518 }, { x: 3350, y: 518 }, { x: 1450, y: 350 }],
-      elixirs: [{ x: 2950, y: 350 }],
-      gems: [{ x: 740, y: 350 }, { x: 800, y: 350 }, { x: 3000, y: 188 }, { x: 3060, y: 188 }, { x: 3900, y: 518 }, { x: 3960, y: 518 }],
+      gates: [{ id: 'g1', x: 260, y: F4 - 86, w: 24, h: 86 }, { id: 'g2', x: 1025, y: F2 - 86, w: 24, h: 86 }],
+      switches: [{ x: 39, y: F4, gate: 'g1', hold: 6 }, { x: 423, y: F4, gate: 'g1', hold: 6 }, { x: 852, y: F2, gate: 'g2', hold: 6 }, { x: 1238, y: F2, gate: 'g2', hold: 6 }],
+      darts: [{ x: 1469, y: F3, dir: 1, interval: 2.9, phase: 0.96, spd: 380, range: 170 }, { x: 1448, y: F5, dir: 1, interval: 2.3, phase: 0.03, spd: 380, range: 170 }],
+      rocks: [{ x: 3487, y: F3 - 128 + FLOOR_H, floorY: F3, trig: 44, delay: 0.55, cd: 2.81 }],
+      fireballs: [],
+      potions: [{ x: 2915, y: FLOOR_Y - 22 }, { x: 2136, y: F2 - 22 }, { x: 26, y: F3 - 22 }, { x: 1253, y: F4 - 22 }, { x: 2347, y: F5 - 22 }],
+      elixirs: [{ x: 2957, y: F4 - 22 }],
+      gems: [{ x: 1655, y: FLOOR_Y - 22 }, { x: 1699, y: FLOOR_Y - 22 }, { x: 1743, y: FLOOR_Y - 22 }, { x: 753, y: F4 - 22 }, { x: 797, y: F4 - 22 }, { x: 841, y: F4 - 22 }, { x: 628, y: FLOOR_Y - 22 }, { x: 672, y: FLOOR_Y - 22 }, { x: 716, y: FLOOR_Y - 22 }],
       guards: [
-        { x: 855, y: FLOOR_Y, minX: 750, maxX: 940, hp: 2, dir: -1 },
-        { x: 1995, y: FLOOR_Y, minX: 1880, maxX: 2090, hp: 3, dir: -1 },
-        { x: 3770, y: FLOOR_Y, minX: 3530, maxX: 3990, hp: 3, dir: 1 },
-        { x: 1944, y: F2, minX: 1814, maxX: 2136, hp: 2, dir: 1 },
-        { x: 3054, y: F2, minX: 2924, maxX: 3236, hp: 2, dir: 1 }
+        { x: 290, y: F2, minX: 246, maxX: 334, hp: 3, dir: 1 },
+        { x: 3225, y: F2, minX: 3184, maxX: 3272, hp: 3, dir: 1 },
+        { x: 3466, y: F2, minX: 3406, maxX: 3494, hp: 3, dir: 1 },
+        { x: 2613, y: F3, minX: 2549, maxX: 2637, hp: 3, dir: -1 },
+        { x: 1491, y: F2, minX: 1443, maxX: 1531, hp: 3, dir: -1 },
+        { x: 797, y: FLOOR_Y, minX: 758, maxX: 846, hp: 3, dir: 1 }
       ],
-      exit: { x: 3940, y: FLOOR_Y, w: 64, h: 92 },
-      torches: [120, 602, 1085, 1567, 2050, 2532, 3015, 3497, 3980]
+      exit: { x: 3468, y: F4, w: 64, h: 92 },
+      torches: [130, 406, 703, 1011, 1295, 1549, 1865, 2187, 2446, 2721, 3031, 3288]
     },
 
-    /* ── 10. 사막 화염 제단 ────────────────────────────────── */
+    /* ── 10. 사막 화염 제단 🔥 ───────────────────────────── */
     {
-      name: "사막 화염 제단", icon: "🔥", theme: 2, w: 4200, time: 215,
+      name: '사막 화염 제단', icon: '🔥', theme: 2, w: 3620, time: 165,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 540], [640, 1100], [1200, 1620], [1720, 2180], [2280, 2750], [2850, 4200]],
+      grounds: [[0, 493], [682, 1086], [1286, 1785], [1950, 2284], [2475, 3620]],
       floors: [
-        { y: F2, segs: [[684, 1056], [1764, 2136]] },
-        { y: F3, segs: [[1814, 2086]] }
+        { y: F2, segs: [[0, 482], [686, 1129], [1305, 1668], [1827, 2347], [2543, 3620]] },
+        { y: F3, segs: [[0, 2388], [2719, 3620]] },
+        { y: F4, segs: [[0, 403], [691, 986], [1296, 1604], [1889, 2361], [2541, 3620]] },
+        { y: F5, segs: [[0, 502], [592, 1097], [1186, 1702], [1791, 2228], [2415, 3620]] }
       ],
-      ladders: [{ x: 1014, top: F2, bottom: FLOOR_Y }, { x: 2094, top: F2, bottom: FLOOR_Y }, { x: 1848, top: F3, bottom: F2 }],
-      springs: [],
-      movers: [],
+      plats: [
+        { x: 493, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 545, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 597, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 649, y: FLOOR_Y, w: 33, type: 'crumble', chain: 'a1' },
+        { x: 1086, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1138, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1190, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1242, y: FLOOR_Y, w: 44, type: 'crumble', chain: 'a2' },
+        { x: 1668, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1720, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1772, y: F2, w: 55, type: 'crumble', chain: 'b3' },
+        { x: 2347, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2399, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2451, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2503, y: F2, w: 40, type: 'crumble', chain: 'b4' },
+        { x: 2361, y: F4, w: 52, type: 'crumble', chain: 'd4' },
+        { x: 2413, y: F4, w: 52, type: 'crumble', chain: 'd4' },
+        { x: 2465, y: F4, w: 52, type: 'crumble', chain: 'd4' },
+        { x: 2517, y: F4, w: 24, type: 'crumble', chain: 'd4' },
+        { x: 2228, y: F5, w: 52, type: 'crumble', chain: 'e4' },
+        { x: 2280, y: F5, w: 52, type: 'crumble', chain: 'e4' },
+        { x: 2332, y: F5, w: 52, type: 'crumble', chain: 'e4' },
+        { x: 2384, y: F5, w: 31, type: 'crumble', chain: 'e4' }
+      ],
+      ladders: [
+        { x: 2822, top: F2, bottom: FLOOR_Y },
+        { x: 2102, top: F3, bottom: F2 },
+        { x: 3362, top: F3, bottom: F2 },
+        { x: 854, top: F4, bottom: F3 },
+        { x: 1334, top: F4, bottom: F3 },
+        { x: 2294, top: F4, bottom: F3 },
+        { x: 170, top: F5, bottom: F4 },
+        { x: 3062, top: F5, bottom: F4 }
+      ],
+      springs: [{ x: 1746, y: F3, power: 1020 }, { x: 547, y: F3, power: 1020 }],
+      movers: [{ x: 1824, y: FLOOR_Y, w: 88, axis: 'h', dist: 50, spd: 1.23, phase: 0.87 }, { x: 2336, y: FLOOR_Y, w: 88, axis: 'h', dist: 64, spd: 1.21, phase: 0.57 }, { x: 540, y: F2, w: 88, axis: 'h', dist: 70, spd: 1.5, phase: 1.17 }, { x: 1173, y: F2, w: 88, axis: 'h', dist: 56, spd: 1.27, phase: 2.27 }],
       blades: [
-        { type: 'saw', x: 835, y: FLOOR_Y, range: 58, spd: 1.9, phase: 0.48 },
-        { type: 'saw', x: 2475, y: FLOOR_Y, range: 52, spd: 1.75, phase: 1.47 },
-        { type: 'chopper', x: 1950, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+        { type: 'saw', x: 1931, y: F2, range: 48, spd: 1.95, phase: 0.63 },
+        { type: 'saw', x: 2994, y: F3, range: 50, spd: 2.01, phase: 0.01 },
+        { type: 'saw', x: 1163, y: F3, range: 56, spd: 1.94, phase: 2.66 },
+        { type: 'saw', x: 2653, y: F2, range: 52, spd: 1.92, phase: 1.86 },
+        { type: 'saw', x: 829, y: FLOOR_Y, range: 44, spd: 1.98, phase: 0.19 },
+        { type: 'chopper', x: 1496, y: 158, len: 88, amp: 1.5, spd: 1.91, phase: 2.8 },
+        { type: 'chopper', x: 3200, y: 286, len: 88, amp: 1.5, spd: 1.81, phase: 1.74 },
+        { type: 'chopper', x: 1439, y: 414, len: 88, amp: 1.5, spd: 1.67, phase: 2.43 },
+        { type: 'chopper', x: 995, y: 414, len: 88, amp: 1.5, spd: 1.93, phase: 1.8 }
       ],
       spikes: [
-        { x: 540, w: 100, y: 556, h: 44 },
-        { x: 1100, w: 100, y: 556, h: 44 },
-        { x: 1620, w: 100, y: 556, h: 44 },
-        { x: 2180, w: 100, y: 556, h: 44 },
-        { x: 2750, w: 100, y: 556, h: 44 },
-        { x: 1320, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.94 },
-        { x: 2970, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.05 }
+        { x: 493, w: 189, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1086, w: 200, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1785, w: 165, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2284, w: 191, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 715, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 1.11 },
+        { x: 2132, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 2.32 },
+        { x: 2191, w: 56, y: FLOOR_Y - 14, h: 14, type: 'pulse', phase: 0.13 },
+        { x: 3326, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 2.54 },
+        { x: 692, w: 56, y: F5 - 14, h: 14, type: 'pulse', phase: 0.92 },
+        { x: 25, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 0.03 }
       ],
-      gates: [{ id: 'g1', x: 1782, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 1258, y: FLOOR_Y, gate: 'g1', hold: 6 }],
-      potions: [{ x: 600, y: 518 }, { x: 1150, y: 518 }, { x: 1680, y: 518 }, { x: 2230, y: 518 }, { x: 2790, y: 518 }, { x: 3050, y: 518 }, { x: 1500, y: 350 }],
-      elixirs: [{ x: 3250, y: 350 }],
-      gems: [{ x: 1400, y: 188 }, { x: 1460, y: 188 }, { x: 2910, y: 518 }, { x: 2970, y: 518 }],
+      gates: [{ id: 'g1', x: 3202, y: F5 - 86, w: 24, h: 86 }, { id: 'g2', x: 2883, y: F4 - 86, w: 24, h: 86 }, { id: 'g3', x: 264, y: FLOOR_Y - 86, w: 24, h: 86 }],
+      switches: [{ x: 2997, y: F5, gate: 'g1', hold: 6 }, { x: 3387, y: F5, gate: 'g1', hold: 6 }, { x: 2614, y: F4, gate: 'g2', hold: 6 }, { x: 3183, y: F4, gate: 'g2', hold: 6 }, { x: 109, y: FLOOR_Y, gate: 'g3', hold: 6 }, { x: 418, y: FLOOR_Y, gate: 'g3', hold: 6 }],
+      darts: [{ x: 2709, y: F5, dir: 1, interval: 2.9, phase: 0.68, spd: 380, range: 170 }, { x: 375, y: F2, dir: -1, interval: 2.5, phase: 0.3, spd: 380, range: 170 }, { x: 1564, y: FLOOR_Y, dir: -1, interval: 2.4, phase: 0.34, spd: 380, range: 170 }],
+      rocks: [{ x: 1606, y: F2 - 128 + FLOOR_H, floorY: F2, trig: 44, delay: 0.55, cd: 2.91 }, { x: 3490, y: F2 - 128 + FLOOR_H, floorY: F2, trig: 44, delay: 0.55, cd: 2.72 }],
+      fireballs: [{ x: 1501, y: F5, dir: -1, interval: 3.1, phase: 0.85, spd: 282, dist: 160 }],
+      potions: [{ x: 1624, y: FLOOR_Y - 22 }, { x: 3582, y: F2 - 22 }, { x: 311, y: F3 - 22 }, { x: 943, y: F4 - 22 }, { x: 3455, y: F5 - 22 }],
+      elixirs: [{ x: 462, y: F5 - 22 }],
+      gems: [{ x: 2711, y: F4 - 22 }, { x: 2755, y: F4 - 22 }, { x: 2799, y: F4 - 22 }, { x: 963, y: FLOOR_Y - 22 }, { x: 1007, y: FLOOR_Y - 22 }, { x: 1051, y: FLOOR_Y - 22 }, { x: 2553, y: F5 - 22 }, { x: 2597, y: F5 - 22 }, { x: 2641, y: F5 - 22 }],
       guards: [
-        { x: 290, y: FLOOR_Y, minX: 130, maxX: 430, hp: 2, dir: 1 },
-        { x: 1970, y: FLOOR_Y, minX: 1850, maxX: 2070, hp: 2, dir: -1 },
-        { x: 1914, y: F2, minX: 1784, maxX: 2116, hp: 2, dir: 1 }
+        { x: 2004, y: F4, minX: 1968, maxX: 2056, hp: 4, dir: 1 },
+        { x: 838, y: F5, minX: 794, maxX: 882, hp: 4, dir: -1 },
+        { x: 990, y: F5, minX: 948, maxX: 1036, hp: 4, dir: -1 },
+        { x: 285, y: F4, minX: 250, maxX: 338, hp: 4, dir: 1 },
+        { x: 1919, y: F5, minX: 1891, maxX: 1979, hp: 4, dir: -1 },
+        { x: 2068, y: FLOOR_Y, minX: 2039, maxX: 2127, hp: 4, dir: 1 },
+        { x: 2258, y: F2, minX: 2201, maxX: 2289, hp: 4, dir: 1 }
       ],
-      boss: { type: 'mage', name: '사막 화염술사', title: '제단의 불꽃 마법사', x: 3930, y: FLOOR_Y, minX: 3500, maxX: 4090, hp: 16, cd: 1.5 },
-      exit: null,
-      torches: [120, 615, 1110, 1605, 2100, 2595, 3090, 3585, 4080]
+      boss: { type: 'mage', name: '사막 화염술사', title: '제단의 불꽃 마법사', x: 3506, y: FLOOR_Y, minX: 2545, maxX: 3576, hp: 16, cd: 1.5 },
+      exit: { x: 3528, y: F5, w: 64, h: 92, locked: true },
+      torches: [130, 414, 665, 976, 1288, 1613, 1869, 2145, 2458, 2744, 3045, 3296, 3548]
     },
 
-    /* ── 11. 불의 다리 ────────────────────────────────── */
+    /* ── 11. 불의 다리 🌋 ───────────────────────────── */
     {
-      name: "불의 다리", icon: "🌋", theme: 1, w: 4400, time: 215,
+      name: '불의 다리', icon: '🌋', theme: 1, w: 3680, time: 170,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 560], [660, 1120], [1220, 1680], [1780, 2260], [2360, 2840], [2940, 3420], [3520, 4400]],
+      grounds: [[0, 474], [638, 944], [1097, 1586], [1872, 2342], [2496, 2814], [2978, 3680]],
       floors: [
-        { y: F2, segs: [[704, 1076], [1824, 2216], [2984, 3376]] },
-        { y: F3, segs: [[754, 1026], [1874, 2166]] }
+        { y: F2, segs: [[0, 500], [870, 1337], [1514, 1926], [2286, 2780], [2871, 3680]] },
+        { y: F3, segs: [[0, 449], [653, 1032], [1194, 2650], [2910, 3680]] },
+        { y: F4, segs: [[0, 427], [587, 1031], [1200, 1672], [1941, 2158], [2526, 2833], [2996, 3680]] },
+        { y: F5, segs: [[0, 461], [664, 999], [1354, 1760], [1854, 2262], [2355, 3680]] }
       ],
-      ladders: [{ x: 1034, top: F2, bottom: FLOOR_Y }, { x: 2174, top: F2, bottom: FLOOR_Y }, { x: 3334, top: F2, bottom: FLOOR_Y }, { x: 788, top: F3, bottom: F2 }, { x: 1908, top: F3, bottom: F2 }],
-      springs: [],
-      movers: [],
+      plats: [
+        { x: 474, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 526, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 578, y: FLOOR_Y, w: 60, type: 'crumble', chain: 'a1' },
+        { x: 2814, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a5' },
+        { x: 2866, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a5' },
+        { x: 2918, y: FLOOR_Y, w: 60, type: 'crumble', chain: 'a5' },
+        { x: 1337, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1389, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1441, y: F2, w: 73, type: 'crumble', chain: 'b2' },
+        { x: 1032, y: F3, w: 52, type: 'crumble', chain: 'c2' },
+        { x: 1084, y: F3, w: 52, type: 'crumble', chain: 'c2' },
+        { x: 1136, y: F3, w: 58, type: 'crumble', chain: 'c2' },
+        { x: 1031, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1083, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1135, y: F4, w: 65, type: 'crumble', chain: 'd2' }
+      ],
+      ladders: [
+        { x: 410, top: F2, bottom: FLOOR_Y },
+        { x: 1142, top: F2, bottom: FLOOR_Y },
+        { x: 3134, top: F2, bottom: FLOOR_Y },
+        { x: 1670, top: F3, bottom: F2 },
+        { x: 2450, top: F3, bottom: F2 },
+        { x: 818, top: F4, bottom: F3 },
+        { x: 1982, top: F4, bottom: F3 },
+        { x: 3278, top: F4, bottom: F3 },
+        { x: 170, top: F5, bottom: F4 },
+        { x: 1514, top: F5, bottom: F4 },
+        { x: 2570, top: F5, bottom: F4 }
+      ],
+      springs: [{ x: 2308, y: F3, power: 1020 }, { x: 1807, y: F3, power: 1020 }],
+      movers: [{ x: 976, y: FLOOR_Y, w: 88, axis: 'h', dist: 44, spd: 1.08, phase: 2.75 }, { x: 2375, y: FLOOR_Y, w: 88, axis: 'h', dist: 45, spd: 1.07, phase: 2.43 }, { x: 507, y: F3, w: 88, axis: 'h', dist: 70, spd: 1.09, phase: 0.67 }, { x: 463, y: F4, w: 88, axis: 'h', dist: 48, spd: 1.18, phase: 1.12 }, { x: 2870, y: F4, w: 88, axis: 'h', dist: 50, spd: 1.3, phase: 0.22 }, { x: 518, y: F5, w: 88, axis: 'h', dist: 70, spd: 1.11, phase: 1.95 }],
       blades: [
-        { type: 'saw', x: 855, y: FLOOR_Y, range: 53, spd: 1.8, phase: 0.48 },
-        { type: 'saw', x: 1975, y: FLOOR_Y, range: 59, spd: 1.95, phase: 1.14 },
-        { type: 'chopper', x: 2020, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+        { type: 'saw', x: 785, y: FLOOR_Y, range: 56, spd: 1.93, phase: 0.75 },
+        { type: 'saw', x: 149, y: F2, range: 51, spd: 1.93, phase: 1.95 },
+        { type: 'saw', x: 3096, y: F3, range: 55, spd: 1.88, phase: 2.56 },
+        { type: 'saw', x: 3542, y: F5, range: 52, spd: 2.05, phase: 1.45 },
+        { type: 'saw', x: 3475, y: F4, range: 46, spd: 1.91, phase: 2.22 },
+        { type: 'chopper', x: 1420, y: 286, len: 88, amp: 1.5, spd: 1.97, phase: 2.71 },
+        { type: 'chopper', x: 140, y: 286, len: 88, amp: 1.5, spd: 1.69, phase: 0.38 },
+        { type: 'chopper', x: 345, y: 286, len: 88, amp: 1.5, spd: 1.79, phase: 0.34 },
+        { type: 'chopper', x: 3414, y: 542, len: 88, amp: 1.5, spd: 1.79, phase: 0.39 }
       ],
       spikes: [
-        { x: 560, w: 100, y: 556, h: 44 },
-        { x: 1120, w: 100, y: 556, h: 44 },
-        { x: 1680, w: 100, y: 556, h: 44 },
-        { x: 2260, w: 100, y: 556, h: 44 },
-        { x: 2840, w: 100, y: 556, h: 44 },
-        { x: 3420, w: 100, y: 556, h: 44 },
-        { x: 3060, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.05 }
+        { x: 474, w: 164, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 944, w: 153, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1586, w: 286, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2342, w: 154, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2814, w: 164, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 903, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 1.55 },
+        { x: 16, w: 56, y: F5 - 14, h: 14, type: 'pulse', phase: 1.29 },
+        { x: 1786, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 2.37 },
+        { x: 2932, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 0.75 },
+        { x: 1588, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 1.26 },
+        { x: 2646, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 0.61 }
       ],
-      gates: [{ id: 'g1', x: 1842, y: 420, w: 24, h: 120 }, { id: 'g2', x: 3002, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 718, y: FLOOR_Y, gate: 'g1', hold: 10 }, { x: 2418, y: FLOOR_Y, gate: 'g2', hold: 6 }],
-      potions: [{ x: 600, y: 518 }, { x: 1160, y: 518 }, { x: 1720, y: 518 }, { x: 2300, y: 518 }, { x: 2880, y: 518 }, { x: 3460, y: 518 }, { x: 3650, y: 518 }, { x: 1650, y: 350 }],
-      elixirs: [{ x: 3180, y: 350 }],
-      gems: [{ x: 1500, y: 188 }, { x: 1560, y: 188 }, { x: 3230, y: 188 }, { x: 3290, y: 188 }, { x: 4200, y: 518 }, { x: 4260, y: 518 }],
+      gates: [{ id: 'g1', x: 3484, y: F3 - 86, w: 24, h: 86 }],
+      switches: [{ x: 3380, y: F3, gate: 'g1', hold: 6 }, { x: 3634, y: F3, gate: 'g1', hold: 6 }],
+      darts: [{ x: 2120, y: FLOOR_Y, dir: -1, interval: 3, phase: 0.73, spd: 380, range: 170 }, { x: 2004, y: F5, dir: 1, interval: 2.8, phase: 0.65, spd: 380, range: 170 }, { x: 914, y: F5, dir: -1, interval: 2.5, phase: 0.33, spd: 380, range: 170 }],
+      rocks: [{ x: 1257, y: F3 - 128 + FLOOR_H, floorY: F3, trig: 44, delay: 0.55, cd: 2.75 }, { x: 943, y: F3 - 128 + FLOOR_H, floorY: F3, trig: 44, delay: 0.55, cd: 2.52 }],
+      fireballs: [{ x: 3330, y: F2, dir: 1, interval: 3.1, phase: 0.49, spd: 240, dist: 160 }],
+      potions: [{ x: 1250, y: FLOOR_Y - 22 }, { x: 3242, y: F2 - 22 }, { x: 1888, y: F3 - 22 }, { x: 3634, y: F4 - 22 }, { x: 1412, y: F5 - 22 }],
+      elixirs: [{ x: 1545, y: F3 - 22 }],
+      gems: [{ x: 941, y: F2 - 22 }, { x: 985, y: F2 - 22 }, { x: 1029, y: F2 - 22 }, { x: 2385, y: F5 - 22 }, { x: 2429, y: F5 - 22 }, { x: 2473, y: F5 - 22 }],
       guards: [
-        { x: 300, y: FLOOR_Y, minX: 130, maxX: 450, hp: 3, dir: 1 },
-        { x: 1470, y: FLOOR_Y, minX: 1350, maxX: 1570, hp: 4, dir: 1 },
-        { x: 2620, y: FLOOR_Y, minX: 2490, maxX: 2730, hp: 3, dir: 1 },
-        { x: 3980, y: FLOOR_Y, minX: 3650, maxX: 4290, hp: 4, dir: 1 },
-        { x: 1974, y: F2, minX: 1844, maxX: 2196, hp: 3, dir: 1 },
-        { x: 3134, y: F2, minX: 3004, maxX: 3356, hp: 3, dir: 1 }
+        { x: 3043, y: F4, minX: 3010, maxX: 3098, hp: 4, dir: 1 },
+        { x: 1247, y: F4, minX: 1212, maxX: 1300, hp: 4, dir: -1 },
+        { x: 1394, y: FLOOR_Y, minX: 1355, maxX: 1443, hp: 4, dir: -1 },
+        { x: 1261, y: F2, minX: 1235, maxX: 1323, hp: 4, dir: 1 },
+        { x: 389, y: F5, minX: 337, maxX: 425, hp: 4, dir: 1 },
+        { x: 2598, y: F3, minX: 2538, maxX: 2626, hp: 4, dir: 1 },
+        { x: 71, y: F4, minX: 10, maxX: 98, hp: 4, dir: 1 }
       ],
-      exit: { x: 4240, y: FLOOR_Y, w: 64, h: 92 },
-      torches: [120, 536, 952, 1368, 1784, 2200, 2616, 3032, 3448, 3864, 4280]
+      exit: { x: 3588, y: F3, w: 64, h: 92 },
+      torches: [130, 422, 727, 1048, 1377, 1642, 1936, 2193, 2477, 2786, 3086, 3400]
     },
 
-    /* ── 12. 모래 성채의 회랑 ────────────────────────────────── */
+    /* ── 12. 모래 성채의 회랑 🕌 ───────────────────────────── */
     {
-      name: "모래 성채의 회랑", icon: "🕌", theme: 2, w: 4500, time: 220,
+      name: '모래 성채의 회랑', icon: '🕌', theme: 2, w: 3740, time: 185,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 520], [620, 1080], [1180, 1660], [1760, 2240], [2340, 2820], [2920, 3400], [3500, 4000], [4100, 4500]],
+      grounds: [[0, 496], [827, 1220], [1405, 1708], [1877, 2308], [2488, 2864], [3017, 3740]],
       floors: [
-        { y: F2, segs: [[664, 1036], [1804, 2196], [2964, 3356]] },
-        { y: F3, segs: [[714, 986], [1854, 2146]] }
+        { y: F2, segs: [[0, 483], [670, 1189], [1392, 1692], [1944, 2302], [2461, 3740]] },
+        { y: F3, segs: [[0, 1110], [1308, 1721], [1899, 2333], [2531, 3740]] },
+        { y: F4, segs: [[0, 352], [618, 820], [970, 1368], [1629, 2015], [2203, 2550], [2752, 3740]] },
+        { y: F5, segs: [[0, 439], [530, 925], [1014, 1409], [1584, 1903], [1997, 2453], [2623, 3740]] }
       ],
-      ladders: [{ x: 994, top: F2, bottom: FLOOR_Y }, { x: 2154, top: F2, bottom: FLOOR_Y }, { x: 3314, top: F2, bottom: FLOOR_Y }, { x: 748, top: F3, bottom: F2 }, { x: 1888, top: F3, bottom: F2 }],
-      springs: [],
-      movers: [],
+      plats: [
+        { x: 1220, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1272, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1324, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1376, y: FLOOR_Y, w: 29, type: 'crumble', chain: 'a2' },
+        { x: 2308, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a4' },
+        { x: 2360, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a4' },
+        { x: 2412, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a4' },
+        { x: 2464, y: FLOOR_Y, w: 24, type: 'crumble', chain: 'a4' },
+        { x: 2864, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a5' },
+        { x: 2916, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a5' },
+        { x: 2968, y: FLOOR_Y, w: 49, type: 'crumble', chain: 'a5' },
+        { x: 1189, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1241, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1293, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1345, y: F2, w: 47, type: 'crumble', chain: 'b2' },
+        { x: 1110, y: F3, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 1162, y: F3, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 1214, y: F3, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 1266, y: F3, w: 42, type: 'crumble', chain: 'c1' },
+        { x: 2333, y: F3, w: 52, type: 'crumble', chain: 'c3' },
+        { x: 2385, y: F3, w: 52, type: 'crumble', chain: 'c3' },
+        { x: 2437, y: F3, w: 52, type: 'crumble', chain: 'c3' },
+        { x: 2489, y: F3, w: 42, type: 'crumble', chain: 'c3' },
+        { x: 820, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 872, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 924, y: F4, w: 46, type: 'crumble', chain: 'd2' },
+        { x: 2015, y: F4, w: 52, type: 'crumble', chain: 'd4' },
+        { x: 2067, y: F4, w: 52, type: 'crumble', chain: 'd4' },
+        { x: 2119, y: F4, w: 52, type: 'crumble', chain: 'd4' },
+        { x: 2171, y: F4, w: 32, type: 'crumble', chain: 'd4' },
+        { x: 2550, y: F4, w: 52, type: 'crumble', chain: 'd5' },
+        { x: 2602, y: F4, w: 52, type: 'crumble', chain: 'd5' },
+        { x: 2654, y: F4, w: 52, type: 'crumble', chain: 'd5' },
+        { x: 2706, y: F4, w: 46, type: 'crumble', chain: 'd5' }
+      ],
+      ladders: [
+        { x: 170, top: F2, bottom: FLOOR_Y },
+        { x: 1562, top: F2, bottom: FLOOR_Y },
+        { x: 3182, top: F2, bottom: FLOOR_Y },
+        { x: 1982, top: F3, bottom: F2 },
+        { x: 3506, top: F4, bottom: F3 },
+        { x: 170, top: F5, bottom: F4 },
+        { x: 782, top: F5, bottom: F4 },
+        { x: 3026, top: F5, bottom: F4 }
+      ],
+      springs: [{ x: 484, y: F3, power: 1020 }],
+      movers: [{ x: 1748, y: FLOOR_Y, w: 88, axis: 'h', dist: 52, spd: 1.38, phase: 2.25 }, { x: 532, y: F2, w: 88, axis: 'h', dist: 62, spd: 1.27, phase: 2.68 }, { x: 2338, y: F2, w: 88, axis: 'h', dist: 48, spd: 1.25, phase: 1.39 }, { x: 1766, y: F3, w: 88, axis: 'h', dist: 57, spd: 1.13, phase: 1.9 }, { x: 1452, y: F5, w: 88, axis: 'h', dist: 56, spd: 1.21, phase: 0.93 }, { x: 2494, y: F5, w: 88, axis: 'h', dist: 53, spd: 1.43, phase: 1.21 }],
       blades: [
-        { type: 'saw', x: 1375, y: FLOOR_Y, range: 53, spd: 1.8, phase: 0.81 },
-        { type: 'saw', x: 2535, y: FLOOR_Y, range: 59, spd: 1.95, phase: 1.47 },
-        { type: 'chopper', x: 2000, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+        { type: 'saw', x: 877, y: F3, range: 46, spd: 2, phase: 1.77 },
+        { type: 'saw', x: 2215, y: F3, range: 45, spd: 1.95, phase: 0.72 },
+        { type: 'saw', x: 2137, y: F5, range: 54, spd: 1.79, phase: 0.78 },
+        { type: 'saw', x: 2155, y: FLOOR_Y, range: 54, spd: 2.03, phase: 0.39 },
+        { type: 'saw', x: 2150, y: F2, range: 51, spd: 1.94, phase: 2.96 },
+        { type: 'chopper', x: 342, y: 542, len: 88, amp: 1.5, spd: 1.8, phase: 1.58 },
+        { type: 'chopper', x: 3370, y: 542, len: 88, amp: 1.5, spd: 1.75, phase: 1.45 },
+        { type: 'chopper', x: 1078, y: 158, len: 88, amp: 1.5, spd: 1.75, phase: 0.43 },
+        { type: 'chopper', x: 240, y: 286, len: 88, amp: 1.5, spd: 1.71, phase: 1.41 }
       ],
       spikes: [
-        { x: 520, w: 100, y: 556, h: 44 },
-        { x: 1080, w: 100, y: 556, h: 44 },
-        { x: 1660, w: 100, y: 556, h: 44 },
-        { x: 2240, w: 100, y: 556, h: 44 },
-        { x: 2820, w: 100, y: 556, h: 44 },
-        { x: 3400, w: 100, y: 556, h: 44 },
-        { x: 4000, w: 100, y: 556, h: 44 },
-        { x: 120, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.2 },
-        { x: 3620, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.42 }
+        { x: 496, w: 331, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1220, w: 185, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1708, w: 169, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2308, w: 180, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2864, w: 153, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 3038, w: 56, y: FLOOR_Y - 14, h: 14, type: 'pulse', phase: 0.52 },
+        { x: 620, w: 56, y: F5 - 14, h: 14, type: 'pulse', phase: 0.98 },
+        { x: 273, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 1.85 },
+        { x: 1486, w: 56, y: F3 - 14, h: 14, type: 'pulse', phase: 1.88 },
+        { x: 3281, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 1.22 },
+        { x: 1929, w: 56, y: FLOOR_Y - 14, h: 14, type: 'pulse', phase: 1.88 }
       ],
-      gates: [{ id: 'g1', x: 1242, y: 420, w: 24, h: 120 }, { id: 'g2', x: 2982, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 58, y: FLOOR_Y, gate: 'g1', hold: 9 }, { x: 1818, y: FLOOR_Y, gate: 'g2', hold: 10 }],
-      potions: [{ x: 580, y: 518 }, { x: 1120, y: 518 }, { x: 1700, y: 518 }, { x: 2280, y: 518 }, { x: 2860, y: 518 }, { x: 3440, y: 518 }, { x: 4040, y: 518 }, { x: 1650, y: 350 }],
-      elixirs: [{ x: 3150, y: 350 }],
-      gems: [{ x: 1520, y: 188 }, { x: 1580, y: 188 }, { x: 3200, y: 188 }, { x: 3260, y: 188 }, { x: 4350, y: 518 }, { x: 4410, y: 518 }],
+      gates: [{ id: 'g1', x: 2651, y: FLOOR_Y - 86, w: 24, h: 86 }, { id: 'g2', x: 901, y: F2 - 86, w: 24, h: 86 }, { id: 'g3', x: 3132, y: F4 - 86, w: 24, h: 86 }],
+      switches: [{ x: 2540, y: FLOOR_Y, gate: 'g1', hold: 6 }, { x: 2824, y: FLOOR_Y, gate: 'g1', hold: 6 }, { x: 719, y: F2, gate: 'g2', hold: 6 }, { x: 1116, y: F2, gate: 'g2', hold: 6 }, { x: 2953, y: F4, gate: 'g3', hold: 6 }, { x: 3424, y: F4, gate: 'g3', hold: 6 }],
+      darts: [{ x: 2710, y: F2, dir: 1, interval: 2.5, phase: 0.96, spd: 380, range: 170 }, { x: 3561, y: F2, dir: -1, interval: 2.3, phase: 0.99, spd: 380, range: 170 }, { x: 3015, y: F3, dir: 1, interval: 2.9, phase: 0.81, spd: 380, range: 170 }],
+      rocks: [{ x: 2836, y: F4 - 128 + FLOOR_H, floorY: F4, trig: 44, delay: 0.55, cd: 2.66 }, { x: 1043, y: F3 - 128 + FLOOR_H, floorY: F3, trig: 44, delay: 0.55, cd: 2.56 }],
+      fireballs: [{ x: 2924, y: F3, dir: -1, interval: 3.3, phase: 0.84, spd: 283, dist: 160 }],
+      potions: [{ x: 1453, y: FLOOR_Y - 22 }, { x: 1664, y: F2 - 22 }, { x: 3353, y: F3 - 22 }, { x: 1863, y: F4 - 22 }, { x: 2413, y: F5 - 22 }],
+      elixirs: [{ x: 3233, y: F4 - 22 }],
+      gems: [{ x: 3619, y: F4 - 22 }, { x: 3663, y: F4 - 22 }, { x: 3707, y: F4 - 22 }, { x: 3607, y: FLOOR_Y - 22 }, { x: 3651, y: FLOOR_Y - 22 }, { x: 3695, y: FLOOR_Y - 22 }, { x: 2234, y: F4 - 22 }, { x: 2278, y: F4 - 22 }, { x: 2322, y: F4 - 22 }],
       guards: [
-        { x: 870, y: FLOOR_Y, minX: 750, maxX: 970, hp: 3, dir: -1 },
-        { x: 2020, y: FLOOR_Y, minX: 1890, maxX: 2130, hp: 4, dir: -1 },
-        { x: 3180, y: FLOOR_Y, minX: 3050, maxX: 3290, hp: 3, dir: -1 },
-        { x: 4320, y: FLOOR_Y, minX: 4230, maxX: 4390, hp: 4, dir: -1 },
-        { x: 1954, y: F2, minX: 1824, maxX: 2176, hp: 3, dir: 1 },
-        { x: 3114, y: F2, minX: 2984, maxX: 3336, hp: 3, dir: 1 }
+        { x: 1765, y: F5, minX: 1722, maxX: 1810, hp: 4, dir: 1 },
+        { x: 62, y: F2, minX: 10, maxX: 98, hp: 4, dir: -1 },
+        { x: 384, y: F5, minX: 323, maxX: 411, hp: 4, dir: -1 },
+        { x: 703, y: F3, minX: 661, maxX: 749, hp: 4, dir: 1 },
+        { x: 2330, y: F5, minX: 2292, maxX: 2380, hp: 4, dir: 1 },
+        { x: 1673, y: F5, minX: 1611, maxX: 1699, hp: 4, dir: -1 },
+        { x: 2705, y: F5, minX: 2667, maxX: 2755, hp: 4, dir: -1 }
       ],
-      exit: { x: 4340, y: FLOOR_Y, w: 64, h: 92 },
-      torches: [120, 546, 972, 1398, 1824, 2250, 2676, 3102, 3528, 3954, 4380]
+      exit: { x: 3648, y: F5, w: 64, h: 92 },
+      torches: [130, 438, 735, 1000, 1314, 1588, 1840, 2140, 2394, 2667, 2988, 3248, 3578]
     },
 
-    /* ── 13. 달빛 지하 미궁 ────────────────────────────────── */
+    /* ── 13. 달빛 지하 미궁 🌌 ───────────────────────────── */
     {
-      name: "달빛 지하 미궁", icon: "🌌", theme: 3, w: 4600, time: 225,
+      name: '달빛 지하 미궁', icon: '🌌', theme: 3, w: 3800, time: 160,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 520], [620, 1060], [1160, 1640], [1740, 2220], [2320, 2800], [2900, 3380], [3480, 3960], [4060, 4600]],
+      grounds: [[0, 470], [649, 1112], [1286, 1700], [2039, 2471], [2798, 3800]],
       floors: [
-        { y: F2, segs: [[664, 1016], [1784, 2176], [2944, 3336]] },
-        { y: F3, segs: [[714, 966], [1834, 2126]] }
+        { y: F2, segs: [[0, 506], [817, 1314], [1513, 1977], [2253, 2553], [2723, 3800]] },
+        { y: F3, segs: [[0, 468], [650, 1112], [1401, 1842], [2043, 2558], [2724, 3800]] },
+        { y: F4, segs: [[0, 465], [648, 1120], [1424, 1737], [2036, 2442], [2593, 2950], [3103, 3800]] },
+        { y: F5, segs: [[0, 473], [627, 951], [1042, 1483], [1765, 2078], [2161, 2537], [2692, 3800]] }
       ],
-      ladders: [{ x: 974, top: F2, bottom: FLOOR_Y }, { x: 2134, top: F2, bottom: FLOOR_Y }, { x: 3294, top: F2, bottom: FLOOR_Y }, { x: 748, top: F3, bottom: F2 }, { x: 1868, top: F3, bottom: F2 }],
+      plats: [
+        { x: 1112, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1164, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1216, y: FLOOR_Y, w: 70, type: 'crumble', chain: 'a2' },
+        { x: 1314, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1366, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1418, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1470, y: F2, w: 43, type: 'crumble', chain: 'b2' },
+        { x: 468, y: F3, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 520, y: F3, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 572, y: F3, w: 52, type: 'crumble', chain: 'c1' },
+        { x: 624, y: F3, w: 26, type: 'crumble', chain: 'c1' },
+        { x: 1842, y: F3, w: 52, type: 'crumble', chain: 'c3' },
+        { x: 1894, y: F3, w: 52, type: 'crumble', chain: 'c3' },
+        { x: 1946, y: F3, w: 52, type: 'crumble', chain: 'c3' },
+        { x: 1998, y: F3, w: 45, type: 'crumble', chain: 'c3' },
+        { x: 2558, y: F3, w: 52, type: 'crumble', chain: 'c4' },
+        { x: 2610, y: F3, w: 52, type: 'crumble', chain: 'c4' },
+        { x: 2662, y: F3, w: 62, type: 'crumble', chain: 'c4' },
+        { x: 2442, y: F4, w: 52, type: 'crumble', chain: 'd4' },
+        { x: 2494, y: F4, w: 52, type: 'crumble', chain: 'd4' },
+        { x: 2546, y: F4, w: 47, type: 'crumble', chain: 'd4' },
+        { x: 2950, y: F4, w: 52, type: 'crumble', chain: 'd5' },
+        { x: 3002, y: F4, w: 52, type: 'crumble', chain: 'd5' },
+        { x: 3054, y: F4, w: 49, type: 'crumble', chain: 'd5' },
+        { x: 2537, y: F5, w: 52, type: 'crumble', chain: 'e5' },
+        { x: 2589, y: F5, w: 52, type: 'crumble', chain: 'e5' },
+        { x: 2641, y: F5, w: 51, type: 'crumble', chain: 'e5' }
+      ],
+      ladders: [
+        { x: 170, top: F2, bottom: FLOOR_Y },
+        { x: 2414, top: F2, bottom: FLOOR_Y },
+        { x: 3194, top: F2, bottom: FLOOR_Y },
+        { x: 410, top: F3, bottom: F2 },
+        { x: 974, top: F3, bottom: F2 },
+        { x: 1670, top: F3, bottom: F2 },
+        { x: 2882, top: F3, bottom: F2 },
+        { x: 170, top: F4, bottom: F3 },
+        { x: 1466, top: F4, bottom: F3 },
+        { x: 2198, top: F4, bottom: F3 },
+        { x: 1082, top: F5, bottom: F4 },
+        { x: 3386, top: F5, bottom: F4 }
+      ],
       springs: [],
-      movers: [],
+      movers: [{ x: 516, y: FLOOR_Y, w: 88, axis: 'h', dist: 58, spd: 1.31, phase: 2.49 }, { x: 2594, y: F2, w: 88, axis: 'h', dist: 53, spd: 1.31, phase: 0.47 }, { x: 512, y: F4, w: 88, axis: 'h', dist: 60, spd: 1.12, phase: 0.76 }, { x: 506, y: F5, w: 88, axis: 'h', dist: 45, spd: 1.31, phase: 1.94 }],
       blades: [
-        { type: 'saw', x: 815, y: FLOOR_Y, range: 61, spd: 2.0, phase: 0.48 },
-        { type: 'saw', x: 2515, y: FLOOR_Y, range: 55, spd: 1.85, phase: 1.47 },
-        { type: 'chopper', x: 1980, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+        { type: 'saw', x: 3212, y: F4, range: 49, spd: 1.98, phase: 1.14 },
+        { type: 'saw', x: 3488, y: F3, range: 48, spd: 1.81, phase: 2.17 },
+        { type: 'saw', x: 1969, y: F5, range: 55, spd: 1.9, phase: 0.71 },
+        { type: 'saw', x: 862, y: F4, range: 53, spd: 1.81, phase: 2.65 },
+        { type: 'saw', x: 2179, y: FLOOR_Y, range: 46, spd: 1.97, phase: 0.3 },
+        { type: 'saw', x: 805, y: F5, range: 56, spd: 2.03, phase: 2.85 },
+        { type: 'chopper', x: 3696, y: 286, len: 88, amp: 1.5, spd: 1.69, phase: 0.79 },
+        { type: 'chopper', x: 3603, y: 158, len: 88, amp: 1.5, spd: 1.66, phase: 0.68 },
+        { type: 'chopper', x: 331, y: 158, len: 88, amp: 1.5, spd: 1.73, phase: 0.92 },
+        { type: 'chopper', x: 3149, y: 286, len: 88, amp: 1.5, spd: 1.76, phase: 0.09 },
+        { type: 'chopper', x: 3032, y: 542, len: 88, amp: 1.5, spd: 2, phase: 1.37 }
       ],
       spikes: [
-        { x: 520, w: 100, y: 556, h: 44 },
-        { x: 1060, w: 100, y: 556, h: 44 },
-        { x: 1640, w: 100, y: 556, h: 44 },
-        { x: 2220, w: 100, y: 556, h: 44 },
-        { x: 2800, w: 100, y: 556, h: 44 },
-        { x: 3380, w: 100, y: 556, h: 44 },
-        { x: 3960, w: 100, y: 556, h: 44 },
-        { x: 1280, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.94 },
-        { x: 3010, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.0 },
-        { x: 3190, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.25 }
+        { x: 470, w: 179, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1112, w: 174, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1700, w: 339, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2471, w: 327, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 684, w: 56, y: FLOOR_Y - 14, h: 14, type: 'pulse', phase: 2.7 },
+        { x: 341, w: 56, y: FLOOR_Y - 14, h: 14, type: 'pulse', phase: 0.28 },
+        { x: 3566, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 1.3 },
+        { x: 1604, w: 56, y: FLOOR_Y - 14, h: 14, type: 'pulse', phase: 1.33 },
+        { x: 978, w: 56, y: FLOOR_Y - 14, h: 14, type: 'pulse', phase: 1.86 },
+        { x: 2418, w: 56, y: F3 - 14, h: 14, type: 'pulse', phase: 0.94 },
+        { x: 3460, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 1.38 }
       ],
-      gates: [{ id: 'g1', x: 1222, y: 420, w: 24, h: 120 }, { id: 'g2', x: 2382, y: 420, w: 24, h: 120 }, { id: 'g3', x: 3542, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 58, y: FLOOR_Y, gate: 'g1', hold: 10 }, { x: 1798, y: FLOOR_Y, gate: 'g2', hold: 6 }, { x: 2958, y: FLOOR_Y, gate: 'g3', hold: 6 }],
-      potions: [{ x: 580, y: 518 }, { x: 1100, y: 518 }, { x: 1700, y: 518 }, { x: 2260, y: 518 }, { x: 2840, y: 518 }, { x: 3420, y: 518 }, { x: 4000, y: 518 }, { x: 4150, y: 518 }, { x: 1650, y: 350 }],
-      elixirs: [{ x: 3150, y: 350 }],
-      gems: [{ x: 1500, y: 188 }, { x: 1560, y: 188 }, { x: 3200, y: 188 }, { x: 3260, y: 188 }, { x: 4390, y: 518 }, { x: 4450, y: 518 }],
+      gates: [{ id: 'g1', x: 811, y: F3 - 86, w: 24, h: 86 }, { id: 'g2', x: 1116, y: F2 - 86, w: 24, h: 86 }],
+      switches: [{ x: 694, y: F3, gate: 'g1', hold: 6 }, { x: 1032, y: F3, gate: 'g1', hold: 6 }, { x: 896, y: F2, gate: 'g2', hold: 6 }, { x: 1278, y: F2, gate: 'g2', hold: 6 }],
+      darts: [{ x: 1552, y: FLOOR_Y, dir: -1, interval: 3, phase: 0.65, spd: 380, range: 170 }, { x: 2944, y: F5, dir: -1, interval: 2.5, phase: 0.17, spd: 380, range: 170 }, { x: 3538, y: F5, dir: 1, interval: 2.4, phase: 0.59, spd: 380, range: 170 }, { x: 2293, y: F5, dir: 1, interval: 2.6, phase: 0.27, spd: 380, range: 170 }],
+      rocks: [{ x: 3549, y: FLOOR_Y - 128 + FLOOR_H, floorY: FLOOR_Y, trig: 44, delay: 0.55, cd: 2.97 }, { x: 3723, y: FLOOR_Y - 128 + FLOOR_H, floorY: FLOOR_Y, trig: 44, delay: 0.55, cd: 2.48 }, { x: 3315, y: F3 - 128 + FLOOR_H, floorY: F3, trig: 44, delay: 0.55, cd: 2.66 }],
+      fireballs: [{ x: 3220, y: F5, dir: -1, interval: 2.7, phase: 0.85, spd: 265, dist: 160 }, { x: 1208, y: F5, dir: 1, interval: 3.4, phase: 0.19, spd: 282, dist: 160 }],
+      potions: [{ x: 841, y: FLOOR_Y - 22 }, { x: 2298, y: F2 - 22 }, { x: 71, y: F3 - 22 }, { x: 3774, y: F4 - 22 }, { x: 30, y: F5 - 22 }],
+      elixirs: [{ x: 998, y: F4 - 22 }],
+      gems: [{ x: 3309, y: FLOOR_Y - 22 }, { x: 3353, y: FLOOR_Y - 22 }, { x: 3397, y: FLOOR_Y - 22 }, { x: 3312, y: F2 - 22 }, { x: 3356, y: F2 - 22 }, { x: 3400, y: F2 - 22 }],
       guards: [
-        { x: 280, y: FLOOR_Y, minX: 130, maxX: 410, hp: 4, dir: 1 },
-        { x: 2000, y: FLOOR_Y, minX: 1870, maxX: 2110, hp: 4, dir: -1 },
-        { x: 3740, y: FLOOR_Y, minX: 3610, maxX: 3850, hp: 4, dir: 1 },
-        { x: 4350, y: FLOOR_Y, minX: 4190, maxX: 4490, hp: 4, dir: -1 },
-        { x: 1934, y: F2, minX: 1804, maxX: 2156, hp: 4, dir: 1 },
-        { x: 3094, y: F2, minX: 2964, maxX: 3316, hp: 4, dir: 1 }
+        { x: 2786, y: F4, minX: 2736, maxX: 2824, hp: 4, dir: 1 },
+        { x: 236, y: F5, minX: 206, maxX: 294, hp: 4, dir: -1 },
+        { x: 3060, y: F2, minX: 3007, maxX: 3095, hp: 4, dir: 1 },
+        { x: 279, y: F2, minX: 250, maxX: 338, hp: 4, dir: -1 },
+        { x: 49, y: F2, minX: 10, maxX: 98, hp: 4, dir: 1 },
+        { x: 2391, y: F4, minX: 2340, maxX: 2428, hp: 4, dir: 1 },
+        { x: 385, y: F5, minX: 354, maxX: 442, hp: 4, dir: 1 },
+        { x: 2856, y: FLOOR_Y, minX: 2827, maxX: 2915, hp: 4, dir: 1 }
       ],
-      exit: { x: 4440, y: FLOOR_Y, w: 64, h: 92 },
-      torches: [120, 556, 992, 1428, 1864, 2300, 2736, 3172, 3608, 4044, 4480]
+      exit: { x: 3708, y: F2, w: 64, h: 92 },
+      torches: [130, 434, 759, 1038, 1328, 1658, 1947, 2252, 2515, 2821, 3142, 3438, 3723]
     },
 
-    /* ── 14. 폭풍의 왕좌 ────────────────────────────────── */
+    /* ── 14. 폭풍의 왕좌 ⛈️ ───────────────────────────── */
     {
-      name: "폭풍의 왕좌", icon: "⛈️", theme: 5, w: 4700, time: 230,
+      name: '폭풍의 왕좌', icon: '⛈️', theme: 5, w: 3860, time: 165,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 540], [640, 1100], [1200, 1700], [1800, 2300], [2400, 2900], [3000, 3500], [3600, 4100], [4200, 4700]],
+      grounds: [[0, 507], [707, 1109], [1288, 1642], [1811, 2184], [2351, 2745], [3028, 3860]],
       floors: [
-        { y: F2, segs: [[684, 1056], [1844, 2256], [3044, 3456]] },
-        { y: F3, segs: [[734, 1006], [1894, 2206]] }
+        { y: F2, segs: [[0, 490], [662, 1122], [1304, 1728], [2006, 2492], [2642, 2989], [3145, 3860]] },
+        { y: F3, segs: [[0, 926], [1094, 1543], [1730, 2104], [2293, 2721], [3075, 3860]] },
+        { y: F4, segs: [[0, 391], [677, 996], [1360, 1670], [1863, 2366], [2520, 2961], [3146, 3860]] },
+        { y: F5, segs: [[0, 489], [579, 964], [1136, 1472], [1781, 2100], [2264, 2776], [2873, 3860]] }
       ],
-      ladders: [{ x: 1014, top: F2, bottom: FLOOR_Y }, { x: 2214, top: F2, bottom: FLOOR_Y }, { x: 3414, top: F2, bottom: FLOOR_Y }, { x: 768, top: F3, bottom: F2 }, { x: 1928, top: F3, bottom: F2 }],
-      springs: [],
-      movers: [],
+      plats: [
+        { x: 507, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 559, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 611, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 663, y: FLOOR_Y, w: 44, type: 'crumble', chain: 'a1' },
+        { x: 1109, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1161, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a2' },
+        { x: 1213, y: FLOOR_Y, w: 75, type: 'crumble', chain: 'a2' },
+        { x: 1642, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a3' },
+        { x: 1694, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a3' },
+        { x: 1746, y: FLOOR_Y, w: 65, type: 'crumble', chain: 'a3' },
+        { x: 1122, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1174, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1226, y: F2, w: 52, type: 'crumble', chain: 'b2' },
+        { x: 1278, y: F2, w: 26, type: 'crumble', chain: 'b2' },
+        { x: 2492, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2544, y: F2, w: 52, type: 'crumble', chain: 'b4' },
+        { x: 2596, y: F2, w: 46, type: 'crumble', chain: 'b4' },
+        { x: 1670, y: F4, w: 52, type: 'crumble', chain: 'd3' },
+        { x: 1722, y: F4, w: 52, type: 'crumble', chain: 'd3' },
+        { x: 1774, y: F4, w: 52, type: 'crumble', chain: 'd3' },
+        { x: 1826, y: F4, w: 37, type: 'crumble', chain: 'd3' },
+        { x: 2100, y: F5, w: 52, type: 'crumble', chain: 'e4' },
+        { x: 2152, y: F5, w: 52, type: 'crumble', chain: 'e4' },
+        { x: 2204, y: F5, w: 60, type: 'crumble', chain: 'e4' }
+      ],
+      ladders: [
+        { x: 170, top: F2, bottom: FLOOR_Y },
+        { x: 3302, top: F2, bottom: FLOOR_Y },
+        { x: 698, top: F3, bottom: F2 },
+        { x: 2678, top: F3, bottom: F2 },
+        { x: 3662, top: F3, bottom: F2 },
+        { x: 170, top: F4, bottom: F3 },
+        { x: 3302, top: F4, bottom: F3 },
+        { x: 842, top: F5, bottom: F4 },
+        { x: 1394, top: F5, bottom: F4 },
+        { x: 3662, top: F5, bottom: F4 }
+      ],
+      springs: [{ x: 534, y: F3, power: 1020 }],
+      movers: [{ x: 2224, y: FLOOR_Y, w: 88, axis: 'h', dist: 52, spd: 1.45, phase: 2.27 }, { x: 532, y: F2, w: 88, axis: 'h', dist: 54, spd: 1.09, phase: 0.12 }, { x: 3023, y: F2, w: 88, axis: 'h', dist: 46, spd: 1.41, phase: 1.05 }, { x: 966, y: F3, w: 88, axis: 'h', dist: 52, spd: 1.12, phase: 2.22 }, { x: 1592, y: F3, w: 88, axis: 'h', dist: 62, spd: 1.2, phase: 2.75 }, { x: 2154, y: F3, w: 88, axis: 'h', dist: 62, spd: 1.23, phase: 2.56 }, { x: 2399, y: F4, w: 88, axis: 'h', dist: 45, spd: 1.12, phase: 1.96 }, { x: 3010, y: F4, w: 88, axis: 'h', dist: 60, spd: 1.35, phase: 2.44 }, { x: 1006, y: F5, w: 88, axis: 'h', dist: 54, spd: 1.15, phase: 0.78 }],
       blades: [
-        { type: 'saw', x: 1395, y: FLOOR_Y, range: 61, spd: 2.0, phase: 0.81 },
-        { type: 'saw', x: 2595, y: FLOOR_Y, range: 55, spd: 1.85, phase: 1.47 },
-        { type: 'chopper', x: 2050, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+        { type: 'saw', x: 1404, y: FLOOR_Y, range: 47, spd: 1.67, phase: 1.04 },
+        { type: 'saw', x: 372, y: F2, range: 46, spd: 1.66, phase: 1.23 },
+        { type: 'saw', x: 3497, y: F4, range: 54, spd: 1.77, phase: 2.85 },
+        { type: 'saw', x: 2677, y: F4, range: 44, spd: 1.82, phase: 1.38 },
+        { type: 'saw', x: 2003, y: F4, range: 49, spd: 2.01, phase: 1.44 },
+        { type: 'saw', x: 1566, y: F2, range: 52, spd: 1.92, phase: 0.16 },
+        { type: 'chopper', x: 373, y: 542, len: 88, amp: 1.5, spd: 1.87, phase: 2.73 },
+        { type: 'chopper', x: 3723, y: 542, len: 88, amp: 1.5, spd: 1.89, phase: 1.89 },
+        { type: 'chopper', x: 845, y: 542, len: 88, amp: 1.5, spd: 1.81, phase: 0.81 },
+        { type: 'chopper', x: 3477, y: 286, len: 88, amp: 1.5, spd: 1.87, phase: 0.74 },
+        { type: 'chopper', x: 3518, y: 542, len: 88, amp: 1.5, spd: 1.88, phase: 0.06 }
       ],
       spikes: [
-        { x: 540, w: 100, y: 556, h: 44 },
-        { x: 1100, w: 100, y: 556, h: 44 },
-        { x: 1700, w: 100, y: 556, h: 44 },
-        { x: 2300, w: 100, y: 556, h: 44 },
-        { x: 2900, w: 100, y: 556, h: 44 },
-        { x: 3500, w: 100, y: 556, h: 44 },
-        { x: 4100, w: 100, y: 556, h: 44 },
-        { x: 120, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.2 },
-        { x: 3110, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.0 },
-        { x: 3290, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.25 }
+        { x: 507, w: 200, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1109, w: 179, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1642, w: 169, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2184, w: 167, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2745, w: 283, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2244, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 1.63 },
+        { x: 117, w: 56, y: F5 - 14, h: 14, type: 'pulse', phase: 2.17 },
+        { x: 696, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 1.51 },
+        { x: 1940, w: 56, y: F5 - 14, h: 14, type: 'pulse', phase: 0.09 },
+        { x: 833, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 1.73 },
+        { x: 14, w: 56, y: F5 - 14, h: 14, type: 'pulse', phase: 0.59 },
+        { x: 2839, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 0.2 }
       ],
-      gates: [{ id: 'g1', x: 1262, y: 420, w: 24, h: 120 }, { id: 'g2', x: 3062, y: 420, w: 24, h: 120 }, { id: 'g3', x: 3662, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 58, y: FLOOR_Y, gate: 'g1', hold: 9 }, { x: 1858, y: FLOOR_Y, gate: 'g2', hold: 10 }, { x: 3058, y: FLOOR_Y, gate: 'g3', hold: 6 }],
-      potions: [{ x: 600, y: 518 }, { x: 1140, y: 518 }, { x: 1740, y: 518 }, { x: 2340, y: 518 }, { x: 2940, y: 518 }, { x: 3540, y: 518 }, { x: 4140, y: 518 }, { x: 4250, y: 518 }, { x: 1650, y: 350 }],
-      elixirs: [{ x: 3150, y: 350 }],
-      gems: [{ x: 1520, y: 188 }, { x: 1580, y: 188 }, { x: 3200, y: 188 }, { x: 3260, y: 188 }, { x: 4500, y: 518 }, { x: 4560, y: 518 }],
+      gates: [{ id: 'g1', x: 1280, y: F3 - 86, w: 24, h: 86 }, { id: 'g2', x: 3541, y: F2 - 86, w: 24, h: 86 }],
+      switches: [{ x: 1141, y: F3, gate: 'g1', hold: 6 }, { x: 1501, y: F3, gate: 'g1', hold: 6 }, { x: 3351, y: F2, gate: 'g2', hold: 6 }, { x: 3800, y: F2, gate: 'g2', hold: 6 }],
+      darts: [{ x: 264, y: F3, dir: 1, interval: 2.5, phase: 0.79, spd: 380, range: 170 }, { x: 3320, y: F5, dir: 1, interval: 2.8, phase: 0.57, spd: 380, range: 170 }, { x: 2950, y: F5, dir: 1, interval: 2.4, phase: 0.93, spd: 380, range: 170 }, { x: 258, y: F5, dir: 1, interval: 2.4, phase: 0.68, spd: 380, range: 170 }],
+      rocks: [{ x: 1384, y: F2 - 128 + FLOOR_H, floorY: F2, trig: 44, delay: 0.55, cd: 2.44 }, { x: 3785, y: F3 - 128 + FLOOR_H, floorY: F3, trig: 44, delay: 0.55, cd: 2.65 }, { x: 844, y: F3 - 128 + FLOOR_H, floorY: F3, trig: 44, delay: 0.55, cd: 2.7 }],
+      fireballs: [],
+      potions: [{ x: 3088, y: FLOOR_Y - 22 }, { x: 2434, y: F2 - 22 }, { x: 1858, y: F3 - 22 }, { x: 3199, y: F4 - 22 }, { x: 2436, y: F5 - 22 }],
+      elixirs: [{ x: 3246, y: F5 - 22 }],
+      gems: [{ x: 2218, y: F2 - 22 }, { x: 2262, y: F2 - 22 }, { x: 2306, y: F2 - 22 }, { x: 1968, y: F3 - 22 }, { x: 2012, y: F3 - 22 }, { x: 2056, y: F3 - 22 }, { x: 2573, y: FLOOR_Y - 22 }, { x: 2617, y: FLOOR_Y - 22 }, { x: 2661, y: FLOOR_Y - 22 }],
       guards: [
-        { x: 890, y: FLOOR_Y, minX: 770, maxX: 990, hp: 4, dir: -1 },
-        { x: 2070, y: FLOOR_Y, minX: 1930, maxX: 2190, hp: 4, dir: -1 },
-        { x: 3870, y: FLOOR_Y, minX: 3730, maxX: 3990, hp: 4, dir: 1 },
-        { x: 4470, y: FLOOR_Y, minX: 4330, maxX: 4590, hp: 4, dir: -1 },
-        { x: 1994, y: F2, minX: 1864, maxX: 2236, hp: 4, dir: 1 },
-        { x: 3194, y: F2, minX: 3064, maxX: 3436, hp: 4, dir: 1 }
+        { x: 965, y: F2, minX: 935, maxX: 1023, hp: 4, dir: 1 },
+        { x: 266, y: F4, minX: 242, maxX: 330, hp: 4, dir: 1 },
+        { x: 3795, y: F5, minX: 3751, maxX: 3839, hp: 4, dir: 1 },
+        { x: 2862, y: F2, minX: 2836, maxX: 2924, hp: 4, dir: -1 },
+        { x: 1029, y: FLOOR_Y, minX: 971, maxX: 1059, hp: 4, dir: -1 },
+        { x: 2533, y: F5, minX: 2503, maxX: 2591, hp: 4, dir: -1 },
+        { x: 74, y: F4, minX: 12, maxX: 100, hp: 4, dir: 1 },
+        { x: 1540, y: F4, minX: 1514, maxX: 1602, hp: 4, dir: 1 }
       ],
-      exit: { x: 4540, y: FLOOR_Y, w: 64, h: 92 },
-      torches: [120, 566, 1012, 1458, 1904, 2350, 2796, 3242, 3688, 4134, 4580]
+      exit: { x: 3768, y: F4, w: 64, h: 92 },
+      torches: [130, 413, 677, 937, 1193, 1469, 1740, 2058, 2346, 2666, 2951, 3267, 3566]
     },
 
-    /* ── 15. 대재상의 궁전 ────────────────────────────────── */
+    /* ── 15. 대재상의 궁전 👑 ───────────────────────────── */
     {
-      name: "대재상의 궁전", icon: "👑", theme: 4, w: 4900, time: 250,
+      name: '대재상의 궁전', icon: '👑', theme: 4, w: 3920, time: 220,
       start: { x: 70, y: FLOOR_Y },
-      grounds: [[0, 540], [640, 1100], [1200, 1680], [1780, 2260], [2360, 2840], [2940, 3420], [3520, 4000], [4100, 4900]],
+      grounds: [[0, 497], [680, 1152], [1243, 1702], [2020, 2370], [2452, 2848], [3037, 3920]],
       floors: [
-        { y: F2, segs: [[684, 1056], [1824, 2216]] },
-        { y: F3, segs: [[1874, 2166]] }
+        { y: F2, segs: [[0, 444], [646, 1082], [1353, 1693], [1895, 2304], [2612, 3920]] },
+        { y: F3, segs: [[0, 440], [632, 1101], [1275, 1658], [1830, 2270], [2441, 2945], [3206, 3920]] },
+        { y: F4, segs: [[0, 495], [671, 1178], [1380, 1898], [2254, 2661], [2823, 3920]] },
+        { y: F5, segs: [[0, 438], [521, 838], [1165, 1587], [1770, 2251], [2336, 2775], [2949, 3920]] }
       ],
-      ladders: [{ x: 1014, top: F2, bottom: FLOOR_Y }, { x: 2174, top: F2, bottom: FLOOR_Y }, { x: 1908, top: F3, bottom: F2 }],
+      plats: [
+        { x: 497, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 549, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 601, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a1' },
+        { x: 653, y: FLOOR_Y, w: 27, type: 'crumble', chain: 'a1' },
+        { x: 2848, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a5' },
+        { x: 2900, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a5' },
+        { x: 2952, y: FLOOR_Y, w: 52, type: 'crumble', chain: 'a5' },
+        { x: 3004, y: FLOOR_Y, w: 33, type: 'crumble', chain: 'a5' },
+        { x: 444, y: F2, w: 52, type: 'crumble', chain: 'b1' },
+        { x: 496, y: F2, w: 52, type: 'crumble', chain: 'b1' },
+        { x: 548, y: F2, w: 52, type: 'crumble', chain: 'b1' },
+        { x: 600, y: F2, w: 46, type: 'crumble', chain: 'b1' },
+        { x: 1693, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1745, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1797, y: F2, w: 52, type: 'crumble', chain: 'b3' },
+        { x: 1849, y: F2, w: 46, type: 'crumble', chain: 'b3' },
+        { x: 1101, y: F3, w: 52, type: 'crumble', chain: 'c2' },
+        { x: 1153, y: F3, w: 52, type: 'crumble', chain: 'c2' },
+        { x: 1205, y: F3, w: 70, type: 'crumble', chain: 'c2' },
+        { x: 2270, y: F3, w: 52, type: 'crumble', chain: 'c4' },
+        { x: 2322, y: F3, w: 52, type: 'crumble', chain: 'c4' },
+        { x: 2374, y: F3, w: 67, type: 'crumble', chain: 'c4' },
+        { x: 1178, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1230, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1282, y: F4, w: 52, type: 'crumble', chain: 'd2' },
+        { x: 1334, y: F4, w: 46, type: 'crumble', chain: 'd2' },
+        { x: 2661, y: F4, w: 52, type: 'crumble', chain: 'd4' },
+        { x: 2713, y: F4, w: 52, type: 'crumble', chain: 'd4' },
+        { x: 2765, y: F4, w: 58, type: 'crumble', chain: 'd4' },
+        { x: 1587, y: F5, w: 52, type: 'crumble', chain: 'e3' },
+        { x: 1639, y: F5, w: 52, type: 'crumble', chain: 'e3' },
+        { x: 1691, y: F5, w: 52, type: 'crumble', chain: 'e3' },
+        { x: 1743, y: F5, w: 27, type: 'crumble', chain: 'e3' },
+        { x: 2775, y: F5, w: 52, type: 'crumble', chain: 'e5' },
+        { x: 2827, y: F5, w: 52, type: 'crumble', chain: 'e5' },
+        { x: 2879, y: F5, w: 70, type: 'crumble', chain: 'e5' }
+      ],
+      ladders: [
+        { x: 290, top: F2, bottom: FLOOR_Y },
+        { x: 1634, top: F2, bottom: FLOOR_Y },
+        { x: 2054, top: F2, bottom: FLOOR_Y },
+        { x: 2774, top: F2, bottom: FLOOR_Y },
+        { x: 3242, top: F3, bottom: F2 },
+        { x: 710, top: F4, bottom: F3 },
+        { x: 2486, top: F4, bottom: F3 },
+        { x: 3722, top: F4, bottom: F3 },
+        { x: 290, top: F5, bottom: F4 },
+        { x: 1538, top: F5, bottom: F4 }
+      ],
       springs: [],
-      movers: [],
+      movers: [{ x: 492, y: F3, w: 88, axis: 'h', dist: 64, spd: 1.22, phase: 0.54 }, { x: 1700, y: F3, w: 88, axis: 'h', dist: 54, spd: 1.09, phase: 2.07 }, { x: 539, y: F4, w: 88, axis: 'h', dist: 56, spd: 1.37, phase: 1.18 }],
       blades: [
-        { type: 'saw', x: 195, y: FLOOR_Y, range: 55, spd: 1.85, phase: 0.15 },
-        { type: 'saw', x: 1975, y: FLOOR_Y, range: 61, spd: 2.0, phase: 1.14 },
-        { type: 'saw', x: 3715, y: FLOOR_Y, range: 55, spd: 1.85, phase: 2.13 },
-        { type: 'chopper', x: 2020, y: 250, len: 100, amp: 1.5, spd: 1.8, phase: 0.4 }
+        { type: 'saw', x: 1926, y: F5, range: 47, spd: 1.72, phase: 1.36 },
+        { type: 'saw', x: 3523, y: F2, range: 53, spd: 1.94, phase: 0.7 },
+        { type: 'saw', x: 3148, y: F4, range: 45, spd: 1.98, phase: 2.39 },
+        { type: 'saw', x: 2145, y: F5, range: 56, spd: 1.74, phase: 2.23 },
+        { type: 'saw', x: 3774, y: F2, range: 50, spd: 2.03, phase: 1.33 },
+        { type: 'saw', x: 1990, y: F3, range: 44, spd: 1.86, phase: 2.69 },
+        { type: 'chopper', x: 127, y: 158, len: 88, amp: 1.5, spd: 1.97, phase: 0.05 },
+        { type: 'chopper', x: 313, y: 286, len: 88, amp: 1.5, spd: 1.86, phase: 2.8 },
+        { type: 'chopper', x: 912, y: 542, len: 88, amp: 1.5, spd: 1.61, phase: 0.86 },
+        { type: 'chopper', x: 3424, y: 158, len: 88, amp: 1.5, spd: 1.85, phase: 2.55 },
+        { type: 'chopper', x: 1455, y: 414, len: 88, amp: 1.5, spd: 1.66, phase: 0.98 }
       ],
       spikes: [
-        { x: 540, w: 100, y: 556, h: 44 },
-        { x: 1100, w: 100, y: 556, h: 44 },
-        { x: 1680, w: 100, y: 556, h: 44 },
-        { x: 2260, w: 100, y: 556, h: 44 },
-        { x: 2840, w: 100, y: 556, h: 44 },
-        { x: 3420, w: 100, y: 556, h: 44 },
-        { x: 4000, w: 100, y: 556, h: 44 },
-        { x: 760, w: 56, y: 526, h: 14, type: 'pulse', phase: 0.57 },
-        { x: 3050, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.0 },
-        { x: 3230, w: 56, y: 526, h: 14, type: 'pulse', phase: 2.25 }
+        { x: 497, w: 183, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1152, w: 91, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 1702, w: 318, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2370, w: 82, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2848, w: 189, y: GROUND_SPIKE_Y, h: GROUND_SPIKE_H },
+        { x: 2818, w: 56, y: F3 - 14, h: 14, type: 'pulse', phase: 1.69 },
+        { x: 1048, w: 56, y: FLOOR_Y - 14, h: 14, type: 'pulse', phase: 2.74 },
+        { x: 372, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 2.62 },
+        { x: 3558, w: 56, y: F4 - 14, h: 14, type: 'pulse', phase: 0.59 },
+        { x: 3316, w: 56, y: F3 - 14, h: 14, type: 'pulse', phase: 1.09 },
+        { x: 962, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 2.55 },
+        { x: 2163, w: 56, y: F2 - 14, h: 14, type: 'pulse', phase: 1.71 }
       ],
-      gates: [{ id: 'g1', x: 1262, y: 420, w: 24, h: 120 }, { id: 'g2', x: 3582, y: 420, w: 24, h: 120 }],
-      switches: [{ x: 698, y: FLOOR_Y, gate: 'g1', hold: 6 }, { x: 2418, y: FLOOR_Y, gate: 'g2', hold: 10 }],
-      potions: [{ x: 600, y: 518 }, { x: 1140, y: 518 }, { x: 1740, y: 518 }, { x: 2320, y: 518 }, { x: 2900, y: 518 }, { x: 3480, y: 518 }, { x: 4080, y: 518 }, { x: 4480, y: 518 }, { x: 1650, y: 350 }],
-      elixirs: [{ x: 3150, y: 350 }],
-      gems: [{ x: 1520, y: 188 }, { x: 1580, y: 188 }, { x: 3200, y: 188 }, { x: 3260, y: 188 }, { x: 3010, y: 518 }, { x: 3070, y: 518 }],
+      gates: [{ id: 'g1', x: 954, y: F4 - 86, w: 24, h: 86 }, { id: 'g2', x: 3614, y: F3 - 86, w: 24, h: 86 }, { id: 'g3', x: 3148, y: F2 - 86, w: 24, h: 86 }],
+      switches: [{ x: 821, y: F4, gate: 'g1', hold: 6 }, { x: 1122, y: F4, gate: 'g1', hold: 6 }, { x: 3483, y: F3, gate: 'g2', hold: 6 }, { x: 3859, y: F3, gate: 'g2', hold: 6 }, { x: 2850, y: F2, gate: 'g3', hold: 6 }, { x: 3372, y: F2, gate: 'g3', hold: 6 }],
+      darts: [{ x: 1418, y: F5, dir: -1, interval: 2.6, phase: 0.74, spd: 380, range: 170 }, { x: 1561, y: F3, dir: -1, interval: 2.9, phase: 0.62, spd: 380, range: 170 }, { x: 2387, y: F5, dir: 1, interval: 2.5, phase: 0.93, spd: 380, range: 170 }, { x: 3605, y: F5, dir: -1, interval: 3, phase: 0.42, spd: 380, range: 170 }],
+      rocks: [{ x: 757, y: F2 - 128 + FLOOR_H, floorY: F2, trig: 44, delay: 0.55, cd: 2.8 }, { x: 3846, y: F4 - 128 + FLOOR_H, floorY: F4, trig: 44, delay: 0.55, cd: 2.69 }, { x: 74, y: F3 - 128 + FLOOR_H, floorY: F3, trig: 44, delay: 0.55, cd: 2.61 }],
+      fireballs: [{ x: 855, y: F3, dir: 1, interval: 3, phase: 0.37, spd: 252, dist: 160 }, { x: 3258, y: F5, dir: -1, interval: 3.3, phase: 0.77, spd: 259, dist: 160 }],
+      potions: [{ x: 2687, y: FLOOR_Y - 22 }, { x: 1924, y: F2 - 22 }, { x: 1860, y: F3 - 22 }, { x: 2860, y: F4 - 22 }, { x: 3751, y: F5 - 22 }],
+      elixirs: [{ x: 159, y: F3 - 22 }],
+      gems: [{ x: 2920, y: F4 - 22 }, { x: 2964, y: F4 - 22 }, { x: 3008, y: F4 - 22 }],
       guards: [
-        { x: 1460, y: FLOOR_Y, minX: 1330, maxX: 1570, hp: 4, dir: 1 },
-        { x: 2620, y: FLOOR_Y, minX: 2490, maxX: 2730, hp: 4, dir: 1 },
-        { x: 1974, y: F2, minX: 1844, maxX: 2196, hp: 4, dir: 1 }
+        { x: 2603, y: F3, minX: 2565, maxX: 2653, hp: 4, dir: 1 },
+        { x: 2594, y: F4, minX: 2562, maxX: 2650, hp: 4, dir: -1 },
+        { x: 740, y: FLOOR_Y, minX: 690, maxX: 778, hp: 4, dir: -1 },
+        { x: 574, y: F5, minX: 537, maxX: 625, hp: 4, dir: -1 },
+        { x: 869, y: F2, minX: 834, maxX: 922, hp: 4, dir: -1 },
+        { x: 2276, y: FLOOR_Y, minX: 2241, maxX: 2329, hp: 4, dir: -1 },
+        { x: 1438, y: FLOOR_Y, minX: 1382, maxX: 1470, hp: 4, dir: -1 },
+        { x: 183, y: F2, minX: 125, maxX: 213, hp: 4, dir: 1 }
       ],
-      boss: { type: 'vizier', name: '대재상', title: '궁전의 지배자', x: 4600, y: FLOOR_Y, minX: 4240, maxX: 4780, hp: 22, cd: 1.4, phases: 3 },
-      exit: null,
-      torches: [120, 543, 967, 1390, 1814, 2238, 2661, 3085, 3509, 3932, 4356, 4780]
+      boss: { type: 'vizier', name: '대재상', title: '궁전의 지배자', x: 3806, y: FLOOR_Y, minX: 3107, maxX: 3876, hp: 22, cd: 1.4, phases: 3 },
+      exit: { x: 3828, y: F5, w: 64, h: 92, locked: true },
+      torches: [130, 423, 706, 985, 1303, 1597, 1886, 2170, 2458, 2765, 3084, 3383, 3670]
     }
   ];
 
@@ -785,7 +1414,7 @@
     st.textContent = [
       '.theme-desertprince{background:radial-gradient(circle at 50% 38%,#ffe2a8 0%,#ff9e6b 46%,#6b3f86 100%)}',
       '.dp-root{width:100%;display:flex;flex-direction:column;align-items:center;gap:10px}',
-      '.dp-stage-wrap{position:relative;width:100%;max-width:960px;aspect-ratio:960/600;border-radius:16px;overflow:hidden;border:4px solid #3a2014;background:#2a1620;box-shadow:0 0 0 2px rgba(255,210,150,.5),0 14px 30px rgba(20,8,30,.5);touch-action:none}',
+      '.dp-stage-wrap{position:relative;width:100%;max-width:960px;aspect-ratio:960/720;border-radius:16px;overflow:hidden;border:4px solid #3a2014;background:#2a1620;box-shadow:0 0 0 2px rgba(255,210,150,.5),0 14px 30px rgba(20,8,30,.5);touch-action:none}',
       '.dp-canvas{display:block;width:100%;height:100%;touch-action:none}',
       '.dp-stage-wrap .result-overlay{border-radius:12px;background:rgba(32,16,42,.9);box-shadow:inset 0 0 0 2px rgba(255,200,130,.5);padding:14px 12px}',
       '.dp-stage-wrap .result-overlay h3{font-family:' + FONT + ';font-size:clamp(21px,3.4vw,30px);line-height:1.12;margin-bottom:5px;text-shadow:0 0 18px rgba(255,180,90,.8),0 3px 0 rgba(40,14,6,.65)}',
@@ -813,7 +1442,7 @@
       /* ── PC 와이드: 게임판 왼쪽 + 슬림 조작 패널(248px 이하) 오른쪽 ── */
       '@media (min-width:860px){',
       '  body.in-game .dp-root{display:grid!important;grid-template-columns:minmax(0,1fr) var(--aside-w,248px)!important;grid-template-rows:auto auto auto;gap:8px 10px!important;align-items:start;width:100%;max-width:none;margin:0}',
-      '  body.in-game .dp-stage-wrap{grid-column:1;grid-row:1 / span 3;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.6));width:100%}',
+      '  body.in-game .dp-stage-wrap{grid-column:1;grid-row:1 / span 3;margin:0 auto;max-width:min(100%,calc((100dvh - 190px) * 1.3333));width:100%}',
       '  body.in-game .dp-stage-wrap .result-overlay{padding:12px 10px}',
       '  body.in-game .dp-stage-wrap .result-overlay h3{font-size:23px}',
       '  body.in-game .dp-stage-wrap .result-overlay p{font-size:11.5px;margin-bottom:7px}',
@@ -824,14 +1453,14 @@
       '  body.in-game .dp-jump{min-height:48px}',
       '  body.in-game .dp-hint{grid-column:2;grid-row:2;max-width:none;width:100%;text-align:left;font-size:11.5px;line-height:1.6;color:#ffeedd;background:rgba(255,255,255,.06);border:1px dashed rgba(255,200,130,.42);border-radius:12px;padding:7px 9px}',
       '  body.in-game .dp-root > #game-guide.one-line{grid-column:2;grid-row:3;max-width:none;width:100%;margin:0;padding:7px 9px;justify-content:flex-start;text-align:left;font-size:10.5px;line-height:1.5}',
-      '  body.in-game #game-view:has(.dp-root){--game-w:calc((100dvh - 190px) * 1.6 + var(--aside-w,248px) + 10px)!important}',
+      '  body.in-game #game-view:has(.dp-root){--game-w:calc((100dvh - 190px) * 1.3333 + var(--aside-w,248px) + 10px)!important}',
       '}',
       /* ── 모바일 ── */
       '@media (max-width:859px){',
-      '  body.in-game .dp-stage-wrap{max-width:min(100%,calc((100dvh - 330px) * 1.6))}',
+      '  body.in-game .dp-stage-wrap{max-width:min(100%,calc((100dvh - 330px) * 1.3333))}',
       '}',
       /* ── 큰 화면(전체화면·줌) ── */
-      'body.game-zoomed .dp-stage-wrap,#game-view:fullscreen .dp-stage-wrap{max-width:min(100%,calc((100dvh - 118px) * 1.6))!important}',
+      'body.game-zoomed .dp-stage-wrap,#game-view:fullscreen .dp-stage-wrap{max-width:min(100%,calc((100dvh - 118px) * 1.3333))!important}',
       'body.game-zoomed .dp-hint,body.game-zoomed .dp-root > #game-guide.one-line,#game-view:fullscreen .dp-hint,#game-view:fullscreen .dp-root > #game-guide.one-line{display:none!important}',
       '@media (min-width:860px){',
       '  body.game-zoomed .dp-root,#game-view:fullscreen .dp-root{grid-template-columns:minmax(0,1fr) 190px!important;grid-template-rows:auto!important}',
@@ -839,7 +1468,7 @@
       '  body.game-zoomed .dp-controls,#game-view:fullscreen .dp-controls{grid-row:1!important}',
       '}',
       '@media (max-width:859px){',
-      '  body.game-zoomed .dp-stage-wrap,#game-view:fullscreen .dp-stage-wrap{max-width:min(100%,calc((100dvh - 300px) * 1.6))!important}',
+      '  body.game-zoomed .dp-stage-wrap,#game-view:fullscreen .dp-stage-wrap{max-width:min(100%,calc((100dvh - 300px) * 1.3333))!important}',
       '}'
     ].join('\n');
     document.head.appendChild(st);
@@ -852,7 +1481,7 @@
     emoji: '🗡️',
     theme: 'desertprince',
     tags: ['액션', '플랫포머', '클래식'],
-    desc: '터번과 망토의 사막 왕자가 3층 성채(지하 함정·2층 복도·3층 회랑)를 탈출! 사다리·난간 매달리기로 위아래를 오르내리고, 스프링 도약·움직이는 석판 리프트·뒤에서부터 무너지는 연쇄 다리·왕복 초퍼와 톱날·상층 스위치로 여는 철창 문·황금 물약을 뚫고 5개 스테이지를 탈출하세요.',
+    desc: '터번과 망토의 사막 왕자가 5층 수직 미로 성채(1~5층)를 탈출! 사다리·난간 매달리기로 위아래를 오르내리며 2·3·4·5층에 있는 탈출구를 찾아가세요. 스프링 도약·움직이는 석판 리프트·연쇄 무너짐 다리·왕복 초퍼와 톱날·발판 스위치 철창 문·타이밍 화살 발사기·천장 낙석·주기적 화염구를 뚫고, 15개 스테이지와 보스 3종(5·10·15)을 격파하면 잠긴 철문 탈출구가 열립니다.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
     controls: '←→/AD 달리기 · Space·↑ 도약 점프(난간에선 오르기) · ↑↓ 사다리 오르내리기 · Z 곡도 찌르기 · X 막기 · ↓ 난간 놓기 · Esc 일시정지',
@@ -874,7 +1503,7 @@
           '<div class="hud">' +
             '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="dp-score">0</span></div>' +
             '<div class="pill"><span class="lbl">최고</span><span class="val" id="dp-best">-</span></div>' +
-            '<div class="pill"><span class="lbl">스테이지</span><span class="val" id="dp-stage">1/5</span></div>' +
+            '<div class="pill"><span class="lbl">스테이지</span><span class="val" id="dp-stage">1/15</span></div>' +
             '<div class="pill"><span class="lbl">체력</span><span class="val dp-hearts" id="dp-lives">♥♥♥♥</span></div>' +
             '<div class="pill" id="dp-timepill"><span class="lbl">남은 시간</span><span class="val" id="dp-time">1:50</span></div>' +
           '</div>' +
@@ -885,14 +1514,14 @@
             '<div class="ac-banner" id="dp-banner" aria-live="polite"></div>' +
             '<div class="result-overlay show" id="dp-overlay" role="dialog" aria-label="동구 사막의 왕자 시작">' +
               '<h3 id="dp-ovtitle">🗡️ 동구 사막의 왕자</h3>' +
-              '<p id="dp-ovsub">제한 시간 안에 3층 성채를 탈출하세요!<br>사다리는 ↑↓, 난간은 점프(↑)로 올라가고, X로 막고 Z로 찌릅니다.</p>' +
+              '<p id="dp-ovsub">제한 시간 안에 5층 미로 성채를 탈출하세요!<br>탈출구는 2~5층에 있고, 보스 스테이지는 보스를 이겨야 철문이 열려요.<br>사다리는 ↑↓, 난간은 점프(↑)로 올라가고, X로 막고 Z로 찌릅니다.</p>' +
               '<div class="new-record" id="dp-newrec" hidden>🏆 새 기록!</div>' +
               '<div class="big" id="dp-ovscore" hidden>0</div>' +
               '<ul class="dp-ovkeys" id="dp-ovkeys">' +
                 '<li><b>← →</b> / <b>A D</b> 달리기 · <b>Space</b>·<b>↑</b> 도약 점프</li>' +
                 '<li><b>↑ ↓</b> 사다리 오르기·내려가기 · <b>↓</b> 난간 놓기</li>' +
                 '<li><b>Z</b> 곡도 찌르기 · <b>X</b>(누르고 있기) 막기</li>' +
-                '<li>난간에 매달리면 <b>Space</b>·<b>↑</b> 로 올라가요! 스프링은 밟으면 위층으로!</li>' +
+                '<li>난간에 매달리면 <b>Space</b>·<b>↑</b> 로 올라가요! 스프링은 2층 위로!</li>' +
               '</ul>' +
               '<p class="ov-resume-sum" id="dp-resumesum" hidden></p>' +
               '<div class="ov-actions" id="dp-ovactions"><button class="btn primary" type="button" id="dp-resumebtn" hidden>💾 이어하기</button><button class="btn primary" type="button" id="dp-startbtn">▶ 시작하기</button></div>' +
@@ -962,6 +1591,14 @@
       guards: [],
       boss: null,                      /* 대장 보스 (5·10·15) */
       bossShots: [],                   /* 보스 투사체(화염탄·충격파·화염 기둥) */
+      darts: [],                       /* dp4: 타이밍 화살 발사기 */
+      rocks: [],                       /* dp4: 천장 낙석 */
+      fireballs: [],                   /* dp4: 주기적 화염구 굴리기 */
+      trapShots: [],                   /* dp4: 화살·화염구 투사체 */
+      chains: {},
+      exitLocked: false,               /* dp4: 보스 스테이지 탈출구 잠김 */
+      exitAnim: 0,                     /* dp4: 철문 열림 애니메이션 0→1 */
+      exitHintT: 0,
       particles: [],
       texts: [],
       camX: 0,
@@ -1051,15 +1688,16 @@
         if (G.stageIdx + 1 >= STAGES.length) return null;
         var ns = G.stageIdx + 1;
         return {
-          v: 2, freshStage: true, savedAt: Date.now(), stage: ns, score: G.score, stageStartScore: G.score, hp: START_HP, maxHp: G.maxHp,
-          timeLeft: STAGES[ns].time, ambT: 0, camX: 0,
+          v: 3, freshStage: true, savedAt: Date.now(), stage: ns, score: G.score, stageStartScore: G.score, hp: START_HP, maxHp: G.maxHp,
+          timeLeft: STAGES[ns].time, ambT: 0, camX: 0, exitLocked: !!(STAGES[ns].exit && STAGES[ns].exit.locked),
           player: { x: STAGES[ns].start.x, y: STAGES[ns].start.y, vx: 0, vy: 0, dir: 1, safeX: STAGES[ns].start.x, safeY: STAGES[ns].start.y, invuln: 1.2 },
           potions: [], elixirs: [], gems: [], guards: [], gates: [], crumbles: []
         };
       }
       return {
-        v: 2, savedAt: Date.now(), stage: G.stageIdx, score: G.score, stageStartScore: G.stageStartScore, hp: G.hp, maxHp: G.maxHp,
+        v: 3, savedAt: Date.now(), stage: G.stageIdx, score: G.score, stageStartScore: G.stageStartScore, hp: G.hp, maxHp: G.maxHp,
         timeLeft: Math.max(0, G.timeLeft), ambT: G.ambT, camX: G.camX,
+        exitLocked: !!G.exitLocked,
         player: { x: p.px, y: p.py, vx: p.vx, vy: p.vy, dir: p.dir, safeX: p.safe.x, safeY: p.safe.y, invuln: Math.max(0.8, p.invuln) },
         potions: G.potions.map(function (po) { return po.taken ? 1 : 0; }),
         elixirs: G.elixirs.map(function (el) { return el.taken ? 1 : 0; }),
@@ -1081,7 +1719,7 @@
     /* 저장 위치가 지금 맵에서 설 수 있는 자리인지 확인 (구버전·변경된 맵 세이브 대비) */
     function resumePosOk(x, y) {
       if (!isFinite(x) || !isFinite(y) || !G.level) return false;
-      if (x < 16 + PW || x > G.level.w - 16 - PW || y < PH + 6 || y > 588) return false;
+      if (x < 16 + PW || x > G.level.w - 16 - PW || y < PH + 6 || y > H - 12) return false;
       var i;
       for (i = 0; i < G.solids.length; i++) {
         var s = G.solids[i];
@@ -1102,7 +1740,7 @@
     function loadSaveState(sv) {
       if (!sv || typeof sv !== 'object') return false;
       var si = clamp(Number(sv.stage) | 0, 0, STAGES.length - 1);
-      var isV2 = Number(sv.v) >= 2;
+      var isV2 = Number(sv.v) >= 3;   /* dp4: 5층 미로 개편(v3) 이전 세이브는 점수·체력만 이어서 새 시작점에서 출발 */
       G.score = Number(sv.score) || 0;
       G.stageStartScore = Number(sv.stageStartScore) || 0;
       G.newRec = false;
@@ -1184,7 +1822,9 @@
           if (typeof sbs.x === 'number' && isFinite(sbs.x)) G.boss.x = clamp(sbs.x, G.boss.minX, G.boss.maxX);
           if (G.boss.maxPhase > 1) G.boss.phase = G.boss.hp > (G.boss.maxHp * 2 / 3) ? 1 : (G.boss.hp > (G.boss.maxHp / 3) ? 2 : 3);
           G.boss.state = 'sleep'; G.boss.dead = false; G.boss.clearDone = false; G.boss.deadT = 0; G.boss.flash = 0; G.boss.hitCd = 0; G.boss.invuln = 0;
+          if (sbs.dead) { G.boss.hp = 0; G.boss.dead = true; G.boss.clearDone = true; G.boss.state = 'dead'; G.boss.deadT = 2; }
         }
+        if (typeof sv.exitLocked === 'boolean' && G.level.exit) { G.exitLocked = !!sv.exitLocked; G.exitAnim = G.exitLocked ? 0 : 1; }
         p.onGround = false; p.ground = null; p.hanging = false; p.hang = null; p.climb = null;
         p.onLadder = null;
         p.hurtT = 0; p.attackT = 0; p.attackCd = 0; p.block = false; p.jumpBuf = 0; p.coyote = 0; p.onSpike = false;
@@ -1233,13 +1873,28 @@
       G.movers = [];
       G.blades = [];
       G.chains = {};
+      G.darts = (def.darts || []).map(function (d) {
+        var iv = d.interval || 2.4;
+        return { x: d.x, y: d.y, dir: d.dir || 1, interval: iv, spd: d.spd || 380, range: d.range || 240, timer: iv * (0.2 + (d.phase || 0)), tele: 0, anim: 0 };
+      });
+      G.rocks = (def.rocks || []).map(function (r) {
+        return { x: r.x, y: r.y, floorY: r.floorY, trig: r.trig || 44, delay: r.delay || ROCK_WARN, cd: r.cd || 2.6, state: 'idle', t: 0, vy: 0, ry: r.y, shake: 0 };
+      });
+      G.fireballs = (def.fireballs || []).map(function (f) {
+        var iv = f.interval || 2.8;
+        return { x: f.x, y: f.y, dir: f.dir || 1, interval: iv, spd: f.spd || 250, dist: f.dist || 220, timer: iv * (0.25 + (f.phase || 0)), tele: 0, anim: 0 };
+      });
+      G.trapShots = [];
+      G.exitLocked = !!(def.exit && def.exit.locked);
+      G.exitAnim = G.exitLocked ? 0 : 1;
+      G.exitHintT = 0;
       G.messageT = 0;
       /* 1층 바닥 구간 */
       for (var gi = 0; gi < def.grounds.length; gi++) {
         var gseg = def.grounds[gi];
         G.solids.push({ x: gseg[0], y: FLOOR_Y, w: gseg[1] - gseg[0], h: 60, type: 'ground' });
       }
-      /* 2층·3층 복층 바닥 */
+      /* 2층~5층 복층 바닥 */
       var floors = def.floors || [];
       for (var fi = 0; fi < floors.length; fi++) {
         var fl = floors[fi];
@@ -1591,6 +2246,8 @@
       updateSwitches(dt);
       updateSprings(dt);
       updateBlades(dt);
+      updateTraps(dt);
+      updateTrapShots(dt);
       updateSpikes(dt);
       updatePotions(dt);
       updateGems(dt);
@@ -1780,7 +2437,7 @@
       }
       if (wasGround && !p.onGround && p.vy > 0 && p.vy < 60) p.coyote = 0.09;
       p.px = clamp(p.px, 16 + PW, G.level.w - 16 - PW);
-      if (p.py > 592) { pitFall(); return; }
+      if (p.py > H - 8) { pitFall(); return; }
 
       /* 난간 잡기 */
       if (!p.onGround && p.hangCd <= 0 && p.hurtT <= 0 && p.vy > -60) {
@@ -1808,7 +2465,8 @@
           for (var j = 0; j < G.solids.length; j++) {
             var t = G.solids[j];
             if (t.type === 'crumble' && t.active && t.chain === s.chain) {
-              t.chainDelay = 0.34 + 0.30 * t.order;
+              /* dp4: 어느 쪽에서 밟아도 '발밑에서 뒤로' 차례로 무너지도록 거리 순서로 지연 */
+              t.chainDelay = 0.34 + 0.30 * Math.abs(t.order - s.order);
               spawnParticles(t.x + t.w / 2, t.y + 4, '#c98a52', 4, 70);
             }
           }
@@ -2379,8 +3037,8 @@
           var doneT = b.type === 'vizier' ? 1.62 : 1.08;
           if (b.deadT >= doneT) {
             b.clearDone = true;
-            showBanner('💥 ' + b.name + ' 격파!', 1500, 'clear');
-            stageClear();
+            if (G.exitLocked) { showBanner('💥 ' + b.name + ' 격파!', 1500, 'clear'); unlockExit(b.name); }
+            else { showBanner('💥 ' + b.name + ' 격파!', 1500, 'clear'); stageClear(); }
           }
         }
         return;
@@ -2745,12 +3403,148 @@
       g.restore();
     }
 
+    function unlockExit(bossName) {
+      if (!G.exitLocked) return;
+      G.exitLocked = false;
+      var ex = G.level.exit;
+      if (ex) {
+        var cx = ex.x + ex.w / 2, cy = ex.y - ex.h / 2;
+        spawnParticles(cx, cy, '#ffe27a', 26, 260);
+        spawnParticles(cx, cy, '#fff6c8', 14, 190);
+      }
+      SND.play('rock'); SND.play('open'); SND.play('flag');
+      showBanner('🔓 ' + (bossName || '보스') + ' 격파!\n철문 탈출구가 열렸어요!', 2100, 'clear');
+      G.hurtFlash = 0;
+    }
+
     function updateExit() {
       var p = G.player, ex = G.level.exit;
-      if (!ex) return;                 /* 보스 스테이지는 보스 격파로 클리어 */
+      if (!ex) return;
       var dx = Math.abs(p.px - (ex.x + ex.w / 2));
+      if (G.exitLocked) {
+        if (p.onGround && Math.abs(p.py - ex.y) < 8 && dx < ex.w / 2 + 22 && G.exitHintT <= 0) {
+          G.exitHintT = 2.4;
+          showBanner('🔒 철문이 잠겨 있어요!\n보스를 처치하면 열립니다', 1500, 'boss');
+          SND.play('tick');
+        }
+        return;
+      }
       if (p.onGround && Math.abs(p.py - ex.y) < 8 && dx < ex.w / 2 + 6) {
         stageClear();
+      }
+    }
+
+    /* ── dp4 기믹: 화살 발사기 · 천장 낙석 · 화염구 ─────── */
+    function updateTraps(dt) {
+      var p = G.player, i;
+      if (G.exitHintT > 0) G.exitHintT -= dt;
+      /* 타이밍 화살 발사기 */
+      for (i = 0; i < G.darts.length; i++) {
+        var da = G.darts[i];
+        da.timer -= dt;
+        da.anim = Math.max(0, da.anim - dt * 5);
+        da.tele = da.timer < DART_WARN ? 1 : 0;
+        if (da.timer <= 0) {
+          da.timer += da.interval;
+          da.anim = 1;
+          G.trapShots.push({ type: 'arrow', x: da.x + da.dir * 22, y: da.y - 34, vx: da.dir * da.spd, vy: 0, life: da.range / da.spd, r: 6, t: 0 });
+          SND.play('arrow');
+        }
+      }
+      /* 천장 낙석 */
+      for (i = 0; i < G.rocks.length; i++) {
+        var rk = G.rocks[i];
+        if (rk.state === 'idle') {
+          if (G.state === 'playing' && Math.abs(p.px - rk.x) < rk.trig && p.py > rk.y + 24 && p.py <= rk.floorY + 6) {
+            rk.state = 'warn'; rk.t = rk.delay; rk.shake = 0;
+            SND.play('click');
+          }
+        } else if (rk.state === 'warn') {
+          rk.t -= dt; rk.shake += dt;
+          if (rk.t <= 0) {
+            rk.state = 'fall'; rk.vy = 60; rk.ry = rk.y;
+            SND.play('rock');
+          }
+        } else if (rk.state === 'fall') {
+          rk.vy += 1500 * dt;
+          rk.ry += rk.vy * dt;
+          if (G.state === 'playing' && p.invuln <= 0) {
+            var rcy = rk.ry + 14;
+            var rcx = clamp(rk.x, p.px - PW, p.px + PW), rccy = clamp(rcy, p.py - PH, p.py);
+            var rdx = rk.x - rcx, rdy = rcy - rccy;
+            if (rdx * rdx + rdy * rdy < 18 * 18) {
+              damagePlayer(rk.x);
+            }
+          }
+          if (rk.ry + 28 >= rk.floorY) {
+            rk.state = 'broken'; rk.t = rk.cd; rk.ry = rk.floorY;
+            spawnParticles(rk.x, rk.floorY - 8, '#b07646', 12, 170);
+            spawnParticles(rk.x, rk.floorY - 8, '#e0b088', 8, 130);
+            SND.play('rock');
+          }
+        } else if (rk.state === 'broken') {
+          rk.t -= dt;
+          if (rk.t <= 0) { rk.state = 'idle'; rk.t = 0; }
+        }
+      }
+      /* 주기적 화염구 굴리기 */
+      for (i = 0; i < G.fireballs.length; i++) {
+        var fb = G.fireballs[i];
+        fb.timer -= dt;
+        fb.anim = Math.max(0, fb.anim - dt * 5);
+        fb.tele = fb.timer < 0.55 ? 1 : 0;
+        if (fb.timer <= 0) {
+          fb.timer += fb.interval;
+          fb.anim = 1;
+          G.trapShots.push({ type: 'fireball', x: fb.x + fb.dir * 20, y: fb.y - 18, vx: fb.dir * fb.spd, vy: 0, life: fb.dist / fb.spd, r: 15, t: 0 });
+          SND.play('cannon');
+        }
+      }
+    }
+
+    function updateTrapShots(dt) {
+      var p = G.player, i;
+      for (i = G.trapShots.length - 1; i >= 0; i--) {
+        var s = G.trapShots[i];
+        s.t += dt; s.life -= dt;
+        s.x += s.vx * dt;
+        if (s.type === 'arrow') {
+          if (G.state === 'playing' && p.invuln <= 0 && overlap(s.x - 10, s.y - 5, 20, 10, p.px - PW, p.py - PH, PW * 2, PH)) {
+            if (p.block && p.dir === (s.vx > 0 ? -1 : 1)) {
+              spawnParticles(s.x, s.y, '#bfe8ff', 8, 160);
+              SND.play('clack');
+              floatText(p.px, p.py - 64, '막았다!', '#aee9ff', 16);
+            } else {
+              damagePlayer(s.x - s.vx * 0.05);
+            }
+            G.trapShots.splice(i, 1);
+            if (G.state !== 'playing') return;
+            continue;
+          }
+        } else if (s.type === 'fireball') {
+          if (Math.random() < dt * 30) spawnParticles(s.x - Math.sign(s.vx) * 8, s.y + rand(-6, 6), '#ff9f4a', 1, 60, -60);
+          if (G.state === 'playing' && p.invuln <= 0) {
+            var cx = clamp(s.x, p.px - PW, p.px + PW), cy = clamp(s.y, p.py - PH, p.py);
+            var ddx = s.x - cx, ddy = s.y - cy;
+            if (ddx * ddx + ddy * ddy < (s.r + 3) * (s.r + 3)) {
+              if (p.block && p.dir === (s.vx > 0 ? -1 : 1)) {
+                spawnParticles(s.x, s.y, '#bfe8ff', 10, 180);
+                spawnParticles(s.x, s.y, '#ffb347', 8, 130);
+                SND.play('clack');
+                floatText(p.px, p.py - 64, '막았다!', '#aee9ff', 16);
+              } else {
+                damagePlayer(s.x - s.vx * 0.05);
+              }
+              G.trapShots.splice(i, 1);
+              if (G.state !== 'playing') return;
+              continue;
+            }
+          }
+        }
+        if (s.life <= 0 || s.x < -60 || s.x > G.level.w + 60) {
+          if (s.type === 'fireball') spawnParticles(s.x, s.y, '#ff9f4a', 6, 110, 120);
+          G.trapShots.splice(i, 1);
+        }
       }
     }
 
@@ -2802,6 +3596,7 @@
       drawGems(g, G.ambT);
       drawPotion(g, theme, G.ambT);
       drawBlades(g, theme, G.ambT);
+      drawTraps(g, G.ambT);
       drawExit(g, G.ambT);
       drawGuards(g, G.ambT);
       drawBossShots(g, G.ambT);
@@ -3182,14 +3977,14 @@
         for (var i = 0; i < L.palms.length; i++) {
           var px = L.palms[i];
           if (px < viewL || px > viewR) continue;
-          drawPalm(g, px, 540, i, t);
+          drawPalm(g, px, FLOOR_Y, i, t);
         }
       }
       if (L.torches) {
         for (var j = 0; j < L.torches.length; j++) {
           var tx = L.torches[j];
           if (tx < viewL - 80 || tx > viewR + 80) continue;
-          drawTorch(g, tx, 300, t, j, theme);
+          drawTorch(g, tx, 330, t, j, theme);
         }
       }
       /* 무너지는 발판 아래 먼지 없음 — 발판 자체에서 표현 */
@@ -3849,44 +4644,229 @@
       var ex = G.level.exit;
       if (!ex) return;
       var x = ex.x, y = ex.y, w = ex.w, h = ex.h;
+      var locked = !!G.exitLocked;
+      var oa = clamp(G.exitAnim, 0, 1);      /* 0 = 철문 닫힘, 1 = 활짝 열림 */
       g.save();
-      /* 빛무리 */
-      var gl = g.createRadialGradient(x + w / 2, y - h * 0.45, 8, x + w / 2, y - h * 0.45, 110);
-      gl.addColorStop(0, 'rgba(255,230,140,.5)'); gl.addColorStop(1, 'rgba(255,200,90,0)');
-      g.fillStyle = gl; circle(g, x + w / 2, y - h * 0.45, 110); g.fill();
-      /* 아치 프레임 */
-      g.fillStyle = '#e8b878'; g.strokeStyle = '#3a1f14'; g.lineWidth = 3;
-      archPath(g, x - 12, y - h - 12, w + 24, h + 12); g.fill(); g.stroke();
-      g.fillStyle = '#ffe9c4';
-      archPath(g, x - 6, y - h - 6, w + 12, h + 6); g.fill();
-      /* 빛나는 문 안쪽 */
-      var dg = g.createLinearGradient(0, y - h, 0, y);
-      dg.addColorStop(0, '#fff6c8'); dg.addColorStop(0.55, '#ffd66b'); dg.addColorStop(1, '#ff9f3d');
-      g.fillStyle = dg;
-      archPath(g, x, y - h, w, h); g.fill();
-      g.strokeStyle = '#3a1f14'; g.lineWidth = 2.6;
-      archPath(g, x, y - h, w, h); g.stroke();
-      /* 반짝이 */
-      g.fillStyle = 'rgba(255,255,255,.85)';
-      for (var i = 0; i < 4; i++) {
-        var a = t * 1.6 + i * 1.57;
-        var sx = x + w / 2 + Math.cos(a) * (w * 0.28);
-        var sy = y - h * 0.5 + Math.sin(a * 1.3) * (h * 0.28);
-        drawStarShape(g, sx, sy, 4.5, 1.8, 4); g.fill();
+      /* 문 뒤 빛무리: 잠김(푸른 불빛) / 열림(황금빛) */
+      if (locked) {
+        var lg = g.createRadialGradient(x + w / 2, y - h * 0.45, 6, x + w / 2, y - h * 0.45, 92);
+        lg.addColorStop(0, 'rgba(120,170,255,.36)'); lg.addColorStop(1, 'rgba(80,120,220,0)');
+        g.fillStyle = lg; circle(g, x + w / 2, y - h * 0.45, 92); g.fill();
+      } else {
+        var gl = g.createRadialGradient(x + w / 2, y - h * 0.45, 8, x + w / 2, y - h * 0.45, 110);
+        gl.addColorStop(0, 'rgba(255,230,140,' + (0.3 + 0.3 * oa) + ')'); gl.addColorStop(1, 'rgba(255,200,90,0)');
+        g.fillStyle = gl; circle(g, x + w / 2, y - h * 0.45, 110); g.fill();
       }
-      /* 융단 계단 */
-      g.fillStyle = '#c8304a'; g.strokeStyle = '#6a1024'; g.lineWidth = 2;
-      rr(g, x - 18, y - 3, w + 36, 9, 4); g.fill(); g.stroke();
-      g.fillStyle = '#ffd66b'; rr(g, x - 14, y - 1, w + 28, 3, 1.5); g.fill();
-      /* 탈출 안내 표지 */
-      var lx = x + w / 2, ly = y - h - 34 + Math.sin(t * 2.4) * 3;
-      g.font = '900 17px ' + FONT;
-      var tw = g.measureText('탈출!').width + 26;
-      g.fillStyle = 'rgba(42,18,30,.85)'; rr(g, lx - tw / 2, ly - 14, tw, 28, 14); g.fill();
-      g.strokeStyle = '#ffd66b'; g.lineWidth = 2; rr(g, lx - tw / 2, ly - 14, tw, 28, 14); g.stroke();
-      g.fillStyle = '#ffe27a'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText('탈출!', lx, ly + 1);
+      /* 아치 프레임 */
+      g.fillStyle = locked ? '#9aa3c4' : '#e8b878'; g.strokeStyle = '#3a1f14'; g.lineWidth = 3;
+      archPath(g, x - 12, y - h - 12, w + 24, h + 12); g.fill(); g.stroke();
+      g.fillStyle = locked ? '#cfd6ec' : '#ffe9c4';
+      archPath(g, x - 6, y - h - 6, w + 12, h + 6); g.fill();
+      /* 문 안쪽 */
+      g.save();
+      archPath(g, x, y - h, w, h); g.clip();
+      g.fillStyle = '#180e20'; g.fillRect(x, y - h, w, h);
+      /* 열린 뒤 빛나는 문 */
+      if (oa > 0.01) {
+        var dg = g.createLinearGradient(0, y - h, 0, y);
+        dg.addColorStop(0, '#fff6c8'); dg.addColorStop(0.55, '#ffd66b'); dg.addColorStop(1, '#ff9f3d');
+        g.globalAlpha = oa; g.fillStyle = dg; g.fillRect(x, y - h, w, h);
+        g.fillStyle = 'rgba(255,255,255,.85)';
+        for (var i = 0; i < 4; i++) {
+          var a = t * 1.6 + i * 1.57;
+          var sx = x + w / 2 + Math.cos(a) * (w * 0.28);
+          var sy = y - h * 0.5 + Math.sin(a * 1.3) * (h * 0.28);
+          drawStarShape(g, sx, sy, 4.5, 1.8, 4); g.fill();
+        }
+        g.globalAlpha = 1;
+      }
+      /* 철문 (잠겨 있거나 열리는 중이면 위로 밀려 올라감) */
+      if (oa < 0.995) {
+        g.save();
+        g.translate(0, -oa * (h + 6));
+        for (var side = 0; side < 2; side++) {
+          var dx0 = x + side * (w / 2), dw = w / 2 - 0.5;
+          var pg = g.createLinearGradient(dx0, 0, dx0 + dw, 0);
+          pg.addColorStop(0, '#7a829c'); pg.addColorStop(0.45, '#4a5068'); pg.addColorStop(1, '#2a2e42');
+          g.fillStyle = pg; g.strokeStyle = '#14101c'; g.lineWidth = 2.4;
+          g.fillRect(dx0, y - h, dw, h);
+          g.strokeRect(dx0 + 1, y - h + 1, dw - 2, h - 2);
+          /* 세로 널빤지 */
+          g.strokeStyle = 'rgba(16,12,26,.55)'; g.lineWidth = 1.8;
+          for (var pl2 = 1; pl2 <= 2; pl2++) {
+            var px2 = dx0 + (dw * pl2) / 3;
+            g.beginPath(); g.moveTo(px2, y - h + 3); g.lineTo(px2, y - 3); g.stroke();
+          }
+        }
+        /* 가로 철띠 + 리벳 */
+        for (var bi = 0; bi < 3; bi++) {
+          var by2 = y - h + 16 + bi * (h - 32) / 2;
+          var bgr = g.createLinearGradient(0, by2, 0, by2 + 12);
+          bgr.addColorStop(0, '#a6adc6'); bgr.addColorStop(0.5, '#5d6480'); bgr.addColorStop(1, '#363b54');
+          g.fillStyle = bgr; g.strokeStyle = '#14101c'; g.lineWidth = 2;
+          rr(g, x - 1, by2, w + 2, 12, 4); g.fill(); g.stroke();
+          g.fillStyle = '#dfe5f7';
+          for (var rv = 0; rv < 5; rv++) { circle(g, x + 8 + rv * (w - 16) / 4, by2 + 6, 2.1); g.fill(); }
+        }
+        /* 사슬 X자 */
+        g.strokeStyle = '#c9a26a'; g.lineWidth = 4; g.lineCap = 'round'; g.setLineDash([7, 4]);
+        g.beginPath(); g.moveTo(x + 6, y - h + 14); g.lineTo(x + w - 6, y - 24); g.stroke();
+        g.beginPath(); g.moveTo(x + w - 6, y - h + 14); g.lineTo(x + 6, y - 24); g.stroke();
+        g.setLineDash([]);
+        /* 큰 자물쇠 */
+        var lkx = x + w / 2, lky = y - h * 0.5 + 2;
+        var pulse2 = locked ? (0.55 + 0.45 * Math.sin(t * 5)) : 0.2;
+        g.fillStyle = 'rgba(255,90,110,' + (0.28 * pulse2) + ')'; circle(g, lkx, lky, 30); g.fill();
+        g.strokeStyle = '#e8edff'; g.lineWidth = 6;
+        g.beginPath(); g.arc(lkx, lky - 12, 12, Math.PI, 0); g.stroke();
+        var lkg = g.createLinearGradient(0, lky - 12, 0, lky + 18);
+        lkg.addColorStop(0, '#ffe793'); lkg.addColorStop(0.5, '#ffc93d'); lkg.addColorStop(1, '#c98a10');
+        g.fillStyle = lkg; g.strokeStyle = '#6a4208'; g.lineWidth = 2.6;
+        rr(g, lkx - 19, lky - 12, 38, 30, 8); g.fill(); g.stroke();
+        g.fillStyle = '#5a3220'; circle(g, lkx, lky, 4.6); g.fill();
+        g.fillRect(lkx - 2, lky, 4, 10);
+        g.restore();
+      }
       g.restore();
+      /* 융단 계단 */
+      g.fillStyle = locked ? '#5a4a6a' : '#c8304a'; g.strokeStyle = locked ? '#2a1e3a' : '#6a1024'; g.lineWidth = 2;
+      rr(g, x - 18, y - 3, w + 36, 9, 4); g.fill(); g.stroke();
+      g.fillStyle = locked ? '#8a80a8' : '#ffd66b'; rr(g, x - 14, y - 1, w + 28, 3, 1.5); g.fill();
+      /* 안내 표지 */
+      var label = locked ? '🔒 잠김' : '탈출!';
+      var lx = x + w / 2, ly = y - h - 34 + Math.sin(t * 2.4) * 3;
+      if (ly < 17) ly = 17;
+      g.font = '900 17px ' + FONT;
+      var tw = g.measureText(label).width + 26;
+      g.fillStyle = 'rgba(42,18,30,.88)'; rr(g, lx - tw / 2, ly - 14, tw, 28, 14); g.fill();
+      g.strokeStyle = locked ? '#ff7d9c' : '#ffd66b'; g.lineWidth = 2; rr(g, lx - tw / 2, ly - 14, tw, 28, 14); g.stroke();
+      g.fillStyle = locked ? '#ffd2de' : '#ffe27a'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(label, lx, ly + 1);
+      if (locked) {
+        g.font = '900 11px ' + FONT;
+        g.lineWidth = 3.5; g.strokeStyle = 'rgba(20,10,26,.9)'; g.lineJoin = 'round';
+        g.strokeText('보스 격파 후 열림', lx, y - 12); g.fillStyle = '#ffd2de'; g.fillText('보스 격파 후 열림', lx, y - 12);
+      }
+      g.restore();
+    }
+
+    /* ── dp4 기믹 그리기: 화살 발사기 · 천장 낙석 · 화염구 · 투사체 ── */
+    function drawTraps(g, t) {
+      var camX = G.camX, vL = camX - 90, vR = camX + W + 90, i;
+      /* 화살 발사기 */
+      for (i = 0; i < G.darts.length; i++) {
+        var da = G.darts[i];
+        if (da.x < vL || da.x > vR) continue;
+        g.save();
+        g.translate(da.x, da.y);
+        var rec = da.anim > 0 ? Math.sin(da.anim * Math.PI) * 3 : 0;
+        g.translate(-da.dir * rec, 0);
+        g.fillStyle = 'rgba(20,8,20,.3)'; ellipse(g, 2, 2, 20, 5, 0); g.fill();
+        var bg = g.createLinearGradient(0, -46, 0, 0);
+        bg.addColorStop(0, '#8a8fb8'); bg.addColorStop(1, '#4a4d70');
+        g.fillStyle = bg; g.strokeStyle = '#1e1a30'; g.lineWidth = 2.4;
+        rr(g, -17, -46, 34, 46, 12); g.fill(); g.stroke();
+        g.fillStyle = '#ffd66b'; rr(g, -17, -22, 34, 5, 2.5); g.fill();
+        g.fillStyle = '#1a1226'; circle(g, da.dir * 8, -34, 7); g.fill();
+        g.strokeStyle = '#c9925a'; g.lineWidth = 2.4; circle(g, da.dir * 8, -34, 7); g.stroke();
+        if (da.tele) {
+          var blink = 0.5 + 0.5 * Math.sin(t * 40);
+          g.fillStyle = 'rgba(255,90,90,' + (0.45 + 0.5 * blink) + ')'; circle(g, da.dir * 8, -34, 4.6); g.fill();
+          g.font = '900 15px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.lineWidth = 4; g.strokeStyle = 'rgba(40,10,16,.9)'; g.lineJoin = 'round';
+          g.strokeText('!', 0, -62); g.fillStyle = '#ff8a8a'; g.fillText('!', 0, -62);
+        } else {
+          g.fillStyle = '#ff4d5a'; circle(g, da.dir * 8, -34, 2.4); g.fill();
+        }
+        g.fillStyle = 'rgba(255,230,160,.75)';
+        g.beginPath(); g.moveTo(da.dir * 22, -36); g.lineTo(da.dir * 32, -32); g.lineTo(da.dir * 22, -28); g.closePath(); g.fill();
+        g.restore();
+      }
+      /* 천장 낙석 */
+      for (i = 0; i < G.rocks.length; i++) {
+        var rk = G.rocks[i];
+        if (rk.x < vL || rk.x > vR) continue;
+        if (rk.state === 'idle' || rk.state === 'warn') {
+          var shx = rk.state === 'warn' ? Math.sin(t * 60) * 2.4 : 0;
+          g.save(); g.translate(rk.x + shx, rk.y);
+          g.fillStyle = '#6a5a72'; g.strokeStyle = '#2a1e34'; g.lineWidth = 2.6; g.lineJoin = 'round';
+          g.beginPath();
+          g.moveTo(-20, 0); g.quadraticCurveTo(-24, 12, -12, 18); g.quadraticCurveTo(-10, 28, 0, 30);
+          g.quadraticCurveTo(10, 28, 12, 18); g.quadraticCurveTo(24, 12, 20, 0); g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = 'rgba(255,255,255,.22)'; ellipse(g, -6, 9, 5, 3, -0.4); g.fill();
+          g.strokeStyle = 'rgba(30,18,40,.7)'; g.lineWidth = 1.8;
+          g.beginPath(); g.moveTo(-4, 4); g.lineTo(1, 14); g.lineTo(-2, 22); g.stroke();
+          if (rk.state === 'warn') {
+            g.fillStyle = 'rgba(255,120,90,' + (0.4 + 0.3 * Math.sin(t * 30)) + ')';
+            ellipse(g, 0, 36, 22, 6, 0); g.fill();
+            g.font = '900 16px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+            g.lineWidth = 4; g.strokeStyle = 'rgba(40,10,16,.9)'; g.lineJoin = 'round';
+            g.strokeText('!', 0, 46); g.fillStyle = '#ffd23d'; g.fillText('!', 0, 46);
+          }
+          g.restore();
+        } else if (rk.state === 'fall') {
+          g.save(); g.translate(rk.x, rk.ry + 14);
+          g.fillStyle = 'rgba(255,255,255,.18)'; rr(g, -8, -34, 16, 22, 8); g.fill();
+          g.fillStyle = '#7a6a82'; g.strokeStyle = '#2a1e34'; g.lineWidth = 2.6;
+          circle(g, 0, 0, 16); g.fill(); g.stroke();
+          g.fillStyle = 'rgba(255,255,255,.25)'; ellipse(g, -5, -5, 5, 3, -0.5); g.fill();
+          g.strokeStyle = 'rgba(30,18,40,.7)'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(-5, 2); g.lineTo(2, 6); g.lineTo(4, -2); g.stroke();
+          g.restore();
+        } else if (rk.state === 'broken') {
+          g.save(); g.globalAlpha = clamp(rk.t / rk.cd, 0, 1) * 0.85;
+          g.fillStyle = '#6a5a72'; g.strokeStyle = '#2a1e34'; g.lineWidth = 2;
+          for (var k = 0; k < 3; k++) { rr(g, rk.x - 18 + k * 13, rk.y - 9 + (k % 2) * 3, 11, 8, 3); g.fill(); g.stroke(); }
+          g.restore();
+        }
+      }
+      /* 화염구 화구 */
+      for (i = 0; i < G.fireballs.length; i++) {
+        var fb = G.fireballs[i];
+        if (fb.x < vL || fb.x > vR) continue;
+        g.save(); g.translate(fb.x, fb.y);
+        g.fillStyle = 'rgba(20,8,20,.3)'; ellipse(g, 2, 2, 22, 5, 0); g.fill();
+        g.fillStyle = '#4a3a52'; g.strokeStyle = '#1e1428'; g.lineWidth = 2.4;
+        rr(g, -20, -14, 40, 14, 6); g.fill(); g.stroke();
+        for (var gb = 0; gb < 3; gb++) { g.fillStyle = '#1a1226'; rr(g, -14 + gb * 10, -10, 6, 6, 2); g.fill(); }
+        if (fb.tele) {
+          var fl = 0.5 + 0.5 * Math.sin(t * 28);
+          g.fillStyle = 'rgba(255,150,60,' + (0.5 + 0.45 * fl) + ')';
+          ellipse(g, 0, -16, 14 + fl * 4, 10 + fl * 4, 0); g.fill();
+          g.font = '900 15px ' + FONT; g.textAlign = 'center'; g.textBaseline = 'middle';
+          g.lineWidth = 4; g.strokeStyle = 'rgba(40,10,16,.9)'; g.lineJoin = 'round';
+          g.strokeText('!', 0, -40); g.fillStyle = '#ffb347'; g.fillText('!', 0, -40);
+        } else {
+          g.fillStyle = 'rgba(255,120,50,.35)'; ellipse(g, 0, -8, 10, 4, 0); g.fill();
+        }
+        g.fillStyle = 'rgba(255,190,110,.85)';
+        g.beginPath(); g.moveTo(fb.dir * 10, -30); g.lineTo(fb.dir * 18, -25); g.lineTo(fb.dir * 10, -20); g.closePath(); g.fill();
+        g.restore();
+      }
+      /* 투사체 (화살 · 화염구) */
+      for (i = 0; i < G.trapShots.length; i++) {
+        var s = G.trapShots[i];
+        if (s.x < vL || s.x > vR) continue;
+        if (s.type === 'arrow') {
+          g.save(); g.translate(s.x, s.y); g.scale(s.vx >= 0 ? 1 : -1, 1);
+          g.strokeStyle = 'rgba(255,240,200,.35)'; g.lineWidth = 3; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(-30, 0); g.lineTo(-8, 0); g.stroke();
+          g.strokeStyle = '#e8c88a'; g.lineWidth = 3; g.beginPath(); g.moveTo(-14, 0); g.lineTo(10, 0); g.stroke();
+          g.fillStyle = '#ff4d5a'; g.strokeStyle = '#5a1420'; g.lineWidth = 1.8; g.lineJoin = 'round';
+          g.beginPath(); g.moveTo(16, 0); g.lineTo(6, -5); g.lineTo(6, 5); g.closePath(); g.fill(); g.stroke();
+          g.fillStyle = '#bfe8ff'; g.beginPath(); g.moveTo(-14, 0); g.lineTo(-22, -5); g.lineTo(-18, 0); g.lineTo(-22, 5); g.closePath(); g.fill();
+          g.restore();
+        } else if (s.type === 'fireball') {
+          var fade = clamp(s.life * 4, 0, 1);
+          g.save(); g.globalAlpha = fade;
+          var fg2 = g.createRadialGradient(s.x, s.y, 2, s.x, s.y, s.r * 1.7);
+          fg2.addColorStop(0, 'rgba(255,250,220,.95)'); fg2.addColorStop(0.4, 'rgba(255,190,60,.9)'); fg2.addColorStop(0.8, 'rgba(255,110,40,.5)'); fg2.addColorStop(1, 'rgba(255,90,30,0)');
+          g.fillStyle = fg2; circle(g, s.x, s.y, s.r * 1.7); g.fill();
+          g.fillStyle = 'rgba(255,150,60,.5)';
+          ellipse(g, s.x - Math.sign(s.vx) * s.r * 1.1, s.y + 3, s.r * 1.2, s.r * 0.5, 0); g.fill();
+          g.fillStyle = '#fff6c8'; circle(g, s.x, s.y, s.r * 0.45); g.fill();
+          g.restore();
+        }
+      }
     }
 
     /* ── 경비병 ───────────────────────────────────── */
@@ -4415,6 +5395,9 @@
       if (G.state === 'playing') update(dt);
       else if (G.state === 'clear') updateClear(dt);
       else if (G.state === 'over') { if (G.bannerT > 0) { G.bannerT -= dt; if (G.bannerT <= 0) hideBanner(); } updateFx(dt); }
+      /* dp4: 철문 열림 애니메이션 (잠김 0 ↔ 열림 1) */
+      G.exitAnim += ((G.exitLocked ? 0 : 1) - G.exitAnim) * Math.min(1, dt * 5.5);
+      if (!G.exitLocked && G.exitAnim > 0.997) G.exitAnim = 1;
       render();
       G.rafId = window.requestAnimationFrame(frame);
     }
@@ -4519,6 +5502,7 @@
     G.solids = STAGES[0].grounds.map(function (gseg) { return { x: gseg[0], y: FLOOR_Y, w: gseg[1] - gseg[0], h: 60, type: 'ground' }; });
     G.player = { px: 70, py: FLOOR_Y, vx: 0, vy: 0, dir: 1, onGround: true, ground: null, invuln: 99, hanging: false, climb: null, onLadder: null, block: false, attackT: 0, runT: 0, blinkT: 2, squash: 0, hurtT: 0, jumpBuf: 0, coyote: 0, hangCd: 0, attackCd: 0, attackHit: false, jumping: false, safe: { x: 70, y: FLOOR_Y } };
     G.gates = []; G.switches = []; G.potions = []; G.guards = []; G.spikes = []; G.boss = null; G.bossShots = [];
+    G.darts = []; G.rocks = []; G.fireballs = []; G.trapShots = []; G.exitLocked = false; G.exitAnim = 1; G.exitHintT = 0;
     G.elixirs = []; G.gems = []; G.ladders = []; G.springs = []; G.movers = []; G.blades = []; G.chains = {};
     G.timeLeft = STAGES[0].time;
     G.hp = START_HP; G.maxHp = MAX_HP;
@@ -4556,7 +5540,11 @@
           spikes: G.spikes.map(function (sp) { var rem = 0; if (sp.type === 'pulse') { var ph = ((G.ambT + sp.phase) % 2.8); rem = ph < 1.0 ? 1.0 - ph : 2.8 - ph; } return { x: sp.x, y: sp.y, w: sp.w, type: sp.type, up: sp.up, rem: +rem.toFixed(2) }; }),
           crumbles: G.solids.filter(function (s) { return s.type === 'crumble'; }).map(function (s) { return { x: s.x, y: s.y, w: s.w, active: s.active, shake: +s.shake.toFixed(2), respawnT: +s.respawnT.toFixed(2), chain: s.chain || null, order: s.order, chainDelay: +s.chainDelay.toFixed(2) }; }),
           chains: Object.keys(G.chains).map(function (k) { return { id: k, triggered: G.chains[k].triggered }; }),
-          exit: G.level ? G.level.exit : null
+          darts: G.darts.map(function (d) { return { x: d.x, y: d.y, dir: d.dir, interval: d.interval, timer: +d.timer.toFixed(2), tele: !!d.tele }; }),
+          rocks: G.rocks.map(function (r) { return { x: r.x, y: r.y, floorY: r.floorY, state: r.state, ry: +r.ry.toFixed(1) }; }),
+          fireballs: G.fireballs.map(function (f) { return { x: f.x, y: f.y, dir: f.dir, interval: f.interval, timer: +f.timer.toFixed(2), tele: !!f.tele }; }),
+          trapShots: G.trapShots.map(function (s) { return { type: s.type, x: Math.round(s.x), y: Math.round(s.y), vx: Math.round(s.vx || 0), life: +s.life.toFixed(2) }; }),
+          exit: G.level && G.level.exit ? { x: G.level.exit.x, y: G.level.exit.y, w: G.level.exit.w, h: G.level.exit.h, floor: Math.round((FLOOR_Y - G.level.exit.y) / 128) + 1, locked: !!G.exitLocked, anim: +G.exitAnim.toFixed(2) } : null
         };
       },
       start: startGame,
@@ -4571,11 +5559,13 @@
       saveState: function () { return getSaveState(); },
       loadSave: function (sv) { return loadSaveState(sv); },
       setBossHp: function (n) { if (G.boss) { G.boss.hp = clamp(Math.round(Number(n) || 0), 1, G.boss.maxHp); if (G.boss.maxPhase > 1) G.boss.phase = G.boss.hp > (G.boss.maxHp * 2 / 3) ? 1 : (G.boss.hp > (G.boss.maxHp / 3) ? 2 : 3); } },
+      /* 테스트용: 보스를 깨운 뒤 마지막 일격을 넣어 격파 연출·철문 열림을 확인한다 */
+      killBoss: function () { if (!G.boss) return false; G.boss.state = 'idle'; G.boss.invuln = 0; G.boss.hitCd = 0; G.boss.hp = 1; hitBoss(); return true; },
       wakeBoss: function () { if (G.boss && G.boss.state === 'sleep') { var p = G.player; p.px = clamp(G.boss.x - 320, 20, G.level.w - 40); p.py = G.boss.y; p.onGround = true; } },
       setStage: function (i) { if (G.state === 'playing' || G.state === 'clear' || G.state === 'over') { G.failed = false; G.state = 'playing'; overlayHide(); loadStage(clamp(i | 0, 0, STAGES.length - 1)); } },
       camera: function (x) { G.camX = clamp(x, 0, Math.max(0, G.level.w - W)); },
       stageInfo: function () {
-        return STAGES.map(function (s) { return { name: s.name, w: s.w, time: s.time, theme: s.theme, boss: s.boss || null, guards: s.guards.length, plats: (s.plats || []).length, switches: s.switches.length, gates: s.gates.length, potions: s.potions.length, ladders: (s.ladders || []).length, springs: (s.springs || []).length, movers: (s.movers || []).length, blades: (s.blades || []).length, gems: (s.gems || []).length, elixirs: (s.elixirs || []).length, floors: s.floors, grounds: s.grounds, platsDef: s.plats, laddersDef: s.ladders, springsDef: s.springs, moversDef: s.movers, bladesDef: s.blades, spikesDef: s.spikes, gatesDef: s.gates, switchesDef: s.switches, exit: s.exit, start: s.start }; });
+        return STAGES.map(function (s) { return { name: s.name, w: s.w, time: s.time, theme: s.theme, boss: s.boss || null, guards: s.guards.length, plats: (s.plats || []).length, switches: s.switches.length, gates: s.gates.length, potions: s.potions.length, ladders: (s.ladders || []).length, springs: (s.springs || []).length, movers: (s.movers || []).length, blades: (s.blades || []).length, gems: (s.gems || []).length, elixirs: (s.elixirs || []).length, darts: (s.darts || []).length, rocks: (s.rocks || []).length, fireballs: (s.fireballs || []).length, floors: s.floors, grounds: s.grounds, platsDef: s.plats, laddersDef: s.ladders, springsDef: s.springs, moversDef: s.movers, bladesDef: s.blades, spikesDef: s.spikes, gatesDef: s.gates, switchesDef: s.switches, dartsDef: s.darts || [], rocksDef: s.rocks || [], fireballsDef: s.fireballs || [], exit: s.exit, start: s.start }; });
       }
     };
 
