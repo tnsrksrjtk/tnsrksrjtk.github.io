@@ -143,13 +143,22 @@
           '.fs-fight-title{font-size:14.5px;font-weight:900;color:#fff;letter-spacing:-.01em}' +
           '.fs-fight-status{font-size:15px;font-weight:900;color:#86efac}' +
           '.fs-fight-status.pull{color:#ff9db0}' +
-          '.fs-fight-row{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;color:#cfe0ff}' +
+          /* 2026-12-24 fi2: 끌어올리기·줄 장력 게이지를 물 화면 위쪽 가운데 슬림 반투명 HUD로 이동 */
+          '.fs-stage-wrap{container-type:inline-size}' +
+          '.fs-gauge-hud{position:absolute;top:1.6%;left:50%;transform:translateX(-50%);width:min(34%,330px);box-sizing:border-box;z-index:8;display:flex;flex-direction:column;gap:clamp(2px,1.1cqw,6px);padding:clamp(3px,1.1cqw,8px) clamp(5px,1.4cqw,11px);background:rgba(9,15,45,.62);border:1.5px solid rgba(255,226,122,.6);border-radius:12px;color:#fff;pointer-events:none;box-shadow:0 4px 12px rgba(6,10,36,.32);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}' +
+          '.fs-gauge-hud[hidden]{display:none}' +
+          '.fs-fight-row,.fs-gauge-row{display:flex;align-items:center;gap:clamp(4px,1.2cqw,8px);font-weight:800;color:#cfe0ff}' +
+          '.fs-gauge-row{font-size:clamp(9px,3.05cqw,12.5px);line-height:1.05}' +
+          '.fs-fight-row{font-size:12.5px}' +
           '.fs-fight-row .fs-flbl{flex:none;width:64px}' +
-          '.fs-fight-bar{flex:1 1 auto;height:15px;border-radius:99px;background:#0a1030;border:1.5px solid #7df3ff;overflow:hidden}' +
+          '.fs-gauge-row .fs-flbl{flex:none;white-space:nowrap}' +
+          '.fs-fight-bar{flex:1 1 auto;height:clamp(6px,1.8cqw,13px);border-radius:99px;background:#0a1030;border:1.5px solid #7df3ff;overflow:hidden}' +
+          '.fs-gauge-row .fs-fight-bar{min-width:0}' +
           '.fs-fight-bar.tension{border-color:#ffb4c0}' +
           '.fs-fight-bar i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#35a8ef,#4be08a)}' +
           '.fs-fight-bar.tension i{background:linear-gradient(90deg,#4be08a,#ffe27a 55%,#ff7a5c 85%,#ff3b5c)}' +
           '.fs-fight-row b{flex:none;width:44px;text-align:right;font-family:var(--mono);font-size:12.5px;color:#fff}' +
+          '.fs-gauge-row b{flex:none;min-width:2.8em;text-align:right;font-family:var(--mono);font-size:1em;color:#fff}' +
           '.fs-fight-tip{margin:0;font-size:11.5px;font-weight:800;color:#ffe9a8;line-height:1.45;word-break:keep-all}' +
           '@media (min-width:860px){body.in-game .fs-root > .fs-fight{grid-column:2;grid-row:2;max-width:none;width:100%}}' +
         '</style>' +
@@ -169,6 +178,10 @@
           '<div class="fs-root">' +
             '<div class="fs-stage-wrap">' +
               '<canvas class="fs-canvas" id="fs-canvas" width="960" height="600" role="img" aria-label="동구 월척 낚시 게임 화면"></canvas>' +
+              '<div class="fs-gauge-hud" id="fs-gauge-hud" hidden>' +
+                '<div class="fs-gauge-row"><span class="fs-flbl">끌어올리기</span><div class="fs-fight-bar"><i id="fs-distfill"></i></div><b id="fs-distpct">0%</b></div>' +
+                '<div class="fs-gauge-row"><span class="fs-flbl">줄 장력</span><div class="fs-fight-bar tension"><i id="fs-tensionfill"></i></div><b id="fs-tensionpct">0%</b></div>' +
+              '</div>' +
               '<div class="ac-banner" id="fs-banner" aria-live="polite"></div>' +
               '<div class="fs-dex" id="fs-dex" hidden>' +
                 '<div class="fs-dex-head"><h3>📖 물고기 도감</h3><button class="btn fs-dex-close" type="button" id="fs-dex-close">닫기 ✕</button></div>' +
@@ -186,8 +199,6 @@
             '</div>' +
             '<div class="fs-fight" id="fs-fight" hidden>' +
               '<div class="fs-fight-head"><b class="fs-fight-title" id="fs-fight-title">🎣 물고기가 걸렸다!</b><span class="fs-fight-status" id="fs-fight-status">▶ 지금 감으세요!</span></div>' +
-              '<div class="fs-fight-row"><span class="fs-flbl">끌어올리기</span><div class="fs-fight-bar"><i id="fs-distfill"></i></div><b id="fs-distpct">0%</b></div>' +
-              '<div class="fs-fight-row"><span class="fs-flbl">줄 장력</span><div class="fs-fight-bar tension"><i id="fs-tensionfill"></i></div><b id="fs-tensionpct">0%</b></div>' +
               '<p class="fs-fight-tip" id="fs-fight-tip">누르고 있으면 감기 · 🐟 버티는 중(빨강)엔 손을 놓아 장력 회복!</p>' +
             '</div>' +
             '<div class="fs-controls">' +
@@ -220,6 +231,7 @@
       var shopBoatsEl = $('fs-shop-boats');
       var shopItemsEl = $('fs-shop-items');
       var fightEl = $('fs-fight');
+      var gaugeHudEl = $('fs-gauge-hud');
       var fightTitleEl = $('fs-fight-title');
       var fightStatusEl = $('fs-fight-status');
       var distFillEl = $('fs-distfill');
@@ -314,11 +326,11 @@
       function updateFightDom() {
         var show = (state === 'fight' && !!fight && !!fish);
         if (!show) {
-          if (lastFight.show) { fightEl.hidden = true; lastFight.show = false; }
+          if (lastFight.show) { fightEl.hidden = true; gaugeHudEl.hidden = true; lastFight.show = false; }
           return;
         }
         if (!lastFight.show) {
-          fightEl.hidden = false; lastFight.show = true;
+          fightEl.hidden = false; gaugeHudEl.hidden = false; lastFight.show = true;
           lastFight.status = ''; lastFight.title = ''; lastFight.dist = -1; lastFight.ten = -1; lastFight.tip = '';
         }
         var f = fight;
@@ -2252,7 +2264,7 @@
         ctx.font = '900 28px ' + SANS;
         var tw = ctx.measureText(txt).width;
         var cx = clamp(bobber.tx, 24 + tw / 2 + 20, W - 24 - tw / 2 - 20);
-        var cy = Math.max(64, bobber.ty - 106);
+        var cy = Math.max(150, bobber.ty - 106);   // 2026-12-24 fi2: 위쪽 게이지 HUD와 겹치지 않게 최소 높이 확보
         rr(ctx, cx - tw / 2 - 22, cy - 27, tw + 44, 54, 27);
         ctx.fillStyle = pulling ? 'rgba(120,10,34,.94)' : 'rgba(8,44,28,.94)';
         ctx.fill();
