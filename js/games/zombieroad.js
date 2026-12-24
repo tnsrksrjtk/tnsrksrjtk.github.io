@@ -1,4 +1,5 @@
 /* 동구 아케이드 — 게임 29: 🧟 동구 좀비 로드 (차고 업그레이드 · 11종 차량 · 무기 5종 · 좀비 돌파) */
+/* zr15 (2026-12-24): 미보유(코인 부족) 아이템 클릭 시 정비소 프리뷰에 장착 모습 미리보기 + '미리보기' 배지 */
 (function () {
   'use strict';
 
@@ -41,6 +42,10 @@
       '.zr-glast[hidden]{display:none}',
       '.zr-gpause{display:none;font-size:11px;font-weight:900;color:#2a1502;background:linear-gradient(180deg,#fff3a8,#ffc83d);border:1.5px solid #fff8d0;border-radius:999px;padding:2px 8px;white-space:nowrap}',
       '.zr-root.is-garage.is-paused .zr-gpause{display:inline-block}',
+      '.zr-gprev{position:absolute;left:50%;top:44px;transform:translateX(-50%);z-index:10;pointer-events:none;display:inline-block;',
+      '  max-width:92%;overflow:hidden;text-overflow:ellipsis;padding:2px 10px;border-radius:999px;background:linear-gradient(180deg,#f0c6ff,#c79bff);border:1.5px solid #fff;color:#1a0838;',
+      '  font-size:10.5px;font-weight:900;line-height:1.35;white-space:nowrap;box-shadow:0 2px 0 #4a2a7a,0 0 14px rgba(200,150,255,.55)}',
+      '.zr-gprev[hidden]{display:none}',
       '.zr-stages{display:flex;gap:3px;flex:1 1 auto;justify-content:center;min-width:0}',
       '.zr-stagebtn{flex:0 1 auto;min-width:0;min-height:28px;border-radius:8px;font-size:9.5px;font-weight:900;padding:2px 7px;line-height:1.12;cursor:pointer;',
       '  border:2px solid #253066;background:#eef1ff;color:#1c2258;box-shadow:0 2px 0 #10174d;white-space:nowrap}',
@@ -282,6 +287,7 @@
       '  .zr-stages{order:4;flex:1 0 100%;gap:4px;padding-top:1px}',
       '  .zr-stagebtn{flex:1 1 0;font-size:8.5px;padding:2px 1px;min-height:27px;border-radius:7px}',
       '  .zr-wallet{order:2;font-size:10.5px;padding:2px 6px}',
+      '  .zr-gprev{top:auto;bottom:5px;font-size:9px;padding:1px 8px}',
       '  .zr-ending{padding:3px}',
       '  .zr-ending-card{width:100%;padding:4px 6px 4px;border-radius:12px;border-width:2px}',
       '  .zr-end-top{font-size:8px;padding:1px 7px;margin-bottom:1px}',
@@ -1685,7 +1691,7 @@
     hitStop: 0, combo: 0, comboT: 0, comboBest: 0, comboPop: 0, skids: [],
     time: 0, lastTs: 0, rafId: 0,
     bannerTimer: 0, resetArmAt: 0, hudT: 0,
-    activeTab: 'garage', turretAng: 0, aimWorld: 0, fireFlash: 0, flameOn: false, spawnBanner: 0,
+    activeTab: 'garage', preview: null, turretAng: 0, aimWorld: 0, fireFlash: 0, flameOn: false, spawnBanner: 0,
     bossRef: null, showBossBar: false,
     weatherId: 'day', obstacles: [], lightFlash: 0, lightT: 2.5, beatBest: false, ammoEmptyShown: false,
     autoShopTimer: 0, lastRun: null, endingActive: false, endingPending: null, endDelay: 0, endFxT: 0
@@ -1719,6 +1725,7 @@
             '<canvas class="zr-canvas" id="zr-canvas" width="960" height="540" role="img" aria-label="동구 좀비 로드 게임 화면"></canvas>' +
             '<div class="zr-banner" id="zr-banner" aria-live="polite"></div>' +
             '<div class="zr-wxbadge" id="zr-wx"><span id="zr-wx-i">☀️</span><b id="zr-wx-n">황폐한 낮</b></div>' +
+            '<div class="zr-gprev" id="zr-gprev" hidden>👀 미리보기</div>' +
             '<div class="zr-gtop" id="zr-gtop">' +
               '<span class="zr-gtitle">🔧 동구 정비소</span>' +
               '<span class="zr-gday" id="zr-gday">📅 DAY 1</span>' +
@@ -1809,6 +1816,7 @@
     els.wx = root.querySelector('#zr-wx');
     els.wxi = root.querySelector('#zr-wx-i');
     els.wxn = root.querySelector('#zr-wx-n');
+    els.gprev = root.querySelector('#zr-gprev');
     els.gcar = root.querySelector('#zr-gcar');
     els.gday = root.querySelector('#zr-gday');
     els.glast = root.querySelector('#zr-glast');
@@ -1919,7 +1927,7 @@
     var eqId = isPaint ? save.paint : save.decal;
     var owned = list.indexOf(id) >= 0, eq = eqId === id;
     var cost = def.cost || 0;
-    var cls = 'zr-livcard' + (eq ? ' is-eq' : '') + (owned && !eq ? ' is-owned' : '') + (!owned ? ' is-locked' : '');
+    var cls = 'zr-livcard' + (eq ? ' is-eq' : '') + (owned && !eq ? ' is-owned' : '') + (!owned ? ' is-locked' : '') + (isPreviewing(kind, id) ? ' is-view' : '');
     var tagTxt = eq ? '장착 중 ✓' : (owned ? '보유' : (cost <= 0 ? '무료' : '🪙 ' + fmtNum(cost)));
     var act = isPaint ? 'paint' : 'decal';
     var maybeBig = (cost <= 0 || owned) ? '' : (save.coins < cost ? '<span class="zr-tc-tag is-nocoin">🪙 ' + fmtNum(cost - save.coins) + ' 더 필요</span>' : '<span class="zr-tc-tag is-buy">구매 가능 ✓</span>');
@@ -1941,7 +1949,7 @@
     var v = VEHICLES[carId];
     var owned = save.owned.indexOf(carId) >= 0;
     var sel = save.car === carId;
-    var cls = 'zr-car' + (sel ? ' is-sel' : '') + (owned ? ' is-owned' : '') + (!owned ? ' is-locked' : '') + (!owned ? ' is-next' : '');
+    var cls = 'zr-car' + (sel ? ' is-sel' : '') + (owned ? ' is-owned' : '') + (!owned ? ' is-locked' : '') + (!owned ? ' is-next' : '') + (isPreviewing('car', carId) ? ' is-view' : '');
     var tag;
     if (sel) tag = '선택 중';
     else if (owned) tag = '보유';
@@ -1991,7 +1999,7 @@
     var armorLook = isArmor || p.id === 'armor';
     var kind = isArmor ? 'armor' : 'part';
     var buyAct = isArmor ? 'buyArmor' : 'buyPart';
-    var cls = 'zr-tcard' + (sel ? ' is-sel' : '') + (owned && !sel ? ' is-owned' : '') + ((next || t > lvl) ? ' is-next' : '');
+    var cls = 'zr-tcard' + (sel ? ' is-sel' : '') + (owned && !sel ? ' is-owned' : '') + ((next || t > lvl) ? ' is-next' : '') + (isPreviewing(kind, p.id, t) ? ' is-view' : '');
     var foot;
     if (sel) {
       foot = '<button type="button" class="zr-buy on" disabled>' + (armorLook && t === 0 ? '미장착 (기본)' : '장착 중 ✓') + '</button>';
@@ -2061,7 +2069,7 @@
     var unlocked = weaponUnlocked(wid);
     var maxLvl = weaponMaxLvl(wid);
     var maxed = owned && ws.lvl >= maxLvl;
-    var cls = 'zr-tcard' + (eq ? ' is-sel' : '') + (owned && !eq ? ' is-owned' : '') + (!owned ? ' is-next' : '');
+    var cls = 'zr-tcard' + (eq ? ' is-sel' : '') + (owned && !eq ? ' is-owned' : '') + (!owned ? ' is-next' : '') + (isPreviewing('weapon', wid) ? ' is-view' : '');
     var foot, tip;
     if (!owned) {
       if (!unlocked) {
@@ -2139,6 +2147,11 @@
     else if (S.activeTab === 'livery') els.tabbody.innerHTML = renderLiveryTab();
     else els.tabbody.innerHTML = renderPartTab(S.activeTab);
     if (els.go) els.go.textContent = paused ? '▶ 계속 출발!' : '▶ 출발!';
+    if (els.gprev) {
+      var pvNow = previewSave();
+      els.gprev.hidden = !pvNow;
+      els.gprev.textContent = pvNow ? previewBadgeText() : '';
+    }
     if (els.gcar) { var gv = VEHICLES[save.car] || VEHICLES.compact; els.gcar.textContent = gv.emoji + ' ' + gv.name; }
     if (els.gday) els.gday.textContent = '📅 DAY ' + ((save.day || 0) + 1);
     if (els.glast) {
@@ -2238,6 +2251,7 @@
     S.stats = getStats();
     S.mode = 'garage';
     S.shopPaused = false;
+    S.preview = null;
     S.weatherId = weatherForDay((save.day || 0) + 1, save.stage);
     S.zombies = [];
     S.projectiles = [];
@@ -2278,6 +2292,61 @@
     hideEnding();
   }
 
+  /* ── zr15: 미보유 아이템 미리보기 ─────────────────────────────────────
+     아직 사지 않은(코인 부족 포함) 차량·부품·무기·도색·문양 카드를 누르면
+     위 정비소 프리뷰 화면에 그 아이템을 임시로 장착한 모습을 보여준다.
+     · 실제 save(coins/owned/equipped)는 절대 건드리지 않는다 — 구매 성공 때만 바뀐다.
+     · 출격(startRun)·계속 출발(resumeRun)·탭 이동·정비소 복귀(resetIdleCar) 때 preview를 지운다. */
+  function clearPreview() { if (S.preview) S.preview = null; }
+  function setPreview(kind, id, tier) { S.preview = { kind: kind, id: id, tier: (tier == null ? null : tier) }; }
+  function isPreviewing(kind, id, tier) {
+    var p = S.preview;
+    if (!p || p.kind !== kind || p.id !== id) return false;
+    if (kind === 'part' || kind === 'armor') return (p.tier == null ? null : p.tier) === (tier == null ? null : tier);
+    return true;
+  }
+  function previewSave() {
+    var sv = S.preview;
+    if (!sv || !S.mounted) return null;
+    if (!(S.mode === 'garage' || (S.mode === 'running' && S.shopPaused))) return null;
+    var pv = {
+      car: save.car, owned: save.owned,
+      parts: Object.assign({}, save.parts || {}),
+      armorParts: Object.assign({ front: 0, side: 0, rear: 0 }, save.armorParts || {}),
+      weapon: save.weapon, weapons: save.weapons, paint: save.paint, decal: save.decal
+    };
+    if (sv.kind === 'car' && VEHICLES[sv.id]) { pv.car = sv.id; pv.owned = save.owned.concat([sv.id]); }
+    else if (sv.kind === 'weapon' && WEAPONS[sv.id]) {
+      pv.weapons = Object.assign({}, save.weapons);
+      var ws0 = save.weapons[sv.id] || { owned: false, lvl: 0 };
+      pv.weapons[sv.id] = { owned: true, lvl: Math.max(1, ws0.lvl || 1) };
+      pv.weapon = sv.id;
+    }
+    else if (sv.kind === 'paint' && PAINTS[sv.id] && sv.id !== 'ghost') { pv.paint = sv.id; }
+    else if (sv.kind === 'decal' && DECALS[sv.id]) { pv.decal = sv.id; }
+    else if (sv.kind === 'part' && PART_TIERS[sv.id]) { pv.parts[sv.id] = clamp(Math.floor(Number(sv.tier) || 0), 0, PART_MAX); }
+    else if (sv.kind === 'armor' && ARMOR_TIERS[sv.id]) { pv.armorParts[sv.id] = clamp(Math.floor(Number(sv.tier) || 0), 0, PART_MAX); }
+    else return null;
+    return pv;
+  }
+  function previewBadgeText() {
+    var p = S.preview;
+    if (!p) return '';
+    var name = '', cost = 0;
+    if (p.kind === 'car' && VEHICLES[p.id]) { name = VEHICLES[p.id].name; cost = VEHICLES[p.id].cost || 0; }
+    else if (p.kind === 'weapon' && WEAPONS[p.id]) { name = WEAPONS[p.id].name; cost = WEAPONS[p.id].cost || 0; }
+    else if (p.kind === 'paint' && PAINTS[p.id]) { name = PAINTS[p.id].name; cost = PAINTS[p.id].cost || 0; }
+    else if (p.kind === 'decal' && DECALS[p.id]) { name = DECALS[p.id].name; cost = DECALS[p.id].cost || 0; }
+    else if (p.kind === 'part' || p.kind === 'armor') {
+      var isArm = p.kind === 'armor';
+      var tiers = (isArm ? ARMOR_TIERS : PART_TIERS)[p.id] || [];
+      var T = tiers[p.tier] || {};
+      name = T.name || '';
+      if (p.tier > 0) cost = isArm ? (ARMOR_COSTS[p.tier - 1] || 0) : (PART_COSTS[p.tier - 1] || 0);
+    }
+    return '👀 미리보기 · ' + name + (cost > 0 ? ' · 🪙 ' + fmtNum(cost) : '');
+  }
+
   function startRun() {
     if (!S.mounted) return;
     clearTimeout(S.autoShopTimer); S.autoShopTimer = 0;
@@ -2286,6 +2355,7 @@
     S.stats = getStats();
     S.mode = 'running';
     S.shopPaused = false;
+    S.preview = null;
     S.time = 0;
     S.weatherId = weatherForDay(save.day, ST.idx);
     S.lightFlash = 0; S.lightT = 2 + Math.random() * 3;
@@ -2348,6 +2418,7 @@
     S.run.maxDist = distM;
     S.mode = 'ended';
     S.shopPaused = false;
+    S.preview = null;
     S.stats = getStats();
     ZRAudio.stopRun();
 
@@ -2551,6 +2622,7 @@
     if (!S.mounted) return;
     var changed = tab && tab !== S.activeTab;
     if (tab) S.activeTab = normTab(tab);
+    S.preview = null;
     if (S.mode === 'running') {
       pauseDrivingForShop();
       SND.play('click');
@@ -2579,6 +2651,7 @@
   function resumeRun() {
     if (S.mode !== 'running' || !S.shopPaused) return;
     S.shopPaused = false;
+    S.preview = null;
     keys.gas = keys.brake = keys.boost = keys.fire = keys.jump = false;
     touch.gas = touch.brake = touch.boost = touch.fire = touch.jump = false;
     clearDownButtons();
@@ -2617,7 +2690,8 @@
     if (action === 'carClick') {
       if (!VEHICLES[id]) return;
       if (save.owned.indexOf(id) >= 0) {
-        if (save.car === id) { SND.play('click'); return; }
+        clearPreview();
+        if (save.car === id) { SND.play('click'); renderPanel(); return; }
         doAction('selcar', id);
       } else {
         doAction('buycar', id);
@@ -2629,9 +2703,10 @@
       if (!wc) return;
       var wcs = save.weapons[id];
       if (!wcs.owned) { doAction('buyWeapon', id); return; }
+      clearPreview();
       if (save.weapon !== id) { doAction('eqWeapon', id); return; }
       if (wcs.lvl < weaponMaxLvl(id)) { doAction('upWeapon', id); return; }
-      SND.play('click');
+      SND.play('click'); renderPanel();
       return;
     }
     if (action === 'buycar') {
@@ -2639,8 +2714,9 @@
       if (!v || save.owned.indexOf(id) >= 0) return;
       var idx = vehIdx(id);
       if (idx < 0) return;
-      if (!vehUnlocked(id)) { SND.play('wrong'); renderPanel(); showBanner('이전 차량을 먼저 해금하세요!', 'bad', 1300); return; }
-      if (save.coins < v.cost) { SND.play('wrong'); renderPanel(); showBanner(shortText(v.cost), 'bad', 2000); return; }
+      if (!vehUnlocked(id)) { setPreview('car', id); SND.play('click'); renderPanel(); showBanner('이전 차량을 먼저 해금하세요!', 'bad', 1300); return; }
+      if (save.coins < v.cost) { setPreview('car', id); SND.play('click'); renderPanel(); showBanner(shortText(v.cost), 'bad', 2000); return; }
+      clearPreview();
       save.coins -= v.cost;
       save.owned.push(id);
       save.car = id;
@@ -2654,6 +2730,7 @@
     }
     if (action === 'selcar') {
       if (!VEHICLES[id] || save.owned.indexOf(id) < 0) return;
+      clearPreview();
       save.car = id; saveGame(); SND.play('select');
       if (S.mode === 'garage') resetIdleCar();
       else if (S.mode === 'running') reseatCarForLoadout();
@@ -2670,7 +2747,8 @@
       var wantT = (tier != null && isFinite(Number(tier))) ? clamp(Math.floor(Number(tier) || 0), 1, PART_MAX) : lvl + 1;
       if (wantT <= lvl) return;
       var cost = PART_COSTS[wantT - 1];
-      if (save.coins < cost) { SND.play('wrong'); renderPanel(); showBanner(shortText(cost), 'bad', 2000); return; }
+      if (save.coins < cost) { setPreview('part', id, wantT); SND.play('click'); renderPanel(); showBanner(shortText(cost), 'bad', 2000); return; }
+      clearPreview();
       save.coins -= cost;
       save.parts[id] = wantT;
       saveGame();
@@ -2685,10 +2763,11 @@
       if (!PAINTS[id] || id === 'ghost') return;
       var pcost = PAINTS[id].cost || 0;
       if (save.paints.indexOf(id) < 0) {
-        if (save.coins < pcost) { SND.play('wrong'); showBanner(shortText(pcost), 'bad', 1900); return; }
+        if (save.coins < pcost) { setPreview('paint', id); SND.play('click'); renderPanel(); showBanner(shortText(pcost), 'bad', 1900); return; }
         save.coins -= pcost; save.paints.push(id); SND.play('upgrade');
         showBanner('🎨 ' + PAINTS[id].name + ' 도색 구매·장착!', 'good', 1400);
       } else { SND.play('click'); }
+      clearPreview();
       save.paint = id; saveGame(); renderPanel(); updateHud();
       return;
     }
@@ -2696,10 +2775,11 @@
       if (!DECALS[id]) return;
       var dcost = DECALS[id].cost || 0;
       if (save.decals.indexOf(id) < 0) {
-        if (save.coins < dcost) { SND.play('wrong'); showBanner(shortText(dcost), 'bad', 1900); return; }
+        if (save.coins < dcost) { setPreview('decal', id); SND.play('click'); renderPanel(); showBanner(shortText(dcost), 'bad', 1900); return; }
         save.coins -= dcost; save.decals.push(id); SND.play('upgrade');
         showBanner('✨ ' + DECALS[id].name + ' 문양 구매·장착!', 'good', 1400);
       } else { SND.play('click'); }
+      clearPreview();
       save.decal = id; saveGame(); renderPanel(); updateHud();
       return;
     }
@@ -2713,7 +2793,8 @@
       var awant = (tier != null && isFinite(Number(tier))) ? clamp(Math.floor(Number(tier) || 0), 1, PART_MAX) : alvl + 1;
       if (awant <= alvl) return;
       var acost = ARMOR_COSTS[awant - 1];
-      if (save.coins < acost) { SND.play('wrong'); renderPanel(); showBanner(shortText(acost), 'bad', 2000); return; }
+      if (save.coins < acost) { setPreview('armor', id, awant); SND.play('click'); renderPanel(); showBanner(shortText(acost), 'bad', 2000); return; }
+      clearPreview();
       save.coins -= acost;
       save.armorParts[id] = awant;
       saveGame();
@@ -2753,8 +2834,9 @@
       var w = WEAPONS[id]; if (!w) return;
       var ws = save.weapons[id];
       if (ws.owned) return;
-      if (!weaponUnlocked(id)) { SND.play('wrong'); renderPanel(); showBanner('이전 무기를 먼저 해금하세요!', 'bad', 1300); return; }
-      if (save.coins < w.cost) { SND.play('wrong'); renderPanel(); showBanner(shortText(w.cost), 'bad', 2000); return; }
+      if (!weaponUnlocked(id)) { setPreview('weapon', id); SND.play('click'); renderPanel(); showBanner('이전 무기를 먼저 해금하세요!', 'bad', 1300); return; }
+      if (save.coins < w.cost) { setPreview('weapon', id); SND.play('click'); renderPanel(); showBanner(shortText(w.cost), 'bad', 2000); return; }
+      clearPreview();
       save.coins -= w.cost;
       ws.owned = true; ws.lvl = 1;
       save.weapon = id;
@@ -2766,6 +2848,7 @@
     }
     if (action === 'eqWeapon') {
       if (!WEAPONS[id] || !save.weapons[id].owned) return;
+      clearPreview();
       save.weapon = id; saveGame(); SND.play('select');
       syncCarWeapon();
       renderPanel(); updateHud();
@@ -2775,6 +2858,7 @@
       var ww = WEAPONS[id]; if (!ww) return;
       var ww2 = save.weapons[id];
       if (!ww2.owned || ww2.lvl >= weaponMaxLvl(id)) return;
+      clearPreview();
       var uc = weaponUpgradeCost(id, ww2.lvl + 1);
       if (save.coins < uc) { SND.play('wrong'); renderPanel(); showBanner(shortText(uc), 'bad', 2000); return; }
       save.coins -= uc;
@@ -2794,6 +2878,7 @@
         return;
       }
       S.resetArmAt = 0;
+      clearPreview();
       save = defaultSave();
       try { Arcade.storage.set(BEST_KEY, 0); } catch (e) {}
       saveGame();
@@ -7944,7 +8029,7 @@
   }
 
   function drawGarageScene(ctx, t) {
-    var pvG = null;   /* 카드 미리보기 제거: 정비소는 항상 실제 보유 상태로 표시 */
+    var pvG = previewSave();   /* zr15: 미보유 아이템 미리보기 중이면 그 아이템을 장착한 프리뷰 세이브로 그린다 */
     SAVE_OVERRIDE = pvG;
     var st = pvG ? getStats(pvG) : getStats();
     var v = st.v;
@@ -9238,6 +9323,7 @@
       var tab = normTab(btn.getAttribute('data-tab') || 'garage');
       if (S.mode === 'running') { openShop(tab); return; }
       S.activeTab = tab;
+      S.preview = null;
       SND.play('click');
       renderPanel();
       try { if (els.tabbody) els.tabbody.scrollTop = 0; } catch (err) {}
@@ -9367,7 +9453,7 @@
           bottomShown: !!(els.bottom && getComputedStyle(els.bottom).display !== 'none'), sheetShown: !!(els.gsheet && getComputedStyle(els.gsheet).display !== 'none'),
           perf: els.perf ? Array.prototype.map.call(els.perf.querySelectorAll('.zr-stat'), function (el) { return el.textContent; }) : [],
           stage: save.stage, save: JSON.parse(JSON.stringify(save)),
-          previewCar: save.car,
+          previewCar: (function () { var pv = previewSave(); return pv ? pv.car : save.car; })(),
           endingActive: !!S.endingActive,
           car: c ? { x: c.x, y: c.y, vx: c.vx, vy: c.vy, ang: c.ang, av: c.av, fuel: c.fuel, hp: c.hp, boost: c.boost, onGround: c.onGround, airTime: c.airTime, stuckT: c.stuckT, boosting: c.boosting, layer: c.curLayer || 0, ammo: c.ammo, ammoMax: c.ammoMax, jumpCd: c.jumpCd || 0, jumped: !!c.jumped,
             armorDur: c.armorDur ? Object.assign({}, c.armorDur) : null, armorLv: c.armorLv ? Object.assign({}, c.armorLv) : null, bodyHits: c.bodyHits || 0 } : null,
@@ -9409,7 +9495,7 @@
             confetti: els.confetti ? els.confetti.querySelectorAll('i').length : 0,
             pending: !!S.endingPending
           },
-          preview: { shown: false, text: '', garageCar: S.car && S.stats ? (S.stats.v ? S.stats.v.id : '') : '', weapon: save.weapon, car: save.car },
+          preview: { shown: !!(els.gprev && !els.gprev.hidden), text: els.gprev ? els.gprev.textContent : '', kind: S.preview ? S.preview.kind : null, id: S.preview ? S.preview.id : null, tier: S.preview ? S.preview.tier : null, garageCar: (function () { var pv = previewSave(); return pv ? pv.car : save.car; })(), weapon: (function () { var pv = previewSave(); return pv ? pv.weapon : save.weapon; })(), paint: (function () { var pv = previewSave(); return pv ? pv.paint : save.paint; })(), decal: (function () { var pv = previewSave(); return pv ? pv.decal : save.decal; })(), car: (function () { var pv = previewSave(); return pv ? pv.car : save.car; })() },
           stageCount: STAGES.length,
           stageBtns: els.stages ? Array.prototype.map.call(els.stages.querySelectorAll('.zr-stagebtn'), function (b) { return { n: b.getAttribute('data-stage'), t: b.textContent, disabled: b.disabled, active: b.classList.contains('is-active') }; }) : []
         };
@@ -9466,7 +9552,7 @@
       setBoost: function (frac) { S.car.boost = clamp(frac, 0, 1); },
       spawnZombie: function (type, dx, hp, layer) { var z = makeZombieOne(type || 'walker', S.car.x + (dx || 300), layer); if (hp) { z.hp = hp; z.maxHp = hp; } S.zombies.push(z); return z.id; },
       killAll: function () { for (var i = 0; i < S.zombies.length; i++) S.zombies[i].alive = false; },
-      openTab: function (tab) { S.activeTab = normTab(tab); renderPanel(); },
+      openTab: function (tab) { S.activeTab = normTab(tab); S.preview = null; renderPanel(); },
       setLoadout: function (o) {
         o = o || {};
         if (o.owned) save.owned = o.owned.slice();
