@@ -3,6 +3,7 @@
    · 홈 상단(사이트 헤더)과 게임 화면 상단(게임 툴바)에 🔊/🔇 음소거 버튼 + 볼륨 슬라이더(0~100%)를 자동 주입
    · 설정은 localStorage('dg_arcade_v1:sound')에 저장되어 새로고침 후에도 유지
    · AudioContext 미지원/차단 환경에서는 조용히 아무 일도 하지 않음(에러 없음)
+   · 2026-12-24: 공통 일시정지(Esc) 연동 — 모든 게임의 AudioContext를 추적해 일시정지 중에는 소리를 멈춘다(setAppPaused)
    사용법: DGSound.play('place') 등 이름으로 재생 */
 (function () {
   'use strict';
@@ -13,6 +14,76 @@
   var ctx = null, master = null;
   var lastAt = {};
   var unlocked = false;
+
+  /* ── 공통 일시정지(Esc) 오디오 연동 (2026-12-24)
+     게임마다 따로 만드는 AudioContext(DGSound 효과음 · 동구 스피드 BGM · 강아지 썰매 BGM ·
+     좀비 로드 엔진/BGM 등)까지 전부 추적해, 아케이드 공통 일시정지 중에는 모든 소리를 멈춘다.
+     · setAppPaused(true)  → 지금 실행 중인 모든 AudioContext를 suspend (소리 즉시 정지)
+     · setAppPaused(false) → 우리가 멈춘 컨텍스트만 원래대로 resume
+       (사용자가 음소거 ON이면 각 게임 게인이 0이라 재개해도 무음 유지)
+     · 일시정지 중 게임이 스스로 ctx.resume()을 불러도 소리가 되살아나지 않게 막는다 ── */
+  var appPaused = false;
+  var trackedACs = [];
+  var pausedACs = [];
+
+  /* suspend/resume 프로미스가 게임 종료(컨텍스트 close)와 겹쳐 거절돼도 콘솔 에러를 남기지 않게 */
+  function quiet(p) {
+    try { if (p && typeof p.then === 'function') p.then(null, function () {}); } catch (e) {}
+    return p;
+  }
+
+  function trackAC(c) {
+    if (!c) return c;
+    trackedACs.push(c);
+    try {
+      var nativeResume = c.resume ? c.resume.bind(c) : null;
+      if (nativeResume) {
+        c.resume = function () {
+          if (appPaused && pausedACs.indexOf(c) >= 0) return (typeof Promise !== 'undefined') ? Promise.resolve() : undefined;
+          return quiet(nativeResume());
+        };
+      }
+    } catch (e) {}
+    return c;
+  }
+  function wrapAC(name) {
+    var Native = window[name];
+    if (!Native || Native.__dgTracked) return;
+    var Wrapped = function () {
+      var args = Array.prototype.slice.call(arguments);
+      var c = new (Function.prototype.bind.apply(Native, [null].concat(args)))();
+      return trackAC(c);
+    };
+    Wrapped.prototype = Native.prototype;
+    try { Object.setPrototypeOf(Wrapped, Native); } catch (e) {}
+    try { Object.defineProperty(Wrapped, '__dgTracked', { value: true }); } catch (e) { Wrapped.__dgTracked = true; }
+    try { window[name] = Wrapped; } catch (e) {}
+  }
+  if (typeof window !== 'undefined') { wrapAC('AudioContext'); wrapAC('webkitAudioContext'); }
+
+  function setAppPaused(paused) {
+    paused = !!paused;
+    if (paused === appPaused) return;
+    appPaused = paused;
+    var i, c;
+    if (paused) {
+      /* 닫힌 컨텍스트는 목록에서 정리하고, 지금 실행 중인 것만 멈춘다 */
+      var alive = [];
+      for (i = 0; i < trackedACs.length; i++) { if (trackedACs[i] && trackedACs[i].state !== 'closed') alive.push(trackedACs[i]); }
+      trackedACs = alive;
+      pausedACs = [];
+      for (i = 0; i < trackedACs.length; i++) {
+        c = trackedACs[i];
+        try { if (c.state === 'running') { pausedACs.push(c); quiet(c.suspend()); } } catch (e) {}
+      }
+    } else {
+      var list = pausedACs; pausedACs = [];
+      for (i = 0; i < list.length; i++) {
+        c = list[i];
+        try { quiet(c.resume()); } catch (e) {}
+      }
+    }
+  }
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
 
@@ -328,6 +399,7 @@
   var GAP = { reel: 0.05, tick: 0.07, clack: 0.035, bounce: 0.03, hit: 0.04, open: 0.02, place: 0.03, slash: 0.04, match: 0.04, match2: 0.04, match3: 0.04, rock: 0.05, gun: 0.05, brick: 0.03, click: 0.03, pick: 0.03, select: 0.02 };
 
   function play(name) {
+    if (appPaused) return;
     if (state.mute || state.vol <= 0) return;
     var fn = S[name];
     if (!fn) return;
@@ -406,6 +478,7 @@
 
   function unlockAudio() {
     if (!unlocked) unlocked = true;
+    if (appPaused) return;   /* 일시정지 중에는 소리를 되살리지 않는다 */
     if (!ctx || ctx.state === 'suspended') { ensureCtx(); if (ctx && ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} } }
   }
 
@@ -427,6 +500,10 @@
     getSettings: function () { return { mute: state.mute, vol: state.vol }; },
     isMuted: function () { return state.mute || state.vol <= 0; },
     unlock: unlockAudio,
+    /* 공통 일시정지(Esc) 오디오 연동 — app.js의 pauseGame/resumeGame에서 호출 */
+    setAppPaused: setAppPaused,
+    isAppPaused: function () { return appPaused; },
+    audioStates: function () { var out = []; for (var i = 0; i < trackedACs.length; i++) { out.push(trackedACs[i] ? trackedACs[i].state : 'none'); } return out; },
     names: Object.keys(S)
   };
 })();
