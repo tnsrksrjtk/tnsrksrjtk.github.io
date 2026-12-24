@@ -1,14 +1,17 @@
-/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-24 pr5 대개편)
-   다리 밑 자갈 × 매치-3 구출 퍼즐.
-   · 상단 통로: 다리(산책로) 바로 밑부터 퍼즐판 윗줄까지 자갈(2D 원형 물리 입자)이 꽉 차 있고,
-     뒤에서 다리를 따라 위협(슬라임·바위·파도·유령·용…)이 시간이 흐르고 턴이 지날수록
-     조금씩 공주 쪽으로 다가온다.
+/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-24 pr6 개편)
+   자갈 돌무더기 위의 공주 × 매치-3 구출 퍼즐.
+   · 상단 통로: 다리 바로 밑부터 퍼즐판 윗줄까지 자갈 돌무더기가 가득 차 있고, 공주는 그 돌무더기
+     윗면 위에 서 있다(처음에는 높은 자리 — 자갈에 막혀 아래로 빠져나가지 못한다).
    · 하단 퍼즐판: 인접한 두 블록을 맞바꿔 가로·세로 3개 이상 직선 매치(4개 이상·L/T는 폭탄).
-     맞춰진 블록은 사라지고 **새 블록은 채워지지 않는다** — 대신 다리 밑에 있던 자갈이
-     빈자리로 쪼르르 흘러내려 3×3으로 앉는다. 자갈이 빠져나간 만큼 다리 판자가 접혀 열리고
-     탈출 문(EXIT %)도 함께 열린다.
-   · 다리 밑 자갈이 모두 빠져나가면 다리가 활짝 열리고 공주가 문으로 쏙! → 스테이지 클리어.
-   · 이동 횟수 소진·제한 시간 초과, 또는 시간이 너무 오래 걸려 위협이 공주에게 닿으면 실패.
+     맞춰진 블록은 사라지고 **새 블록은 채워지지 않는다** — 대신 돌무더기 윗면에서 자갈이
+     빈자리로 쪼르르 흘러내려 3×3으로 앉는다.
+   · 자갈이 빠져나간 만큼 **돌무더기 윗면이 통째로 고르게 한 계단씩 내려오고**, 공주는 그 윗면을
+     따라 조금씩 함께 내려와 그 자리에 머무른다(한 번에 쭉 빠져나가지 않는다).
+     빠져나간 만큼 다리 끝 판자가 접혀 열리고 탈출 문(EXIT %)도 함께 열린다.
+   · 자갈이 모두 빠져나가면 공주가 맨 아래 열린 문(출구)으로 탈출 → 스테이지 클리어.
+   · 위협(슬라임·바위·파도·유령·용…)은 블록·턴과 상관없이 **오직 흐른 시간에 따라서만**
+     조금씩 조금씩 공주 쪽으로 다가온다(Esc 일시정지 중에는 시간·위협 모두 멈춤).
+   · 이동 횟수 소진·제한 시간 초과, 또는 위협이 공주에게 닿으면 실패.
    · 오리지널 아트·UI: 다른 상용 게임의 이름·캐릭터·UI·음성을 사용하지 않는다. */
 (function () {
   'use strict';
@@ -24,12 +27,15 @@
   var BEST_KEY = 'best_rescue';
   var TAU = Math.PI * 2;
   var PHYS_DT = 1 / 120;
-  var GRAV = 1500;
   var SURGE_TIME = 2.1;                 // 마지막 기회·시간 초과 → 위협이 덮치기까지의 유예(자갈이 흘러내리는 동안은 멈춤)
-  var PLAT = { x0: 326, x1: 412, y: 132, px: 372 };   // 공주 발판(다리 끝)
-  var PIT_TOP = 136;                    // 다리 바로 밑 — 이 y부터 퍼즐판 윗줄(BY)까지 자갈이 꽉 차 있다
-  var BRIDGE_FLAP_LEN = 96;             // 발판 앞 다리 판자 4장이 조금씩 접혀 열리는 구간 길이
+  var PLAT = { y: 132, x1: 412 };                        // 다리 끝 높이·깃발 위치(공주는 돌무더기 윗면에 선다)
+  var PIT_TOP = 136;                    // 다리 바로 밑 — 자갈 돌무더기 윗면의 시작 높이
+  var PILE_BOTTOM = BY - 8;             // 돌무더기 윗면이 내려올 수 있는 맨 아래(퍼즐판 액자 윗면)
+  var PRINCESS_X = 366;                 // 공주는 돌무더기 윗면(오른쪽)에 서서 더미와 함께 내려온다
+  var BRIDGE_FLAP_LEN = 96;             // 다리 끝 판자 4장이 조금씩 접혀 열리는 구간 길이
   var PEB_PER_CELL = 9;                 // 블록이 사라진 칸 하나로 흘러내리는 자갈 수(3×3)
+  var PILE_SETTLE = 7.2;                // 돌무더기 윗면이 한 계단 내려앉는 속도(초당 수렴률)
+  var STEP_T = 0.55;                    // 한 계단 내려올 때 공주가 휘청이며 내려오는 연출 시간(초)
 
   /* 매치-3 애니메이션 시간(초) */
   var ANIM_SWAP = 0.15;                 // 인접 두 블록 자리 교환
@@ -88,39 +94,40 @@
   /* ── 10개 스테이지 ─────────────────────────────────────────
      다리(추적자 통로)는 모두 발판 앞 [326,132]에서 끝나고, 그 아래 PIT_TOP~BY가 자갈 구덩이다.
      chaser: slime | boulder | wave | ghosts | dragon | bees | snowball | sandstorm | gearcart | combo
-     timeToReach: 가만히 있어도 위협이 공주에게 닿기까지의 시간(초) — 시간 경과 압박
+     timeToReach: 아무것도 안 해도 흐른 시간만으로 위협이 공주에게 닿기까지의 시간(초) — 순수 시간 압박
+       (블록·턴과 무관. 사람이 보통 4~5초에 한 수 두고 클리어할 만큼 여유를 두되, 느긋하면 위협이 가까워지게)
      timeLimit: 모래시계 스테이지(5)는 남은 시간 자체가 제한 시간 */
   var STAGES = [
     { name: '슬라임의 다리', hint: '거대 슬라임을 피해 탈출!', chaser: 'slime', chaserName: '거대 슬라임',
       track: [[56, 130], [326, 132]],
-      cols: 7, rows: 7, cell: 43, colors: 5, moves: 14, timeToReach: 95, seed: 1101 },
+      cols: 7, rows: 7, cell: 43, colors: 5, moves: 14, timeToReach: 80, seed: 1101 },
     { name: '바위의 다리', hint: '데굴데굴 바위를 피해 탈출!', chaser: 'boulder', chaserName: '거대 바위',
       track: [[56, 129], [140, 131], [230, 128], [326, 132]],
-      cols: 8, rows: 8, cell: 38, colors: 5, moves: 16, timeToReach: 105, seed: 1202 },
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 16, timeToReach: 95, seed: 1202 },
     { name: '파도의 다리', hint: '밀려오는 파도를 피해 탈출!', chaser: 'wave', chaserName: '푸른 파도',
       track: [[56, 131], [130, 128], [210, 132], [290, 129], [326, 132]],
-      cols: 8, rows: 8, cell: 38, colors: 5, moves: 18, timeToReach: 115, seed: 1303 },
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 18, timeToReach: 105, seed: 1303 },
     { name: '유령의 다리', hint: '꼬마 유령 떼를 피해 탈출!', chaser: 'ghosts', chaserName: '꼬마 유령 떼',
       track: [[56, 129], [150, 131], [250, 129], [326, 132]],
-      cols: 8, rows: 8, cell: 38, colors: 5, moves: 15, timeToReach: 100, seed: 1404 },
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 15, timeToReach: 90, seed: 1404 },
     { name: '모래시계의 다리', hint: '꼬마 용을 피해 탈출!', chaser: 'dragon', chaserName: '심술쟁이 꼬마 용',
       track: [[56, 130], [140, 128], [230, 132], [310, 129], [326, 132]],
-      cols: 8, rows: 8, cell: 38, colors: 5, moves: 0, timeLimit: 90, seed: 1505 },
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 0, timeLimit: 85, seed: 1505 },
     { name: '벌떼의 다리', hint: '꿀벌 떼를 피해 탈출!', chaser: 'bees', chaserName: '꿀벌 떼',
       track: [[56, 129], [140, 131], [230, 128], [300, 131], [326, 132]],
-      cols: 8, rows: 8, cell: 38, colors: 5, moves: 16, timeToReach: 105, seed: 1606 },
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 16, timeToReach: 90, seed: 1606 },
     { name: '눈덩이의 성탑', hint: '거대 눈덩이를 피해 탈출!', chaser: 'snowball', chaserName: '거대 눈덩이',
       track: [[56, 131], [140, 128], [240, 132], [326, 132]],
-      cols: 9, rows: 8, cell: 38, colors: 5, moves: 16, timeToReach: 105, seed: 1707 },
+      cols: 9, rows: 8, cell: 38, colors: 5, moves: 16, timeToReach: 95, seed: 1707 },
     { name: '모래 폭풍의 다리', hint: '모래 폭풍을 피해 탈출!', chaser: 'sandstorm', chaserName: '모래 폭풍',
       track: [[56, 129], [150, 131], [260, 128], [326, 132]],
-      cols: 9, rows: 9, cell: 34, colors: 5, moves: 24, timeToReach: 145, seed: 1808 },
+      cols: 9, rows: 9, cell: 34, colors: 5, moves: 24, timeToReach: 130, seed: 1808 },
     { name: '톱니바퀴의 다리', hint: '톱니바퀴 수레를 피해 탈출!', chaser: 'gearcart', chaserName: '톱니바퀴 수레',
       track: [[56, 131], [130, 128], [220, 132], [300, 129], [326, 132]],
-      cols: 9, rows: 8, cell: 38, colors: 5, moves: 15, timeToReach: 100, seed: 1909 },
+      cols: 9, rows: 8, cell: 38, colors: 5, moves: 15, timeToReach: 85, seed: 1909 },
     { name: '마왕의 다리', hint: '슬라임 파도를 피해 탈출!', chaser: 'combo', chaserName: '슬라임 파도',
       track: [[56, 129], [140, 131], [230, 128], [320, 130], [326, 132]],
-      cols: 9, rows: 9, cell: 34, colors: 5, moves: 24, timeToReach: 145, seed: 2010 }
+      cols: 9, rows: 9, cell: 34, colors: 5, moves: 24, timeToReach: 130, seed: 2010 }
   ];
 
   /* ── 모듈 자체 스타일 (밝고 따뜻한 카툰 톤) ───────────────── */
@@ -201,7 +208,6 @@
     /* 위협이 다가오는 다리(산책로)와 공주 발판 — 자갈 구덩이의 천장이기도 하다 */
     var track = st.track || [[56, 129], [326, 132]];
     poly(track, 4, true);
-    seg(PLAT.x0, PLAT.y, PLAT.x1, PLAT.y, 5, true);
 
     return {
       cell: cell, cols: cols, rows: rows, BW: BW, BX: BX, BH: BH, BB: BB,
@@ -304,211 +310,57 @@
     return g;
   }
 
-  /* ── 물리 입자(자갈) 생성: 다리 바로 밑(PIT_TOP)부터 퍼즐판 윗줄(BY)까지 꽉 차게 ──
-     퍼즐판 한 칸(cell)에 3×3(9개)가 들어가도록 자갈 지름 = cell/3 (r = cell/6).
-     구덩이 폭·높이에 맞춘 육각 격자로 빈틈없이 채우고 살짝 흔들어 자연스럽게 둔다. ── */
-  function makePebbles(st, geom) {
-    var rng = seededRng(st.seed * 13 + 7);
-    var out = [];
+  /* ── 자갈 돌무더기: 다리 바로 밑(PIT_TOP)부터 퍼즐판 윗줄(BY)까지 가득 찬 돌무더기 ──
+     입자 하나하나의 물리 대신, 윗면이 통째로 고르게 내려오는 "돌무더기" 한 덩어리로 다룬다.
+     퍼즐판 한 칸(cell)에 3×3(9개)가 들어가도록 자갈 지름 = cell/3 (r = cell/6) 육각 격자. ── */
+  function makePile(st, geom) {
     var r = geom.cell / 6, d = r * 2;
-    var xL = CX0 + 5 + r + 0.5, xR = CX1 - 5 - r - 0.5;
-    var yT = PIT_TOP + r + 1, yB = BY - r - 0.5;
+    var xL = CX0 + 6 + r + 0.5, xR = CX1 - 6 - r - 0.5;
     var span = xR - xL;
     var n = Math.floor(span / d) + 1;            // 한 줄에 들어가는 최대 개수
     var sx = n > 1 ? span / (n - 1) : 0;
     var rowH = d * 0.8660254;
-    /* 세로 줄 수: 바닥에 붙여 쌓았을 때 위에 남는 틈(gapF)과, 한 줄 더 넣어 살짝 압축했을 때의
-       압축량(comp) 중 작은 쪽을 고른다 → 가라앉은 뒤 다리 밑 틈이 최소(≤ ~3px) */
-    var vspan = yB - yT;
-    var rf = Math.max(1, Math.floor(vspan / rowH) + 1);
-    var gapF = vspan - (rf - 1) * rowH;
-    var rc = rf + 1;
-    var comp = (rc - 1) * rowH - vspan;
-    var rows, sy;
-    if (gapF <= comp) { rows = rf; sy = rowH; }
-    else { rows = rc; sy = vspan / (rc - 1); }
-    for (var ry = 0; ry < rows; ry++) {
-      var cy = yT + ry * sy;
-      var even = (ry % 2) === 0;
-      var cnt = even ? n : n - 1;
-      var x0 = even ? xL : xL + sx / 2;
-      for (var k = 0; k < cnt; k++) {
-        var x = x0 + k * sx + (rng() - 0.5) * 0.9;
-        var y = cy + (rng() - 0.5) * 0.9;
-        if (x > xR || x < xL) continue;
-        out.push({
-          x: x, y: y, vx: 0, vy: 0, px: x, py: y, r: r, ang: rng() * TAU,
-          tone: (rng() * 5) | 0, alive: true, mode: 'pile', col: 0
-        });
-      }
-    }
-    return out;
+    /* 세로 줄 수: 꼭대기(PIT_TOP + r)부터 바닥(BY - r)까지 꽉 차도록(살짝 압축해서 빈틈 없이) */
+    var rows = Math.max(2, Math.ceil((BY - PIT_TOP - 2 * r) / rowH) + 1);
+    var sy = (BY - PIT_TOP - 2 * r) / (rows - 1);
+    var count = 0;
+    for (var k = 0; k < rows; k++) count += (k % 2 === 0) ? n : (n - 1);
+    return { r: r, n: n, sx: sx, sy: sy, rows: rows, xL: xL, xR: xR, count: count };
+  }
+  function pileHash(a, b) {
+    var h = (a * 374761393 + b * 668265263) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0);
   }
 
-  /* ── 자갈 물리 (PBD: 중력·충돌·구르기·서로 밀기 + 매치로 열린 통로로 흘러내림) ── */
-  var PEBBLE_BIN = 20;
-  function physicsStep(state, dt) {
-    var pebs = state.pebbles, geom = state.geom, grid = state.grid;
-    var BX = geom.BX, BY0 = BY, cell = geom.cell, cols = geom.cols, rows = geom.rows, BB = geom.BB;
-    var walls = geom.walls, circles = geom.circles;
-    var i, j, p, q, k, it;
-
-    /* 매치로 통로가 열려 "흘러내리는" 자갈(pour): 블록을 통과해 곧장 아래 배출구로 */
-    for (i = 0; i < pebs.length; i++) {
-      p = pebs[i];
-      if (!p.alive) continue;
-      if (p.mode === 'pour') {
-        p.px = p.x; p.py = p.y;
-        if (p.delay > 0) { p.delay -= dt; continue; }
-        p.vy = Math.min(620, p.vy + 1550 * dt);
-        p.vx += (p.tx - p.x) * 260 * dt;
-        p.vx *= 0.86;
-        p.x += p.vx * dt; p.y += p.vy * dt;
-        p.ang += (p.vy * dt) / p.r * 0.8;
-        if (p.y >= p.ty) {
-          /* 목표 칸 자리에 쏙 — 그 칸의 자갈이 다 모이면 칸이 반짝하며 채워진다 */
-          p.x = p.tx; p.y = p.ty; p.alive = false;
-          if (p.cell) {
-            p.cell.landed++;
-            if (p.cell.landed >= p.cell.n) { p.cell.ready = true; p.cell.born = 0; }
-          }
-          if (state.pourPending > 0) state.pourPending--;
-          state.pourGlowT = 0.5;
-          state.fx.push({ type: 'dot', x: p.tx, y: p.ty, vx: rand(-40, 40), vy: rand(-60, -10), life: 0, max: 0.25, col: '#fff0cf', size: 2.2, grav: 200 });
-          if (state.sfxCd <= 0) { SND.play('drop'); state.sfxCd = 0.05; }
-        }
-        continue;
-      }
+  /* ── 흘러내리는 자갈(블록이 사라진 칸으로 날아가 3×3으로 앉는다) ──
+     돌무더기 윗면에서 출발해 목표 칸 자리로 포물선을 그리며 떨어진다. ── */
+  function stepPour(state, dt) {
+    var arr = state.pour;
+    for (var i = arr.length - 1; i >= 0; i--) {
+      var p = arr[i];
       p.px = p.x; p.py = p.y;
-      p.vy += GRAV * dt;
-      p.vx *= 0.9992; p.vy *= 0.9998;
+      if (p.delay > 0) { p.delay -= dt; continue; }
+      p.vy = Math.min(700, p.vy + 1550 * dt);
+      p.vx += (p.tx - p.x) * 260 * dt;
+      p.vx *= 0.86;
       p.x += p.vx * dt; p.y += p.vy * dt;
-    }
-
-    for (it = 0; it < 3; it++) {
-      /* 입자끼리 (균일 격자 해시로 이웃만 검사 — 꽉 찬 자갈 더미도 가볍게) */
-      var bins = {};
-      for (i = 0; i < pebs.length; i++) {
-        p = pebs[i];
-        if (!p.alive || p.mode === 'pour') continue;
-        var bk = ((p.x / PEBBLE_BIN) | 0) + ',' + ((p.y / PEBBLE_BIN) | 0);
-        if (!bins[bk]) bins[bk] = [];
-        bins[bk].push(i);
-      }
-      for (var bkey in bins) {
-        var arr = bins[bkey];
-        var bx0 = parseInt(bkey.split(',')[0], 10), by0 = parseInt(bkey.split(',')[1], 10);
-        for (var ai = 0; ai < arr.length; ai++) {
-          i = arr[ai]; p = pebs[i];
-          for (var gy = -1; gy <= 1; gy++) {
-            for (var gx = -1; gx <= 1; gx++) {
-              var nb = bins[(bx0 + gx) + ',' + (by0 + gy)];
-              if (!nb) continue;
-              for (var bi = 0; bi < nb.length; bi++) {
-                j = nb[bi];
-                if (j <= i) continue;
-                q = pebs[j];
-                var dx = q.x - p.x, dy = q.y - p.y;
-                var minD = p.r + q.r;
-                var d2 = dx * dx + dy * dy;
-                if (d2 >= minD * minD) continue;
-                var d = Math.sqrt(d2);
-                if (d < 0.0001) { dx = ((i + j) % 2 ? 1 : -1) * 0.01; dy = -0.01; d = 0.014; }
-                var nx = dx / d, ny = dy / d, pen = (minD - d) * 0.92;
-                var mp = p.r * p.r, mq = q.r * q.r, mt = mp + mq;
-                p.x -= nx * pen * (mq / mt); p.y -= ny * pen * (mq / mt);
-                q.x += nx * pen * (mp / mt); q.y += ny * pen * (mp / mt);
-              }
-            }
-          }
+      p.ang += (p.vy * dt) / p.r * 0.8;
+      if (p.y >= p.ty) {
+        /* 목표 칸 자리에 쏙 — 그 칸의 자갈이 다 모이면 칸이 반짝하며 채워진다 */
+        p.x = p.tx; p.y = p.ty;
+        arr.splice(i, 1);
+        if (p.cell) {
+          p.cell.landed++;
+          if (p.cell.landed >= p.cell.n) { p.cell.ready = true; p.cell.born = 0; }
         }
+        if (state.pourPending > 0) state.pourPending--;
+        state.pourGlowT = 0.5;
+        state.fx.push({ type: 'dot', x: p.tx, y: p.ty, vx: rand(-40, 40), vy: rand(-60, -10), life: 0, max: 0.25, col: '#fff0cf', size: 2.2, grav: 200 });
+        if (state.sfxCd <= 0) { SND.play('drop'); state.sfxCd = 0.05; }
       }
-      /* 벽·선반 (캡슐) */
-      for (i = 0; i < pebs.length; i++) {
-        p = pebs[i];
-        if (!p.alive || p.mode === 'pour') continue;
-        for (j = 0; j < walls.length; j++) {
-          var w = walls[j];
-          var wx = w.x2 - w.x1, wy = w.y2 - w.y1;
-          var l2 = wx * wx + wy * wy;
-          var t = l2 > 0 ? ((p.x - w.x1) * wx + (p.y - w.y1) * wy) / l2 : 0;
-          t = t < 0 ? 0 : t > 1 ? 1 : t;
-          var qx = w.x1 + wx * t, qy = w.y1 + wy * t;
-          var ddx = p.x - qx, ddy = p.y - qy;
-          var md = p.r + w.r;
-          var dd2 = ddx * ddx + ddy * ddy;
-          if (dd2 >= md * md) continue;
-          if (dd2 < 1e-8) { ddx = 0; ddy = -1; dd2 = 1; }
-          var dd = Math.sqrt(dd2);
-          p.x += (ddx / dd) * (md - dd); p.y += (ddy / dd) * (md - dd);
-        }
-        /* 둥근 섬 */
-        for (j = 0; j < circles.length; j++) {
-          var cc = circles[j];
-          var cdx = p.x - cc.x, cdy = p.y - cc.y, cmd = p.r + cc.r;
-          var cd2 = cdx * cdx + cdy * cdy;
-          if (cd2 >= cmd * cmd) continue;
-          var cd = Math.sqrt(cd2) || 0.001;
-          p.x += (cdx / cd) * (cmd - cd); p.y += (cdy / cd) * (cmd - cd);
-        }
-      }
-      /* 퍼즐판 블록 (원-사각형) */
-      for (i = 0; i < pebs.length; i++) {
-        p = pebs[i];
-        if (!p.alive || p.mode === 'pour') continue;
-        var c0 = Math.floor((p.x - p.r - BX) / cell), c1 = Math.floor((p.x + p.r - BX) / cell);
-        var r0 = Math.floor((p.y - p.r - BY0) / cell), r1 = Math.floor((p.y + p.r - BY0) / cell);
-        if (c1 < 0 || c0 >= cols || r1 < 0 || r0 >= rows) continue;
-        if (c0 < 0) c0 = 0; if (c1 >= cols) c1 = cols - 1;
-        if (r0 < 0) r0 = 0; if (r1 >= rows) r1 = rows - 1;
-        for (var rr0 = r0; rr0 <= r1; rr0++) {
-          for (var cc0 = c0; cc0 <= c1; cc0++) {
-            if (!grid[rr0][cc0]) continue;
-            var L = BX + cc0 * cell, T0 = BY0 + rr0 * cell, R = L + cell, B = T0 + cell;
-            var px = p.x < L ? L : p.x > R ? R : p.x;
-            var py = p.y < T0 ? T0 : p.y > B ? B : p.y;
-            var ex = p.x - px, ey = p.y - py;
-            var e2 = ex * ex + ey * ey;
-            if (e2 > 1e-9) {
-              if (e2 < p.r * p.r) {
-                var ed = Math.sqrt(e2), ep = p.r - ed;
-                p.x += (ex / ed) * ep; p.y += (ey / ed) * ep;
-              }
-            } else {
-              var pl = p.x - L, pr = R - p.x, pt = p.y - T0, pb = B - p.y;
-              var mn = Math.min(pl, pr, pt, pb);
-              if (mn === pl) p.x = L - p.r;
-              else if (mn === pr) p.x = R + p.r;
-              else if (mn === pt) p.y = T0 - p.r;
-              else p.y = B + p.r;
-            }
-          }
-        }
-      }
-    }
-
-    /* 속도 갱신 · 구르는 회전 · 구덩이 밖으로 새지 않게 */
-    for (i = 0; i < pebs.length; i++) {
-      p = pebs[i];
-      if (!p.alive) continue;
-      if (p.mode === 'pour') {
-        var vxp = (p.x - p.px) / dt, vyp = (p.y - p.py) / dt;
-        p.vx = vxp * 0.996; p.vy = vyp * 0.998;
-        continue;
-      }
-      var vx = (p.x - p.px) / dt, vy = (p.y - p.py) / dt;
-      var sp = Math.sqrt(vx * vx + vy * vy);
-      if (sp > 1500) { vx *= 1500 / sp; vy *= 1500 / sp; }
-      p.vx = vx * 0.998; p.vy = vy * 0.998;
-      if (sp < 1.2) { p.vx *= 0.25; p.vy *= 0.25; }
-      p.ang += (p.x - p.px) / p.r;
-      /* 구덩이 자갈은 퍼즐판 위에 놓여 있다 — 위쪽 빈 칸으로만 흘러들어가고 밖으로 새지 않는다 */
-      if (p.y > BY0 - p.r) { p.y = BY0 - p.r; if (p.vy > 0) p.vy = 0; }
-      if (p.x < CX0 + 4) p.x = CX0 + 4;
-      if (p.x > CX1 - 4) p.x = CX1 - 4;
     }
   }
-
 
 
   /* ══════════════════════════════════════════════════════════
@@ -716,16 +568,10 @@
       ctx.closePath(); ctx.fill();
       ctx.restore();
     }
-    /* 발판 */
-    rr(ctx, PLAT.x0 - 6, PLAT.y - 4, PLAT.x1 - PLAT.x0 + 12, 16, 8);
-    ctx.fillStyle = '#ecc48f'; ctx.fill();
-    ctx.lineWidth = 3; ctx.strokeStyle = '#8f5a2a'; ctx.stroke();
-    rr(ctx, PLAT.x0, PLAT.y - 3, PLAT.x1 - PLAT.x0, 5, 2.5);
-    ctx.fillStyle = '#ff9fc0'; ctx.fill();
-    /* 작은 깃발 */
+    /* 작은 깃발 — 오른쪽 벽에 꽂힌 출구 표시 (공주는 발판이 아니라 자갈 돌무더기 윗면에 선다) */
     var fx0 = PLAT.x1 - 6;
-    ctx.strokeStyle = '#8f5a2a'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(fx0, PLAT.y - 4); ctx.lineTo(fx0, PLAT.y - 40); ctx.stroke();
+    ctx.strokeStyle = '#8f5a2a'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(fx0, PLAT.y + 6); ctx.lineTo(fx0, PLAT.y - 40); ctx.stroke();
     ctx.beginPath();
     ctx.moveTo(fx0, PLAT.y - 40);
     ctx.lineTo(fx0 + 20 + Math.sin(T * 4) * 2, PLAT.y - 34);
@@ -947,23 +793,67 @@
     ctx.drawImage(spr, px - size / 2, py - size / 2, size, size);
   }
 
-  /* 다리 밑 구덩이에 꽉 차 쌓인 자갈 (다리·퍼즐판보다 먼저 그려 다리 밑에 깔려 보이게) */
-  function drawPitPebbles(state) {
-    var pebs = state.pebbles;
-    for (var i = 0; i < pebs.length; i++) {
-      var p = pebs[i];
-      if (!p.alive) continue;
-      if (p.mode !== 'pile' && !(p.mode === 'pour' && p.delay > 0)) continue;
-      drawOnePebble(p.x, p.y, p.r, p.tone, p.ang);
+  /* 돌무더기가 들어가는 구덩이 모양(벽·아래 모서리 곡선·퍼즐판 윗선) — 자르기용 패스 */
+  function pitClipPath(g) {
+    var l = CX0 + 5, r = CX1 - 5, bx = g.BX, bx2 = g.BX + g.BW;
+    ctx.beginPath();
+    ctx.moveTo(l, PIT_TOP - 14);
+    ctx.lineTo(r, PIT_TOP - 14);
+    ctx.lineTo(r, 238);
+    ctx.quadraticCurveTo(r, 264, bx2, BY);
+    ctx.lineTo(bx, BY);
+    ctx.quadraticCurveTo(l, 264, l, 238);
+    ctx.closePath();
+  }
+
+  /* 다리 밑 자갈 돌무더기 — 윗면(pileTopShown)이 통째로 고르게 내려온다.
+     자갈 배열은 윗면 기준으로 고정돼 있어, 윗면이 내려간 만큼 돌무더기 전체가 함께 밑으로 내려앉는다. */
+  function drawPile(state, T) {
+    var g = state.geom, pl = state.pile;
+    if (!pl) return;
+    var top = state.pileTopShown;
+    if (top >= BY - 1) return;
+    var r = pl.r, sx = pl.sx, sy = pl.sy, n = pl.n;
+    ctx.save();
+    pitClipPath(g);
+    ctx.clip();
+    /* 아래쪽 그늘(깊이감) */
+    var dg = ctx.createLinearGradient(0, top, 0, BY);
+    dg.addColorStop(0, 'rgba(60,40,15,0)');
+    dg.addColorStop(1, 'rgba(60,40,15,.26)');
+    ctx.fillStyle = dg;
+    ctx.fillRect(CX0, top, CX1 - CX0, BY - top);
+    for (var k = 0; k < pl.rows + 2; k++) {
+      var cy = top + r + k * sy;
+      if (cy - r > BY + 2) break;
+      var even = (k % 2) === 0;
+      var cnt = even ? n : n - 1;
+      var x0 = even ? pl.xL : pl.xL + sx / 2;
+      for (var i = 0; i < cnt; i++) {
+        var hsh = pileHash(k + 1, i + 3);
+        var jx = ((hsh % 100) / 100 - 0.5) * 1.5;
+        var jy = (((hsh >>> 8) % 100) / 100 - 0.5) * 1.3;
+        var x = x0 + i * sx + jx;
+        var yy = cy + jy;
+        if (k === 0) yy += Math.sin(x * 0.05 + T * 1.4) * 1.05;   // 윗면만 아주 조금 물결(고르게)
+        drawOnePebble(x, yy, r, (hsh >>> 16) % 5, 0);
+      }
     }
+    /* 윗면 햇빛 반짝 — 내려오는 윗면 선이 또렷하게 보이게 */
+    var hg = ctx.createLinearGradient(0, top, 0, top + r * 2.4);
+    hg.addColorStop(0, 'rgba(255,250,232,.42)');
+    hg.addColorStop(1, 'rgba(255,250,232,0)');
+    ctx.fillStyle = hg;
+    ctx.fillRect(CX0, top, CX1 - CX0, r * 2.4);
+    ctx.restore();
   }
 
   /* 블록이 사라진 빈 칸으로 흘러내리는 중인 자갈 */
   function drawPourPebbles(state) {
-    var pebs = state.pebbles;
-    for (var i = 0; i < pebs.length; i++) {
-      var p = pebs[i];
-      if (!p.alive || p.mode !== 'pour' || p.delay > 0) continue;
+    var arr = state.pour;
+    if (!arr) return;
+    for (var i = 0; i < arr.length; i++) {
+      var p = arr[i];
       drawOnePebble(p.x, p.y, p.r, p.tone, p.ang);
     }
   }
@@ -1935,21 +1825,22 @@
 
   /* ── 공주 상태(대기/탈출/잡힘) ───────────────────────────── */
   function drawPrincessState(state, T) {
+    var px = state.princessX, py = state.princessY;
     if (state.status === 'win' || state.status === 'clear') {
       var w = state.status === 'clear' ? WIN_CLEAR_T : state.winT;
       var g = state.geom;
       var chuteX = g.BX + state.chuteCol * g.cell + g.cell / 2;
       var slideTop = BY - 24;
       if (w < WIN_HOP_START) {
-        /* 문이 활짝 열리는 동안 발판에서 기대하며 콩콩 */
+        /* 문이 활짝 열리는 동안 돌무더기가 다 빠진 자리에서 기대하며 콩콩 */
         var dk = clamp(w / WIN_DOOR_T, 0, 1);
-        var hop0 = Math.abs(Math.sin(w * Math.PI * 3.1)) * 10 * dk;
-        drawPrincess(PLAT.px, PLAT.y - hop0, 1, 'happy', T);
+        var hop0 = Math.abs(Math.sin(w * Math.PI * 3.1)) * 9 * dk;
+        drawPrincess(px, py - hop0, 1, 'happy', T);
       } else if (w < WIN_HOP_END) {
-        /* 활짝 열린 문을 향해 통로 입구 위로 폴짝 */
+        /* 활짝 열린 문을 향해 출구 통로 입구 위로 폴짝 */
         var k = easeInOut((w - WIN_HOP_START) / (WIN_HOP_END - WIN_HOP_START));
-        var x = lerp(PLAT.px, chuteX, k);
-        var y = lerp(PLAT.y, slideTop, k) - Math.sin(k * Math.PI) * 26;
+        var x = lerp(px, chuteX, k);
+        var y = lerp(py, slideTop, k) - Math.sin(k * Math.PI) * 18;
         drawPrincess(x, y, 1 - k * 0.15, 'happy', T);
       } else if (w < WIN_SLIDE_END) {
         /* 빈 칸 통로를 타고 천천히 미끄럼 (2.0초) */
@@ -1988,14 +1879,26 @@
       }
     } else if (state.status === 'caught') {
       var ct = clamp(state.caughtT / 0.3, 0, 1);
-      drawPrincess(PLAT.px, PLAT.y + ct * 2, 1, 'scared', T);
+      drawPrincess(px, py + ct * 2, 1, 'scared', T);
     } else if (state.status === 'fail') {
-      drawPrincess(PLAT.px, PLAT.y, 1, 'dizzy', T);
+      drawPrincess(px, py, 1, 'dizzy', T);
     } else {
       var mood = (state.timeLimit ? state.timeLeft <= 10 : state.movesLeft <= 2) ? 'scared' : 'idle';
       /* 위협이 가까워지면 공포 표정 */
       if (state.chaserShown >= 0.72) mood = 'scared';
-      drawPrincess(PLAT.px, PLAT.y, 1, mood, T);
+      /* 자갈 더미가 한 계단 내려앉을 때: 살짝 휘청이며 발을 붙이고 내려온다 */
+      var stk = state.stepT > 0 ? clamp(state.stepT / STEP_T, 0, 1) : 0;
+      if (stk > 0) {
+        var wob = Math.sin(stk * Math.PI * 2.6) * 0.075 * stk;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(wob);
+        ctx.translate(-px, -py);
+        drawPrincess(px, py - Math.abs(Math.sin(stk * Math.PI * 2.6)) * 2.4 * stk, 1, mood, T);
+        ctx.restore();
+      } else {
+        drawPrincess(px, py, 1, mood, T);
+      }
     }
   }
 
@@ -2064,10 +1967,10 @@
     emoji: '👸',
     theme: 'puzzle',
     tags: ['퍼즐', '매치3', '구출'],
-    desc: '다리 밑에 꽉 차 있던 자갈이 블록 빈자리로 쪼르르 흘러내리는 매치-3 구출 퍼즐! 인접한 두 블록을 맞바꿔 가로·세로 3개 이상 맞추면 블록은 다시 채워지지 않고, 사라진 자리로 자갈이 흘러내려 다리가 조금씩 열린다. 자갈이 모두 빠져나가면 공주가 탈출! 시간이 흐르고 턴이 지날수록 점점 다가오는 슬라임·바위·파도·유령 떼를 피해 서둘러야 한다. 10단계.',
+    desc: '다리 밑 자갈 돌무더기 위에 갇힌 공주를 구하는 매치-3 퍼즐! 인접한 두 블록을 맞바꿔 가로·세로 3개 이상 맞추면 블록은 다시 채워지지 않고, 사라진 자리로 돌무더기 윗면에서 자갈이 흘러내린다. 빠져나간 만큼 돌무더기 윗면이 통째로 고르게 내려오고 공주도 그 위에서 조금씩 함께 내려와 멈춘다. 자갈이 모두 빠져나가면 공주가 맨 아래 출구로 탈출! 슬라임·바위·파도·유령 떼는 블록과 상관없이 오직 흐른 시간만큼 조금씩 다가온다. 10단계.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return v + '단계'; },
-    controls: '인접한 두 블록을 클릭·드래그로 맞바꿔 가로·세로 3개 이상 맞추기 · 4개 이상·L/T자 매치는 폭탄 블록 생성 · 블록이 사라진 만큼 다리 밑 자갈이 빈자리로 흘러내려요',
+    controls: '인접한 두 블록을 클릭·드래그로 맞바꿔 가로·세로 3개 이상 맞추기 · 4개 이상·L/T자 매치는 폭탄 블록 생성 · 블록이 사라지면 돌무더기 윗면이 한 계단 내려오고 공주도 함께 내려와요 · 추적자는 시간이 흐르는 만큼만 다가와요',
 
     mount: function (root) {
       ensureStyle();
@@ -2077,7 +1980,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>👸 공주를 구하세요!</h1>' +
-              '<p class="sub">블록이 사라진 자리로 다리 밑 자갈이 흘러내려 다리가 조금씩 열려요! 자갈이 다 빠지면 공주가 탈출!</p>' +
+              '<p class="sub">블록을 깨면 돌무더기 윗면이 조금씩 내려오고 공주도 함께 내려와요! 자갈이 다 빠지면 출구로 탈출!</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">스테이지</span><span class="val" id="rs-hud-stage">1 / ' + STAGES.length + '</span></div>' +
@@ -2100,7 +2003,7 @@
               '</div>' +
             '</div>' +
           '</div>' +
-          '<p class="rs-hint" id="rs-hint">인접한 두 블록을 <b>눌러 맞바꿔</b> 가로·세로 <b>3개 이상</b> 맞추면 사라진 자리로 <b>다리 밑 자갈</b>이 흘러내려 <b>다리</b>가 조금씩 열려요! 자갈이 다 빠지면 공주 탈출!</p>' +
+          '<p class="rs-hint" id="rs-hint">인접한 두 블록을 <b>눌러 맞바꿔</b> 가로·세로 <b>3개 이상</b> 맞추면 사라진 자리로 <b>돌무더기 자갈</b>이 흘러내려 <b>윗면이 한 계단 내려와요</b> — 공주도 그 위에서 함께 내려와요! 추적자는 <b>시간이 흐르는 만큼</b> 조금씩 다가와요!</p>' +
           '</div>' +
         '</div>';
 
@@ -2231,18 +2134,20 @@
         var st = STAGES[idx];
         var geom = buildGeom(st);
         var grid = makeBoard(st.cols, st.rows, st.colors, st.seed);
-        var pebbles = makePebbles(st, geom);
-        var total = pebbles.length;
+        var pile = makePile(st, geom);
+        var total = pile.count;
         var s = {
-          stageIdx: idx, st: st, geom: geom, grid: grid, pebbles: pebbles,
+          stageIdx: idx, st: st, geom: geom, grid: grid, pile: pile, pour: [],
           status: 'playing', phase: 'idle', sel: null, anim: null, drag: null,
           chain: 0, shuffleCount: 0, badSwaps: 0, lastMove: null, popBombAt: null, popBombColor: 0,
           movesLeft: st.moves || 0, movesMax: st.moves || 0,
           timeLimit: st.timeLimit || 0, timeLeft: st.timeLimit || 0,
           elapsed: 0, timeToReach: st.timeLimit ? 0 : (st.timeToReach || ((st.moves || 0) * 5 + 25)),
           goal: total, drained: 0, poured: 0, pitLeft: total, pourPending: 0, pourGlowT: 0, exited: 0,
+          pileTopShown: PIT_TOP, pileTargetY: PIT_TOP, stepT: 0,
+          princessX: PRINCESS_X, princessY: PIT_TOP,
           chuteCol: Math.floor(st.cols / 2),
-          chaserTarget: 0, chaserShown: 0, chaserHop: 0,
+          chaserTarget: 0, chaserShown: 0, chaserHop: 0, chaserStepAcc: 0,
           surge: false, surgeT: 0, drainGlowT: 0,
           doorOpen: 0, winT: 0, caughtT: 0, confettiDone: false,
           shake: 0, fx: [], combo: 0, comboT: 0, sfxCd: 0, hudT: 0,
@@ -2252,8 +2157,6 @@
         accum = 0;
         drag = null;
         hideOverlay();
-        /* 시작 전 자갈을 1.6초 미리 굴려 다리 밑에 꽉 차게 가라앉힌다 */
-        for (var k = 0; k < 190; k++) physicsStep(s, PHYS_DT);
         hideBanner();
         updateHud();
         showBanner((idx + 1) + '단계 · ' + st.hint, 2.4, '');
@@ -2412,22 +2315,24 @@
         var col = k % 3, row = (k / 3) | 0;
         return [gx.BX + c * gx.cell + (1 + 2 * col) * gx.cell / 6, BY + r * gx.cell + (1 + 2 * row) * gx.cell / 6];
       }
-      /* 구덩이에서 흘려보낼 자갈 고르기: 가장 아래(깊은) 층부터, 같은 층이면 그 열에 가까운 것부터 */
-      function pickPitPebble(s, cx, maxY) {
-        var best = null, bestScore = -1e9, pebs = s.pebbles;
-        for (var i = 0; i < pebs.length; i++) {
-          var p = pebs[i];
-          if (!p.alive || p.mode !== 'pile') continue;
-          var sc = -(maxY - p.y) * 1.7 - Math.abs(p.x - cx);
-          if (sc > bestScore) { bestScore = sc; best = p; }
+      /* 돌무더기 윗면이 한 계단 내려앉을 때: 먼지가 풀썩 + 공주가 휘청 내려오는 연출 시작 */
+      function onPileStep(s, oldTop, newTop) {
+        s.stepT = STEP_T;
+        var i, n = 12;
+        for (i = 0; i < n; i++) {
+          var x = 30 + (i + 0.5) * (W - 60) / n + rand(-7, 7);
+          s.fx.push({ type: 'dot', x: x, y: newTop + rand(0, 3), vx: rand(-22, 22), vy: rand(-46, -8), life: 0, max: rand(0.3, 0.55), col: i % 2 ? '#efe7d6' : '#d6cdb9', size: rand(2.2, 4.2), grav: 150 });
         }
-        return best;
+        for (i = 0; i < 6; i++) {
+          s.fx.push({ type: 'dot', x: PRINCESS_X + rand(-18, 18), y: newTop + rand(-1, 3), vx: rand(-34, 34), vy: rand(-52, -12), life: 0, max: rand(0.32, 0.5), col: '#fff6e2', size: rand(2.4, 4), grav: 170 });
+        }
+        if (s.sfxCd <= 0) { SND.play('swapbad'); s.sfxCd = 0.08; }
       }
-      /* 블록이 사라진 빈 칸마다 다리 밑 자갈을 쪼르르 흘려보내 채운다 (새 블록 리필 없음) */
+      /* 블록이 사라진 빈 칸마다 다리 밑 돌무더기 윗면에서 자갈을 쪼르르 흘려보내 채운다 (새 블록 리필 없음) */
       function fillFromPit(s) {
         var g = s.grid, gx = s.geom, cols = s.st.cols, rows = s.st.rows;
-        var maxY = -1e9, i;
-        for (i = 0; i < s.pebbles.length; i++) { var pp = s.pebbles[i]; if (pp.alive && pp.mode === 'pile' && pp.y > maxY) maxY = pp.y; }
+        var r0 = gx.cell / 6, any = false;
+        var oldTarget = s.pileTargetY;
         for (var c = 0; c < cols; c++) {
           var r = 0;
           while (r < rows && !g[r][c]) r++;
@@ -2436,23 +2341,28 @@
             if (s.pitLeft <= 0) break;
             var cx = gx.BX + c * gx.cell + gx.cell / 2;
             var n = Math.min(PEB_PER_CELL, s.pitLeft);
-            var cc = { t: 'peb', c: null, n: 0, tones: [], pebs: [], landed: 0, ready: false, born: 0, ts: (c * 7 + rr * 3) % 5 };
+            var cc = { t: 'peb', c: null, n: 0, tones: [], landed: 0, ready: false, born: 0, ts: (c * 7 + rr * 3) % 5 };
             for (var k = 0; k < n; k++) {
-              var p = pickPitPebble(s, cx, maxY);
-              if (!p) break;
               var sl = pebSlot(rr, c, k, gx);
-              p.mode = 'pour'; p.tx = sl[0]; p.ty = sl[1]; p.vx = 0; p.vy = 26 + rand(0, 50);
-              p.delay = 0.02 + k * 0.03 + rand(0, 0.03);
-              p.col = c; p.cell = cc;
-              cc.pebs.push(p); cc.tones.push(p.tone);
+              var tone = (Math.random() * 5) | 0;
+              var sx = clamp(cx + rand(-gx.cell * 0.32, gx.cell * 0.32), CX0 + r0 + 6, CX1 - r0 - 6);
+              var sy = Math.max(PIT_TOP + r0, s.pileTopShown + r0 + rand(0, 5));
+              s.pour.push({
+                x: sx, y: sy, px: sx, py: sy, vx: 0, vy: 26 + rand(0, 50), r: r0, tone: tone, ang: rand(0, TAU),
+                tx: sl[0], ty: sl[1], delay: 0.03 + k * 0.028 + rand(0, 0.03), cell: cc
+              });
+              cc.tones.push(tone);
               s.pitLeft--; s.poured++; s.pourPending++;
             }
-            cc.n = cc.pebs.length;
-            if (cc.n > 0) { g[rr][c] = cc; s.pourGlowT = 0.5; }
+            cc.n = cc.tones.length;
+            if (cc.n > 0) { g[rr][c] = cc; s.pourGlowT = 0.5; any = true; }
             else break;
           }
         }
         s.drained = s.poured;
+        /* 빠져나간 자갈 비율만큼 돌무더기 윗면이 통째로 한 계단 내려온다 */
+        s.pileTargetY = PIT_TOP + (PILE_BOTTOM - PIT_TOP) * clamp(s.drained / s.goal, 0, 1);
+        if (any && s.pileTargetY > oldTarget + 0.5) onPileStep(s, oldTarget, s.pileTargetY);
         updateHud();
       }
 
@@ -2658,13 +2568,12 @@
       }
 
       /* ── 승리 / 실패 전환 ──────────────────────── */
-      /* 추적자 접근도: 턴 소진 비율과 시간 경과 비율 중 큰 쪽 — 가만히 있어도, 턴을 쓸 때마다 조금씩 다가온다 */
+      /* 추적자 접근도: 블록·턴과 전혀 상관없이 오직 흐른 시간만으로 다가온다.
+         (제한 시간 스테이지도 시간만의 함수 — Esc 일시정지 동안에는 elapsed가 멈춰 그대로 멈춘다) */
       function chaserTargetOf(s) {
         if (s.surge) return 1;
         if (s.timeLimit) return clamp(1 - s.timeLeft / s.timeLimit, 0, 1);
-        var moveFrac = s.movesMax > 0 ? clamp(1 - s.movesLeft / s.movesMax, 0, 1) : 0;
-        var timeFrac = s.timeToReach > 0 ? clamp(s.elapsed / s.timeToReach, 0, 1) : 0;
-        return clamp(Math.max(moveFrac * 0.985, timeFrac), 0, 1);
+        return s.timeToReach > 0 ? clamp(s.elapsed / s.timeToReach, 0, 1) : 0;
       }
 
       function beginWin(s) {
@@ -2673,13 +2582,13 @@
         s.winT = 0; s.surge = false; s.drainGlowT = 0; s.pourGlowT = 0;
         s.anim = null; s.phase = 'idle'; s.sel = null; s.drag = null;
         s.doorOpen = 1;
-        /* 자갈이 가장 많이 채워진 세로줄을 탈출 통로로 뚫는다 (같으면 발판에 가까운 오른쪽 줄부터) */
+        /* 자갈이 가장 많이 채워진 세로줄을 탈출 통로로 뚫는다 — 공주가 서 있는 오른쪽에 가까운 줄을 우선 */
         var bestCol = Math.floor(s.st.cols / 2), bestScore = -1e9;
         for (var c = 0; c < s.st.cols; c++) {
           var n = 0;
           for (var r = 0; r < s.st.rows; r++) { var co = s.grid[r][c]; if (co && co.t === 'peb') n++; }
           var cxw = s.geom.BX + c * s.geom.cell + s.geom.cell / 2;
-          var sc = n - Math.abs(cxw - PLAT.px) * 0.02;
+          var sc = n - Math.abs(cxw - PRINCESS_X) * 0.15;
           if (sc > bestScore) { bestScore = sc; bestCol = c; }
         }
         s.chuteCol = bestCol;
@@ -2789,7 +2698,7 @@
         drawBackground(T);
         if (state) {
           drawChamber(state, T);
-          drawPitPebbles(state);
+          drawPile(state, T);
           drawTrack(state, T);
           drawBoard(state, T);
           drawPlugs(state);
@@ -2823,8 +2732,15 @@
           /* 물리 스텝 (고정 1/120초) */
           accum += dt;
           var steps = 0;
-          while (accum >= PHYS_DT && steps < 8) { physicsStep(s, PHYS_DT); accum -= PHYS_DT; steps++; }
+          while (accum >= PHYS_DT && steps < 8) { stepPour(s, PHYS_DT); accum -= PHYS_DT; steps++; }
           if (accum > PHYS_DT) accum = 0;
+
+          /* 돌무더기 윗면과 공주: 목표 높이까지 부드럽게 내려앉아 한 계단씩 그 자리에 머무른다 */
+          s.pileTopShown += (s.pileTargetY - s.pileTopShown) * Math.min(1, dt * PILE_SETTLE);
+          if (Math.abs(s.pileTargetY - s.pileTopShown) < 0.04) s.pileTopShown = s.pileTargetY;
+          s.princessY += (s.pileTopShown - s.princessY) * Math.min(1, dt * 13);
+          if (Math.abs(s.pileTopShown - s.princessY) < 0.04) s.princessY = s.pileTopShown;
+          if (s.stepT > 0) s.stepT = Math.max(0, s.stepT - dt);
 
           if (s.sfxCd > 0) s.sfxCd -= dt;
           if (s.drainGlowT > 0) s.drainGlowT -= dt;
@@ -2881,10 +2797,14 @@
             }
             if (s.status === 'playing') {
               var tgt = chaserTargetOf(s);
-              if (tgt > s.chaserTarget + 0.004) s.chaserHop = 1;
+              /* 시간으로만 다가온다: 일정 거리(3.5%)마다 한 번씩 통통 — 턴 때문에 점프하지 않는다 */
+              if (tgt > s.chaserTarget) {
+                s.chaserStepAcc += (tgt - s.chaserTarget);
+                if (s.chaserStepAcc >= 0.035) { s.chaserStepAcc = 0; s.chaserHop = 1; }
+              }
               s.chaserTarget = tgt;
               if (s.chaserShown < s.chaserTarget) {
-                s.chaserShown = Math.min(s.chaserTarget, s.chaserShown + (s.chaserTarget - s.chaserShown) * Math.min(1, dt * 9) + dt * 0.14);
+                s.chaserShown = Math.min(s.chaserTarget, s.chaserShown + (s.chaserTarget - s.chaserShown) * Math.min(1, dt * 9) + dt * 0.05);
               } else {
                 s.chaserShown += (s.chaserTarget - s.chaserShown) * Math.min(1, dt * 9);
               }
@@ -2940,7 +2860,7 @@
         state: function () {
           if (!state) return null;
           var g = state.geom, st = state.st;
-          var board = [], alive = 0, pouring = 0, pebbles = [];
+          var board = [];
           for (var r = 0; r < st.rows; r++) {
             var row = [];
             for (var c = 0; c < st.cols; c++) {
@@ -2949,24 +2869,16 @@
             }
             board.push(row);
           }
-          for (var i = 0; i < state.pebbles.length; i++) {
-            var p = state.pebbles[i];
-            if (p.alive) { alive++; if (p.mode === 'pour') pouring++; pebbles.push({ x: Math.round(p.x), y: Math.round(p.y), r: +p.r.toFixed(1), m: p.mode || 'pile', col: p.col == null ? -1 : p.col }); }
-          }
           var lines = scanLines(state.grid, st.cols, st.rows);
           var vm = (state.status === 'playing') ? findValidMoves(state.grid, st.cols, st.rows) : [];
-          var pebCells = 0, blockCells = 0, minPitTop = 999;
+          var pebCells = 0, blockCells = 0;
           for (var r2 = 0; r2 < st.rows; r2++) for (var c2 = 0; c2 < st.cols; c2++) {
             var q2 = state.grid[r2][c2];
             if (q2 && q2.t === 'peb') pebCells++;
             else if (q2) blockCells++;
           }
-          for (var pi2 = 0; pi2 < state.pebbles.length; pi2++) {
-            var pq = state.pebbles[pi2];
-            if (pq.alive && pq.mode === 'pile' && pq.y - pq.r < minPitTop) minPitTop = pq.y - pq.r;
-          }
-          var pourNow = 0;
-          for (var pi3 = 0; pi3 < state.pebbles.length; pi3++) { if (state.pebbles[pi3].alive && state.pebbles[pi3].mode === 'pour') pourNow++; }
+          var minPitTop = state.pileTopShown;
+          var pourNow = state.pour.length;
           return {
             stage: state.stageIdx, stageNo: state.stageIdx + 1, stageName: st.name, hint: st.hint,
             shape: st.shape, chaser: st.chaser, chaserName: st.chaserName, colors: st.colors,
@@ -2978,8 +2890,10 @@
             movesLeft: state.movesLeft, movesMax: state.movesMax,
             timeLimit: state.timeLimit, timeLeft: state.timeLeft,
             goal: state.goal, drained: state.drained, poured: state.poured, pitLeft: state.pitLeft, pourPending: state.pourPending,
-            pebblesAlive: alive, pebblesPouring: pourNow, pebblesTotal: state.goal, pebCells: pebCells, blockCells: blockCells,
-            minPitTop: +minPitTop.toFixed(1), elapsed: +state.elapsed.toFixed(2), timeToReach: state.timeToReach, bridgeOpen: +state.doorOpen.toFixed(3),
+            pebblesAlive: state.pitLeft, pebblesPouring: pourNow, pebblesTotal: state.goal, pebCells: pebCells, blockCells: blockCells,
+            minPitTop: +minPitTop.toFixed(1), pileTop: +state.pileTopShown.toFixed(1), pileTarget: +state.pileTargetY.toFixed(1), pileBottom: PILE_BOTTOM,
+            princessX: state.princessX, princessY: +state.princessY.toFixed(1), stepT: +state.stepT.toFixed(2),
+            elapsed: +state.elapsed.toFixed(2), timeToReach: state.timeToReach, bridgeOpen: +state.doorOpen.toFixed(3),
             surge: state.surge, surgeT: +state.surgeT.toFixed(2),
             chaserShown: +state.chaserShown.toFixed(3), chaserTarget: +state.chaserTarget.toFixed(3),
             doorOpen: +state.doorOpen.toFixed(3), doorPct: Math.round(clamp(state.drained / state.goal, 0, 1) * 100),
@@ -2988,7 +2902,7 @@
             best: storedBest, newRecord: !!state.newRecord,
             cols: st.cols, rows: st.rows, cell: g.cell, BX: g.BX, BY: BY, BB: g.BB, BW: g.BW,
             openCols: [], drainCols: [],
-            board: board, pebbles: pebbles,
+            board: board,
             overlay: overlay.classList.contains('show'),
             ovTitle: ovTitle.textContent, ovSub: ovSub.textContent, ovBig: ovBig.textContent,
             primaryText: btnPrimary.textContent, secondaryText: btnSecondary.textContent,
