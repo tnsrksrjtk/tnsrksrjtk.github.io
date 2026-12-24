@@ -16,6 +16,267 @@
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rand(a, b) { return a + Math.random() * (b - a); }
 
+  /* ── 2026-12-24: 강아지 썰매 전용 Web Audio BGM (외부 오디오 파일 없음 · 직접 합성)
+     132 BPM 4마디(G–D–Em–C) 루프 — 썰매 종(벨) 멜로디 + 반짝이는 고음 벨 아르페지오 + 통통 튀는 베이스 + 가벼운 킥/스네어/햇 + 징글 노이즈.
+     DGSound 음소거·볼륨 설정을 그대로 따르고, 점프하거나 속도가 오르면 반짝임(에너지 레이어)이 살아난다. ── */
+  var SBGM = (function () {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    var BPM = 132, STEP = 60 / BPM / 4, LOOP = 64;
+    var ctx = null, bus = null, energyBus = null, bellDelay = null, delayFb = null, delayWet = null;
+    var timer = 0, nextTime = 0, stepIdx = 0;
+    var unlocked = false, want = false, failed = false;
+    var energy = 0, energyTarget = 0;
+    var counts = { steps: 0, notes: 0, kicks: 0, snares: 0, hats: 0, jingles: 0, bass: 0, bells: 0 };
+
+    /* G–D–Em–C 4마디: 베이스 루트(미디), 통통 튀는 베이스 패턴(-1=쉼), 드럼 패턴, 종 멜로디·고음 아르페지오 */
+    var BASS_ROOT = [43, 38, 40, 36];
+    var BASS_PAT = [0, -1, 0, 7, -1, 0, 0, -1, 0, -1, 0, 7, -1, 12, 7, 0];
+    var KICK_PAT = [1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0];
+    var SNARE_PAT = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0];
+    var LEAD_SEQ = [
+      [74, 0, 71, 74, 79, 0, 76, 74, 71, 0, 74, 0, 69, 0, 71, 0],
+      [74, 0, 78, 81, 79, 0, 78, 76, 74, 0, 69, 0, 74, 0, 76, 0],
+      [76, 0, 71, 76, 79, 0, 78, 76, 71, 0, 76, 0, 74, 0, 71, 0],
+      [72, 0, 76, 79, 76, 0, 74, 72, 74, 0, 76, 0, 74, 0, 71, 0]
+    ];
+    var CHORDS = [[67, 71, 74], [66, 69, 74], [64, 67, 71], [60, 64, 67]];
+    var ARP_SEQ = [
+      [79, 0, 83, 0, 86, 0, 83, 0, 79, 0, 83, 0, 86, 0, 83, 0],
+      [78, 0, 81, 0, 86, 0, 81, 0, 78, 0, 81, 0, 86, 0, 81, 0],
+      [76, 0, 79, 0, 83, 0, 79, 0, 76, 0, 79, 0, 83, 0, 79, 0],
+      [76, 0, 79, 0, 84, 0, 79, 0, 76, 0, 79, 0, 84, 0, 79, 0]
+    ];
+
+    function midiHz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+    function readCfg() {
+      try {
+        if (window.DGSound && window.DGSound.getSettings) {
+          var s = window.DGSound.getSettings();
+          var muted = window.DGSound.isMuted ? window.DGSound.isMuted() : !!s.mute;
+          return { mute: !!muted, vol: Number(s.vol) };
+        }
+      } catch (e) {}
+      return { mute: false, vol: 0.7 };
+    }
+    function ensure() {
+      if (ctx) {
+        if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+        return ctx;
+      }
+      if (failed || !AC) { failed = true; return null; }
+      try {
+        ctx = new AC();
+        bus = ctx.createGain(); bus.gain.value = 0.0001; bus.connect(ctx.destination);
+        energyBus = ctx.createGain(); energyBus.gain.value = 0.0001; energyBus.connect(bus);
+        bellDelay = ctx.createDelay(0.8); bellDelay.delayTime.value = STEP * 3;
+        delayFb = ctx.createGain(); delayFb.gain.value = 0.22;
+        delayWet = ctx.createGain(); delayWet.gain.value = 0.14;
+        bellDelay.connect(delayFb); delayFb.connect(bellDelay);
+        bellDelay.connect(delayWet); delayWet.connect(bus);
+      } catch (e) { failed = true; ctx = null; bus = null; }
+      return ctx;
+    }
+    function tone(dest, t, type, f0, f1, dur, peak, att) {
+      try {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f0, t);
+        if (f1) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+        var a = att == null ? 0.006 : att;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + a + dur);
+        o.connect(g); g.connect(dest);
+        o.start(t); o.stop(t + a + dur + 0.03);
+        counts.notes++;
+      } catch (e) {}
+    }
+    function noise(dest, t, dur, type, freq, q, peak, att) {
+      try {
+        var len = Math.max(1, Math.floor(ctx.sampleRate * dur));
+        var buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.2);
+        var src = ctx.createBufferSource(); src.buffer = buf;
+        var f = ctx.createBiquadFilter(); f.type = type || 'highpass'; f.frequency.value = freq || 7000; if (q) f.Q.value = q;
+        var g = ctx.createGain();
+        var a = att == null ? 0.003 : att;
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + a + dur);
+        src.connect(f); f.connect(g); g.connect(dest);
+        src.start(t); src.stop(t + a + dur + 0.02);
+      } catch (e) {}
+    }
+    function kick(t, v) {
+      counts.kicks++;
+      try {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(150, t);
+        o.frequency.exponentialRampToValueAtTime(46, t + 0.11);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.52 * v, t + 0.005);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+        o.connect(g); g.connect(bus);
+        o.start(t); o.stop(t + 0.21);
+        counts.notes++;
+      } catch (e) {}
+    }
+    function snare(t) {
+      counts.snares++;
+      noise(bus, t, 0.12, 'bandpass', 1900, 0.9, 0.24);
+      tone(bus, t, 'triangle', 210, 150, 0.085, 0.11, 0.004);
+    }
+    function hat(t, open) {
+      counts.hats++;
+      noise(bus, t, open ? 0.14 : 0.032, 'highpass', 7400, 0.7, 0.058, 0.002);
+    }
+    /* 썰매 종 벨: 사인 기본음 + 비화성 배음(2.76×) + 부드러운 삼각파 몸통 */
+    function bell(dest, t, hz, dur, peak, echo) {
+      counts.bells++;
+      try {
+        var p = Math.max(0.0002, peak == null ? 0.082 : peak);
+        var d = dur || 0.24;
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(hz, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(p, t + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(g); g.connect(dest); if (echo) g.connect(bellDelay);
+        o.start(t); o.stop(t + d + 0.03);
+        var o2 = ctx.createOscillator(), g2 = ctx.createGain();
+        o2.type = 'sine'; o2.frequency.setValueAtTime(hz * 2.76, t);
+        g2.gain.setValueAtTime(0.0001, t);
+        g2.gain.exponentialRampToValueAtTime(p * 0.25, t + 0.003);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + d * 0.5);
+        o2.connect(g2); g2.connect(dest);
+        o2.start(t); o2.stop(t + d * 0.55 + 0.02);
+        var o3 = ctx.createOscillator(), g3 = ctx.createGain();
+        o3.type = 'triangle'; o3.frequency.setValueAtTime(hz, t);
+        g3.gain.setValueAtTime(0.0001, t);
+        g3.gain.exponentialRampToValueAtTime(p * 0.32, t + 0.004);
+        g3.gain.exponentialRampToValueAtTime(0.0001, t + d * 0.7);
+        o3.connect(g3); g3.connect(dest);
+        o3.start(t); o3.stop(t + d * 0.75 + 0.02);
+        counts.notes += 3;
+      } catch (e) {}
+    }
+    /* 징글: 밴드패스 노이즈 짧은 두 겹 — 작게 흔들리는 썰매 방울 */
+    function jingle(t, v) {
+      counts.jingles++;
+      noise(bus, t, 0.05, 'bandpass', 5600, 2.4, 0.05 * v, 0.002);
+      noise(bus, t + 0.012, 0.038, 'highpass', 7800, 0.8, 0.02 * v, 0.002);
+    }
+    function bass(t, hz, dur) {
+      counts.bass++;
+      try {
+        var o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        o.type = 'sawtooth';
+        o.frequency.setValueAtTime(hz, t);
+        f.type = 'lowpass'; f.Q.value = 4.2;
+        var cut = 360 + energy * 720;
+        f.frequency.setValueAtTime(cut * 1.8, t);
+        f.frequency.exponentialRampToValueAtTime(Math.max(110, cut * 0.55), t + dur);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.21, t + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(f); f.connect(g); g.connect(bus);
+        o.start(t); o.stop(t + dur + 0.02);
+        var o2 = ctx.createOscillator(), g2 = ctx.createGain();
+        o2.type = 'sine'; o2.frequency.setValueAtTime(hz, t);
+        g2.gain.setValueAtTime(0.0001, t);
+        g2.gain.exponentialRampToValueAtTime(0.15, t + 0.006);
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o2.connect(g2); g2.connect(bus);
+        o2.start(t); o2.stop(t + dur + 0.02);
+        counts.notes += 2;
+      } catch (e) {}
+    }
+    function stab(t, notes) {
+      for (var i = 0; i < notes.length; i++) tone(bus, t, 'triangle', midiHz(notes[i]), 0, 0.1, 0.036, 0.008);
+    }
+    function sparkle(t, hz) { bell(energyBus, t, hz, 0.14, 0.05, false); }
+
+    function scheduleStep(idx, t) {
+      var s = idx % LOOP, bar = Math.floor(s / 16), b = s % 16;
+      counts.steps++;
+      if (KICK_PAT[b]) kick(t, b === 0 ? 1 : 0.85);
+      if (SNARE_PAT[b]) snare(t);
+      if (b % 2 === 0) hat(t, false);
+      else if (energy > 0.3) noise(energyBus, t, 0.024, 'highpass', 8400, 0.7, 0.04, 0.002);
+      if (b === 14 && bar % 2 === 1) { hat(t, true); jingle(t, 1.2); }
+      /* 썰매 종 "징글" — 8분 오프비트(홀수 16분)마다 가볍게, 마디 끝은 살짝 크게 */
+      if (b % 2 === 1) jingle(t, (b === 7 || b === 15) ? 1.15 : 0.72);
+      if (BASS_PAT[b] >= 0) bass(t, midiHz(BASS_ROOT[bar] + BASS_PAT[b]), b === 0 ? 0.2 : 0.15);
+      var ln = LEAD_SEQ[bar][b];
+      if (ln) bell(bus, t, midiHz(ln), 0.24, 0.082, true);
+      if (b === 0 || b === 8) stab(t, CHORDS[bar]);
+      var an = ARP_SEQ[bar][b];
+      if (an) sparkle(t, midiHz(an));
+    }
+
+    function tick() {
+      if (!ctx || !bus) return;
+      var cfg = readCfg();
+      var muted = cfg.mute || cfg.vol <= 0;
+      var paused = (window.Arcade && Arcade.isPaused && Arcade.isPaused()) || (typeof document !== 'undefined' && document.hidden);
+      var silent = muted || paused;
+      var now = ctx.currentTime;
+      try {
+        var vf = Math.pow(cfg.vol, 1.5);
+        bus.gain.setTargetAtTime(silent ? 0 : vf * 0.5 * (1 + energy * 0.1), now, 0.02);
+        energyBus.gain.setTargetAtTime(silent ? 0 : Math.max(0, energy) * 0.9, now, 0.04);
+      } catch (e) {}
+      if (!want || silent) { nextTime = 0; return; }
+      if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+      if (!nextTime || nextTime < now - 0.25) nextTime = now + 0.06;
+      var guard = 0;
+      while (nextTime < now + 0.17 && guard++ < 6) {
+        scheduleStep(stepIdx, Math.max(now + 0.01, nextTime));
+        stepIdx++; nextTime += STEP;
+      }
+    }
+    function startTimer() { if (!timer) timer = setInterval(tick, 32); }
+    function stopTimer() { if (timer) { clearInterval(timer); timer = 0; } }
+
+    function unlockAudio() {
+      unlocked = true;
+      ensure();
+      if (want) startTimer();
+    }
+    function update(active, eTarget) {
+      energyTarget = clamp(eTarget || 0, 0, 1);
+      energy += (energyTarget - energy) * 0.10;
+      if (!unlocked || failed) return;
+      want = !!active;
+      if (want) { ensure(); startTimer(); }
+      else {
+        if (timer) stopTimer();
+        nextTime = 0;
+        try { if (bus && ctx) bus.gain.setTargetAtTime(0, ctx.currentTime, 0.05); } catch (e) {}
+      }
+    }
+    function destroy() {
+      stopTimer();
+      want = false; unlocked = false; nextTime = 0;
+      energy = 0; energyTarget = 0;
+      if (ctx) { try { ctx.close(); } catch (e) {} }
+      ctx = null; bus = null; energyBus = null; bellDelay = null; delayFb = null; delayWet = null;
+    }
+    function state() {
+      var cfg = readCfg();
+      return {
+        unlocked: unlocked, failed: failed, timer: !!timer, want: want, energy: +energy.toFixed(2),
+        ctxState: ctx ? ctx.state : 'none', busGain: bus ? +bus.gain.value.toFixed(4) : 0,
+        energyGain: energyBus ? +energyBus.gain.value.toFixed(4) : 0,
+        mute: cfg.mute, vol: cfg.vol, steps: counts.steps, notes: counts.notes,
+        kicks: counts.kicks, snares: counts.snares, hats: counts.hats, jingles: counts.jingles,
+        bass: counts.bass, bells: counts.bells, bpm: BPM
+      };
+    }
+    return { unlock: unlockAudio, update: update, destroy: destroy, state: state };
+  })();
+
   Arcade.register({
     id: 'sled',
     title: '강아지 썰매',
@@ -510,6 +771,12 @@
       window.addEventListener('keyup', onKeyUp, { signal: ac.signal });
       window.addEventListener('blur', function () { keys.left = keys.right = false; }, { signal: ac.signal });
 
+      /* BGM: 첫 사용자 조작(키·포인터·터치)에 AudioContext를 열고 연주를 시작한다 */
+      var onFirstGesture = function () { SBGM.unlock(); };
+      window.addEventListener('pointerdown', onFirstGesture, { signal: ac.signal });
+      window.addEventListener('keydown', onFirstGesture, { signal: ac.signal });
+      window.addEventListener('touchstart', onFirstGesture, { signal: ac.signal, passive: true });
+
       root.querySelectorAll('[data-k]').forEach(function (btn) {
         var k = btn.getAttribute('data-k');
         if (k === 'jump') {
@@ -715,6 +982,8 @@
         poseRig(dt);
         renderer.render(scene, camera);
         updateHud();
+        /* BGM: 게임오버가 아니면 연주 유지 · 점프하거나 속도가 오를수록 반짝임(에너지) 상승 */
+        SBGM.update(state.status !== 'over', clamp((state.speed - 26) / 14, 0, 0.8) + (state.dogY > 0.1 ? 0.35 : 0));
         rafId = window.requestAnimationFrame(frame);
       }
 
@@ -743,12 +1012,28 @@
       startStage(1);
       rafId = window.requestAnimationFrame(function (ts) { lastTs = ts; frame(ts); });
 
+      window.__SL__ = {
+        state: function () {
+          return {
+            status: state.status, stage: state.stage, speed: +state.speed.toFixed(1), score: state.score,
+            hearts: state.hearts, dist: +state.dist.toFixed(1), goal: state.goal, dogY: +state.dogY.toFixed(2),
+            overlayShown: overlay.classList.contains('show'),
+            bgm: SBGM.state(),
+            dgsound: (window.DGSound && window.DGSound.getSettings) ? window.DGSound.getSettings() : null
+          };
+        },
+        over: function (reason) { if (state.status === 'playing') gameOver(reason || '테스트'); },
+        setSpeed: function (v) { state.speed = v; }
+      };
+
       return {
         destroy: function () {
           destroyed = true;
           if (rafId) window.cancelAnimationFrame(rafId);
           try { ro.disconnect(); } catch (e) {}
           try { ac.abort(); } catch (e) {}
+          SBGM.destroy();
+          if (window.__SL__) { try { delete window.__SL__; } catch (e2) { window.__SL__ = undefined; } }
           renderer.dispose();
         }
       };
