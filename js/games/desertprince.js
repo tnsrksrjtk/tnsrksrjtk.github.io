@@ -4514,9 +4514,11 @@
           g.fillStyle = '#ffd66b'; g.strokeStyle = '#8a5a10'; g.lineWidth = 1.8;
           circle(g, 0, 0, 5); g.fill(); g.stroke();
         } else {
-          /* 천장에 매달린 초퍼(왕복 칼날) */
-          g.strokeStyle = 'rgba(60,40,30,.85)'; g.lineWidth = 5; g.setLineDash([5, 5]);
-          g.beginPath(); g.moveTo(b.x, 0); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]);
+          /* 천장에 매달린 초퍼(왕복 칼날): 5층에서는 위층 바닥이 바로 천장이므로 짧은 장착 브래킷만 그린다 */
+          g.strokeStyle = 'rgba(60,40,30,.85)'; g.lineWidth = 4; g.setLineDash([4, 4]);
+          g.beginPath(); g.moveTo(b.x, b.y - 14); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]);
+          g.fillStyle = '#c9925a'; g.strokeStyle = '#3a1f14'; g.lineWidth = 2;
+          rr(g, b.x - 13, b.y - 20, 26, 9, 4); g.fill(); g.stroke();
           /* 회전축 금장 브래킷 */
           g.fillStyle = '#ffd66b'; g.strokeStyle = '#3a1f14'; g.lineWidth = 2.2;
           circle(g, b.x, b.y, 8); g.fill(); g.stroke();
