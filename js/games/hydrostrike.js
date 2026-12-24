@@ -1256,7 +1256,7 @@
       keys: { left: false, right: false, up: false, down: false, boost: false },
       camAngle: 0.8, camSnap: true, look: new THREE.Vector3(),
       banner: null, resultT: 0, resultShown: false, hits: 0, result: null,
-      rankT: 0, bumpCd: 0, map: null, scene: scene, autoThrottle: false,
+      rankT: 0, bumpCd: 0, map: null, scene: scene, autoThrottle: false, frozen: false,
       stats: { pFire: 0, pMine: 0, aiFire: 0, aiMine: 0, pRings: 0, pBoxes: 0, pJumps: 0 }
     };
     G.save = loadSave();
@@ -2483,7 +2483,7 @@
       if (destroyed) return;
       var dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
       lastTs = ts;
-      stepLogic(dt);
+      if (!G.frozen) stepLogic(dt);
       renderScene(dt);
       updateHud();
       drawMinimap();
@@ -2571,6 +2571,7 @@
         };
       },
       debug: {
+        freeze: function (v) { G.frozen = !!v; return G.frozen; },
         giveItem: function () { return giveItem(G.player); },
         hit: function (i, kind) { hitRacer(G.racers[i | 0], G.player, kind || 'missile'); },
         setPlayer: function (o) { if (o && G.player) { if (o.s !== undefined) G.player.s = o.s; if (o.lat !== undefined) G.player.lat = o.lat; if (o.speed !== undefined) G.player.speed = o.speed; if (o.crossings !== undefined) G.player.crossings = o.crossings; if (o.boost !== undefined) G.player.boost = o.boost; if (o.hp !== undefined) G.player.hp = o.hp; if (o.shield !== undefined) G.player.shield = o.shield; if (o.missiles !== undefined) G.player.missiles = o.missiles; if (o.mines !== undefined) G.player.mines = o.mines; if (o.spinT !== undefined) G.player.spinT = o.spinT; } },
