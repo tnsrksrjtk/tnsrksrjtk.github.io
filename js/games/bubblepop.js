@@ -16,6 +16,15 @@
   var TAU = Math.PI * 2;
   var FONT = '"Jua","BM JUA","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif';
 
+  /* ── 주인공(뽀글이) 크기·피격 판정 ─────────────────
+     그림 원본 높이 58 → 0.92배(약 53px)로 줄여 위 발판과 여백을 둔다.
+     피격 판정은 몸통 + 머리 두 원으로 나눠, 위 칸으로 점프한 머리가
+     몬스터에 닿아도 똑같이 생명이 깎이게 한다. */
+  var P_SCALE = 0.92;
+  var P_BODY_CY = 20;     /* 몸통 중심 높이 (발 기준) */
+  var P_HEAD_CY = 39;     /* 머리 중심 높이 (발 기준) */
+  var P_HURT_R = 12.5;    /* 몸통·머리 피격 반지름 */
+
   var STAGES = [
     {
       name: '딸기 우유 언덕', hurry: 42, startX: 70,
@@ -187,8 +196,8 @@
       '@media (min-width:860px) and (max-height:620px){',
       '  body.in-game .bp-stage-wrap{max-width:min(100%,calc((100dvh - 150px) * 0.75))}',
       '}',
-      /* ── 모바일 ── */
-      '@media (max-width:859px){',
+      /* ── 모바일(세로) ── */
+      '@media (max-width:859px) and (orientation:portrait){',
       '  body.in-game .bp-stage-wrap{max-width:min(100%,calc((100dvh - 350px) * 0.75))}',
       '}',
       /* ── 큰 화면(전체화면·줌) ── */
@@ -199,8 +208,28 @@
       '  body.game-zoomed .bp-stage-wrap,#game-view:fullscreen .bp-stage-wrap{grid-row:1!important}',
       '  body.game-zoomed .bp-controls,#game-view:fullscreen .bp-controls{grid-row:1!important}',
       '}',
-      '@media (max-width:859px){',
+      '@media (max-width:859px) and (orientation:portrait){',
       '  body.game-zoomed .bp-stage-wrap,#game-view:fullscreen .bp-stage-wrap{max-width:min(100%,calc((100dvh - 320px) * 0.75))!important}',
+      '}',
+      /* ── 모바일 가로(폰을 눕힌 화면): 게임판 왼쪽 + 조작 패널 오른쪽 2단 ──
+         세로용 높이 계산((100dvh - 350px) 등)이 가로에서는 0에 가까워져 게임판이
+         쪼그라들고 발사·점프 버튼이 화면 밖으로 잘리던 문제 수정 */
+      '@media (orientation:landscape) and (max-width:859px){',
+      '  body.in-game .bp-root{display:grid!important;grid-template-columns:minmax(0,1fr) clamp(148px,26vw,210px)!important;grid-template-rows:auto auto auto!important;gap:6px 8px!important;align-items:start;width:100%;max-width:none;margin:0}',
+      '  body.in-game .bp-stage-wrap{grid-column:1;grid-row:1 / span 3;margin:0 auto;max-width:min(100%,calc((100dvh - 150px) * 0.75))}',
+      '  body.in-game .bp-controls{grid-column:2;grid-row:1;max-width:none;width:100%;padding:7px 8px;background:rgba(9,15,45,.55);border:2px solid rgba(255,190,230,.34);border-radius:13px;gap:6px}',
+      '  body.in-game .bp-pad{gap:6px}',
+      '  body.in-game .bp-btn{min-height:42px;font-size:13px;border-radius:11px}',
+      '  body.in-game .bp-arrow{min-height:44px;font-size:20px}',
+      '  body.in-game .bp-jump,body.in-game .bp-shoot{min-height:46px}',
+      '  body.in-game .bp-hint{grid-column:2;grid-row:2;max-width:none;width:100%;text-align:left;font-size:10.5px;line-height:1.5;padding:6px 8px;background:rgba(255,255,255,.06);border:1px dashed rgba(255,190,230,.42);border-radius:11px}',
+      '  body.in-game .bp-root > #game-guide.one-line{grid-column:2;grid-row:3;max-width:none;width:100%;margin:0;padding:6px 8px;justify-content:flex-start;text-align:left;font-size:10.5px;line-height:1.45}',
+      /* 가로 큰 화면(전체화면·줌): 2단 유지 + 게임판을 남은 높이에 꽉 맞춘다 */
+      '  body.game-zoomed .bp-root,body.fs-on #game-view .bp-root{grid-template-columns:minmax(0,1fr) clamp(148px,26vw,210px)!important;grid-template-rows:auto!important;gap:6px 8px!important}',
+      '  body.game-zoomed .bp-controls,#game-view:fullscreen .bp-controls{grid-row:1!important}',
+      '  body.game-zoomed .bp-stage-wrap,#game-view:fullscreen .bp-stage-wrap{grid-row:1 / span 3!important;max-width:min(100%,calc((100dvh - 92px) * 0.75))!important}',
+      '  body.fs-on #game-view .game-shell > .game-head{display:none!important}',
+      '  body.fs-on #game-view #game-mount .bp-hint{display:none!important}',
       '}'
     ].join('\n');
     document.head.appendChild(st);
@@ -298,8 +327,30 @@
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
     var ac = new AbortController();
+
+    /* 표시 크기에 맞춰 캔버스 백버퍼 해상도를 조정한다.
+       큰 화면(전체화면·가로 폰)에서 게임판이 커져도 물방울·스프라이트가
+       흐리지 않고 또렷하게 보이게 한다. 좌표계는 항상 480×640 그대로다. */
+    function fitCanvas() {
+      var cr = canvas.getBoundingClientRect();
+      var dw = Math.round((cr.width > 4 ? cr.width : W) * dpr);
+      var dh = Math.round((cr.height > 4 ? cr.height : H) * dpr);
+      if (dw > 1440) { dh = Math.round(dh * 1440 / dw); dw = 1440; }
+      if (dh > 1920) { dw = Math.round(dw * 1920 / dh); dh = 1920; }
+      dw = Math.max(240, dw); dh = Math.max(320, dh);
+      if (canvas.width !== dw || canvas.height !== dh) {
+        canvas.width = dw; canvas.height = dh;
+      }
+      ctx.setTransform(dw / W, 0, 0, dh / H, 0, 0);
+    }
+    fitCanvas();
+    var ro = null;
+    if (window.ResizeObserver) {
+      ro = new ResizeObserver(function () { fitCanvas(); });
+      try { ro.observe(stageWrap); } catch (e0) { ro = null; }
+    }
+    window.addEventListener('resize', function () { fitCanvas(); }, { signal: ac.signal });
 
     /* ── 상태 ─────────────────────────────────────── */
     var G = {
@@ -677,7 +728,7 @@
     function spawnBubble() {
       var p = G.player;
       var b = {
-        x: p.px + p.dir * 17, y: p.py - 26, vx: p.dir * 440, vy: -12, r: 18,
+        x: p.px + p.dir * 15, y: p.py - 23, vx: p.dir * 440, vy: -12, r: 18,
         age: 0, life: 5.2, trapped: false, monster: null, burstT: 0, rideT: 0,
         riding: false, dead: false, wob: rand(0, 6)
       };
@@ -1156,13 +1207,16 @@
         }
       }
 
-      /* 3) 플레이어 ↔ 몬스터(자유) */
+      /* 3) 플레이어 ↔ 몬스터(자유) — 몸통 + 머리 두 원 판정
+            (위 칸으로 점프해 머리가 닿아도 기존 무적시간·피격 연출과 함께 생명이 깎인다) */
       if (p.invuln <= 0) {
         for (j = 0; j < G.monsters.length; j++) {
           var mm = G.monsters[j];
           if (mm.dead || mm.trapped) continue;
-          var pdx = p.px - mm.x, pdy = (p.py - 18) - (mm.y - mm.r);
-          if (pdx * pdx + pdy * pdy < (13 + mm.r - 3) * (13 + mm.r - 3)) {
+          var mcx = mm.x, mcy = mm.y - mm.r, mrr = (P_HURT_R + mm.r - 2) * (P_HURT_R + mm.r - 2);
+          var pdx = p.px - mcx, bdy = (p.py - P_BODY_CY) - mcy;
+          var hdy = (p.py - P_HEAD_CY) - mcy;
+          if (pdx * pdx + bdy * bdy < mrr || pdx * pdx + hdy * hdy < mrr) {
             hitPlayer(mm.x);
             break;
           }
@@ -1466,7 +1520,7 @@
       if (p.invuln > 0 && G.state === 'playing' && Math.floor(p.invuln * 14) % 2 === 0) return;
       g.save();
       g.translate(p.px, p.py);
-      g.scale(p.dir * 1.16, 1.16);
+      g.scale(p.dir * P_SCALE, P_SCALE);
       if (p.riding) g.translate(0, -p.riding.r * 0 + 2);
       var moving = Math.abs(p.vx) > 20 && p.grounded;
       var step = moving ? Math.sin(p.walkT * 15) : 0;
@@ -1700,25 +1754,32 @@
       ellipse(g, x, y + r * 0.92, r * 0.7, r * 0.2, 0); g.fill();
 
       var pink = flash && (Math.floor(t * 12) % 2 === 0);
+      /* 바깥 은은한 빛무리 — 밝은 하늘·발판 위에서도 방울이 또렷이 구분된다 */
+      var halo = g.createRadialGradient(x, y, r * 0.78, x, y, r * 1.34);
+      halo.addColorStop(0, pink ? 'rgba(255,110,175,.36)' : 'rgba(70,170,255,.36)');
+      halo.addColorStop(1, 'rgba(70,170,255,0)');
+      g.fillStyle = halo;
+      circle(g, x, y, r * 1.34); g.fill();
+
       var gr = g.createRadialGradient(x - r * 0.36, y - r * 0.4, r * 0.08, x, y, r);
       if (pink) {
-        gr.addColorStop(0, 'rgba(255,245,250,.95)');
-        gr.addColorStop(0.4, 'rgba(255,160,205,.55)');
-        gr.addColorStop(0.85, 'rgba(255,90,150,.42)');
-        gr.addColorStop(1, 'rgba(220,60,120,.6)');
+        gr.addColorStop(0, 'rgba(255,246,251,.97)');
+        gr.addColorStop(0.4, 'rgba(255,165,210,.66)');
+        gr.addColorStop(0.84, 'rgba(255,88,152,.52)');
+        gr.addColorStop(1, 'rgba(214,54,116,.78)');
       } else {
-        gr.addColorStop(0, 'rgba(255,255,255,.92)');
-        gr.addColorStop(0.38, 'rgba(190,240,255,.5)');
-        gr.addColorStop(0.82, 'rgba(110,205,255,.36)');
-        gr.addColorStop(1, 'rgba(70,155,250,.6)');
+        gr.addColorStop(0, 'rgba(255,255,255,.97)');
+        gr.addColorStop(0.36, 'rgba(196,242,255,.66)');
+        gr.addColorStop(0.8, 'rgba(104,200,255,.5)');
+        gr.addColorStop(1, 'rgba(54,146,244,.78)');
       }
       g.fillStyle = gr;
       circle(g, x, y, r); g.fill();
-      /* 테두리 */
-      g.strokeStyle = pink ? 'rgba(255,190,220,.95)' : 'rgba(255,255,255,.95)';
-      g.lineWidth = 2.4; circle(g, x, y, r - 1); g.stroke();
-      g.strokeStyle = pink ? 'rgba(255,110,170,.7)' : 'rgba(90,190,250,.55)';
-      g.lineWidth = 1.6; circle(g, x, y, r - 3.2); g.stroke();
+      /* 테두리: 진한 물색 림 + 흰 광택 링 */
+      g.strokeStyle = pink ? 'rgba(214,60,120,.82)' : 'rgba(40,128,228,.78)';
+      g.lineWidth = 2.6; circle(g, x, y, r - 0.6); g.stroke();
+      g.strokeStyle = 'rgba(255,255,255,.97)';
+      g.lineWidth = 2; circle(g, x, y, r - 3.4); g.stroke();
       /* 하이라이트 원호 (윤기) */
       g.strokeStyle = 'rgba(255,255,255,.98)';
       g.lineWidth = 3; g.lineCap = 'round';
@@ -2103,13 +2164,22 @@
       },
       nextStage: function () { if (G.state === 'clear') { G.clearT = 0; } },
       addLife: function () { G.lives = Math.min(5, G.lives + 1); syncHud(); },
-      kill: function () { var p = G.player; if (!p) return; p.invuln = 0; G.lives = 1; syncHud(); hitPlayer(0); }
+      kill: function () { var p = G.player; if (!p) return; p.invuln = 0; G.lives = 1; syncHud(); hitPlayer(0); },
+      metrics: function () {
+        return {
+          scale: P_SCALE, bodyCy: P_BODY_CY, headCy: P_HEAD_CY, hurtR: P_HURT_R,
+          canvasW: canvas.width, canvasH: canvas.height,
+          canvasCssW: Math.round(canvas.getBoundingClientRect().width), canvasCssH: Math.round(canvas.getBoundingClientRect().height),
+          stageW: Math.round(stageWrap.getBoundingClientRect().width), stageH: Math.round(stageWrap.getBoundingClientRect().height)
+        };
+      }
     };
 
     return {
       destroy: function () {
         G.destroyed = true;
         if (G.rafId) window.cancelAnimationFrame(G.rafId);
+        if (ro) { try { ro.disconnect(); } catch (e1) {} }
         try { ac.abort(); } catch (e) {}
         if (window.__BP__) { try { delete window.__BP__; } catch (e2) { window.__BP__ = undefined; } }
       },
