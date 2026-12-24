@@ -1430,9 +1430,14 @@
       '</div>';
     view.appendChild(ov);
     ov.querySelector('#pause-resume').addEventListener('click', function () { resumeGame(); });
-    ov.querySelector('#pause-home').addEventListener('click', function () { resumeGame(); location.hash = '#/'; });
+    ov.querySelector('#pause-home').addEventListener('click', function () { location.hash = '#/'; });
     pauseState.overlay = ov;
     return ov;
+  }
+
+  /* 공통 일시정지 오디오 연동: 모든 게임의 AudioContext(BGM·엔진·효과음)를 한 번에 멈추고 이어서 재생 */
+  function pauseSharedAudio(on) {
+    try { if (window.DGSound && window.DGSound.setAppPaused) window.DGSound.setAppPaused(!!on); } catch (e) {}
   }
 
   function pauseGame() {
@@ -1445,6 +1450,7 @@
     document.body.classList.add('game-paused');
     var ov = ensurePauseOverlay();
     if (ov) ov.classList.add('show');
+    pauseSharedAudio(true);
   }
 
   function resumeGame() {
@@ -1453,6 +1459,7 @@
     pauseState.on = false;
     document.body.classList.remove('game-paused');
     if (pauseState.overlay) pauseState.overlay.classList.remove('show');
+    pauseSharedAudio(false);
     if (rafNative) {
       Object.keys(rafRecs).forEach(function (id) {
         var rec = rafRecs[id];
@@ -1499,6 +1506,7 @@
     pauseState.start = monoNow();
     document.body.classList.add('game-paused');
     if (pauseState.overlay) pauseState.overlay.classList.remove('show');
+    pauseSharedAudio(true);
   }
   function ensureSaveModal() {
     if (saveModal.el) return saveModal.el;
