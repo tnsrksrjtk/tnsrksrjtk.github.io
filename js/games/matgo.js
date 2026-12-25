@@ -465,7 +465,9 @@
   /* ── 패 치는 모션 · 충돌 \"딱!\" 사운드 · 먹은 패 정리 연출 ─────────── */
   var ANIM = { instant: TEST_HOOK, flights: [], bumps: [], rings: [], pending: null, hidden: {}, confetti: [], confettiT: 0 };
   var HITS = [];
-  var FLY_HAND_MS = 380, FLY_DECK_MS = 360, FLY_TAKEN_MS = 230, TAKEN_STAGGER_MS = 72;
+  /* 2026-12-25: 패 가져오는 속도 완화(나·AI 공통) — 비행 시간·먹은 패 순차 이동 간격을 약 1.5~1.6배로 늦춤
+     (손패 380→570 · 덱 뒤집기 360→540 · 먹은 패 230→360 · 순차 간격 72→110ms) */
+  var FLY_HAND_MS = 570, FLY_DECK_MS = 540, FLY_TAKEN_MS = 360, TAKEN_STAGGER_MS = 110;
   var CONF_COLORS = ['#ffe27a', '#ff9f1c', '#ff5c7a', '#34f5a5', '#6fcdf0', '#fff6c0', '#ffd66b'];
 
   function nowMs() { return (window.performance && performance.now) ? performance.now() : Date.now(); }
@@ -1428,13 +1430,13 @@
       S.phase = 'ai';
       S.busy = true;
       updateAll();
-      if (!S.frozen) later(aiTurn, 520 + Math.random() * 380);
+      if (!S.frozen) later(aiTurn, 780 + Math.random() * 570);
     } else {
       S.phase = 'player';
       if (S.hands[0].length === 0 && S.deck.length > 0) {
         S.busy = true;
         updateAll();
-        later(function () { if (!S.over && !S.destroyed && S.phase === 'player' && S.busy) emptyHandFlip(0); }, 600);
+        later(function () { if (!S.over && !S.destroyed && S.phase === 'player' && S.busy) emptyHandFlip(0); }, 900);
         return;
       }
       S.busy = false;
@@ -1567,7 +1569,7 @@
     var card = S.hands[1][ch.idx];
     playHand(1, ch.idx, { shake: !!ch.shake });
     if (card && card.t === 'bonus' && S.phase === 'ai' && !S.over) {
-      later(aiTurn, 420);
+      later(aiTurn, 630);
     }
   }
 
@@ -1622,7 +1624,7 @@
     if (S.starter === 1) {
       S.phase = 'ai'; S.busy = true;
       updateAll();
-      if (!S.frozen) later(aiTurn, 760);
+      if (!S.frozen) later(aiTurn, 1140);
     } else {
       S.phase = 'player'; S.busy = false;
       updateAll();
@@ -3618,7 +3620,7 @@
     /* 맞대어 잠시 대기 중인 3장(따닥 판정 전) — 살짝 겹치고 흔들리며 버팀 */
     if (ANIM.pending) {
       var PD = ANIM.pending, pdt = t - PD.t0;
-      var pw = Math.max(0, 1 - pdt / 320);
+      var pw = Math.max(0, 1 - pdt / 480);
       for (var pi = 0; pi < PD.cards.length; pi++) {
         var pc = PD.cards[pi];
         var isTop = pi === PD.cards.length - 1;
