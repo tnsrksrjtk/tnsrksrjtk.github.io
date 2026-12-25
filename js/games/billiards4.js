@@ -235,20 +235,20 @@
     emoji: '🔴',
     theme: 'billiards',
     tags: ['당구', '스포츠'],
-    desc: '빨간 공 2개를 모두 맞히면 +1점! 상대 공(노란 공)을 맞히면(순서 무관) 파울 -1점, 빨간 공을 하나만 맞히거나 못 맞히면 감점 없이 0점으로 턴만 넘어가요. 목표 10·20·30점을 채우면 점수가 0으로 리셋되고, 그다음 쓰리쿠션(3쿠션 이상 + 빨간 공 2개)을 성공해야 최종 승리! AI 대전까지.',
+    desc: '빨간 공 2개를 맞히면 +1점, 노란 공을 맞히면 -1점. 목표 점수를 채우면 점수 리셋, 쓰리쿠션 마무리 성공 시 승리! AI 대전 지원.',
     bestKey: BEST_KEY,
     formatBest: function (v) {
       if (v === null || v === undefined) return '-';
       return '최단 ' + Arcade.fmtNumber(v) + '이닝';
     },
-    controls: '마우스로 조준 · 큐대를 뒤로 당겼다 놓아 샷 · 방향키/WASD 당점 · 당점 패드',
+    controls: '마우스 조준 · 큐대를 뒤로 당겼다 놓으면 샷 · 당점 패드/방향키',
     mount: function (root) {
       root.innerHTML =
         '<div class="game-shell">' +
           '<div class="game-head">' +
             '<div>' +
               '<h1>🔴 4구 당구</h1>' +
-              '<p class="sub">빨간 공 2개 +1점 · 상대 공 파울 -1점 · 미스는 0점(턴 넘김) · 목표 10·20·30점 → 점수 리셋 후 쓰리쿠션 마무리!</p>' +
+              '<p class="sub">빨간 공 2개 +1점 · 노란 공 -1점 · 목표 달성 후 쓰리쿠션 마무리</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">내 점수</span><span class="val" id="b4-score">0</span></div>' +
@@ -277,7 +277,7 @@
                 '<div class="b4-powerwrap">' +
                   '<label class="b4-lbl" for="b4-power">파워 <span id="b4-powval">65%</span></label>' +
                   '<input class="b4-power" id="b4-power" type="range" min="10" max="100" step="5" value="65" />' +
-                  '<span class="b4-spininfo" id="b4-spininfo">무회전 (중앙)</span>' +
+                  '<span class="b4-spininfo" id="b4-spininfo">무회전</span>' +
                 '</div>' +
               '</div>' +
               '<div class="b4-modes b4-diffrow" id="b4-diff">' +
@@ -292,16 +292,26 @@
                 '<button class="btn b4-tg" type="button" data-tg="20">20점</button>' +
                 '<button class="btn b4-tg" type="button" data-tg="30">30점</button>' +
               '</div>' +
-              '<p class="b4-rule" id="b4-rule">목표 10점 · 성공 +1점 · 상대 공 파울 -1점 · 목표 달성 시 점수 리셋 → 쓰리쿠션 마무리!</p>' +
+              '<p class="b4-rule" id="b4-rule">목표 10점 · 빨간 공 2개 +1점 · 노란 공 -1점</p>' +
               '<div class="b4-modes" id="b4-modes">' +
                 '<button class="btn b4-opt is-active" type="button" data-mode="solo">혼자 도전</button>' +
                 '<button class="btn b4-opt" type="button" data-mode="ai">AI 대전</button>' +
                 '<button class="btn" type="button" id="b4-new">🔄 새 게임</button>' +
               '</div>' +
             '</div>' +
-            '<p class="b4-hint">마우스로 <b>조준</b> → 큐대를 뒤로 <b>당겼다 놓으면 샷!</b> · 당점 패드 클릭/드래그 · <b>방향키/WASD</b>로 당점 미세 조절 · 당점 가운데 클릭 = 무회전 · <b>살살 칠수록 쿠션에서 회전이 더 크게 꺾여요!</b> · 빨간 공 2개 = <b>+1점</b> · 상대 공(노란 공)을 맞히면(순서 무관) 파울 <b>-1점</b> · 미스(빨간 공 0~1개)는 감점 없이 0점으로 턴 넘김! · 목표 점수를 채우면 점수가 0으로 리셋되고, 그다음 <b>쓰리쿠션(3쿠션 이상 + 빨간 공 2개)</b>을 성공해야 최종 승리!</p>' +
+            '<p class="b4-hint">마우스로 <b>조준</b> → 큐대를 뒤로 <b>당겼다 놓으면 샷</b> · 당점 패드 클릭/드래그 · <b>방향키/WASD</b> 당점 · 가운데 = 무회전 · 빨간 공 2개 <b>+1점</b> · 노란 공 <b>-1점</b></p>' +
           '</div>' +
         '</div>';
+
+      /* 2026-12-25: 당점 안내 문구가 바뀔 때마다 줄바꿈/높이가 변해 전체화면 fsFit zoom 이 다시 걸리고
+         당점 패드가 밀리던 문제 수정 — 안내는 한 줄 고정(넘치면 말줄임), 패널 폭·높이는 문구와 무관하게 고정. */
+      var b4FixStyle = document.createElement('style');
+      b4FixStyle.id = 'b4-fix-style';
+      b4FixStyle.textContent =
+        '.b4-root .b4-spininfo{display:block;width:100%;height:16px;line-height:16px;min-height:16px;max-height:16px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box}' +
+        '.b4-root .b4-powerwrap{min-width:0}' +
+        '.b4-root .b4-rule{min-height:0}';
+      document.head.appendChild(b4FixStyle);
 
       var $ = function (id) { return root.querySelector('#' + id); };
       var canvas = $('b4-canvas');
@@ -345,6 +355,7 @@
       var acc = 0;
       var lastTs = 0;
       var raf = 0;
+      var lastShot = null;   /* 2026-12-25: 검증용 마지막 샷 결과 */
       var bannerTimer = 0;
       var aiTimer = 0;
       var aiTimer2 = 0;
@@ -696,12 +707,13 @@
       function updateSpinLabel() {
         var parts = [], tips = [];
         var my = Math.abs(spin.y), mx = Math.abs(spin.x);
-        if (spin.y > 0.22) { parts.push('밀어치기(상단)'); tips.push('적구를 맞힌 뒤 앞으로 밀려 나갑니다'); }
-        else if (spin.y < -0.22) { parts.push('끌어치기(하단)'); tips.push('적구를 맞힌 뒤 수구가 뒤로 끌려옵니다'); }
-        if (spin.x < -0.22) { parts.push('좌회전(시계)'); tips.push('공이 왼쪽→오른쪽(시계 방향)으로 돌며, 쿠션에서 진행 방향 왼쪽으로 꺾이고 오른쪽 쿠션에서는 반사각이 더 길게 뻗습니다 (살살 칠수록 크게)'); }
-        else if (spin.x > 0.22) { parts.push('우회전(반시계)'); tips.push('공이 오른쪽→왼쪽(반시계 방향)으로 돌며, 쿠션에서 진행 방향 오른쪽으로 꺾이고 왼쪽 쿠션에서는 반사각이 더 길게 뻗습니다 (살살 칠수록 크게)'); }
-        if (!parts.length) { spinInfoEl.textContent = '무회전 (중앙)'; return; }
-        spinInfoEl.textContent = parts.join(' · ') + ' (강도 ' + Math.round(Math.max(my, mx) * 100) + '%) — ' + tips.join(' · ');
+        if (spin.y > 0.22) { parts.push('밀기'); tips.push('상단 당점: 적구를 맞힌 뒤 앞으로 밀려 나갑니다'); }
+        else if (spin.y < -0.22) { parts.push('끌기'); tips.push('하단 당점: 적구를 맞힌 뒤 수구가 뒤로 끌려옵니다'); }
+        if (spin.x < -0.22) { parts.push('좌회전'); tips.push('왼쪽 당점: 시계 방향 회전, 쿠션에서 진행 방향 왼쪽으로 꺾임(살살 칠수록 크게)'); }
+        else if (spin.x > 0.22) { parts.push('우회전'); tips.push('오른쪽 당점: 반시계 방향 회전, 쿠션에서 진행 방향 오른쪽으로 꺾임(살살 칠수록 크게)'); }
+        if (!parts.length) { spinInfoEl.textContent = '무회전'; spinInfoEl.title = '당점 가운데 = 무회전'; return; }
+        spinInfoEl.textContent = parts.join('·') + ' ' + Math.round(Math.max(my, mx) * 100) + '%';
+        spinInfoEl.title = tips.join(' / ') + ' (강도 ' + Math.round(Math.max(my, mx) * 100) + '%)';
       }
 
       function updateRuleLine() {
@@ -709,14 +721,14 @@
         var anyFinish = finishWaitP || (mode === 'ai' && finishWaitA);
         if (anyFinish) {
           var who = (finishWaitP && finishWaitA) ? '나·AI' : (finishWaitP ? '나' : 'AI');
-          ruleEl.innerHTML = '🏁 <b class="b4-finish">마무리 대기(' + who + ')!</b> 점수 리셋 완료 · <b>쓰리쿠션(3쿠션 이상 + 빨간 공 2개)</b>을 성공하면 최종 승리!';
+          ruleEl.innerHTML = '🏁 <b class="b4-finish">마무리(' + who + ')</b> · 3쿠션 + 빨간 공 2개 성공 시 승리';
           return;
         }
         var finishZone = Math.max(scoreP, mode === 'ai' ? scoreA : 0) >= targetScore - SCORE_STEP;
-        ruleEl.innerHTML = '목표 <b>' + targetScore + '점</b> · 성공 <b>+1점</b> · 상대 공 파울 <b>-1점</b> · ' +
+        ruleEl.innerHTML = '목표 <b>' + targetScore + '점</b> · 빨간 공 2개 <b>+1점</b> · 노란 공 <b>-1점</b>' +
           (finishZone
-            ? '<b class="b4-finish">🏁 목표까지 -1점! 채우면 점수 0으로 리셋 → 쓰리쿠션 마무리 대기!</b>'
-            : '목표를 채우면 점수 리셋 → 쓰리쿠션 마무리');
+            ? ' · <b class="b4-finish">🏁 -1점 남음 → 리셋 후 3쿠션 마무리</b>'
+            : '');
       }
 
       function updateHud() {
@@ -809,6 +821,7 @@
       function finishRoll() {
         for (var i = 0; i < balls.length; i++) { balls[i].vx = 0; balls[i].vy = 0; balls[i].spinX = 0; balls[i].spinY = 0; }
         var ev = shot;
+        lastShot = ev ? { scored: !ev.foul && ev.hitR1 && ev.hitR2, foul: !!ev.foul, hitR1: !!ev.hitR1, hitR2: !!ev.hitR2, cushions: ev.cushions, secondCushions: ev.secondCushions } : null;
         var scored = ev && !ev.foul && ev.hitR1 && ev.hitR2;
         var foul = ev && ev.foul;
         var cushions = ev ? Math.max(ev.secondCushions, 0) : 0;
@@ -1140,6 +1153,18 @@
       newGame();
       raf = window.requestAnimationFrame(frame);
 
+      window.__B4__ = {
+        state: function () {
+          return {
+            spin: { x: spin.x, y: spin.y }, phase: phase, turn: turn, over: over,
+            scoreP: scoreP, scoreA: scoreA, innings: innings, targetScore: targetScore, mode: mode,
+            spinInfo: spinInfoEl.textContent,
+            balls: balls.map(function (b) { return { id: b.id, x: b.x, y: b.y }; }),
+            lastShot: lastShot
+          };
+        }
+      };
+
       return {
         destroy: function () {
           destroyed = true;
@@ -1148,6 +1173,8 @@
           clearTimeout(bannerTimer);
           if (raf) window.cancelAnimationFrame(raf);
           try { ac.abort(); } catch (e) {}
+          if (b4FixStyle && b4FixStyle.parentNode) b4FixStyle.parentNode.removeChild(b4FixStyle);
+          if (window.__B4__) { try { delete window.__B4__; } catch (e2) { window.__B4__ = undefined; } }
         }
       };
     }
