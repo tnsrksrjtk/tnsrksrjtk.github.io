@@ -2,7 +2,8 @@
    2026-12-22: 밝은 주간(낮) 팔레트 전면 개편 · 1×→2×→3× 배속 · PC 전장 확대(주입 CSS)
    2026-12-23 td2: 전용 2D 아트(지형·타워·적·기지 디테일) · 타격감(Juice: 총구 섬광·폭발·파티클·방향성 화면 흔들림·배너) · Web Audio 타워별 효과음 (밸런스·경로·배속·저장 로직 불변)
    2026-12-23 td4: 타워 선택 바 대비 개선(고대비 흰색 #fff·#eef4ff·#cbd8ec) · 유도 미사일 대폭 너프(공격력·스플래시·사거리·연사·가격) · 다른 타워 Lv.4·Lv.5 공격력 1.5배 · 웨이브 22부터 적 HP 증가율 완화
-   2026-12-24 td5: 구매 가능 타워 버튼 연노란색(#fff8d9→#fbe9a3·앰버 테두리) · 골드 부족 버튼 차분한 슬레이트 회색(#e6eaf2→#d2d9e6) · 선택 버튼 초록 링 강조 */
+   2026-12-24 td5: 구매 가능 타워 버튼 연노란색(#fff8d9→#fbe9a3·앰버 테두리) · 골드 부족 버튼 차분한 슬레이트 회색(#e6eaf2→#d2d9e6) · 선택 버튼 초록 링 강조
+   2026-12-25 td6: 타격 사거리 순서 확정 — 보병<미사일병<탱크<레이저<자주포<MLRS<유도미사일 (Lv.1~5 전 레벨). 미사일병부터 단계적으로 소폭 확대, 자주포 유지, MLRS·유도미사일은 자주포 위로 올림 (데미지·스플래시·td4/td5 밸런스 유지) */
 (function () {
   'use strict';
 
@@ -298,9 +299,12 @@
   }
 
   /* ── 현대전 타워 7종 (2026-12-23 td3: 골드 1/5 경제 · 사거리 1/2 · 업그레이드 Lv.1~Lv.5) ──
-     사거리 티어(축소 후): 보병 44 → 미사일병 48 → 탱크 57 → MLRS 76 → 레이저 80 → 유도미사일 86(Lv5 114) → 자주포 108
+     2026-12-25 td6 사거리 티어(확정): 보병 44 → 미사일병 50 → 탱크 60 → 레이저 84 → 자주포 108 → MLRS 116 → 유도미사일 126
+       (Lv.5: 58 → 74 → 92 → 124 → 170 → 183 → 199 — Lv.1~5 모든 레벨에서 보병<미사일병<탱크<레이저<자주포<MLRS<유도미사일 엄격 성립)
+     · 미사일병·탱크·레이저: 기존보다 소폭(+3~6%) 확대 · 자주포: 기존 유지
+     · MLRS·유도미사일: 자주포보다 위 순서가 되도록 상향(예전 td3 이전보다는 좁게 유지) — 유도미사일 공격력·스플래시 너프(td4)는 그대로
      ※ 보병 Lv1 사거리는 기존의 1/2(36)이면 바로 옆 도로(타워 중심↔도로 중심 40px)에도 닿지 못해 발사 자체가 불가능(소프트락)하므로
-       인접 도로를 커버하는 최소값 44로 보정했다. 그 외 모든 타워·단계는 기존 사거리의 약 0.5배. */
+       인접 도로를 커버하는 최소값 44로 보정했다. */
   var TOWER_DEFS = {
     infantry: {
       name: '보병', icon: '🪖', color: '#22c55e', light: '#86efac', dark: '#166534',
@@ -317,22 +321,22 @@
       name: '미사일병', icon: '🚀', color: '#f97316', light: '#fdba74', dark: '#9a3412',
       cost: 21, upgradeCosts: [17, 28, 44, 68],
       levels: [
-        { damage: 66,  range: 48, cd: 1.5,  splash: 30, armorBonus: 1.5 },
-        { damage: 104, range: 53, cd: 1.35, splash: 36, armorBonus: 1.5 },
-        { damage: 160, range: 58, cd: 1.2,  splash: 44, armorBonus: 1.6 },
-        { damage: 322, range: 63, cd: 1.1,  splash: 50, armorBonus: 1.7 },
-        { damage: 428, range: 68, cd: 1.0,  splash: 58, armorBonus: 1.85 }
+        { damage: 66,  range: 50, cd: 1.5,  splash: 30, armorBonus: 1.5 },
+        { damage: 104, range: 55, cd: 1.35, splash: 36, armorBonus: 1.5 },
+        { damage: 160, range: 61, cd: 1.2,  splash: 44, armorBonus: 1.6 },
+        { damage: 322, range: 67, cd: 1.1,  splash: 50, armorBonus: 1.7 },
+        { damage: 428, range: 74, cd: 1.0,  splash: 58, armorBonus: 1.85 }
       ]
     },
     tank: {
       name: '탱크', icon: '🛞', color: '#38bdf8', light: '#bae6fd', dark: '#075985',
       cost: 30, upgradeCosts: [25, 40, 64, 96],
       levels: [
-        { damage: 84,  range: 57, cd: 1.35, splash: 40 },
-        { damage: 130, range: 64, cd: 1.2,  splash: 48 },
-        { damage: 200, range: 71, cd: 1.05, splash: 58 },
-        { damage: 405, range: 79, cd: 0.95, splash: 66 },
-        { damage: 532, range: 88, cd: 0.85, splash: 76 }
+        { damage: 84,  range: 60, cd: 1.35, splash: 40 },
+        { damage: 130, range: 67, cd: 1.2,  splash: 48 },
+        { damage: 200, range: 75, cd: 1.05, splash: 58 },
+        { damage: 405, range: 83, cd: 0.95, splash: 66 },
+        { damage: 532, range: 92, cd: 0.85, splash: 76 }
       ]
     },
     artillery: {
@@ -350,34 +354,35 @@
       name: 'MLRS', icon: '🚚', color: '#f472b6', light: '#fbcfe8', dark: '#831843',
       cost: 50, upgradeCosts: [42, 70, 110, 170],
       levels: [
-        { damage: 32, range: 76, cd: 3.3, splash: 40, rockets: 6 },
-        { damage: 39, range: 84, cd: 3.1, splash: 46, rockets: 8 },
-        { damage: 48, range: 92, cd: 2.9, splash: 52, rockets: 10 },
-        { damage: 87, range: 101, cd: 2.7, splash: 58, rockets: 12 },
-        { damage: 105, range: 110, cd: 2.5, splash: 65, rockets: 14 }
+        { damage: 32, range: 116, cd: 3.3, splash: 40, rockets: 6 },
+        { damage: 39, range: 131, cd: 3.1, splash: 46, rockets: 8 },
+        { damage: 48, range: 147, cd: 2.9, splash: 52, rockets: 10 },
+        { damage: 87, range: 164, cd: 2.7, splash: 58, rockets: 12 },
+        { damage: 105, range: 183, cd: 2.5, splash: 65, rockets: 14 }
       ]
     },
     laser: {
       name: '레이저', icon: '⚡', color: '#22d3ee', light: '#a5f3fc', dark: '#0e7490',
       cost: 56, upgradeCosts: [46, 78, 122, 190],
       levels: [
-        { dps: 46,  range: 80,  cd: 0 },
-        { dps: 70,  range: 89,  cd: 0 },
-        { dps: 102, range: 98,  cd: 0 },
-        { dps: 207, range: 108, cd: 0 },
-        { dps: 270, range: 118, cd: 0 }
+        { dps: 46,  range: 84,  cd: 0 },
+        { dps: 70,  range: 93,  cd: 0 },
+        { dps: 102, range: 103, cd: 0 },
+        { dps: 207, range: 113, cd: 0 },
+        { dps: 270, range: 124, cd: 0 }
       ]
     },
     sam: {
       name: '유도 미사일', icon: '🛰️', color: '#facc15', light: '#fef08a', dark: '#854d0e',
-      /* td4 너프: 공격력 −34% · 스플래시 −43%(50px — 옆 도로 80px 간격까지 닿지 않음) · 사거리 −27% · 연사 +11% · 가격 +24% */
+      /* td4 너프(유지): 공격력 −34% · 스플래시 −43%(50px — 옆 도로 80px 간격까지 닿지 않음) · 연사 +11% · 가격 +24%
+         td6: 사거리만 순서(자주포<MLRS<유도미사일)에 맞춰 126~199로 조정 */
       cost: 72, upgradeCosts: [58, 96, 152, 280],
       levels: [
-        { damage: 95,  range: 86,  cd: 2.25, splash: 32, missiles: 2 },
-        { damage: 140, range: 93,  cd: 2.05, splash: 36, missiles: 3 },
-        { damage: 200, range: 100, cd: 1.85, splash: 40, missiles: 4 },
-        { damage: 270, range: 107, cd: 1.7,  splash: 44, missiles: 5 },
-        { damage: 350, range: 114, cd: 1.55, splash: 50, missiles: 6 }
+        { damage: 95,  range: 126, cd: 2.25, splash: 32, missiles: 2 },
+        { damage: 140, range: 142, cd: 2.05, splash: 36, missiles: 3 },
+        { damage: 200, range: 159, cd: 1.85, splash: 40, missiles: 4 },
+        { damage: 270, range: 178, cd: 1.7,  splash: 44, missiles: 5 },
+        { damage: 350, range: 199, cd: 1.55, splash: 50, missiles: 6 }
       ]
     }
   };
