@@ -274,6 +274,8 @@
       var bobber = { x: 198, y: 150, fromX: 190, fromY: 150, tx: 600, ty: 300 };
       var ripples = [];
       var rippleT = 0;
+      var splashes = [];     /* 2026-12-25: 릴링 중 물보라·물방울 입자 */
+      var splashT = 0;
       var shadow = { x: 0, y: 0, active: false, dir: 1, s: 1, shark: false, color: '#0c3d6e' };
       var diveK = 0;   // 옛 잠수함 연출 제거 — 항상 0
       var boatPop = 0;
@@ -439,6 +441,54 @@
         ripples.push({ x: x, y: y, t: 0, life: 0.9, max: maxR || 34 });
       }
 
+      /* 2026-12-25: 릴링 물보라 입자 — 찌·물고기 주변에서 튀는 물방울 */
+      function spawnSplash(x, y, n, pw) {
+        for (var si = 0; si < n; si++) {
+          var sa = rand(-Math.PI * 0.86, -Math.PI * 0.14);
+          var ss = rand(46, 132) * (pw || 1);
+          splashes.push({
+            x: x + rand(-7, 7), y: y + rand(-2, 2),
+            vx: Math.cos(sa) * ss, vy: Math.sin(sa) * ss,
+            t: 0, life: rand(0.32, 0.62), r: rand(1.6, 3.4) * (0.72 + 0.28 * (pw || 1))
+          });
+        }
+        if (splashes.length > 110) splashes.splice(0, splashes.length - 110);
+      }
+
+      /* 끌어올리기 완료(100%) 때 찌가 도착하는 '낚싯대 앞' 물 위 지점 */
+      function reelHome() {
+        var tip = boatDef().rodTip;
+        return { x: clamp(tip.x + 96, 220, 300), y: WATER_Y + 46 };
+      }
+
+      /* 2026-12-25: 릴링 진행도(0→1)에 따른 찌·물고기 시각 위치.
+         · 찌: 처음 던진 자리(tx,ty)에서 낚싯대 앞(home)으로 진행도만큼 딸려온다 (버티면 저항만큼 살짝 밀림)
+         · 물고기: 찌에서 away 만큼 떨어진(멀리) 곳에서 시작해 가까워질수록 찌 앞으로 모이고 크기도 커진다 */
+      function fightVisuals() {
+        var f = fight;
+        if (!f || !fish) return null;
+        var prog = clamp(1 - f.dist, 0, 1);
+        var progE = prog * prog * (3 - 2 * prog);
+        var home = reelHome();
+        var pulling = f.phase === 'pull';
+        var resist = pulling ? (0.07 + 0.07 * (f.kick || 0)) : 0;   /* 버티는 동안 잠깐 밀려남 */
+        var pullK = clamp(progE - resist, 0, 1);
+        var bx = lerp(bobber.tx, home.x, pullK);
+        var by = lerp(bobber.ty, home.y, pullK) + 3;
+        var away = Math.pow(1 - prog, 0.9);
+        var wobX = Math.sin(time * (pulling ? 15 : 6)) * (pulling ? 20 : 8) * (0.55 + 0.6 * away);
+        var wobY = Math.cos(time * (pulling ? 13 : 5)) * (pulling ? 9 : 3.5);
+        var fx = bx + 30 + away * 230 * (pulling ? 1.06 : 0.96) + wobX + (pulling ? (f.kick || 0) * 20 : 0);
+        var fy = by + 22 + away * 128 * (pulling ? 0.8 : 0.62) + wobY + Math.sin(time * 3.1 + prog * 8) * 3;
+        var scl = fishShadowScale(fish);
+        var baseLen = fish.whale ? 215 : (55 + clamp((scl - 0.5) / 2.1, 0, 1) * 160);
+        var grow = 0.74 + 0.46 * progE;      /* 멀 때 0.74배 → 가까울 때 1.20배 */
+        return {
+          prog: prog, progE: progE, pulling: pulling, bx: bx, by: by,
+          fx: fx, fy: fy, flen: baseLen * grow, grow: grow, away: away
+        };
+      }
+
       function toIdle() {
         state = 'idle';
         stateT = 0;
@@ -462,6 +512,8 @@
         bobber.ty = rand(236, maxY);
         bobber.x = tip.x;
         bobber.y = tip.y;
+        bobber.rx = null; bobber.ry = null;
+        splashes.length = 0; splashT = 0;
         shadow.active = false;
         updateActionBtn();
       }
@@ -477,7 +529,9 @@
         shadow.dir = Math.random() < 0.5 ? 1 : -1;
         shadow.x = bobber.tx + shadow.dir * rand(150, 230);
         shadow.y = bobber.ty + rand(16, 44);
-        shadow.s = fishShadowScale(fish);
+        shadow.baseS = fishShadowScale(fish);
+        shadow.d0 = Math.max(1, Math.abs(shadow.x - (bobber.tx + shadow.dir * 52)));
+        shadow.s = shadow.baseS * 0.72;
         shadow.shark = !!fish.shark;
         shadow.color = fishColor(fish);
         updateActionBtn();
@@ -579,8 +633,10 @@
         state = 'result';
         stateT = 0;
         hideBanner();
-        addRipple(bobber.tx, bobber.ty, 52);
-        addRipple(bobber.tx, bobber.ty, 34);
+        var cpx = (bobber.rx != null) ? bobber.rx : bobber.tx, cpy = (bobber.ry != null) ? bobber.ry : bobber.ty;
+        addRipple(cpx, cpy, 56);
+        addRipple(cpx, cpy, 36);
+        spawnSplash(cpx, cpy, 9, 1.35);
         shadow.active = false;
         updateHud();
         updateActionBtn();
@@ -809,6 +865,11 @@
           ripples[i].t += dt;
           if (ripples[i].t > ripples[i].life) ripples.splice(i, 1);
         }
+        for (i = splashes.length - 1; i >= 0; i--) {
+          var spl = splashes[i];
+          spl.t += dt; spl.vy += 520 * dt; spl.x += spl.vx * dt; spl.y += spl.vy * dt;
+          if (spl.t >= spl.life) splashes.splice(i, 1);
+        }
 
         stateT += dt;
         if (reelTick > 0) reelTick -= dt;
@@ -828,6 +889,9 @@
           var tyy = bobber.ty + 26;
           shadow.x += (txx - shadow.x) * Math.min(1, dt * 1.5);
           shadow.y += (tyy - shadow.y) * Math.min(1, dt * 1.5);
+          /* 2026-12-25: 찌(내 쪽)로 다가올수록 실루엣이 점점 커진다 */
+          var sProg = clamp(1 - Math.abs(txx - shadow.x) / (shadow.d0 || 1), 0, 1);
+          shadow.s = (shadow.baseS || shadow.s) * (0.72 + 0.44 * sProg);
           waitT -= dt;
           if (waitT <= 0) startBite();
         } else if (state === 'bite') {
@@ -856,10 +920,18 @@
             }
           }
           var pulling = f.phase === 'pull';
-          bobber.x = bobber.tx + (pulling ? Math.sin(time * 22) * 5 : 0);
-          bobber.y = bobber.ty + 4 + Math.sin(time * (pulling ? 20 : 6)) * (pulling ? 3.5 : 2);
+          var vis = fightVisuals();
+          bobber.x = vis.bx + (pulling ? Math.sin(time * 22) * 5 : 0) + (reelHeld ? Math.sin(time * 9) * 1.5 : 0);
+          bobber.y = vis.by + Math.sin(time * (pulling ? 20 : 6)) * (pulling ? 3.5 : 2);
+          bobber.rx = vis.bx; bobber.ry = vis.by;
           rippleT -= dt;
-          if (rippleT <= 0) { rippleT = pulling ? 0.2 : 0.42; addRipple(bobber.tx + (pulling ? rand(-14, 14) : 0), bobber.ty, pulling ? 48 : 28); }
+          if (rippleT <= 0) { rippleT = pulling ? 0.2 : 0.42; addRipple(vis.bx + (pulling ? rand(-14, 14) : 0), vis.by, pulling ? 48 : 28); }
+          /* 감거나 버티는 동안 찌 주변 물보라 (버틸 때 더 거세게) */
+          splashT -= dt;
+          if (splashT <= 0 && (reelHeld || pulling)) {
+            splashT = reelHeld ? (pulling ? 0.055 : 0.085) : 0.17;
+            spawnSplash(vis.bx + rand(-12, 12), vis.by + rand(-2, 4), (reelHeld || pulling) ? 3 : 2, pulling ? 1.25 : 0.8);
+          }
           if (reelHeld) {
             if (reelTick <= 0) { reelTick = 0.085; SND.play('reel'); }
             var tensionGain = (pulling ? 1.02 : 0.40) * (0.42 + 0.58 / Math.max(0.35, pul));
@@ -882,8 +954,8 @@
             catchFish(f.maxTension < f.cap * 0.72);
           }
         } else if (state === 'result') {
-          bobber.x = bobber.tx;
-          bobber.y = bobber.ty + Math.sin(time * 3.2) * 2;
+          bobber.x = (bobber.rx != null) ? bobber.rx : bobber.tx;
+          bobber.y = ((bobber.ry != null) ? bobber.ry : bobber.ty) + Math.sin(time * 3.2) * 2;
           if (stateT > 3.2) toIdle();
         } else if (state === 'fail') {
           bobber.x = bobber.tx;
@@ -2157,6 +2229,15 @@
           ctx.ellipse(rp.x, rp.y, 8 + k * rp.max, 3 + k * rp.max * 0.34, 0, 0, TAU);
           ctx.stroke();
         }
+        // 릴링 물보라 (찌 주변에서 튀는 물방울)
+        for (i = 0; i < splashes.length; i++) {
+          var spl2 = splashes[i];
+          var sk2 = spl2.t / spl2.life;
+          ctx.fillStyle = 'rgba(234,248,255,' + (0.92 * (1 - sk2)).toFixed(2) + ')';
+          ctx.beginPath();
+          ctx.arc(spl2.x, spl2.y, spl2.r * (1 - sk2 * 0.35), 0, TAU);
+          ctx.fill();
+        }
 
         // 배 · 낚시꾼 · 낚싯대 (낚시꾼도 배와 같이 살짝 출렁인다)
         drawBoat(time);
@@ -2188,6 +2269,7 @@
         if ((state === 'bite' || state === 'fight') && fish && fight) {
           var f = fight;
           var pul = f.phase === 'pull';
+          var visD = (state === 'fight') ? fightVisuals() : null;
           var scl = fishShadowScale(fish);
           var flen = 55 + clamp((scl - 0.5) / 2.1, 0, 1) * 160;
           if (fish.whale) flen = 215;
@@ -2196,16 +2278,28 @@
             fx = bobber.tx + 46 + Math.sin(time * 9) * 26;
             fy = bobber.ty + 40 + Math.cos(time * 7) * 10;
           } else {
-            fx = bobber.tx + 34 + f.dist * 210 * (pul ? 1 : 0.82) + Math.sin(time * (pul ? 15 : 6)) * (pul ? 18 : 7);
-            fy = bobber.ty + 24 + f.dist * 132 * (pul ? 0.75 : 0.6) + Math.cos(time * (pul ? 13 : 5)) * 8;
-            // 찌에서 물고기 입까지 줄
-            ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.8;
+            /* 2026-12-25: 진행도에 따라 찌(낚싯대 앞) 쪽으로 딸려오고 가까울수록 커진다 */
+            fx = visD.fx; fy = visD.fy; flen = visD.flen;
+            // 물고기가 지나온 자리 물살 자국 (끌려오는 방향 반대쪽에 잔물결)
+            ctx.save();
+            ctx.strokeStyle = 'rgba(255,255,255,' + (0.22 + 0.26 * visD.progE).toFixed(2) + ')';
+            ctx.lineWidth = 1.8;
+            for (var wk = 1; wk <= 2; wk++) {
+              var wkx = fx + (24 + wk * 22) * (pul ? 1.12 : 0.94);
+              var wky = fy + wk * 5 + Math.sin(time * 8 + wk * 1.7) * 3;
+              ctx.beginPath();
+              ctx.ellipse(wkx, wky, 9 + wk * 6, 3.4 + wk * 1.6, 0, 0, TAU);
+              ctx.stroke();
+            }
+            ctx.restore();
+            // 찌에서 물고기 입까지 줄 (버티면 팽팽, 느슨하면 처짐)
+            ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = pul ? 2.4 : 1.8;
             ctx.beginPath();
-            ctx.moveTo(bobber.tx, bobber.ty + 4);
-            ctx.quadraticCurveTo((bobber.tx + fx) / 2, (bobber.ty + fy) / 2 + (f.dist * 34 + 14), fx - 10, fy - 4);
+            ctx.moveTo(bobber.x, bobber.y + 4);
+            ctx.quadraticCurveTo((bobber.x + fx) / 2, (bobber.y + fy) / 2 + (pul ? 5 : 10 + f.dist * 26), fx - 10, fy - 4);
             ctx.stroke();
           }
-          drawFishShape(ctx, fx, fy, flen, fishColor(fish), !!(fish.shark || fish.whale), -1, 0.74);
+          drawFishShape(ctx, fx, fy, flen, fishColor(fish), !!(fish.shark || fish.whale), -1, state === 'fight' ? (0.66 + 0.26 * visD.progE) : 0.74);
           if (fish.whale) {
             // 고래 물보라
             ctx.fillStyle = 'rgba(235,250,255,.8)';
@@ -2531,7 +2625,22 @@
         setBoat: function (i) { var idx = clamp(Number(i) | 0, 0, BOATS.length - 1); if (save.owned.indexOf(BOATS[idx].id) === -1) save.owned.push(BOATS[idx].id); save.boat = idx; resetIdleBobber(); updateHud(); },
         giveItem: function (id) { if (save.items[id] !== undefined && ITEM_MAP[id]) { save.items[id] = Math.min(ITEM_MAP[id].maxLv, (save.items[id] || 0) + 1); updateHud(); } },
         cast: function () { doAction(); },
-        toIdle: function () { toIdle(); }
+        toIdle: function () { toIdle(); },
+        /* 2026-12-25: 릴링 시각 위치 검증용(읽기 전용) — 진행도에 따른 찌·물고기 좌표/크기 */
+        fightView: function () {
+          var v = (state === 'fight') ? fightVisuals() : null;
+          return {
+            state: state,
+            dist: fight ? fight.dist : null, tension: fight ? fight.tension : null, cap: fight ? fight.cap : null,
+            pulling: fight ? fight.phase === 'pull' : false, reelHeld: reelHeld,
+            bobber: { x: bobber.x, y: bobber.y, tx: bobber.tx, ty: bobber.ty, rx: bobber.rx, ry: bobber.ry },
+            shadow: { x: shadow.x, y: shadow.y, s: shadow.s, active: shadow.active },
+            splashes: splashes.length,
+            vis: v ? { prog: v.prog, bx: v.bx, by: v.by, fx: v.fx, fy: v.fy, flen: v.flen, grow: v.grow, away: v.away } : null
+          };
+        },
+        debugSetDist: function (d) { if (fight) fight.dist = clamp(Number(d), 0.02, 1); },
+        debugSetPhase: function (ph) { if (fight && (ph === 'pull' || ph === 'calm')) fight.phase = ph; }
       };
       rafId = window.requestAnimationFrame(frame);
 
