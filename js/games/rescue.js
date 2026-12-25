@@ -1,4 +1,6 @@
-/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-24 pr6 개편)
+/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-24 pr6 개편 · 2026-12-25 pr7 재배치 개선)
+   [pr7] 재배치(doShuffle): 희소·고립 보드면 남은 블록을 보드 가운데·아래 밀집 영역으로 빈 칸 없이 모아
+   색을 다시 배치해 '직선 3매치 0 + 인접 스왑 유효 수 1개 이상'을 보장 (블록 3개는 구조상 불가능 → 정리 단계).
    자갈 돌무더기 위의 공주 × 매치-3 구출 퍼즐.
    · 상단 통로: 다리 바로 밑부터 퍼즐판 윗줄까지 자갈 돌무더기가 가득 차 있고, 공주는 그 돌무더기
      윗면 위에 서 있다(처음에는 높은 자리 — 자갈에 막혀 아래로 빠져나가지 못한다).
@@ -2458,35 +2460,151 @@
         s.anim = { kind: 'shuffle', t: 0, dur: ANIM_SHUF };
       }
 
+      /* 2026-12-25: 블록(폭탄 포함, 자갈 칸 제외) 판별 */
+      function isShuffleBlock(co) { return !!co && co.c != null && co.t !== 'peb'; }
+
+      /* 남은 블록이 흩어져(고립·분리) 있는지 — 4-연결 덩어리가 하나로 이어지지 않았거나 가장 큰 덩어리가 3개 미만이면
+         자리만 바꿔 색을 섞어도 유효 수가 안 나오기 쉬우므로 중앙 밀집 재배치 대상이다 */
+      function shuffleBlocksIsolated(g, cols, rows) {
+        var seen = {}, cnt = 0, comps = 0, best = 0, r, c;
+        for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+          if (!isShuffleBlock(g[r][c]) || seen[r * cols + c]) continue;
+          comps++;
+          var stack = [[r, c]], size = 0;
+          seen[r * cols + c] = 1;
+          while (stack.length) {
+            var p = stack.pop(); size++; cnt++;
+            var dirs = [[p[0] - 1, p[1]], [p[0] + 1, p[1]], [p[0], p[1] - 1], [p[0], p[1] + 1]];
+            for (var k = 0; k < 4; k++) {
+              var nr = dirs[k][0], nc = dirs[k][1];
+              if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
+              if (!isShuffleBlock(g[nr][nc]) || seen[nr * cols + nc]) continue;
+              seen[nr * cols + nc] = 1;
+              stack.push([nr, nc]);
+            }
+          }
+          if (size > best) best = size;
+        }
+        return cnt >= 3 && (comps > 1 || best < 3);
+      }
+
+      /* 색 배치가 '직선 3매치 0 + 인접 스왑 유효 수 1개 이상'인지 */
+      function shuffleColorsOk(g, cols, rows) {
+        return scanLines(g, cols, rows).keys.length === 0 && hasValidMove(g, cols, rows);
+      }
+
+      /* 남은 블록을 보드 가운데·아래쪽 밀집 영역으로 모아(빈 칸 없이 붙여) 색을 재배치 */
+      function gatherShuffleBlocks(s, blocks, colors) {
+        var g = s.grid, cols = s.st.cols, rows = s.st.rows, r, c, i, attempt;
+        var n = blocks.length;
+        if (n < 3) return false;
+        /* 1) 기존 블록을 모두 걷어낸다 (자갈 칸은 그대로) */
+        for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+          if (isShuffleBlock(g[r][c])) g[r][c] = null;
+        }
+        /* 2) 칸마다 자갈 위에 바로 쌓을 수 있는 세로 빈 자리(아래→위)를 구한다 */
+        var slots = [];
+        var cap = [], colOrder = [];
+        for (c = 0; c < cols; c++) {
+          var firstOcc = rows;
+          for (r = 0; r < rows; r++) { if (g[r][c] != null) { firstOcc = r; break; } }
+          /* 자갈이 처음 나오는 칸(firstOcc) 바로 위가 빈 자리 중 맨 아래 — 자갈이 없으면 rows-1(바닥) */
+          cap.push(firstOcc - 1);
+          colOrder.push(c);
+        }
+        var mid = (cols - 1) / 2;
+        colOrder.sort(function (a, b) { return Math.abs(a - mid) - Math.abs(b - mid) || a - b; });
+        /* 3) 가운데 열부터 바닥 쪽에서 위로 차곡차곡 채운다 */
+        var totalCap = 0;
+        for (i = 0; i < cols; i++) totalCap += cap[i] + 1;
+        if (totalCap < n) return false;
+        var placed = 0, slotPos = [];
+        for (i = 0; i < colOrder.length && placed < n; i++) {
+          c = colOrder[i];
+          for (r = cap[c]; r >= 0 && placed < n; r--) {
+            slots.push([r, c]);
+            placed++;
+          }
+        }
+        if (slots.length < n) return false;
+        /* 4) 모아 둔 블록 객체를 자리 순서대로 배치 */
+        for (i = 0; i < n; i++) {
+          var co = blocks[i];
+          co.born = 0;
+          g[slots[i][0]][slots[i][1]] = co;
+        }
+        /* 5) 색을 여러 번 섞어 '직선 0 + 유효 수 ≥1'을 만족하는 배치를 찾는다 */
+        for (attempt = 0; attempt < 600; attempt++) {
+          for (i = 0; i < n; i++) {
+            var rb = g[slots[i][0]][slots[i][1]];
+            if (rb) rb.c = (Math.random() * colors) | 0;
+          }
+          if (shuffleColorsOk(g, cols, rows)) return 'gather';
+        }
+        /* 6) 그래도 안 되면 세로 줄기 모양(가운데 열 바닥부터)에 주기 3 패턴 A,A,B,A,A,B… 로 확정 배치
+              — 맨 아래 4칸 A,A,B,A 는 B↔A 스왑 한 번으로 A,A,A(3매치)가 되는 정석 유효 수 */
+        var A = 0, B = 1 % Math.max(1, colors);
+        for (i = 0; i < n; i++) {
+          var cb = g[slots[i][0]][slots[i][1]];
+          if (cb) cb.c = (i % 3 === 2) ? B : A;
+        }
+        if (shuffleColorsOk(g, cols, rows)) return 'gather';
+        /* 색 순서를 살짝 비틀어 재시도 (가로 3매치가 우연히 겹치는 경우 대비) */
+        for (attempt = 0; attempt < 12; attempt++) {
+          A = attempt % colors; B = (A + 1 + ((attempt / colors) | 0)) % colors;
+          for (i = 0; i < n; i++) {
+            var cb2 = g[slots[i][0]][slots[i][1]];
+            if (cb2) cb2.c = (i % 3 === 2) ? B : A;
+          }
+          if (shuffleColorsOk(g, cols, rows)) return 'gather';
+        }
+        return false;
+      }
+
       function doShuffle(s) {
         var g = s.grid, cols = s.st.cols, rows = s.st.rows, colors = s.st.colors;
         var cellsArr = [], colorsArr = [], r, c, i, attempt;
         for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
-          if (g[r][c] && g[r][c].c != null) { cellsArr.push(g[r][c]); colorsArr.push(g[r][c].c); }
+          if (isShuffleBlock(g[r][c])) { cellsArr.push(g[r][c]); colorsArr.push(g[r][c].c); }
         }
-        if (cellsArr.length < 3) return false;
-        for (attempt = 0; attempt < 300; attempt++) {
-          for (i = colorsArr.length - 1; i > 0; i--) {
-            var j = (Math.random() * (i + 1)) | 0;
-            var t = colorsArr[i]; colorsArr[i] = colorsArr[j]; colorsArr[j] = t;
+        var n = cellsArr.length;
+        if (n < 3) return false;
+        var isolated = shuffleBlocksIsolated(g, cols, rows);
+        /* 1) 기존 자리에서 색만 섞기 (흩어져 고립된 상태가 아니면 먼저 시도) */
+        if (!isolated) {
+          var tryColors = colorsArr.slice();
+          for (attempt = 0; attempt < 200; attempt++) {
+            for (i = tryColors.length - 1; i > 0; i--) {
+              var j = (Math.random() * (i + 1)) | 0;
+              var t = tryColors[i]; tryColors[i] = tryColors[j]; tryColors[j] = t;
+            }
+            for (i = 0; i < n; i++) cellsArr[i].c = tryColors[i];
+            if (shuffleColorsOk(g, cols, rows)) return true;
           }
-          for (i = 0; i < cellsArr.length; i++) cellsArr[i].c = colorsArr[i];
-          if (scanLines(g, cols, rows).keys.length === 0 && hasValidMove(g, cols, rows)) return true;
+          for (attempt = 0; attempt < 120; attempt++) {
+            for (i = 0; i < n; i++) cellsArr[i].c = (Math.random() * colors) | 0;
+            if (shuffleColorsOk(g, cols, rows)) return true;
+          }
         }
-        for (attempt = 0; attempt < 120; attempt++) {
-          for (i = 0; i < cellsArr.length; i++) cellsArr[i].c = (Math.random() * colors) | 0;
-          if (scanLines(g, cols, rows).keys.length === 0 && hasValidMove(g, cols, rows)) return true;
-        }
-        return false;
+        if (n === 3) return false;   /* 3개는 구조상 '직선 0 + 유효 수'가 불가능(유효 수가 되려면 이미 직선) */
+        /* 2) 흩어짐·실패 → 중앙·아래 밀집 영역으로 모아 빈 칸 없이 붙여 재배치 */
+        return gatherShuffleBlocks(s, cellsArr, colors) ? 'gather' : false;
       }
 
       function onShuffleDone(s) {
         var ok = doShuffle(s);
         s.phase = 'idle';
         if (!ok) { startCleanup(s); return; }
-        showBanner('🔀 블록을 섞었어요!', 1.4, 'clear');
-        addRing(W / 2, BY + s.geom.BH / 2, '#ffe27a', s.geom.BW * 0.5, s);
-        addText(W / 2, BY + 26, '새로운 배치!', '#ffe27a', 17, s);
+        if (ok === 'gather') {
+          showBanner('🔀 블록을 가운데로 모아 새로 배치했어요!', 1.6, 'clear');
+          addRing(W / 2, BY + s.geom.BH * 0.72, '#ffe27a', s.geom.BW * 0.42, s);
+          addText(W / 2, BY + 26, '가운데로 모았어요!', '#ffe27a', 17, s);
+          SND.play('pickup');
+        } else {
+          showBanner('🔀 블록을 섞었어요!', 1.4, 'clear');
+          addRing(W / 2, BY + s.geom.BH / 2, '#ffe27a', s.geom.BW * 0.5, s);
+          addText(W / 2, BY + 26, '새로운 배치!', '#ffe27a', 17, s);
+        }
       }
 
       /* 막판 안전장치: 남은 블록으로는 더 이상 매치를 만들 수 없을 때 하나씩 정리한다 */
