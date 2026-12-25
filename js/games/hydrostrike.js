@@ -1,7 +1,8 @@
-/* 동구 아케이드 — 게임 34: 🚤 하이드로 스트라이크 v2 (2026-12-24 hs3)
-   (Three.js 3D 제트스키 전투 레이싱 · 기종 3종 · 트랙 3종 · 6척 3바퀴
+/* 동구 아케이드 — 게임 34: 🚤 하이드로 스트라이크 v3 (2026-12-25 hs4)
+   (Three.js 3D 제트스키 전투 레이싱 · 기종 3종 · 트랙 6종 · 6척 3바퀴
     · 스키 강화 Lv.1~10 · 무기 10종(각 Lv.1~5) · 급류 가속 존 · 장애물 기뢰 · 무빙 게이트 · 연속 램프
-    · 관중석·환호 군중·깃발·가이드 레일 · 🏆 토너먼트 3트랙 컵 · 트랙별 최고 기록)
+    · 관중석·환호 군중·깃발·가이드 레일 · 🪙 실시간 코인 배지 · 🏆 토너먼트 컵 3종(3트랙 컵 2종 + 6트랙 월드컵)
+    · 신규 트랙 🌸 벚꽃 수로 · 🧊 빙하 피오르드 · 🌋 골드 볼케이노 · 트랙별 최고 기록)
    모든 모델·트랙·UI·사운드는 이 파일에서 100% 오리지널로 만든다. */
 (function () {
   'use strict';
@@ -212,10 +213,85 @@
         rails: [0x22e3ff, 0xff4fd8, 0xffe27a, 0x7dff9a],
         stand: { roof: 0x3b4bd8, body: 0x1b2f7a, trim: 0x22e3ff, flags: [0x22e3ff, 0xff4fd8, 0xffe27a, 0x7dff9a, 0xffffff], spot: true }
       }
+    },
+    {
+      id: 'cherry', name: '벚꽃 수로', icon: '🌸', sub: '분홍 벚꽃 수로 · 붉은 아치 다리·등불', themeCls: 'tr-cherry',
+      halfW: 11.5, seed: 419,
+      pts: [[-165, -45], [-120, -110], [-30, -140], [65, -135], [140, -85], [168, -8], [138, 62], [72, 108], [8, 96], [-40, 128], [-110, 118], [-165, 78], [-178, 15]],
+      rings: [[0.085, 0], [0.265, -3.8], [0.44, 3.8], [0.615, 0], [0.79, -3.6], [0.935, 3.6]],
+      boxes: [0.165, 0.355, 0.53, 0.70, 0.875],
+      ramps: [[0.335, 0], [0.381, 0], [0.675, 2.2], [0.721, 2.2]],
+      currents: [[0.045, 0], [0.50, 3.8], [0.845, -3.8]],
+      gates: [[0.225, 0.62, 1.5], [0.575, 0.62, 1.8], [0.915, 0.62, 1.6]],
+      hazards: [[0.195, 3.4], [0.405, -3.2], [0.555, 3.4], [0.765, -3.0], [0.895, 3.0]],
+      crowd: [0xff6fb5, 0xffffff, 0xffd6ea, 0x7df3ff, 0xffe27a, 0xb388ff, 0xff9fd0, 0x8fe8ff],
+      banners: ['🌸 CHERRY CUP', '🚤 GO! GO!', '🌸 SAKURA STREAM', '🏮 FESTIVAL'],
+      theme: {
+        sky: [[0, '#4aa8ff'], [0.36, '#a6dcff'], [0.64, '#ffcfe8'], [0.84, '#ffe3ef'], [1, '#fff8fb']],
+        fog: 0xffe6f2, fogNear: 200, fogFar: 680,
+        hemi: [0xffffff, 0xffb8d8, 1.3], sunCol: 0xfff2f8, sunInt: 1.35, sunDir: [-0.35, 0.44, -0.82],
+        sunColor: 0xfff0f4, stars: false, clouds: 0xffffff, neonBuoy: false,
+        water: 0x2a79c8, inner: 0x37cfe8, innerGlow: 0xff9fd0, waveCol: 0xffffff, waveOp: 0.46,
+        buoyL: 0xff6fb5, buoyR: 0xffffff, ring: 0xff8fd0, ramp: 0xffd23d, horizon: 0xd88fbc,
+        rails: [0xff6fb5, 0xffffff, 0x7df3ff, 0xffe27a],
+        stand: { roof: 0xff8fbf, body: 0xc84a8c, trim: 0xfff0f8, flags: [0xff6fb5, 0xffffff, 0x7df3ff, 0xffe27a, 0xb388ff], spot: false }
+      }
+    },
+    {
+      id: 'glacier', name: '빙하 피오르드', icon: '🧊', sub: '눈부신 얼음 협곡 · 빙산·얼음 아치', themeCls: 'tr-glacier',
+      halfW: 10.2, seed: 523,
+      pts: [[0, -150], [88, -136], [158, -72], [152, 18], [112, 94], [34, 142], [-50, 112], [-118, 138], [-170, 68], [-150, -22], [-96, -94], [-58, -142]],
+      rings: [[0.10, 0], [0.275, -3.4], [0.45, 3.4], [0.62, 0], [0.79, -3.4], [0.93, 3.4]],
+      boxes: [0.175, 0.36, 0.535, 0.705, 0.87],
+      ramps: [[0.345, 0], [0.391, 0], [0.665, -2], [0.711, -2]],
+      currents: [[0.05, 0], [0.505, -3.4], [0.835, 3.4]],
+      gates: [[0.235, 0.62, 1.55], [0.585, 0.62, 1.9], [0.915, 0.62, 1.7]],
+      hazards: [[0.155, 3.2], [0.405, 3.0], [0.555, -3.2], [0.76, 3.0], [0.895, -3.0]],
+      crowd: [0x3a9bff, 0xffffff, 0x9ff6ff, 0xa8c8ff, 0xffe27a, 0x7dffd8, 0xd6f3ff, 0x8f8fff],
+      banners: ['🧊 FROST CUP', '🚤 GO! GO!', '❄️ GLACIER FJORD', '🧊 ICE SPEED'],
+      theme: {
+        sky: [[0, '#2f9bff'], [0.38, '#7fd0ff'], [0.72, '#d6f3ff'], [1, '#ffffff']],
+        fog: 0xdff4ff, fogNear: 200, fogFar: 700,
+        hemi: [0xffffff, 0x8fd8f0, 1.32], sunCol: 0xeaf8ff, sunInt: 1.35, sunDir: [0.35, 0.42, -0.84],
+        sunColor: 0xffffff, stars: false, clouds: 0xffffff, neonBuoy: false,
+        water: 0x1c63b0, inner: 0x55dcff, innerGlow: 0xffffff, waveCol: 0xffffff, waveOp: 0.5,
+        buoyL: 0x3a9bff, buoyR: 0xffffff, ring: 0x9ff6ff, ramp: 0xffe066, horizon: 0x9fd4f0,
+        rails: [0x3a9bff, 0xffffff, 0x9ff6ff, 0xffe27a],
+        stand: { roof: 0x4f9bff, body: 0x2a58b8, trim: 0xd8f6ff, flags: [0x3a9bff, 0xffffff, 0x9ff6ff, 0xb388ff, 0xffe27a], spot: false }
+      }
+    },
+    {
+      id: 'volcano', name: '골드 볼케이노', icon: '🌋', sub: '황금 용암 화산섬 · 금빛 폭포·보물 기둥', themeCls: 'tr-volcano',
+      halfW: 12.0, seed: 631,
+      pts: [[10, -150], [100, -122], [154, -55], [132, 14], [166, 80], [100, 136], [20, 116], [-45, 146], [-120, 106], [-166, 36], [-140, -44], [-80, -120]],
+      rings: [[0.09, 0], [0.27, -4.2], [0.445, 4.2], [0.62, 0], [0.795, -4.0], [0.935, 4.0]],
+      boxes: [0.17, 0.35, 0.53, 0.70, 0.875],
+      ramps: [[0.325, 0], [0.371, 0], [0.675, 2.4], [0.721, 2.4]],
+      currents: [[0.045, 0], [0.50, 4.2], [0.845, -4.2]],
+      gates: [[0.23, 0.62, 1.5], [0.58, 0.62, 1.95], [0.915, 0.62, 1.65]],
+      hazards: [[0.155, 3.8], [0.405, 3.6], [0.555, -3.8], [0.765, 3.4], [0.895, -3.4]],
+      crowd: [0xffd23d, 0xff5d2e, 0xffffff, 0xffe27a, 0xff8f3d, 0x7dff9a, 0xffb347, 0xfff0a0],
+      banners: ['🌋 GOLD CUP', '🚤 GO! GO!', '🔥 GOLD VOLCANO', '🌋 LAVA RUSH'],
+      theme: {
+        sky: [[0, '#1f7dff'], [0.30, '#4fa8ff'], [0.46, '#7fc8ff'], [0.486, '#a8dcff'], [0.4995, '#ffd98a'], [0.56, '#ff9a3d'], [0.72, '#b8482a'], [1, '#3a1a2a']],
+        fog: 0xffd58a, fogNear: 190, fogFar: 660,
+        hemi: [0xfff4d0, 0x7a4a5a, 1.26], sunCol: 0xffe0a0, sunInt: 1.4, sunDir: [0.42, 0.36, -0.82],
+        sunColor: 0xffe066, stars: false, clouds: 0xffe6c0, neonBuoy: false,
+        water: 0x4a2a52, inner: 0xffb42e, innerGlow: 0xfff7b0, waveCol: 0xfff3c0, waveOp: 0.5,
+        buoyL: 0xff5d2e, buoyR: 0xffe27a, ring: 0xffd23d, ramp: 0xffd23d, horizon: 0xb86a5a,
+        rails: [0xffd23d, 0xff5d2e, 0xffffff, 0xffe27a],
+        stand: { roof: 0xffb02e, body: 0xb8451f, trim: 0xfff0a0, flags: [0xffd23d, 0xff5d2e, 0xffffff, 0xff8f3d, 0xffe27a], spot: false }
+      }
     }
   ];
 
-  /* 🏆 토너먼트 (3트랙 컵) */
+  /* 🏆 토너먼트 — 3트랙 컵 2종(클래식 · 축제) + 6트랙 통합 월드컵 */
+  var CUPS = [
+    { id: 'classic', name: '클래식 3트랙 컵', icon: '🏝️', tracks: ['oasis', 'gorge', 'harbor'], bonus: [300, 150, 80], desc: '오아시스 만 → 노을 협곡 → 네온 야경 항구' },
+    { id: 'festival', name: '축제 3트랙 컵', icon: '🌸', tracks: ['cherry', 'glacier', 'volcano'], bonus: [300, 150, 80], desc: '벚꽃 수로 → 빙하 피오르드 → 골드 볼케이노' },
+    { id: 'world', name: '6트랙 월드컵', icon: '🌍', tracks: ['oasis', 'cherry', 'gorge', 'glacier', 'harbor', 'volcano'], bonus: [600, 300, 150], desc: '전 6트랙 통합 6연전' }
+  ];
+  function cupById(id) { for (var ci = 0; ci < CUPS.length; ci++) if (CUPS[ci].id === id) return CUPS[ci]; return CUPS[0]; }
   var CUP_TRACKS = ['oasis', 'gorge', 'harbor'];
   var CUP_POINTS = [10, 6, 4, 2, 1, 0];
   var CUP_BONUS = [300, 150, 80];
@@ -539,6 +615,30 @@
       '.hs-ovtitle{margin:0;font-size:clamp(18px,3vw,28px);font-weight:900;line-height:1.15;color:#fff;text-shadow:0 0 14px rgba(34,227,255,.6)}',
       '.hs-ovsub{margin:0;font-size:clamp(11px,1.45vw,13px);color:#cfeaff;line-height:1.4}',
       '.hs-coins{color:#ffe27a}',
+      /* ── 🪙 코인 배지 (상단 HUD 실시간 + 선택화면 큰 배지) ── */
+      '.hs-coinpill{position:relative;overflow:visible}',
+      '.game-shell > .hud.game-hudbar .pill.hs-coinpill,body.in-game .game-shell > .hud.game-hudbar .pill.hs-coinpill{background:linear-gradient(180deg,#fff6c8 0%,#ffd85a 46%,#ffab24 100%);border-color:#7a3c00;box-shadow:0 2px 0 #7a3c00,0 0 16px rgba(255,196,60,.6)}',
+      '.game-shell > .hud.game-hudbar .pill.hs-coinpill .lbl,body.in-game .game-shell > .hud.game-hudbar .pill.hs-coinpill .lbl{color:#6d3500}',
+      '.game-shell > .hud.game-hudbar .pill.hs-coinpill .val,body.in-game .game-shell > .hud.game-hudbar .pill.hs-coinpill .val{color:#341700;text-shadow:0 1px 0 rgba(255,255,255,.65)}',
+      '.pill.hs-coinpill.bump{animation:hsCoinBump .5s ease}',
+      '@keyframes hsCoinBump{0%{transform:scale(1)}28%{transform:scale(1.14);filter:brightness(1.25)}100%{transform:scale(1)}}',
+      '.hs-coinpop{position:absolute;right:4px;top:-15px;font-family:var(--mono);font-size:15px;font-weight:900;color:#fff7c2;text-shadow:0 0 8px rgba(255,170,40,.95),0 2px 0 #7a3c00;opacity:0;pointer-events:none;white-space:nowrap;z-index:5}',
+      '.hs-coinpop.show{animation:hsCoinPop .8s ease-out forwards}',
+      '@keyframes hsCoinPop{0%{opacity:0;transform:translateY(8px) scale(.8)}18%{opacity:1;transform:translateY(0) scale(1.15)}70%{opacity:1}100%{opacity:0;transform:translateY(-14px) scale(1)}}',
+      '.hs-coinbanner{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px auto 2px;padding:7px 22px 7px 16px;border-radius:999px;background:linear-gradient(180deg,#fff8cf 0%,#ffe066 40%,#ffb52e 100%);border:3px solid #7a3c00;box-shadow:0 4px 0 #7a3c00,0 8px 18px rgba(255,170,40,.4),inset 0 2px 0 rgba(255,255,255,.75);color:#341700;line-height:1;max-width:100%;flex:0 0 auto}',
+      '.hs-coinbanner .hs-coinic{font-size:clamp(24px,3.6vw,36px);line-height:1}',
+      '.hs-coinbanner .hs-coinlbl{font-size:clamp(13px,1.9vw,18px);font-weight:900;letter-spacing:-.01em;color:#5a2a00;white-space:nowrap}',
+      '.hs-coinbanner .hs-coinval{font-family:var(--mono);font-size:clamp(26px,4.4vw,44px);font-weight:900;color:#2a1200;text-shadow:0 1px 0 rgba(255,255,255,.7);font-variant-numeric:tabular-nums;line-height:1.05}',
+      '.hs-coinbanner .hs-coinunit{font-size:clamp(12px,1.6vw,15px);font-weight:900;color:#5a2a00}',
+      '.hs-coinbanner.pulse{animation:hsCoinBump .55s ease}',
+      /* ── 토너먼트 컵 선택 ── */
+      '.hs-cupsel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;max-width:900px}',
+      '.hs-cupbtn{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 8px;border-radius:12px;border:2px solid rgba(150,190,255,.34);background:rgba(255,255,255,.09);color:#fff;font:inherit;cursor:pointer;min-width:0;text-align:center}',
+      '.hs-cupbtn:hover{background:rgba(255,255,255,.17)}',
+      '.hs-cupbtn.sel{border-color:#ffe27a;background:linear-gradient(180deg,rgba(255,226,122,.3),rgba(255,200,61,.1));box-shadow:0 0 0 2px rgba(255,226,122,.3)}',
+      '.hs-cupbtn .ci{font-size:clamp(18px,2.6vw,24px);line-height:1.1}',
+      '.hs-cupbtn b{font-size:clamp(11px,1.45vw,13.5px);font-weight:900;line-height:1.2;white-space:nowrap}',
+      '.hs-cupbtn small{font-size:clamp(9px,1.1vw,10.5px);color:#cfe2fa;line-height:1.3;white-space:nowrap}',
       '.hs-tabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;width:100%;max-width:900px}',
       '.hs-tab{padding:7px 16px;min-height:38px;border-radius:999px;border:2px solid rgba(150,200,255,.4);background:rgba(255,255,255,.09);color:#dcecff;font:inherit;font-weight:900;font-size:clamp(12px,1.5vw,14px);cursor:pointer;white-space:nowrap}',
       '.hs-tab:hover{background:rgba(255,255,255,.18)}',
@@ -554,6 +654,9 @@
       '.hs-card.tr-oasis{background-image:linear-gradient(150deg,rgba(24,214,196,.55),rgba(8,64,120,.5))}',
       '.hs-card.tr-sunset{background-image:linear-gradient(150deg,rgba(255,132,92,.6),rgba(120,40,120,.5))}',
       '.hs-card.tr-neon{background-image:linear-gradient(150deg,rgba(80,110,250,.65),rgba(16,18,84,.6))}',
+      '.hs-card.tr-cherry{background-image:linear-gradient(150deg,rgba(255,150,200,.66),rgba(140,70,180,.48))}',
+      '.hs-card.tr-glacier{background-image:linear-gradient(150deg,rgba(110,215,255,.66),rgba(40,90,190,.5))}',
+      '.hs-card.tr-volcano{background-image:linear-gradient(150deg,rgba(255,180,60,.68),rgba(190,60,30,.55))}',
       '.hs-card .hs-ci{font-size:clamp(17px,2.6vw,24px);line-height:1.1}',
       '.hs-card b{font-size:clamp(11.5px,1.5vw,14px);font-weight:900;line-height:1.2;word-break:keep-all}',
       '.hs-card small{font-size:clamp(9.5px,1.2vw,11px);color:#cfe2fa;line-height:1.3}',
@@ -642,6 +745,18 @@
       '.hs-cupw{color:#ffe27a;font-weight:900}',
       '.hs-cupbonus{font-size:clamp(12px,1.7vw,15px);font-weight:900;color:#a9ffdc}',
       '.hs-controls{display:flex;width:100%;max-width:960px;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}',
+      /* ── PC 슬림 사이드 패널 (일반 화면: 조작키 안내를 게임 옆으로, 캔버스는 하늘색 바닥까지 확대) ── */
+      '.hs-side{display:none;flex-direction:column;gap:7px;flex:0 0 178px;width:178px;padding:10px 11px;border-radius:14px;background:linear-gradient(180deg,rgba(14,28,86,.92),rgba(8,18,60,.95));border:2px solid rgba(150,210,255,.5);box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(160,210,255,.25);color:#eaf4ff}',
+      '.hs-root.hs-wide{flex-direction:row;align-items:flex-start;justify-content:center;gap:12px}',
+      '.hs-root.hs-wide .hs-side{display:flex}',
+      '.hs-sideh{margin:0;font-size:12.5px;font-weight:900;color:#ffe27a;letter-spacing:.01em;text-shadow:0 0 10px rgba(255,200,61,.45);white-space:nowrap}',
+      '.hs-side .hs-hint{display:flex;flex-direction:column;align-items:stretch;gap:6px;max-width:none;margin:0;text-align:left;font-size:12.5px;color:#dcecff;line-height:1.35}',
+      '.hs-krow{display:flex;align-items:center;flex-wrap:wrap;gap:4px}',
+      '.hs-krow .kbd{font-size:11px;padding:1px 5px}',
+      '.hs-krow em{font-style:normal;color:#fff;font-weight:900;margin-left:2px}',
+      '.hs-sidenote{margin:2px 0 0;padding-top:6px;border-top:1px dashed rgba(160,200,255,.35);font-size:10.5px;line-height:1.45;color:#bcd8f8}',
+      '#game-view:fullscreen .hs-side,body.game-zoomed .hs-side{display:none}',
+      '#game-view:fullscreen .hs-root.hs-wide,body.game-zoomed .hs-root.hs-wide{flex-direction:column;align-items:center}',
       '.hs-cbtn{min-height:54px;padding:9px 14px;font-size:14px;border-radius:16px}',
       '.hs-cbtn-steer{width:82px;height:58px;font-size:23px;border-radius:16px;padding:0}',
       '.hs-cbtn-fire{background:linear-gradient(180deg,#9af6ff,#2b9bff);border-color:#e0fbff;color:#06213f;font-weight:900;min-width:104px}',
@@ -663,6 +778,11 @@
       '  .hs-wgrid{grid-template-columns:repeat(2,minmax(0,1fr))}',
       '  .hs-wname{font-size:11px}',
       '  .hs-wdesc{min-height:0}',
+      '  .hs-cupbtn b{white-space:normal;word-break:keep-all}',
+      '  .hs-cupbtn small{display:none}',
+      '  .hs-side{display:none !important}',
+      '  .hs-root.hs-wide{flex-direction:column;align-items:center}',
+      '  .hs-coinbanner{padding:6px 16px 6px 12px;gap:7px}',
       '  .hs-tab{padding:6px 11px;min-height:36px}',
       '  body.in-game .hs-stage-wrap{max-width:min(100%, calc((100dvh - 330px) * 1.3333))}',
       '  #game-view:fullscreen .hs-stage-wrap,body.game-zoomed .hs-stage-wrap{max-width:min(100%, calc((100dvh - 280px) * 1.3333))}',
@@ -1249,6 +1369,9 @@
      ══════════════════════════════════════════════════ */
   var CROWD_DAY = [0xff5d5d, 0xffd23d, 0x22e3ff, 0x7dff7a, 0xff8fdf, 0xffffff, 0xff9f1c, 0xb388ff, 0x3ddc97, 0xff6f61];
   var CROWD_NEON = [0x22e3ff, 0xff4fd8, 0xffe27a, 0xffffff, 0x7dff9a, 0x7df3ff, 0xff8fdf, 0xffb347];
+  var CROWD_PINK = [0xff6fb5, 0xffffff, 0xffd6ea, 0x7df3ff, 0xffe27a, 0xb388ff, 0xff9fd0, 0x8fe8ff];
+  var CROWD_ICE = [0x3a9bff, 0xffffff, 0x9ff6ff, 0xa8c8ff, 0xffe27a, 0x7dffd8, 0xd6f3ff, 0x8f8fff];
+  var CROWD_GOLD = [0xffd23d, 0xff5d2e, 0xffffff, 0xffe27a, 0xff8f3d, 0x7dff9a, 0xffb347, 0xfff0a0];
   var SKIN_TONES = [0xf2c49a, 0xe0a878, 0xc98a5a, 0xffd9b8, 0xa86d48];
 
   function ribbonMesh(tr, latA, latB, y, mat, M) {
@@ -1273,7 +1396,7 @@
     var def = tr.def, th = def.theme, rng = K.mulberry(def.seed || 7);
     var grp = new THREE.Group();
     var L = tr.L, hw = tr.halfW;
-    var crowdPal = def.id === 'harbor' ? CROWD_NEON : CROWD_DAY;
+    var crowdPal = def.crowd || (def.id === 'harbor' ? CROWD_NEON : CROWD_DAY);
     G.flags = []; G.spots = []; G.crowd = null;
 
     /* ── 바다: 바깥은 깊은 바다, 코스 안은 밝은 에메랄드/코랄/시안 리본 ── */
@@ -1364,7 +1487,7 @@
     /* ── 관중석 + 환호 군중 + 깃발 ── */
     var placed = [];
     var standCols = th.stand;
-    var standTexts = ['🏁 DONG-GU CUP', '🚤 GO! GO!', '⚡ HYDRO STRIKE', '🏝️ SPEED UP'];
+    var standTexts = def.banners || ['🏁 DONG-GU CUP', '🚤 GO! GO!', '⚡ HYDRO STRIKE', '🏝️ SPEED UP'];
     var bannerTexs = standTexts.map(function (t, i) { return makeBannerTex(t, [standCols.roof, standCols.body, standCols.roof, standCols.body][i], 0xffffff); });
     var pennantTexs = (standCols.flags || [0xff4d6d, 0xffd23d, 0x2ef0ff]).map(makePennantTex);
     var trimMatS = new THREE.MeshBasicMaterial({ color: standCols.trim });
@@ -1395,7 +1518,7 @@
         part(sg2, K.boxGeo(0.17, 3.9, 0.17), postMat, side * pp[0], 3.05, pp[1] * (slen / 2 - 0.4));
       });
       /* 배너 (코스 쪽을 바라봄) */
-      var bn = new THREE.Mesh(K.geo('hsBannerPlane', function () { return new THREE.PlaneGeometry(1, 1); }), bannerMat[si2 % 4]);
+      var bn = new THREE.Mesh(K.geo('hsBannerPlane', function () { return new THREE.PlaneGeometry(1, 1); }), bannerMat[si2 % bannerMat.length]);
       bn.position.set(-side * 0.28, 4.25, 0);
       bn.rotation.y = -side * Math.PI / 2;
       bn.scale.set(11, 1.55, 1);
@@ -1678,7 +1801,7 @@
         b.scale.set(3.5, h * 0.55, 3.5); b.position.set(5, h * 0.27, 2); pg.add(b);
         return pg;
       });
-    } else {
+    } else if (def.id === 'harbor') {
       var bldTexs = [makeWindowTexture('#9ff6ff', '#ff8fe8', 11), makeWindowTexture('#ffe27a', '#9ff6ff', 23), makeWindowTexture('#ff8fe8', '#ffc06b', 37), makeWindowTexture('#b6c8ff', '#fff3a0', 53)];
       tryPlace(16, 16, 46, 20, function (r) {
         var pg = new THREE.Group();
@@ -1737,6 +1860,170 @@
         grp.add(spGrp);
         G.spots.push({ grp: spGrp, beam: beam, phase: spi * 1.6, speed: 0.5 + spi * 0.13 });
       }
+    } else if (def.id === 'cherry') {
+      /* ── 🌸 벚꽃 수로: 벚꽃 나무·분홍 꽃섬·붉은 아치 다리·수면 등불 ── */
+      var pinkTones = [0xff8fc6, 0xffa8d4, 0xffc4e2, 0xffd9ee];
+      var makeBlossom = function (r, big) {
+        var pg = new THREE.Group();
+        var sc = big ? 1.5 : 1;
+        var bark = K.mat(0x7a4a3a, { rough: 0.9 });
+        part(pg, K.cylGeo(0.26 * sc, 0.42 * sc, 4.6 * sc, 6), bark, 0, 2.3 * sc, 0, 0, 0, 0.06);
+        part(pg, K.cylGeo(0.14 * sc, 0.2 * sc, 2.6 * sc, 5), bark, 0.7 * sc, 4.3 * sc, 0.2, 0, 0, -0.7);
+        part(pg, K.cylGeo(0.14 * sc, 0.2 * sc, 2.4 * sc, 5), bark, -0.65 * sc, 4.2 * sc, -0.1, 0.5, 0, 0.75);
+        for (var bi = 0; bi < 6; bi++) {
+          var ba = bi / 6 * TAU + r() * 0.5, br = (bi % 2 ? 1.7 : 2.5) * sc;
+          var bloom = new THREE.Mesh(K.sphereGeo(1, 10), K.mat(pinkTones[bi % pinkTones.length], { rough: 0.85 }));
+          bloom.scale.set((1.5 + r() * 0.9) * sc, (1.05 + r() * 0.45) * sc, (1.5 + r() * 0.9) * sc);
+          bloom.position.set(Math.cos(ba) * br, (5.2 + r() * 1.2) * sc, Math.sin(ba) * br);
+          pg.add(bloom);
+        }
+        var topBloom = new THREE.Mesh(K.sphereGeo(1, 10), K.mat(0xffe2f2, { rough: 0.85 }));
+        topBloom.scale.set(2.1 * sc, 1.35 * sc, 2.1 * sc); topBloom.position.y = 6.1 * sc; pg.add(topBloom);
+        return pg;
+      };
+      /* 분홍 꽃섬 (작은 섬 + 벚꽃 나무) */
+      tryPlace(15, 9, 34, 10, function (r) {
+        var pg = new THREE.Group();
+        var rad = 4 + r() * 3.6;
+        var bank = new THREE.Mesh(K.cylGeo(rad, rad * 1.22, 1.3, 10), K.mat(0xffd0e2, { rough: 0.9 })); bank.position.y = 0.4; pg.add(bank);
+        var top = new THREE.Mesh(K.cylGeo(rad * 0.74, rad * 0.86, 0.5, 10), K.mat(0x9fe8b4, { rough: 0.85 })); top.position.y = 1.2; pg.add(top);
+        var tn = 1 + Math.floor(r() * 3);
+        for (var ti = 0; ti < tn; ti++) { var tr2 = makeBlossom(r, false); tr2.position.set((r() - 0.5) * rad, 1.35, (r() - 0.5) * rad); tr2.scale.setScalar(0.8 + r() * 0.45); pg.add(tr2); }
+        return pg;
+      });
+      /* 큰 벚꽃 나무 군락 */
+      tryPlace(7, 12, 34, 14, function (r) {
+        var pg = new THREE.Group();
+        var n2 = 2 + Math.floor(r() * 2);
+        for (var qi = 0; qi < n2; qi++) { var tr3 = makeBlossom(r, true); tr3.position.set((r() - 0.5) * 7, 0, (r() - 0.5) * 7); tr3.scale.setScalar(1.1 + r() * 0.6); pg.add(tr3); }
+        return pg;
+      });
+      /* 붉은 아치 다리 (토리이풍) + 등불 */
+      tryPlace(6, 11, 30, 13, function (r) {
+        var pg = new THREE.Group();
+        var R = 6.5 + r() * 2.5, T = 1.1 + r() * 0.4;
+        var red = K.mat(0xe8455a, { rough: 0.55 });
+        var arch = new THREE.Mesh(K.geo('hsSakuraArch', function () { return new THREE.TorusGeometry(1, 0.2, 8, 18, Math.PI); }), red);
+        arch.scale.set(R, R * 0.8, T * 4); arch.position.y = 2.2; pg.add(arch);
+        [-1, 1].forEach(function (sx) {
+          part(pg, K.cylGeo(0.55, 0.7, 5.2, 8), red, sx * R, 2.5, 0);
+          part(pg, K.boxGeo(1.8, 0.4, 1.8), K.mat(0xffd23d, { rough: 0.5 }), sx * R, 5.2, 0);
+        });
+        part(pg, K.boxGeo(R * 2 + 1.6, 0.5, 1.1), red, 0, R * 0.8 + 2.4, 0);
+        for (var li = -1; li <= 1; li++) {
+          var lamp = new THREE.Mesh(K.sphereGeo(0.52, 10), new THREE.MeshBasicMaterial({ color: li === 0 ? 0xfff3a0 : 0xffb0d8 }));
+          lamp.position.set(li * R * 0.62, R * 0.8 + 1.5, 0); pg.add(lamp);
+        }
+        return pg;
+      });
+      /* 수면 등불 (분홍·금빛 발광 구) */
+      tryPlace(8, 7, 22, 7, function (r) {
+        var pg = new THREE.Group();
+        var lc = [0xffd27a, 0xff9fd0, 0xfff0b0][Math.floor(r() * 3)];
+        var ball = new THREE.Mesh(K.sphereGeo(0.9 + r() * 0.5, 10), new THREE.MeshBasicMaterial({ color: lc }));
+        ball.position.y = 1.1; pg.add(ball);
+        var base = new THREE.Mesh(K.cylGeo(1.1, 1.3, 0.35, 10), K.mat(0x8a5a4a, { rough: 0.8 })); base.position.y = 0.2; pg.add(base);
+        return pg;
+      });
+    } else if (def.id === 'glacier') {
+      /* ── 🧊 빙하 피오르드: 빙산·얼음 수정·얼음 아치·고드름·설빙 기둥 ── */
+      var iceTones = [0xffffff, 0xd6f6ff, 0x9ff0ff, 0x6fd8ff, 0xbfe8ff];
+      var makeIceberg = function (r, hMin, hMax) {
+        var pg = new THREE.Group();
+        var h = hMin + r() * (hMax - hMin), rad = 5 + r() * 6;
+        var m = new THREE.Mesh(K.coneGeo(1, 1, 5), K.mat(iceTones[Math.floor(r() * iceTones.length)], { flat: true, rough: 0.35, metal: 0.1, emissive: 0x6fd8ff, emi: 0.12 }));
+        m.scale.set(rad, h, rad); m.position.y = h / 2 - 0.4; m.rotation.y = r() * TAU; pg.add(m);
+        var cap = new THREE.Mesh(K.coneGeo(1, 1, 5), K.mat(0xffffff, { flat: true, rough: 0.25 }));
+        cap.scale.set(rad * 0.5, h * 0.46, rad * 0.5); cap.position.y = h * 0.78; cap.rotation.y = m.rotation.y + 0.4; pg.add(cap);
+        return pg;
+      };
+      tryPlace(14, 13, 42, 16, function (r) { return makeIceberg(r, 14, 34); });
+      /* 얼음 수정 군락 */
+      tryPlace(10, 9, 30, 9, function (r) {
+        var pg = new THREE.Group();
+        var rad = 3.5 + r() * 3;
+        var fl = new THREE.Mesh(K.cylGeo(rad, rad * 1.25, 0.6, 8), K.mat(0xeafcff, { flat: true, rough: 0.5 }));
+        fl.position.y = 0.3; fl.scale.z = 0.75; pg.add(fl);
+        var cn = 2 + Math.floor(r() * 3);
+        for (var ci2 = 0; ci2 < cn; ci2++) {
+          var ch = 4 + r() * 8;
+          var cr = new THREE.Mesh(K.geo('hsIceCrystal', function () { return new THREE.OctahedronGeometry(1, 0); }), K.mat(ci2 % 2 ? 0x9ff6ff : 0xd6fbff, { flat: true, rough: 0.2, emissive: 0x8fe8ff, emi: 0.25 }));
+          cr.scale.set(1.1 + r() * 0.7, ch * 0.6, 1.1 + r() * 0.7); cr.position.set((r() - 0.5) * rad, ch * 0.55, (r() - 0.5) * rad); cr.rotation.y = r() * TAU; pg.add(cr);
+        }
+        return pg;
+      });
+      /* 얼음 아치 + 고드름 */
+      tryPlace(6, 11, 30, 13, function (r) {
+        var pg = new THREE.Group();
+        var R = 6.5 + r() * 2.5, T = 1.0 + r() * 0.4;
+        var ice = K.mat(0xc8f6ff, { rough: 0.2, metal: 0.15, emissive: 0x7fe3ff, emi: 0.25 });
+        var arch = new THREE.Mesh(K.geo('hsIceArch', function () { return new THREE.TorusGeometry(1, 0.22, 8, 18, Math.PI); }), ice);
+        arch.scale.set(R, R * 0.85, T * 4); arch.position.y = 1.8; pg.add(arch);
+        [-1, 1].forEach(function (sx) { part(pg, K.cylGeo(0.7, 0.95, 4.4, 7), ice, sx * R, 2.2, 0); });
+        var icMat = new THREE.MeshBasicMaterial({ color: 0xeafcff });
+        for (var ii = 0; ii < 5; ii++) {
+          var ia = (ii + 0.5) / 5 * Math.PI;
+          part(pg, K.coneGeo(0.3, 1.7, 6), icMat, Math.cos(ia) * R, 1.8 + Math.sin(ia) * R * 0.85 - 0.9, 0, Math.PI);
+        }
+        return pg;
+      });
+      /* 눈 덮인 얼음 기둥 (니들) */
+      tryPlace(8, 10, 34, 10, function (r) {
+        var pg = new THREE.Group();
+        var h = 18 + r() * 24;
+        var m = new THREE.Mesh(K.coneGeo(1, 1, 6), K.mat(r() < 0.5 ? 0xdff6ff : 0xa8ecff, { flat: true, rough: 0.3 }));
+        m.scale.set(4 + r() * 3, h, 4 + r() * 2); m.position.y = h / 2 - 0.5; pg.add(m);
+        return pg;
+      });
+    } else {
+      /* ── 🌋 골드 볼케이노: 황금 화산·보물 기둥·금괴 바위·용암 분출 ── */
+      var goldRock = [0xffc63d, 0xffa62e, 0xffd86b, 0xe8822a];
+      tryPlace(8, 14, 42, 18, function (r) {
+        var pg = new THREE.Group();
+        var h = 20 + r() * 26, rad = 9 + r() * 8;
+        var m = new THREE.Mesh(K.geo('hsVolcano', function () { return new THREE.ConeGeometry(1, 1, 7); }), K.mat(r() < 0.5 ? 0x9a4220 : 0xb8532a, { flat: true, rough: 0.9 }));
+        m.scale.set(rad, h, rad); m.position.y = h / 2 - 0.4; m.rotation.y = r() * TAU; pg.add(m);
+        var crater = new THREE.Mesh(K.cylGeo(rad * 0.26, rad * 0.34, 1.4, 8), K.mat(0xffe066, { basic: true })); crater.position.y = h * 0.93; pg.add(crater);
+        var glow = new THREE.Mesh(K.sphereGeo(rad * 0.24, 8), new THREE.MeshBasicMaterial({ color: 0xfff3a0 }));
+        glow.position.y = h * 0.97; glow.scale.y = 0.55; pg.add(glow);
+        for (var li2 = 0; li2 < 3; li2++) {
+          var la = r() * TAU;
+          var flow = new THREE.Mesh(K.boxGeo(rad * 0.16, h * 0.62, 0.5), new THREE.MeshBasicMaterial({ color: 0xffb02e }));
+          flow.position.set(Math.cos(la) * rad * 0.42, h * 0.48, Math.sin(la) * rad * 0.42); flow.rotation.y = -la; flow.rotation.z = Math.cos(la) * 0.34; pg.add(flow);
+        }
+        return pg;
+      });
+      /* 금빛 보물 기둥 (오벨리스크) */
+      tryPlace(7, 11, 30, 12, function (r) {
+        var pg = new THREE.Group();
+        var h = 10 + r() * 12;
+        var gold = K.mat(0xffd23d, { rough: 0.3, metal: 0.45, emissive: 0xffa62e, emi: 0.2 });
+        part(pg, K.boxGeo(2.2, h, 2.2), gold, 0, h / 2, 0);
+        part(pg, K.boxGeo(3.0, 0.8, 3.0), K.mat(0x8a3a1f, { rough: 0.7 }), 0, 0.4, 0);
+        var tip = new THREE.Mesh(K.coneGeo(1.4, 2.6, 4), K.mat(0xfff0a0, { basic: true })); tip.position.y = h + 1.2; tip.rotation.y = Math.PI / 4; pg.add(tip);
+        var orb = new THREE.Mesh(K.sphereGeo(0.8, 10), new THREE.MeshBasicMaterial({ color: 0xfff6c0 })); orb.position.y = h + 3.0; pg.add(orb);
+        return pg;
+      });
+      /* 금빛 바위 / 금괴 언덕 */
+      tryPlace(12, 8, 30, 9, function (r) {
+        var pg = new THREE.Group();
+        var rad = 3 + r() * 3.6;
+        var rock = new THREE.Mesh(K.sphereGeo(1, 8), K.mat(goldRock[Math.floor(r() * goldRock.length)], { flat: true, rough: 0.4, metal: 0.25 })); rock.position.y = rad * 0.35; rock.scale.set(rad, rad * 0.7, rad * 0.85); pg.add(rock);
+        var n2 = 1 + Math.floor(r() * 3);
+        for (var bi2 = 0; bi2 <= n2; bi2++) {
+          var nug = new THREE.Mesh(K.boxGeo(1.2 + r(), 0.9 + r() * 0.5, 1.1 + r()), K.mat(0xffe680, { rough: 0.3, metal: 0.4 })); nug.position.set((r() - 0.5) * rad * 1.2, rad * 0.72 + r() * 0.4, (r() - 0.5) * rad); nug.rotation.y = r() * TAU; pg.add(nug);
+        }
+        return pg;
+      });
+      /* 용암 분출 기둥 (발광) */
+      tryPlace(6, 12, 32, 11, function (r) {
+        var pg = new THREE.Group();
+        var h = 9 + r() * 8;
+        var jet = new THREE.Mesh(K.cylGeo(0.9, 1.5, h, 8), new THREE.MeshBasicMaterial({ color: 0xff8f3d })); jet.position.y = h / 2; pg.add(jet);
+        var core = new THREE.Mesh(K.cylGeo(0.45, 0.7, h * 1.12, 8), new THREE.MeshBasicMaterial({ color: 0xffe27a })); core.position.y = h * 0.56; pg.add(core);
+        var crown = new THREE.Mesh(K.sphereGeo(1.5, 10), new THREE.MeshBasicMaterial({ color: 0xfff3b0 })); crown.position.y = h + 0.4; crown.scale.y = 0.7; pg.add(crown);
+        return pg;
+      });
     }
 
     /* 먼 지평선 능선 */
@@ -1863,7 +2150,7 @@
     emoji: '🚤',
     theme: 'hydrostrike',
     tags: ['레이싱', '액션', '3D'],
-    desc: '3D 수상 제트스키 전투 레이싱 v2! 기종 3종·트랙 3종, 스키 강화 Lv.1~10, 무기 10종(각 Lv.1~5), 관중석 환호 군중과 급류·무빙 게이트 기믹, 🏆 토너먼트 3트랙 컵!',
+    desc: '3D 수상 제트스키 전투 레이싱 v3! 기종 3종·트랙 6종(벚꽃 수로·빙하 피오르드·골드 볼케이노 추가), 스키 강화 Lv.1~10, 무기 10종(각 Lv.1~5), 관중석 환호 군중과 급류·무빙 게이트 기믹, 🪙 실시간 코인 적립, 🏆 토너먼트(3트랙 컵 2종 + 6트랙 월드컵)!',
     bestKey: BEST_KEY,
     formatBest: function (v) { return fmtTime(v); },
     controls: '←→ 조향 · ↑가속 ↓감속 · Space/F 무기 발사 · Shift/B 부스트 · Esc 일시정지',
@@ -1886,7 +2173,7 @@
         '<div class="game-head">' +
           '<div>' +
             '<h1>🚤 하이드로 스트라이크</h1>' +
-            '<p class="sub">3D 제트스키 전투 레이싱 v2 · 기종 3종 · 무기 10종 · 스키 강화 · 🏆 토너먼트</p>' +
+            '<p class="sub">3D 제트스키 전투 레이싱 v3 · 기종 3종 · 트랙 6종 · 무기 10종 · 스키 강화 · 🏆 토너먼트</p>' +
           '</div>' +
           '<div class="hud">' +
             '<div class="pill hot"><span class="lbl">순위</span><span class="val" id="hs-rank">-/6</span></div>' +
@@ -1895,6 +2182,7 @@
             '<div class="pill"><span class="lbl">속도 km/h</span><span class="val" id="hs-speed">0</span></div>' +
             '<div class="pill"><span class="lbl">체력</span><span class="val hs-hp" id="hs-hp">♥♥♥</span></div>' +
             '<div class="pill"><span class="lbl">무기</span><span class="val" id="hs-ammo">🎯</span><span class="hs-cdbar"><span class="hs-cdfill" id="hs-cdfill"></span></span></div>' +
+            '<div class="pill hs-coinpill" id="hs-coinpill"><span class="lbl">🪙 코인</span><span class="val" id="hs-hudcoin">0</span><span class="hs-coinpop" id="hs-coinpop" aria-hidden="true"></span></div>' +
           '</div>' +
         '</div>' +
         '<div class="hs-root">' +
@@ -1912,7 +2200,17 @@
             '<button class="btn hs-cbtn hs-cbtn-fire" type="button" data-k="fire" id="hs-firebtn" aria-label="무기 발사">🎯 발사</button>' +
             '<button class="btn hs-cbtn hs-cbtn-boost" type="button" data-k="boost" aria-label="부스트">🔥 부스트</button>' +
           '</div>' +
-          '<p class="hs-hint">PC: <span class="kbd">←</span><span class="kbd">→</span> 조향 · <span class="kbd">↑</span> 가속 · <span class="kbd">↓</span> 감속 · <span class="kbd">Space</span>/<span class="kbd">F</span> 무기 발사 · <span class="kbd">Shift</span>/<span class="kbd">B</span> 부스트 · <span class="kbd">Esc</span> 일시정지</p>' +
+          '<aside class="hs-side" id="hs-side" aria-label="PC 조작 키 안내">' +
+            '<p class="hs-sideh">🎮 PC 조작 키</p>' +
+            '<p class="hs-hint" id="hs-hint">' +
+              '<span class="hs-krow"><span class="kbd">←</span><span class="kbd">→</span><em>조향</em></span>' +
+              '<span class="hs-krow"><span class="kbd">↑</span> 가속 · <span class="kbd">↓</span> 감속</span>' +
+              '<span class="hs-krow"><span class="kbd">Space</span> / <span class="kbd">F</span> 무기 발사</span>' +
+              '<span class="hs-krow"><span class="kbd">Shift</span> / <span class="kbd">B</span> 부스트</span>' +
+              '<span class="hs-krow"><span class="kbd">Esc</span> 일시정지</span>' +
+            '</p>' +
+            '<p class="hs-sidenote">🪙 코인은 부스터 링·급류·점프·상자·명중·완주로 경기 중 실시간 적립됩니다.</p>' +
+          '</aside>' +
         '</div>' +
       '</div>';
 
@@ -1929,6 +2227,8 @@
     var rbody = $('hs-rbody');
     var rankEl = $('hs-rank'), lapEl = $('hs-lap'), speedEl = $('hs-speed'), hpEl = $('hs-hp'), ammoEl = $('hs-ammo');
     var cupPill = $('hs-cuppill'), cupRoundEl = $('hs-cupround');
+    var hudCoinEl = $('hs-hudcoin'), coinPopEl = $('hs-coinpop'), coinPillEl = $('hs-coinpill');
+    var hsRoot = root.querySelector('.hs-root'), hsSide = $('hs-side');
 
     /* ── 렌더러 · 씬 ───────────────────────────── */
     var renderer = K.makeRenderer(canvas, { maxDpr: 1.6 });
@@ -1948,8 +2248,8 @@
 
     /* ── 상태 ─────────────────────────────────── */
     var G = {
-      status: 'menu', time: 0, raceTime: 0, countT: 0, lastCount: 3,
-      selCraft: 'kestrel', selTrack: 'oasis', mode: 'single', menuTab: 'race',
+      status: 'menu', time: 0, raceTime: 0, countT: 0, lastCount: 3, raceCoins: 0,
+      selCraft: 'kestrel', selTrack: 'oasis', mode: 'single', cupSel: 'classic', menuTab: 'race',
       save: null, racers: [], player: null,
       tr: null, trDef: null, world: null,
       shots: [], mines: [], beams: [], waves: [],
@@ -1958,7 +2258,7 @@
       camAngle: 0.8, camSnap: true, look: new THREE.Vector3(),
       banner: null, resultT: 0, resultShown: false, hits: 0, result: null,
       rankT: 0, bumpCd: 0, map: null, scene: scene, autoThrottle: false, frozen: false,
-      cup: { active: false, round: 0, points: [0, 0, 0, 0, 0, 0], rounds: [], finished: false },
+      cup: { active: false, cupId: 'classic', tracks: CUP_TRACKS.slice(), round: 0, points: [0, 0, 0, 0, 0, 0], rounds: [], finished: false },
       stats: { pFire: 0, aiFire: 0, pMine: 0, pRings: 0, pBoxes: 0, pJumps: 0, pCur: 0, pHaz: 0, pGate: 0, pWeapons: {} }
     };
 
@@ -1966,6 +2266,37 @@
     scene.add(entRoot);
     var fx = K.makeParticles(scene, { max: 260, geo: K.sphereGeo(1, 6) });
     var foamTex = makeFoamTexture();
+
+    /* ── 🪙 코인 적립 (경기 중 실시간 수치 + 짧은 +N 팜 · HUD 금색 배지) ── */
+    function totalCoins() { return Math.max(0, G.save.coins) + Math.max(0, G.raceCoins || 0); }
+    function syncCoinHud() {
+      if (hudCoinEl) hudCoinEl.textContent = coinStr(totalCoins());
+    }
+    function addRaceCoins(n, allowAfterFinish) {
+      n = Math.round(Number(n) || 0);
+      if (!(n > 0)) return 0;
+      /* 경기 중(racing)이 아닐 때의 획득은 무시(완주 후 주운 코인이 저장되지 않는 불일치 방지) */
+      if (G.status !== 'racing' && !allowAfterFinish) return 0;
+      G.raceCoins = (G.raceCoins || 0) + n;
+      syncCoinHud();
+      if (coinPopEl) {
+        coinPopEl.textContent = '+' + n;
+        coinPopEl.classList.remove('show');
+        void coinPopEl.offsetWidth;
+        coinPopEl.classList.add('show');
+      }
+      if (coinPillEl) {
+        coinPillEl.classList.remove('bump');
+        void coinPillEl.offsetWidth;
+        coinPillEl.classList.add('bump');
+      }
+      SND.play('score');
+      if (G.player && fx) {
+        var cp = trackXZ(G.tr, G.player.s, G.player.lat);
+        fx.burst(cp.x, 2.0, cp.z, 0xffe27a, 5, 4, { gravity: 6, life: 0.6, min: 0.12, max: 0.3 });
+      }
+      return G.raceCoins;
+    }
 
     /* 웨이크(물보라 거품) 풀 */
     var wakePool = (function () {
@@ -2002,8 +2333,14 @@
       return {
         coins: 0, unlocked: ['kestrel'], best: {}, upg: {},
         weapons: { missile: { owned: true, lv: 1 } }, weapon: 'missile',
-        cups: { wins: 0, bestPoints: 0, bestRank: 0, played: 0 }
+        cups: { wins: 0, bestPoints: 0, bestRank: 0, played: 0, byCup: {} }
       };
+    }
+    function defaultCupRec() { return { wins: 0, bestPoints: 0, bestRank: 0, played: 0 }; }
+    function cupRec(cupId) {
+      if (!G.save.cups.byCup) G.save.cups.byCup = {};
+      if (!G.save.cups.byCup[cupId]) G.save.cups.byCup[cupId] = defaultCupRec();
+      return G.save.cups.byCup[cupId];
     }
     function loadSave() {
       var s = null;
@@ -2038,6 +2375,23 @@
           out.cups.bestPoints = Math.max(0, Math.floor(Number(s.cups.bestPoints) || 0));
           out.cups.bestRank = Math.max(0, Math.floor(Number(s.cups.bestRank) || 0));
           out.cups.played = Math.max(0, Math.floor(Number(s.cups.played) || 0));
+          if (s.cups.byCup && typeof s.cups.byCup === 'object') {
+            CUPS.forEach(function (c) {
+              var r0 = s.cups.byCup[c.id];
+              if (r0 && typeof r0 === 'object') {
+                out.cups.byCup[c.id] = {
+                  wins: Math.max(0, Math.floor(Number(r0.wins) || 0)),
+                  bestPoints: Math.max(0, Math.floor(Number(r0.bestPoints) || 0)),
+                  bestRank: Math.max(0, Math.floor(Number(r0.bestRank) || 0)),
+                  played: Math.max(0, Math.floor(Number(r0.played) || 0))
+                };
+              }
+            });
+          }
+          /* 기존(v2) 우승 기록은 클래식 3트랙 컵 기록으로 이어받는다 */
+          if (!out.cups.byCup.classic && (out.cups.wins || out.cups.played || out.cups.bestPoints)) {
+            out.cups.byCup.classic = { wins: out.cups.wins, bestPoints: out.cups.bestPoints, bestRank: out.cups.bestRank, played: out.cups.played };
+          }
         }
       }
       if (out.unlocked.indexOf('kestrel') < 0) out.unlocked.unshift('kestrel');
@@ -2637,13 +2991,15 @@
         target.speed *= 0.72;
         spawnPillar(lp.x, lp.z, 0xffffff, 1.45);
         if (target.isPlayer) banner('💥 침수! 긴급 수리 완료', 'warn', 1.4);
+        else if (owner && owner.isPlayer) addRaceCoins(2);
       } else if (target.isPlayer) {
         banner((o.label || '💥 피격!') + ' 스핀!', 'warn', 1.0);
         SND.play('crash');
       }
       if (owner && owner.isPlayer && target !== owner) {
         G.hits++;
-        banner('💥 명중! ' + target.label + ' ' + (o.label || '스핀!'), 'pick', 1.0);
+        addRaceCoins(3);
+        banner('💥 명중! ' + target.label + ' +3🪙', 'pick', 1.0);
         SND.play('hit');
       }
       return true;
@@ -2998,7 +3354,7 @@
         }
       }
       if (inCur && !r.inCur) {
-        if (r.isPlayer) { G.stats.pCur++; SND.play('boost'); banner('🌊 급류 가속 존!', 'pick', 0.8); }
+        if (r.isPlayer) { G.stats.pCur++; SND.play('boost'); addRaceCoins(1); banner('🌊 급류 가속 존! +1🪙', 'pick', 0.8); }
         var cp = trackXZ(tr, r.s, r.lat);
         fx.burst(cp.x, 0.4, cp.z, 0xbff6ff, 8, 6, { gravity: 8, spreadZ: 0.8 });
       }
@@ -3031,6 +3387,7 @@
           spawnPillar(lpp.x, lpp.z, 0xe6fbff, 0.55);
           fx.burst(lpp.x, 0.4, lpp.z, 0xc8f4ff, 10, 7, { gravity: 12 });
           if (r.isPlayer) SND.play('splash');
+          if (r.isPlayer) addRaceCoins(2);
         }
       }
 
@@ -3093,7 +3450,7 @@
           rg.cd = rg.cds[5];
           r.boost = Math.min(100, r.boost + 35);
           r.speed = Math.max(r.speed, st.top * 1.06);
-          if (r.isPlayer) { G.stats.pRings++; SND.play('boost'); banner('⚡ 부스터 링!', 'pick', 0.8); }
+          if (r.isPlayer) { G.stats.pRings++; SND.play('boost'); addRaceCoins(2); banner('⚡ 부스터 링! +2🪙', 'pick', 0.8); }
           var pp = trackXZ(tr, rg.s, rg.lat);
           fx.burst(pp.x, 2.4, pp.z, rg.col, 10, 7, { gravity: 2 });
         }
@@ -3105,7 +3462,7 @@
         if (Math.abs(wrapDelta(r.s, bx.s, L)) < 2.3 && Math.abs(r.lat - bx.lat) < 1.95) {
           bx.cd = 4.5;
           var msg = giveItem(r);
-          if (r.isPlayer) { G.stats.pBoxes++; SND.play('pickup'); banner(msg, 'pick', 0.9); }
+          if (r.isPlayer) { G.stats.pBoxes++; SND.play('pickup'); addRaceCoins(2); banner(msg, 'pick', 0.9); }
           var bp = trackXZ(tr, bx.s, bx.lat);
           fx.burst(bp.x, 1.8, bp.z, 0xffe27a, 10, 6, { gravity: 4 });
         }
@@ -3226,11 +3583,16 @@
       var pl = G.player;
       computeRanks();
       var rank = pl.rank;
-      var base = [150, 100, 70, 50, 30, 20][Math.min(5, rank - 1)];
-      var coins = base + G.hits * 5;
+      var finishBonus = [150, 100, 70, 50, 30, 20][Math.min(5, rank - 1)];
+      /* 🪙 완주 보너스도 HUD 코인 배지에 +N 팝으로 반영한 뒤 저장한다 */
+      if (finishBonus > 0) addRaceCoins(finishBonus, true);
+      var coins = Math.max(0, G.raceCoins || 0);
+      var raceEarned = Math.max(0, coins - finishBonus);
       var time = pl.finishTime;
       var i;
       if (G.mode === 'tournament' && G.cup.active) {
+        var cup = cupById(G.cup.cupId);
+        var totalRounds = G.cup.tracks.length;
         var ranks = [];
         for (i = 0; i < G.racers.length; i++) ranks[G.racers[i].idx] = G.racers[i].rank;
         for (i = 0; i < G.racers.length; i++) {
@@ -3239,40 +3601,48 @@
         }
         var pts = CUP_POINTS[Math.min(5, rank - 1)];
         G.cup.round++;
-        var rec = { track: G.selTrack, trackName: G.trDef.name, icon: G.trDef.icon, rank: rank, time: time, points: pts, hits: G.hits, coins: coins, ranks: ranks };
+        var rec = { track: G.selTrack, trackName: G.trDef.name, icon: G.trDef.icon, rank: rank, time: time, points: pts, hits: G.hits, coins: coins, raceEarned: raceEarned, finishBonus: finishBonus, ranks: ranks };
         G.cup.rounds.push(rec);
         G.save.coins += coins;
-        if (G.cup.round >= 3) {
+        G.raceCoins = 0;
+        if (G.cup.round >= totalRounds) {
           var st = cupStandings();
           var myPos = 1;
           for (i = 0; i < st.length; i++) if (st[i].isPlayer) myPos = st[i].pos;
-          var bonus = CUP_BONUS[Math.min(2, myPos - 1)] || 0;
+          var bonus = cup.bonus[Math.min(2, myPos - 1)] || 0;
           G.save.coins += bonus;
-          G.save.cups.played = (G.save.cups.played || 0) + 1;
-          if (myPos === 1) G.save.cups.wins = (G.save.cups.wins || 0) + 1;
-          if (G.cup.points[pl.idx] > (G.save.cups.bestPoints || 0)) G.save.cups.bestPoints = G.cup.points[pl.idx];
-          if (!G.save.cups.bestRank || myPos < G.save.cups.bestRank) G.save.cups.bestRank = myPos;
+          var cr = cupRec(cup.id);
+          cr.played = (cr.played || 0) + 1;
+          if (myPos === 1) cr.wins = (cr.wins || 0) + 1;
+          if (G.cup.points[pl.idx] > (cr.bestPoints || 0)) cr.bestPoints = G.cup.points[pl.idx];
+          if (!cr.bestRank || myPos < cr.bestRank) cr.bestRank = myPos;
+          if (cup.id === 'classic') {
+            G.save.cups.wins = cr.wins; G.save.cups.bestPoints = cr.bestPoints;
+            G.save.cups.bestRank = cr.bestRank; G.save.cups.played = cr.played;
+          }
           G.cup.finished = true;
           persist();
           G.result = {
             mode: 'cup-final', rank: rank, cupRank: myPos, points: G.cup.points[pl.idx], bonus: bonus,
-            coins: coins + bonus, roundCoins: coins, hits: G.hits, time: time,
-            standings: st, rounds: G.cup.rounds.slice(),
-            cups: { wins: G.save.cups.wins, bestPoints: G.save.cups.bestPoints, bestRank: G.save.cups.bestRank }
+            coins: coins + bonus, roundCoins: coins, raceEarned: raceEarned, hits: G.hits, time: time,
+            standings: st, rounds: G.cup.rounds.slice(), totalRounds: totalRounds,
+            cupId: cup.id, cupName: cup.name, cupIcon: cup.icon,
+            cups: { wins: cr.wins, bestPoints: cr.bestPoints, bestRank: cr.bestRank }
           };
-          banner('🏆 토너먼트 종료!', 'go', 1.6);
+          banner('🏆 ' + cup.name + ' 종료!', 'go', 1.6);
           SND.play(myPos <= 3 ? 'win' : 'lose');
           if (myPos === 1) SND.play('fanfare');
         } else {
           persist();
           var st2 = cupStandings();
-          var nt = trackById(CUP_TRACKS[G.cup.round]);
+          var nt = trackById(G.cup.tracks[G.cup.round]);
           G.result = {
-            mode: 'cup-round', rank: rank, roundNo: G.cup.round, track: G.selTrack, trackName: G.trDef.name,
-            icon: G.trDef.icon, time: time, points: pts, coins: coins, hits: G.hits,
+            mode: 'cup-round', rank: rank, roundNo: G.cup.round, totalRounds: totalRounds, track: G.selTrack, trackName: G.trDef.name,
+            icon: G.trDef.icon, time: time, points: pts, coins: coins, raceEarned: raceEarned, finishBonus: finishBonus, hits: G.hits,
+            cupId: cup.id, cupName: cup.name, cupIcon: cup.icon,
             standings: st2, nextTrack: nt.id, nextName: nt.name, nextIcon: nt.icon
           };
-          banner('🏁 라운드 ' + G.cup.round + '/3 완료!', 'go', 1.2);
+          banner('🏁 라운드 ' + G.cup.round + '/' + totalRounds + ' 완료!', 'go', 1.2);
           SND.play(rank <= 3 ? 'win' : 'lose');
         }
         return;
@@ -3283,13 +3653,14 @@
       if (newBest) G.save.best[G.selTrack] = { time: Math.round(time * 100) / 100, rank: rank };
       else if (rank < prev.rank) prev.rank = rank;
       G.save.coins += coins;
+      G.raceCoins = 0;
       persist();
       if (!overallBest || time < overallBest) {
         overallBest = Math.round(time * 100) / 100;
         try { Arcade.storage.set(BEST_KEY, overallBest); } catch (e) {}
       }
       var bs = G.save.best[G.selTrack];
-      G.result = { mode: 'single', rank: rank, time: time, coins: coins, hits: G.hits, newBest: newBest, bestTime: bs.time, bestRank: bs.rank };
+      G.result = { mode: 'single', rank: rank, time: time, coins: coins, raceEarned: raceEarned, finishBonus: finishBonus, hits: G.hits, newBest: newBest, bestTime: bs.time, bestRank: bs.rank };
       banner('🏁 FINISH!', 'go', 1.2);
       SND.play(rank <= 3 ? 'win' : 'lose');
     }
@@ -3303,14 +3674,16 @@
       if (res.mode === 'cup-round') {
         var myPts = 0;
         for (var i = 0; i < res.standings.length; i++) if (res.standings[i].isPlayer) myPts = res.standings[i].points;
-        html += '<h3 class="hs-ovtitle">🏆 토너먼트 ' + res.roundNo + '/3 · ' + res.icon + ' ' + res.trackName + '</h3>';
+        var tot1 = res.totalRounds || 3;
+        html += '<h3 class="hs-ovtitle">🏆 ' + (res.cupIcon || '') + ' ' + (res.cupName || '토너먼트') + ' ' + res.roundNo + '/' + tot1 + ' · ' + res.icon + ' ' + res.trackName + '</h3>';
         html += '<div class="hs-rankbig' + (res.rank <= 3 ? ' top' : '') + '">' + (medal[res.rank - 1] || (res.rank + '위')) + '</div>';
         html += '<div class="hs-stats">' + statBox('기록', fmtTime(res.time)) + statBox('라운드 포인트', '+' + res.points + '점') + statBox('누적 포인트', myPts + '점') + statBox('획득 코인', '+' + res.coins) + '</div>';
+        html += '<p class="hs-ovsub">코인 적립: 경기 +' + (res.raceEarned || 0) + ' · 완주 보너스 +' + (res.finishBonus || 0) + '</p>';
         html += standingsTable(res.standings);
-        html += '<p class="hs-ovsub">다음 라운드: <b>' + res.nextIcon + ' ' + res.nextName + '</b> · 남은 라운드 ' + (3 - res.roundNo) + '개</p>';
-        html += '<div class="hs-btnrow"><button class="btn primary" type="button" id="hs-nextround">▶ 다음 라운드 (' + (res.roundNo + 1) + '/3)</button><button class="btn" type="button" id="hs-cupstop">토너먼트 중단</button></div>';
+        html += '<p class="hs-ovsub">다음 라운드: <b>' + res.nextIcon + ' ' + res.nextName + '</b> · 남은 라운드 ' + (tot1 - res.roundNo) + '개</p>';
+        html += '<div class="hs-btnrow"><button class="btn primary" type="button" id="hs-nextround">▶ 다음 라운드 (' + (res.roundNo + 1) + '/' + tot1 + ')</button><button class="btn" type="button" id="hs-cupstop">토너먼트 중단</button></div>';
       } else if (res.mode === 'cup-final') {
-        html += '<h3 class="hs-ovtitle">🏆 토너먼트 최종 결과</h3>';
+        html += '<h3 class="hs-ovtitle">🏆 ' + (res.cupIcon || '') + ' ' + (res.cupName || '토너먼트') + ' 최종 결과</h3>';
         html += '<div class="hs-trophy">' + (res.cupRank === 1 ? '🏆' : res.cupRank === 2 ? '🥈' : res.cupRank === 3 ? '🥉' : '🏁') + '</div>';
         html += '<div class="hs-rankbig' + (res.cupRank <= 3 ? ' top' : '') + '">' + (res.cupRank === 1 ? '우승! 종합 1위 🎉' : '종합 ' + res.cupRank + '위') + '</div>';
         html += '<p class="hs-cupbonus">보너스 +' + res.bonus + ' 코인' + (res.cupRank === 1 ? ' · 우승 트로피 획득!' : res.cupRank === 2 ? ' · 준우승!' : res.cupRank === 3 ? ' · 시상대 3위!' : '') + '</p>';
@@ -3323,6 +3696,7 @@
         html += '<div class="hs-rankbig' + (res.rank <= 3 ? ' top' : '') + '">' + (medal[res.rank - 1] || (res.rank + '위')) + '</div>';
         html += '<div class="hs-newrec"' + (res.newBest ? '' : ' hidden') + '>🏆 트랙 최고 기록!</div>';
         html += '<div class="hs-stats">' + statBox('기록', fmtTime(res.time)) + statBox('최고 기록', fmtTime(res.bestTime) + (res.newBest ? ' 🏆' : '')) + statBox('명중', res.hits + '회') + statBox('획득 코인', '+' + res.coins) + '</div>';
+        html += '<p class="hs-ovsub">코인 적립: 경기 +' + (res.raceEarned || 0) + ' · 완주 보너스 +' + (res.finishBonus || 0) + '</p>';
         html += '<p class="hs-ovsub">' + (res.rank === 1 ? '1위 완주! 트랙 최고 기록을 세웠어요! 🎉' : res.rank <= 3 ? '시상대에 올랐습니다! 더 높은 순위에 도전해 보세요!' : '코인을 모아 스키·무기를 강화해 보세요!') + '</p>';
         html += '<div class="hs-btnrow"><button class="btn primary" type="button" id="hs-retry">🔄 다시 도전</button><button class="btn" type="button" id="hs-tomenu">🏁 기종·트랙 변경</button></div>';
       }
@@ -3366,22 +3740,37 @@
         '<span class="hs-bars">' + rec + '</span>' +
         '</button>';
     }
+    function cupRecOf(cup) {
+      if (G.save.cups && G.save.cups.byCup && G.save.cups.byCup[cup.id]) return G.save.cups.byCup[cup.id];
+      if (cup.id === 'classic') return { wins: G.save.cups.wins || 0, bestPoints: G.save.cups.bestPoints || 0, bestRank: G.save.cups.bestRank || 0, played: G.save.cups.played || 0 };
+      return { wins: 0, bestPoints: 0, bestRank: 0, played: 0 };
+    }
     function renderRaceTab() {
       var s = G.save;
       var h = '<div class="hs-modebar">' +
         '<button class="hs-modebtn' + (G.mode === 'single' ? ' sel' : '') + '" type="button" data-act="mode" data-id="single">🏁 단일 레이스</button>' +
-        '<button class="hs-modebtn cup' + (G.mode === 'tournament' ? ' sel' : '') + '" type="button" data-act="mode" data-id="tournament">🏆 토너먼트 (3트랙 컵)</button>' +
+        '<button class="hs-modebtn cup' + (G.mode === 'tournament' ? ' sel' : '') + '" type="button" data-act="mode" data-id="tournament">🏆 토너먼트 (컵 3종)</button>' +
         '</div>';
-      h += '<div class="hs-sec"><p class="hs-seclbl">🛥️ 기종 선택 <span style="color:#bcd8f8;font-weight:700">· 정비소에서 Lv.1~10 강화</span></p><div class="hs-cards">' + CRAFT_ORDER.map(craftCardHtml).join('') + '</div></div>';
+      /* 2026-12-25 요청: 트랙 선택을 기종 선택보다 위로 배치 */
+      var craftSec = '<div class="hs-sec"><p class="hs-seclbl">🛥️ 기종 선택 <span style="color:#bcd8f8;font-weight:700">· 정비소에서 Lv.1~10 강화</span></p><div class="hs-cards">' + CRAFT_ORDER.map(craftCardHtml).join('') + '</div></div>';
       if (G.mode === 'tournament') {
-        h += '<div class="hs-sec"><p class="hs-seclbl">🏆 토너먼트 3트랙 컵 — 3연전 점수제</p><div class="hs-cup">' +
-          CUP_TRACKS.map(function (id, i) { var t = trackById(id); return '<div class="hs-cuptrk"><span class="n">' + (i + 1) + '</span>' + t.icon + ' <b>' + t.name + '</b><small>' + t.sub + '</small></div>'; }).join('') +
+        var cup = cupById(G.cupSel);
+        var cr = cupRecOf(cup);
+        h += '<div class="hs-sec"><p class="hs-seclbl">🏆 토너먼트 컵 선택 — 3트랙 컵 2종 + 6트랙 월드컵</p>' +
+          '<div class="hs-cupsel">' + CUPS.map(function (c) {
+            return '<button class="hs-cupbtn' + (G.cupSel === c.id ? ' sel' : '') + '" type="button" data-act="cup" data-id="' + c.id + '">' +
+              '<span class="ci">' + c.icon + '</span><b>' + c.name + '</b><small>' + c.tracks.length + '트랙 · 우승 +' + coinStr(c.bonus[0]) + ' 코인</small></button>';
+          }).join('') + '</div>' +
+          '<div class="hs-cup">' +
+          cup.tracks.map(function (id, i) { var t = trackById(id); return '<div class="hs-cuptrk"><span class="n">' + (i + 1) + '</span>' + t.icon + ' <b>' + t.name + '</b><small>' + t.sub + '</small></div>'; }).join('') +
           '<div class="hs-cupinfo"><span>1위 10점</span><span>· 2위 6점</span><span>· 3위 4점</span><span>· 4위 2점</span><span>· 5위 1점</span><span>· 6위 0점</span></div>' +
-          '<div class="hs-cupinfo"><span>🏆 우승 +300 코인</span><span>· 2위 +150</span><span>· 3위 +80</span><span>· 최고 기록 ' + (s.cups.wins || 0) + '회 우승 · ' + (s.cups.bestPoints || 0) + '점</span></div>' +
+          '<div class="hs-cupinfo"><span>🏆 우승 +' + coinStr(cup.bonus[0]) + ' 코인</span><span>· 2위 +' + coinStr(cup.bonus[1]) + '</span><span>· 3위 +' + coinStr(cup.bonus[2]) + '</span><span>· 최고 기록 ' + (cr.wins || 0) + '회 우승 · ' + (cr.bestPoints || 0) + '점</span></div>' +
           '</div></div>';
-        h += '<button class="btn primary hs-startbtn" type="button" data-act="startcup">🏆 토너먼트 시작</button>';
+        h += craftSec;
+        h += '<button class="btn primary hs-startbtn" type="button" data-act="startcup">🏆 ' + cup.name + ' 시작</button>';
       } else {
-        h += '<div class="hs-sec"><p class="hs-seclbl">🏁 트랙 선택</p><div class="hs-cards">' + TRACKS.map(trackCardHtml).join('') + '</div></div>';
+        h += '<div class="hs-sec"><p class="hs-seclbl">🏁 트랙 선택 <span style="color:#bcd8f8;font-weight:700">· 6트랙</span></p><div class="hs-cards">' + TRACKS.map(trackCardHtml).join('') + '</div></div>';
+        h += craftSec;
         h += '<button class="btn primary hs-startbtn" type="button" data-act="start">▶ 레이스 시작</button>';
       }
       h += '<p class="hs-ovfoot">정비소에서 스키 Lv.1~10 강화 · 무기고에서 무기 10종 장착·Lv.1~5 강화 · 급류 가속 존·무빙 게이트·장애물 기뢰를 활용하세요!</p>';
@@ -3456,14 +3845,17 @@
     function renderMenu() {
       var tabs = [['race', '🏁 레이스'], ['garage', '🛠️ 정비소'], ['weapon', '🔫 무기고']];
       menuEl.innerHTML =
-        '<h2 class="hs-ovtitle">🚤 하이드로 스트라이크 v2</h2>' +
-        '<p class="hs-ovsub">3D 제트스키 전투 레이싱 · 기종 3종 · 무기 10종 · 스키 Lv.1~10 · 🏆 3트랙 컵 · <b class="hs-coins">🪙 ' + coinStr(G.save.coins) + ' 코인</b></p>' +
+        '<h2 class="hs-ovtitle">🚤 하이드로 스트라이크 v3</h2>' +
+        '<p class="hs-ovsub">3D 제트스키 전투 레이싱 · 기종 3종 · 트랙 6종 · 무기 10종 · 스키 Lv.1~10 · 🏆 컵 3종</p>' +
+        '<div class="hs-coinbanner" id="hs-coinbanner" aria-label="보유 코인"><span class="hs-coinic">🪙</span><span class="hs-coinlbl">보유 코인</span><b class="hs-coinval" id="hs-menu-coins">' + coinStr(G.save.coins) + '</b><span class="hs-coinunit">코인</span></div>' +
         '<div class="hs-tabs">' + tabs.map(function (t) { return '<button class="hs-tab' + (G.menuTab === t[0] ? ' sel' : '') + '" type="button" data-act="tab" data-id="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
         (G.menuTab === 'garage' ? renderGarageTab() : G.menuTab === 'weapon' ? renderWeaponTab() : renderRaceTab());
+      syncCoinHud();
     }
 
     function showMenu() {
       G.status = 'menu';
+      G.raceCoins = 0;
       clearEntities();
       resetRacersForRace();
       G.camAngle = 0.8;
@@ -3474,13 +3866,17 @@
       renderMenu();
       menuEl.classList.add('show');
       updateCupPill();
+      fitStage();
     }
 
     function updateCupPill() {
       if (!cupPill) return;
       var on = G.mode === 'tournament' && G.cup.active;
       cupPill.hidden = !on;
-      if (on) cupRoundEl.textContent = Math.min(3, G.cup.round + 1) + '/3';
+      if (on) {
+        var tot = (G.cup.tracks && G.cup.tracks.length) || 3;
+        cupRoundEl.textContent = Math.min(tot, G.cup.round + 1) + '/' + tot;
+      }
     }
 
     function beginRace() {
@@ -3491,7 +3887,7 @@
       resetRacersForRace();
       G.status = 'countdown';
       G.countT = 3.0; G.lastCount = 3;
-      G.raceTime = 0; G.hits = 0; G.resultT = 0; G.resultShown = false; G.result = null; G.rankT = 0;
+      G.raceTime = 0; G.hits = 0; G.raceCoins = 0; G.resultT = 0; G.resultShown = false; G.result = null; G.rankT = 0;
       G.stats = { pFire: 0, aiFire: 0, pMine: 0, pRings: 0, pBoxes: 0, pJumps: 0, pCur: 0, pHaz: 0, pGate: 0, pWeapons: {} };
       G.camSnap = true;
       banner('3', 'count', 0.95);
@@ -3499,21 +3895,24 @@
       HSAudio.unlock();
       renderMenu();
       updateCupPill();
+      fitStage();
     }
     function beginSingle() {
       G.mode = 'single';
-      G.cup = { active: false, round: 0, points: [0, 0, 0, 0, 0, 0], rounds: [], finished: false };
+      G.cup = { active: false, cupId: G.cupSel, tracks: cupById(G.cupSel).tracks.slice(), round: 0, points: [0, 0, 0, 0, 0, 0], rounds: [], finished: false };
       beginRace();
     }
-    function beginTournament() {
+    function beginTournament(cupId) {
+      var cup = cupById(cupId || G.cupSel);
+      G.cupSel = cup.id;
       G.mode = 'tournament';
-      G.cup = { active: true, round: 0, points: [0, 0, 0, 0, 0, 0], rounds: [], finished: false };
-      setTrack(CUP_TRACKS[0]);
+      G.cup = { active: true, cupId: cup.id, tracks: cup.tracks.slice(), round: 0, points: [0, 0, 0, 0, 0, 0], rounds: [], finished: false };
+      setTrack(G.cup.tracks[0]);
       beginRace();
     }
     function nextCupRound() {
-      if (!G.cup.active || G.cup.round >= 3) return false;
-      setTrack(CUP_TRACKS[G.cup.round]);
+      if (!G.cup.active || G.cup.round >= G.cup.tracks.length) return false;
+      setTrack(G.cup.tracks[G.cup.round]);
       beginRace();
       return true;
     }
@@ -3530,8 +3929,9 @@
       var c, lv, cost, w0, wi, wu;
       if (act === 'tab') { G.menuTab = id; SND.play('select'); renderMenu(); return true; }
       if (act === 'mode') { G.mode = id === 'tournament' ? 'tournament' : 'single'; SND.play('select'); renderMenu(); return true; }
+      if (act === 'cup') { G.cupSel = cupById(id).id; SND.play('select'); renderMenu(); return true; }
       if (act === 'start') { beginSingle(); return true; }
-      if (act === 'startcup') { beginTournament(); return true; }
+      if (act === 'startcup') { beginTournament(G.cupSel); return true; }
       if (act === 'craft' || act === 'gcraft') {
         c = CRAFTS[id]; if (!c) return false;
         if (G.save.unlocked.indexOf(id) < 0) {
@@ -3590,12 +3990,12 @@
         return;
       }
       if (e.code === 'Enter') {
-        if (G.status === 'menu' && !e.repeat) { e.preventDefault(); if (G.mode === 'tournament') beginTournament(); else beginSingle(); }
+        if (G.status === 'menu' && !e.repeat) { e.preventDefault(); if (G.mode === 'tournament') beginTournament(G.cupSel); else beginSingle(); }
         else if (G.resultShown && !e.repeat) {
           e.preventDefault();
           var rm = G.result && G.result.mode;
           if (rm === 'cup-round') nextCupRound();
-          else if (rm === 'cup-final') beginTournament();
+          else if (rm === 'cup-final') beginTournament(G.cupSel);
           else beginSingle();
         }
         return;
@@ -3652,7 +4052,7 @@
       else if (id === 'hs-tomenu') { G.mode = 'single'; G.cup.active = false; SND.play('ui'); showMenu(); }
       else if (id === 'hs-nextround') nextCupRound();
       else if (id === 'hs-cupstop') { G.cup.active = false; G.mode = 'single'; SND.play('ui'); showMenu(); }
-      else if (id === 'hs-cupretry') beginTournament();
+      else if (id === 'hs-cupretry') beginTournament(G.cupSel);
       try { btn.blur(); } catch (e3) {}
     }, { signal: ac.signal });
 
@@ -3664,11 +4064,48 @@
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       G.autoThrottle = !!(window.matchMedia && window.matchMedia('(max-width: 860px)').matches);
+      fitStage();
+    }
+    /* PC 일반 화면(비전체화면·860px 이상): 조작키 패널을 게임 옆으로 두고,
+       캔버스를 mame-screen 하늘색 바닥까지 꽉 차게 확대한다. 좁은 화면·전체화면에서는 기존 배치 유지. */
+    function isWideNormal() {
+      return !!(window.matchMedia && window.matchMedia('(min-width: 860px)').matches) &&
+        !document.body.classList.contains('game-zoomed') && !document.fullscreenElement;
+    }
+    function fitStage() {
+      var wide = isWideNormal();
+      if (hsRoot) hsRoot.classList.toggle('hs-wide', wide);
+      if (!wide) { wrap.style.maxWidth = ''; return; }
+      var bottomChrome = 36;
+      var ms = root.closest ? root.closest('.mame-screen') : null;
+      if (ms) {
+        var scs = getComputedStyle(ms);
+        bottomChrome = (parseFloat(scs.paddingBottom) || 0) + (parseFloat(scs.borderBottomWidth) || 0);
+        var cab = ms.parentNode && ms.parentNode.classList && ms.parentNode.classList.contains('mame-cab') ? ms.parentNode : (root.closest ? root.closest('.mame-cab') : null);
+        if (cab) {
+          var ccs = getComputedStyle(cab);
+          bottomChrome += (parseFloat(ccs.paddingBottom) || 0) + (parseFloat(ccs.borderBottomWidth) || 0);
+        }
+        bottomChrome += 14; /* 캐비닛 아래 그림자 + 페이지 여유(스크롤 0 유지) */
+      }
+      var top = hsRoot ? hsRoot.getBoundingClientRect().top : 0;
+      var availH = window.innerHeight - top - bottomChrome;
+      var rootW = hsRoot ? hsRoot.clientWidth : wrap.clientWidth;
+      var availW = Math.max(240, rootW - 190); /* 사이드 패널 178 + 간격 12 */
+      var w = Math.min(availH * (960 / 600), availW);
+      if (!(w > 0)) return;
+      w = Math.floor(clamp(w, 280, 1400));
+      wrap.style.maxWidth = w + 'px';
     }
     var ro = new ResizeObserver(resize);
     ro.observe(wrap);
     resize();
     window.addEventListener('resize', resize, { signal: ac.signal });
+    document.addEventListener('fullscreenchange', fitStage, { signal: ac.signal });
+    try {
+      var mo = new MutationObserver(function () { fitStage(); });
+      mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    } catch (e) {}
 
     /* ── 렌더 ─────────────────────────────────── */
     var _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _ax = new THREE.Vector3(), _one = new THREE.Vector3(1, 1, 1);
@@ -3897,6 +4334,7 @@
       ammoEl.textContent = w.icon + (cdLeft > 0 ? ' ' + cdLeft.toFixed(1) + 's' : ' ✓');
       if (cdfill) cdfill.style.width = clamp((1 - cdLeft / Math.max(0.05, ws.cd)) * 100, 0, 100) + '%';
       boostFill.style.width = clamp(pl.boost, 0, 100) + '%';
+      syncCoinHud();
       updateCupPill();
     }
 
@@ -3982,11 +4420,13 @@
         var pl = G.player;
         return {
           status: G.status, mode: G.mode, menuTab: G.menuTab, track: G.selTrack, craft: G.selCraft, coins: G.save.coins,
+          raceCoins: G.raceCoins || 0, totalCoins: totalCoins(), cupSel: G.cupSel, cupId: G.cup.cupId, cupTotal: (G.cup.tracks || []).length, cupTracks: (G.cup.tracks || []).slice(),
+          cupsByCup: JSON.parse(JSON.stringify(G.save.cups.byCup || {})),
           unlocked: G.save.unlocked.slice(), best: G.save.best, overallBest: overallBest, hits: G.hits,
           upg: (function () { var o = {}; CRAFT_ORDER.forEach(function (id) { o[id] = skiLv(id); }); return o; })(),
           skiLv: skiLv(pl.craftId), weapon: pl.weapon, weaponLv: pl.weaponLv,
           weapons: JSON.parse(JSON.stringify(G.save.weapons)), savedWeapon: G.save.weapon, cups: JSON.parse(JSON.stringify(G.save.cups)),
-          cup: { active: G.cup.active, round: G.cup.round, points: G.cup.points.slice(), rounds: G.cup.rounds.map(function (r) { return { track: r.track, rank: r.rank, points: r.points, time: +r.time.toFixed(2) }; }), finished: G.cup.finished },
+          cup: { active: G.cup.active, cupId: G.cup.cupId, round: G.cup.round, total: (G.cup.tracks || []).length, points: G.cup.points.slice(), rounds: G.cup.rounds.map(function (r) { return { track: r.track, rank: r.rank, points: r.points, time: +r.time.toFixed(2) }; }), finished: G.cup.finished },
           lap: Math.min(LAPS, Math.max(1, pl.crossings)), crossings: pl.crossings, rank: pl.rank,
           speed: +pl.speed.toFixed(1), kmh: Math.round(pl.speed * 3.6), hp: pl.hp, maxHp: pl.maxHp, shield: pl.shield,
           boost: +pl.boost.toFixed(1), boosting: pl.boosting, spinT: +pl.spinT.toFixed(2), slowT: +pl.slowT.toFixed(2), slowF: pl.slowF,
@@ -4023,7 +4463,7 @@
       },
       start: function (trackId, craftId, skipCountdown) {
         G.mode = 'single';
-        G.cup = { active: false, round: 0, points: [0, 0, 0, 0, 0, 0], rounds: [], finished: false };
+        G.cup = { active: false, cupId: G.cupSel, tracks: cupById(G.cupSel).tracks.slice(), round: 0, points: [0, 0, 0, 0, 0, 0], rounds: [], finished: false };
         if (trackId && TRACKS.some(function (t) { return t.id === trackId; })) {
           if (G.selTrack !== trackId) setTrack(trackId);
         }
@@ -4035,11 +4475,13 @@
         }
         return true;
       },
-      startCup: function (skipCountdown) {
-        beginTournament();
+      startCup: function (skipCountdown, cupId) {
+        if (cupId && cupById(cupId).id === cupId) G.cupSel = cupId;
+        beginTournament(G.cupSel);
         if (skipCountdown) { G.countT = 0.001; stepLogic(0.01); }
         return true;
       },
+      selectCup: function (id) { G.cupSel = cupById(id).id; if (G.status === 'menu') renderMenu(); return G.cupSel; },
       nextRound: function (skipCountdown) {
         if (!nextCupRound()) return false;
         if (skipCountdown) { G.countT = 0.001; stepLogic(0.01); }
@@ -4069,7 +4511,7 @@
       resetSave: function () {
         G.save = defaultSave(); overallBest = 0;
         G.selCraft = 'kestrel'; G.mode = 'single';
-        G.cup = { active: false, round: 0, points: [0, 0, 0, 0, 0, 0], rounds: [], finished: false };
+        G.cup = { active: false, cupId: G.cupSel, tracks: cupById(G.cupSel).tracks.slice(), round: 0, points: [0, 0, 0, 0, 0, 0], rounds: [], finished: false };
         if (G.player) { G.player.craftId = 'kestrel'; G.player.craft = CRAFTS.kestrel; rebuildPlayerMesh(); }
         persist(); try { Arcade.storage.set(BEST_KEY, 0); } catch (e) {}
         if (G.status === 'menu') renderMenu();
