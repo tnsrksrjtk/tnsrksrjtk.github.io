@@ -359,6 +359,7 @@
       var bannerTimer = 0;
       var aiTimer = 0;
       var aiTimer2 = 0;
+      var savedSpin = null;   /* 2026-12-25 b5: AI가 고른 당점을 보여 주는 동안 보관해 두는 플레이어 당점 */
       var destroyed = false;
       var ac = new AbortController();
 
@@ -384,70 +385,183 @@
         });
       }
 
-      function simulateShot(angle, pw) {
+      function simulateShot(angle, pw, sx, sy, tCap, early) {
         var bs = cloneBalls();
         var ev = { cue: cueIndex(), cushions: 0, hitR1: false, hitR2: false, secondCushions: -1, foul: false, silent: true };
         var speed = shotSpeed(pw);
-        bs[ev.cue].vx = Math.cos(angle) * speed;
-        bs[ev.cue].vy = Math.sin(angle) * speed;
+        var cue = bs[ev.cue];
+        cue.vx = Math.cos(angle) * speed;
+        cue.vy = Math.sin(angle) * speed;
+        cue.spinX = sx || 0;
+        cue.spinY = sy || 0;
+        var cap = tCap || 15;
         var t = 0;
-        while (t < 15) {
+        while (t < cap) {
           physicsStep(bs, DT, ev);
           t += DT;
           if (ev.foul) break;
+          if (early && ev.secondCushions >= 0) break;   // 두 빨간 공을 모두 맞힘 → 득점 후보(뒤에서 파울이 날 수 있어 최종 후보는 끝까지 재검증)
           if (!moving(bs)) break;
         }
         ev.points = (!ev.foul && ev.hitR1 && ev.hitR2) ? SCORE_STEP : 0;
         return ev;
       }
 
-      function chooseAIShot() {
-        var cfg = aiDiff === 'easy' ? { step: 14, powers: [45, 65, 85], noise: 0.055, sloppy: 0.32 }
-                : aiDiff === 'hard' ? { step: 4, powers: [55, 70, 85, 100], noise: 0.002, sloppy: 0 }
-                : { step: 6, powers: [50, 75, 100], noise: 0.024, sloppy: 0.05 };
-        if (Math.random() < cfg.sloppy) {
-          return { angle: Math.random() * Math.PI * 2, power: 45 + Math.random() * 45 };
-        }
-        var needFinish = finishWaitA;   // AI가 마무리 대기 상태면 쓰리쿠션(3쿠션 이상) 성공 샷을 최우선으로 찾는다
-        function quality(ev) {
-          if (ev.foul) return -20;
-          if (needFinish) {
-            if (ev.points > 0 && ev.secondCushions >= FINISH_CUSHIONS) return 160;
-            if (ev.points > 0) return 60 + Math.min(Math.max(ev.secondCushions, 0), 2);
-            return (ev.hitR1 ? 2 : 0) + (ev.hitR2 ? 2 : 0) + Math.min(ev.cushions, 3) * 0.4;
-          }
-          if (ev.points > 0) return 100 + ev.points;
+      /* ── AI 샷 탐색 (2026-12-25 b5) ──────────────────────────────
+         · 랜덤 샷(sloppy) 없음: 항상 실제 물리 시뮬레이션으로 후보를 찾는다.
+         · 1단계: 360° 넓은 각도 격자 + 세기 몇 단계로 거친 탐색(무회전)
+         · 2단계: 상위 유망 후보 주변을 1° 단위 각도 + 세기 미세 조정으로 정밀 탐색
+         · 2-b단계: 상위 후보 주변을 상단(밀기)/하단(끌기)/좌·우 회전(당점)으로도 탐색해 후보에 함께 올리고,
+           직접 샷으로 득점 후보가 없으면 다음 시드까지 당점으로 더 찾는다
+         · 고급은 0.25°→0.1° 마무리 보정, 초급은 찾은 목표 각도 근처에 사람 같은 각도 오차를 준다
+         · 탐색은 실제와 같은 물리 스텝(DT)을 쓰되, 거친 탐색은 4.2초 시점에서 끊어 속도를 내고
+           최종 후보는 끝까지(15초) 다시 돌려 검증한다 */
+      var SEARCH_CAP = 4.2;
+      var AI_SPINS = [
+        { sx: 0, sy: 0.45 },      // 밀어치기(상단 당점)
+        { sx: 0, sy: -0.45 },     // 끌어치기(하단 당점)
+        { sx: -0.42, sy: 0 },     // 왼쪽 당점
+        { sx: 0.42, sy: 0 }       // 오른쪽 당점
+      ];
+      var AI_CFG = {
+        easy: { coarseStep: 10, coarsePowers: [50, 80], seeds: 2, refOff: [-1, 0, 1], refPow: [-12, 0, 12],
+                spin: false, spinKinds: 0, spinOff: [0], spinPow: [0], polish: false, noiseA: 0.018, noiseP: 8, pool: 4 },
+        mid:  { coarseStep: 5, coarsePowers: [45, 70, 95], seeds: 3, refOff: [-2, -1, 0, 1, 2], refPow: [-10, 0, 10],
+                spin: true, spinKinds: 4, spinOff: [-1, 0, 1], spinPow: [-8, 0, 8], polish: false, noiseA: 0.004, noiseP: 3, pool: 4 },
+        hard: { coarseStep: 4, coarsePowers: [55, 80, 100], seeds: 4, refOff: [-2, -1, 0, 1, 2], refPow: [-10, 0, 10],
+                spin: true, spinKinds: 4, spinOff: [-2, -1, 0, 1, 2], spinPow: [-10, 0, 10], polish: true, noiseA: 0.0008, noiseP: 0, pool: 4 }
+      };
+
+      function aiQuality(ev, needFinish) {
+        if (ev.foul) return -20;
+        if (needFinish) {
+          if (ev.points > 0 && ev.secondCushions >= FINISH_CUSHIONS) return 160;
+          if (ev.points > 0) return 60 + Math.min(Math.max(ev.secondCushions, 0), 2);
           return (ev.hitR1 ? 2 : 0) + (ev.hitR2 ? 2 : 0) + Math.min(ev.cushions, 3) * 0.4;
         }
-        var pool = [], best = null;
-        for (var deg = 0; deg < 360; deg += cfg.step) {
-          var ang = deg * Math.PI / 180;
-          for (var pi = 0; pi < cfg.powers.length; pi++) {
-            var pw = cfg.powers[pi];
-            var ev = simulateShot(ang, pw);
-            var q = quality(ev);
-            var cand = { angle: ang, power: pw, q: q, good: needFinish ? (ev.points > 0 && ev.secondCushions >= FINISH_CUSHIONS) : ev.points > 0 };
-            if (cand.good) pool.push(cand);
-            if (!best || q > best.q) best = cand;
+        if (ev.points > 0) return 100;
+        return (ev.hitR1 ? 2 : 0) + (ev.hitR2 ? 2 : 0) + Math.min(ev.cushions, 3) * 0.4;
+      }
+      function aiIsGood(q, needFinish) { return needFinish ? q >= 160 : q >= 100; }
+
+      function chooseAIShot() {
+        var cfg = AI_CFG[aiDiff] || AI_CFG.mid;
+        var needFinish = finishWaitA;
+        var D2R = Math.PI / 180;
+        var all = [];
+
+        // 국소 탐색: 기준 각도 주변(오프셋 × 각도간격) × 세기 오프셋, 당점(sx, sy) 고정
+        function localSearch(baseAng, basePw, offs, pows, sx, sy, angStep) {
+          var best = null;
+          for (var i = 0; i < offs.length; i++) {
+            var a = baseAng + offs[i] * angStep;
+            for (var j = 0; j < pows.length; j++) {
+              var pw = clamp(basePw + pows[j], 25, 100);
+              var ev = simulateShot(a, pw, sx, sy, 15, true);
+              var q = aiQuality(ev, needFinish);
+              var c = { angle: a, power: pw, sx: sx || 0, sy: sy || 0, q: q };
+              all.push(c);
+              if (!best || q > best.q) best = c;
+            }
+          }
+          return best;
+        }
+        function sortAll() { all.sort(function (a, b) { return b.q - a.q; }); }
+
+        // 1단계: 거친 탐색 — 360° 넓은 각도 격자 × 세기 몇 단계 (무회전, 4.2초까지)
+        for (var deg = 0; deg < 360; deg += cfg.coarseStep) {
+          var ang = deg * D2R;
+          for (var pi = 0; pi < cfg.coarsePowers.length; pi++) {
+            var pw0 = cfg.coarsePowers[pi];
+            var ev0 = simulateShot(ang, pw0, 0, 0, SEARCH_CAP, true);
+            all.push({ angle: ang, power: pw0, sx: 0, sy: 0, q: aiQuality(ev0, needFinish) });
           }
         }
-        var pick = null;
-        if (pool.length) {
-          pool.sort(function (a, b) { return b.q - a.q; });
-          pick = aiDiff === 'hard' ? pool[0]
-               : aiDiff === 'easy' ? pool[Math.floor(Math.random() * pool.length)]
-               : pool[Math.floor(Math.random() * Math.max(1, Math.min(3, pool.length)))];
-          if (aiDiff === 'hard' && pool.length > 1) {
-            // 고급: 조준이 조금 흔들려도 성공하는 안전한 샷(품질 상위 25%)을 고른다
-            var topN = Math.max(1, Math.floor(pool.length * 0.25));
-            pick = pool[Math.floor(Math.random() * topN)];
+        sortAll();
+
+        // 상위 시드(각도가 서로 떨어진 것) 추리기
+        var seeds = [];
+        for (var k = 0; k < all.length && seeds.length < cfg.seeds; k++) {
+          var c0 = all[k], close = false;
+          for (var s = 0; s < seeds.length; s++) {
+            if (Math.abs(c0.angle - seeds[s].angle) < cfg.coarseStep * 1.5 * D2R) { close = true; break; }
           }
-        } else if (best) {
-          pick = best;
+          if (!close) seeds.push(c0);
         }
-        if (!pick) return { angle: Math.random() * Math.PI * 2, power: 60 };
-        return { angle: pick.angle + (Math.random() - 0.5) * cfg.noise,
-                 power: clamp(pick.power + Math.round((Math.random() - 0.5) * (aiDiff === 'easy' ? 16 : 6)), 25, 100) };
+
+        // 2단계: 시드 주변 1° 정밀 각도 + 세기 미세 조정 (무회전)
+        var refined = [];
+        for (var si = 0; si < seeds.length; si++) {
+          var rb = localSearch(seeds[si].angle, seeds[si].power, cfg.refOff, cfg.refPow, 0, 0, D2R);
+          if (rb) refined.push(rb);
+        }
+        refined.sort(function (a, b) { return b.q - a.q; });
+
+        // 2-b단계: 당점(회전) — 직접 샷만으로 각도가 애매할 때를 위해 최상위 후보 주변을
+        //   상단(밀기)/하단(끌기)/좌·우 회전으로도 찾아본다.
+        if (cfg.spin) {
+          var spinBase = refined[0] || seeds[0];
+          if (spinBase) {
+            for (var sp = 0; sp < AI_SPINS.length && sp < cfg.spinKinds; sp++) {
+              localSearch(spinBase.angle, spinBase.power, cfg.spinOff, cfg.spinPow, AI_SPINS[sp].sx, AI_SPINS[sp].sy, D2R);
+            }
+            // 직접 샷으로 아직 득점 후보가 없으면 다음 시드 주변도 당점으로 한 번 더 찾아본다
+            if (!aiIsGood(refined[0] ? refined[0].q : -99, needFinish)) {
+              var spinBase2 = refined[1] || seeds[1];
+              if (spinBase2) {
+                for (var sp2 = 0; sp2 < AI_SPINS.length && sp2 < cfg.spinKinds; sp2++) {
+                  localSearch(spinBase2.angle, spinBase2.power, cfg.spinOff, cfg.spinPow, AI_SPINS[sp2].sx, AI_SPINS[sp2].sy, D2R);
+                }
+              }
+            }
+          }
+        }
+
+        // 고급: 아직 득점 후보가 없으면 최종 후보 주변을 0.25° → 0.1° 로 촘촘하게 다듬는다
+        if (cfg.polish) {
+          sortAll();
+          if (!aiIsGood(all.length ? all[0].q : -99, needFinish)) {
+            var pb = refined[0] || all[0];
+            if (pb) {
+              var p1 = localSearch(pb.angle, pb.power, [-2, -1, 0, 1, 2], [-5, 0, 5], pb.sx, pb.sy, 0.25 * D2R);
+              if (p1 && p1.q > pb.q) pb = p1;
+              localSearch(pb.angle, pb.power, [-2, -1, 0, 1, 2], [-2, 0, 2], pb.sx, pb.sy, 0.1 * D2R);
+            }
+          }
+        }
+        sortAll();
+
+        // 득점 후보(서로 다른 각도/당점) — 무회전·당점 후보를 모두 추린다
+        var goods = [];
+        for (var g = 0; g < all.length; g++) {
+          if (!aiIsGood(all[g].q, needFinish)) break;
+          var dup = false;
+          for (var q2 = 0; q2 < goods.length; q2++) {
+            if (Math.abs(goods[q2].angle - all[g].angle) < 0.8 * D2R && goods[q2].sx === all[g].sx && goods[q2].sy === all[g].sy) { dup = true; break; }
+          }
+          if (!dup) goods.push(all[g]);
+        }
+        var shortlist = goods.length ? goods.slice() : all.slice(0, 6);
+        // 후보 순서를 섞어 AI가 매번 같은 각도만 고르지 않게 한다
+        for (var sh = shortlist.length - 1; sh > 0; sh--) {
+          var rj = Math.floor(Math.random() * (sh + 1)), tmp = shortlist[sh]; shortlist[sh] = shortlist[rj]; shortlist[rj] = tmp;
+        }
+        // 초급은 후보 몇 개 중 하나만 고른다(사람 같은 오차는 아래에서 더함)
+        if (aiDiff === 'easy') shortlist = shortlist.slice(0, Math.max(1, cfg.pool));
+
+        var chosen = null, bestQp = -1e9, bestC = null;
+        for (var t = 0; t < shortlist.length && t < 10; t++) {
+          var cc = shortlist[t];
+          // 최종 후보는 실제 게임처럼 끝까지(DT, 15초) 다시 돌려 검증
+          var qp = aiQuality(simulateShot(cc.angle, cc.power, cc.sx, cc.sy), needFinish);
+          if (qp > bestQp) { bestQp = qp; bestC = cc; }
+          if (aiIsGood(qp, needFinish)) { chosen = cc; break; }
+        }
+        if (!chosen) chosen = bestC || shortlist[0] || all[0] || { angle: 0, power: 60, sx: 0, sy: 0 };
+
+        var aOut = chosen.angle + (Math.random() - 0.5) * cfg.noiseA;
+        var pOut = clamp(Math.round(chosen.power + (Math.random() - 0.5) * cfg.noiseP), 25, 100);
+        return { angle: aOut, power: pOut, sx: chosen.sx || 0, sy: chosen.sy || 0 };
       }
 
       /* ── 그리기 ─────────────────────────────── */
@@ -716,6 +830,24 @@
         spinInfoEl.title = tips.join(' / ') + ' (강도 ' + Math.round(Math.max(my, mx) * 100) + '%)';
       }
 
+      /* 2026-12-25 b5: AI가 고른 당점(회전)을 당점 패드와 안내줄에 그대로 보여 준다.
+         플레이어가 고른 당점은 보관했다가 AI 턴이 끝나고 플레이어 턴이 돌아오면 되돌린다. */
+      function aiPickSpin(sx, sy) {
+        if (!savedSpin) savedSpin = { x: spin.x, y: spin.y };
+        spin.x = clamp(sx || 0, -1, 1);
+        spin.y = clamp(sy || 0, -1, 1);
+        updateSpinLabel();
+        spinInfoEl.textContent = 'AI ' + (spinInfoEl.textContent || '무회전');
+        spinInfoEl.title = 'AI가 고른 당점 · ' + (spinInfoEl.title || '');
+        drawSpin();
+      }
+      function restorePlayerSpin() {
+        if (!savedSpin) return;
+        spin.x = savedSpin.x; spin.y = savedSpin.y;
+        savedSpin = null;
+        updateSpinLabel(); drawSpin();
+      }
+
       function updateRuleLine() {
         if (!ruleEl) return;
         var anyFinish = finishWaitP || (mode === 'ai' && finishWaitA);
@@ -814,6 +946,7 @@
           turn = 'player';
           innings++;
           phase = 'aim';
+          restorePlayerSpin();   // AI가 보여 주던 당점을 치우고 플레이어 당점으로 되돌림
           updateHud();
         }
       }
@@ -910,10 +1043,11 @@
           power = choice.power;
           powerEl.value = String(power);
           powValEl.textContent = power + '%';
+          aiPickSpin(choice.sx || 0, choice.sy || 0);   // AI가 고른 당점(밀기/끌기/좌우 회전)을 패드에 표시
           draw();
           aiTimer2 = setTimeout(function () {
             if (destroyed || over) return;
-            beginStrike(choice.angle, choice.power, 0, 0);
+            beginStrike(choice.angle, choice.power, choice.sx || 0, choice.sy || 0);
           }, 450);
         }, delay || 700);
       }
@@ -921,6 +1055,7 @@
       function newGame() {
         clearTimeout(aiTimer);
         clearTimeout(aiTimer2);
+        savedSpin = null;
         resetBalls();
         scoreP = 0; scoreA = 0; innings = 1;
         finishWaitP = false; finishWaitA = false;
@@ -1018,6 +1153,7 @@
       canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); }, { signal: ac.signal });
 
       function spinFromEvent(e) {
+        if (turn === 'ai') return;   // AI 턴에는 AI가 고른 당점을 보여 주는 중이므로 플레이어 당점 조작을 막는다
         var rect = spinCanvas.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         // 캔버스 내부 좌표(92×92)로 정확히 변환 — 클릭 위치와 빨간 점·적용 회전이 일치한다
