@@ -1,6 +1,8 @@
 /* 동구 아케이드 — 게임 29: 🧟 동구 좀비 로드 (차고 업그레이드 · 11종 차량 · 무기 5종 · 좀비 돌파) */
 /* zr16 (2026-12-24): 차종별 맞춤 장갑 — 경차/승용·스포츠/SUV·픽업·지프/트럭·버스·화물/장갑차·탱크 5클래스 18차종의 윤곽을 따라
    전면·측면·후면·차체 철갑 모양이 달라진다 (zr15 미리보기·배지는 유지) */
+/* zr17 (2026-12-25): 피해 입은 브루트/알파 좀비가 차에 달라붙는 첫 프레임에 좌표가 비어 체력바 그라데이션이
+   TypeError로 터지며 게임 루프가 멈추던 버그 수정 — 부착 즉시 cling 좌표 계산 + 유한값 가드 + loop 예외 안전장치 */
 (function () {
   'use strict';
 
@@ -3690,6 +3692,10 @@
             z.cling = true;
             z.offX = (c.x >= z.x ? -1 : 1) * st.v.len * 0.2;
             z.offY = -st.v.bodyH * 0.12;
+            /* zr17: 부착 첫 프레임에 체력바가 NaN 좌표로 그려지던 버그 — 부착 즉시 달라붙은 좌표를 계산한다 */
+            var ca0 = Math.cos(c.ang), sa0 = Math.sin(c.ang);
+            z.clingX = c.x + z.offX * ca0 - z.offY * sa0;
+            z.clingY = c.y + z.offX * sa0 + z.offY * ca0;
             z.hitCd = 0.4;
             SND.play('bite');
             ZRAudio.play('scream', t.id);
@@ -5175,8 +5181,12 @@
   function drawZombie(ctx, z, t) {
     var ty = ZTYPES[z.type];
     var h = ty.h;
-    var x = z.cling ? z.clingX : z.x;
-    var y = z.cling ? z.clingY + 14 : z.y;
+    /* zr17: 부착 좌표가 아직 없거나 비유한 값이면 원래 좌표로 안전하게 대체 */
+    var zcx = z.cling ? z.clingX : z.x, zcy = z.cling ? z.clingY : z.y;
+    var x = isFinite(zcx) ? zcx : z.x;
+    var y = (isFinite(zcx) && isFinite(zcy)) ? zcy + 14 : z.y;
+    if (!isFinite(x)) x = z.x;
+    if (!isFinite(y)) y = z.y;
     var chasing = z.state === 'chase' || z.cling;
     var ph = z.phase + S.time * (chasing ? (z.type === 'runner' ? 16 : (z.type === 'brute' ? 7 : 9)) : 1.6) + z.wob;
     ctx.save();
@@ -5273,6 +5283,8 @@
     if ((z.type === 'brute' || z.type === 'alpha') && z.hp < z.maxHp) {
       /* zr12: 깔끔한 라운드 체력바 (그라데이션 + 눈금 + 알파 아이콘) */
       var bw = z.type === 'alpha' ? 78 : 44, bx = x - bw / 2, byy = y - h - 18, bh = z.type === 'alpha' ? 8 : 6;
+      /* zr17: 비유한 좌표면 체력바 그라데이션을 그리지 않는다 (createLinearGradient TypeError 방지) */
+      if (!isFinite(bx) || !isFinite(byy)) return;
       ctx.save();
       ctx.fillStyle = 'rgba(6,8,20,.82)'; rr(ctx, bx - 2, byy - 2, bw + 4, bh + 4, (bh + 4) / 2); ctx.fill();
       ctx.strokeStyle = z.type === 'alpha' ? 'rgba(255,120,140,.75)' : 'rgba(255,200,120,.6)'; ctx.lineWidth = 1.4; ctx.stroke();
@@ -9773,9 +9785,16 @@
     S.lastTs = ts;
     if (!isFinite(dt) || dt <= 0) dt = 1 / 60;
     if (dt > 0.05) dt = 0.05;
-    update(dt);
-    render();
-    S.rafId = requestAnimationFrame(loop);
+    /* zr17: 한 프레임 예외가 rAF 루프를 영구히 멈추지 않게 최소 안전장치 (원인은 cling 좌표에서 근본 수정) */
+    try {
+      update(dt);
+      render();
+    } catch (err) {
+      S.loopErr = (S.loopErr || 0) + 1;
+      S.loopErrMsg = String(err && err.message || err);
+      if (S.loopErr === 1 && typeof console !== 'undefined') console.error('[zr] frame error (loop continues):', err);
+    }
+    if (!S.destroyed) S.rafId = requestAnimationFrame(loop);
   }
 
   /* ── 테스트용 좀비 생성 (후크 전용) ─────────────────────────────── */
