@@ -119,6 +119,45 @@
         '</g>' +
         '<path d="M34 14 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
       '</svg>',
+    canyonhawk:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="chHull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8ddf2"/><stop offset=".34" stop-color="#3e5870"/><stop offset="1" stop-color="#182434"/></linearGradient>' +
+          '<linearGradient id="chGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#8fe6ff"/><stop offset="1" stop-color="#12406e"/></linearGradient>' +
+          '<linearGradient id="chSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3f7a"/><stop offset=".55" stop-color="#ff8f6a"/><stop offset="1" stop-color="#ffe0a8"/></linearGradient>' +
+        '</defs>' +
+        '<rect x="0" y="0" width="240" height="140" fill="url(#chSky)"/>' +
+        '<circle cx="198" cy="36" r="19" fill="#ffd46a"/>' +
+        '<circle cx="198" cy="36" r="30" fill="rgba(255,200,110,.35)"/>' +
+        '<path d="M0 104 Q26 78 54 94 T108 92 T162 96 T214 84 T240 92 V140 H0 Z" fill="#a04a34"/>' +
+        '<path d="M0 118 Q36 100 78 112 T150 110 T206 114 T240 108 V140 H0 Z" fill="#6a2a20"/>' +
+        '<path d="M0 132 H240 V140 H0 Z" fill="#3c1812"/>' +
+        '<ellipse cx="116" cy="36" rx="86" ry="6" fill="rgba(235,246,255,.28)"/>' +
+        '<line x1="30" y1="36" x2="202" y2="36" stroke="rgba(255,255,255,.8)" stroke-width="3" stroke-linecap="round" class="a-zoom"/>' +
+        '<rect x="112" y="32" width="7" height="16" rx="3.5" fill="#0c1420"/>' +
+        '<ellipse cx="115" cy="33" rx="8" ry="4" fill="#3e5870"/>' +
+        '<path d="M86 63 C70 63 54 58 40 54 L39 63 C54 66 70 72 88 75 Z" fill="#182434"/>' +
+        '<path d="M44 55 C40 45 33 39 25 38 C23 45 27 51 33 55 L41 59 Z" fill="#3e5870"/>' +
+        '<path d="M25 38 L36 44 L29 51 Z" fill="#ffb02e"/>' +
+        '<circle cx="40" cy="62" r="9" fill="#0a121e"/><circle cx="40" cy="62" r="5" fill="#182434"/><circle cx="40" cy="62" r="5" fill="none" stroke="#a8d0e8" stroke-width="1.6"/>' +
+        '<path d="M30 64 L27 72 L48 72" fill="none" stroke="#0a121e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="M190 69 C189 60 180 54 166 51 C150 43 120 41 98 45 C84 47 73 53 64 60 L64 70 C76 77 102 81 130 81 C152 81 172 79 182 74 C186 72 190 72 190 69 Z" fill="url(#chHull)"/>' +
+        '<path d="M176 54 C163 45 140 42 127 46 C123 53 126 60 133 62 L170 62 C175 60 178 58 176 54 Z" fill="url(#chGlass)"/>' +
+        '<ellipse cx="146" cy="50" rx="11" ry="2.4" transform="rotate(-12 146 50)" fill="rgba(255,255,255,.85)"/>' +
+        '<path d="M178 58 C152 49 120 45 96 49" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<rect x="104" y="50" width="14" height="4.6" rx="2.3" fill="#0a121e" opacity=".7"/>' +
+        '<path d="M108 69 C120 71 136 77 152 80 C158 81 158 88 150 88 C132 86 112 82 96 77 Z" fill="#26384c"/>' +
+        '<path d="M112 72 C124 74 136 78 148 81" fill="none" stroke="#ffb02e" stroke-width="2.6" stroke-linecap="round"/>' +
+        '<rect x="118" y="80" width="28" height="9" rx="4.5" fill="#0a121e"/>' +
+        '<circle cx="149" cy="82.5" r="3" fill="#ffd27a"/><circle cx="149" cy="87" r="3" fill="#ffd27a"/>' +
+        '<circle cx="166" cy="85" r="7.5" fill="#0a121e"/><circle cx="166" cy="84" r="4" fill="#3e5870"/>' +
+        '<rect x="170" y="82.5" width="26" height="5" rx="2.5" fill="#0a121e"/>' +
+        '<path d="M196 85 l14 -2 l-2 8 l-12 -1 z" fill="#fff2c0" class="a-zoom"/>' +
+        '<path d="M62 66 C66 70 80 76 96 78" fill="none" stroke="#ffb02e" stroke-width="2.8" stroke-linecap="round"/>' +
+        '<circle cx="74" cy="60" r="6" fill="rgba(255,255,255,.9)"/><path d="M74 57 l3 6 l-3 -1.6 l-3 1.6 z" fill="#182434"/>' +
+        '<path d="M60 60 L40 56 L34 54 L34 64 L42 63 Z" fill="rgba(255,170,70,.85)"/>' +
+        '<circle cx="178" cy="67" r="4" fill="#8fe6ff"/>' +
+      '</svg>',
     shooter:
       '<svg viewBox="0 0 240 140" aria-hidden="true">' +
         '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
@@ -1370,52 +1409,6 @@
         '<g class="a-pulse" fill="#ffe27a"><path d="M48 62 l2.4 5.6 6 .6 -4.6 4 1.4 6 -5.2 -3 -5.2 3 1.4 -6 -4.6 -4 6 -.6z"/></g>' +
         '<rect x="3" y="3" width="234" height="134" rx="13" fill="none" stroke="rgba(255,240,210,.5)" stroke-width="2"/>' +
       '</svg>',
-    hydrostrike:
-      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
-        '<defs>' +
-          '<linearGradient id="hsArtSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b93e0"/><stop offset=".6" stop-color="#6fd0f7"/><stop offset="1" stop-color="#d8f6ff"/></linearGradient>' +
-          '<linearGradient id="hsArtSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2fe0d0"/><stop offset=".55" stop-color="#12a6c6"/><stop offset="1" stop-color="#0a6f96"/></linearGradient>' +
-          '<linearGradient id="hsArtHull" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5ce8ff"/><stop offset=".55" stop-color="#18c8e8"/><stop offset="1" stop-color="#0a78a8"/></linearGradient>' +
-          '<linearGradient id="hsArtRival" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9f6b"/><stop offset="1" stop-color="#e8365d"/></linearGradient>' +
-        '</defs>' +
-        '<rect x="3" y="3" width="234" height="134" rx="13" fill="url(#hsArtSky)"/>' +
-        '<circle cx="196" cy="34" r="24" fill="#fff3b0" opacity=".55"/><circle cx="196" cy="34" r="15" fill="#fff8d0"/>' +
-        '<g fill="rgba(255,255,255,.8)"><circle cx="42" cy="30" r="10"/><circle cx="56" cy="24" r="13"/><circle cx="72" cy="31" r="9"/><rect x="33" y="27" width="48" height="12" rx="6"/></g>' +
-        '<path d="M8 86 L46 52 L84 86 Z" fill="#f0cf84" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
-        '<path d="M46 52 L84 86 L58 86 Z" fill="#d9b061"/>' +
-        '<path d="M70 86 L96 62 L122 86 Z" fill="#e7c274" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>' +
-        '<path d="M3 86 Q60 76 120 84 T237 80 V137 H3 Z" fill="url(#hsArtSea)"/>' +
-        '<g stroke="rgba(255,255,255,.65)" stroke-width="2.4" stroke-linecap="round" fill="none">' +
-          '<path d="M16 100 q10 -5 20 0"/><path d="M118 98 q10 -5 20 0"/><path d="M186 104 q10 -5 20 0"/>' +
-          '<path d="M40 118 q12 -6 24 0"/><path d="M152 122 q12 -6 24 0"/>' +
-        '</g>' +
-        '<g class="a-bob d2">' +
-          '<path d="M166 96 q18 -14 42 -6 q8 4 8 10 q-26 6 -50 -4z" fill="url(#hsArtRival)" stroke="#fff" stroke-width="2"/>' +
-          '<circle cx="190" cy="86" r="7" fill="#ffe14a" stroke="#fff" stroke-width="1.6"/>' +
-          '<circle cx="196" cy="86" r="2.6" fill="#14213a"/>' +
-          '<path d="M142 106 q14 -8 26 0" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".85"/>' +
-        '</g>' +
-        '<g class="a-bob">' +
-          '<ellipse cx="96" cy="118" rx="60" ry="9" fill="rgba(4,40,70,.3)"/>' +
-          '<path d="M40 104 q10 -16 30 -18 L98 82 q26 2 40 16 q6 8 2 14 q-34 8 -78 2 q-18 -2 -22 -10z" fill="url(#hsArtHull)" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>' +
-          '<path d="M70 88 q12 -6 26 -2 l6 8 q-18 4 -34 0z" fill="#eefcff" stroke="#fff" stroke-width="1.4"/>' +
-          '<path d="M100 86 l12 -14 14 12 z" fill="#0c6a96" opacity=".85"/>' +
-          '<path d="M102 86 q-4 -18 6 -26 q12 -4 18 6 q4 10 -2 20z" fill="#ffe14a" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
-          '<circle cx="116" cy="58" r="11" fill="#ffffff" stroke="#1b2a4a" stroke-width="2"/>' +
-          '<path d="M108 58 a8 8 0 0 1 16 0 v3 h-16z" fill="#14213a"/>' +
-          '<rect x="112" y="72" width="18" height="5" rx="2.5" fill="#14213a" transform="rotate(-18 112 72)"/>' +
-        '</g>' +
-        '<g class="a-flame"><path d="M36 112 q-14 -4 -20 -16" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round"/></g>' +
-        '<g class="a-zoom">' +
-          '<path d="M128 96 L170 74" stroke="rgba(125,243,255,.8)" stroke-width="8" stroke-linecap="round"/>' +
-          '<path d="M168 76 l14 -8 4 6 -12 9z" fill="#ffffff" stroke="#fff" stroke-width="1.4"/>' +
-          '<circle cx="184" cy="69" r="5" fill="#ff4d5d"/>' +
-          '<circle cx="146" cy="88" r="10" fill="rgba(255,220,120,.5)" class="a-pulse"/>' +
-        '</g>' +
-        '<g class="a-pulse"><ellipse cx="214" cy="100" rx="8" ry="18" fill="none" stroke="#7df3ff" stroke-width="4"/><ellipse cx="214" cy="100" rx="3" ry="10" fill="rgba(125,243,255,.35)"/></g>' +
-        '<path d="M212 44 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
-        '<rect x="3" y="3" width="234" height="134" rx="13" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="2"/>' +
-      '</svg>',
   };
 
   var registry = new Map();
@@ -1476,14 +1469,9 @@
       '</div>';
     view.appendChild(ov);
     ov.querySelector('#pause-resume').addEventListener('click', function () { resumeGame(); });
-    ov.querySelector('#pause-home').addEventListener('click', function () { location.hash = '#/'; });
+    ov.querySelector('#pause-home').addEventListener('click', function () { resumeGame(); location.hash = '#/'; });
     pauseState.overlay = ov;
     return ov;
-  }
-
-  /* 공통 일시정지 오디오 연동: 모든 게임의 AudioContext(BGM·엔진·효과음)를 한 번에 멈추고 이어서 재생 */
-  function pauseSharedAudio(on) {
-    try { if (window.DGSound && window.DGSound.setAppPaused) window.DGSound.setAppPaused(!!on); } catch (e) {}
   }
 
   function pauseGame() {
@@ -1496,7 +1484,6 @@
     document.body.classList.add('game-paused');
     var ov = ensurePauseOverlay();
     if (ov) ov.classList.add('show');
-    pauseSharedAudio(true);
   }
 
   function resumeGame() {
@@ -1505,7 +1492,6 @@
     pauseState.on = false;
     document.body.classList.remove('game-paused');
     if (pauseState.overlay) pauseState.overlay.classList.remove('show');
-    pauseSharedAudio(false);
     if (rafNative) {
       Object.keys(rafRecs).forEach(function (id) {
         var rec = rafRecs[id];
@@ -1552,7 +1538,6 @@
     pauseState.start = monoNow();
     document.body.classList.add('game-paused');
     if (pauseState.overlay) pauseState.overlay.classList.remove('show');
-    pauseSharedAudio(true);
   }
   function ensureSaveModal() {
     if (saveModal.el) return saveModal.el;
@@ -1736,9 +1721,9 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (34종 · 5개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (33종 · 5개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
-    { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'desertprince', 'maze', 'crowd', 'shooter', 'defender', 'hydrostrike'] },
+    { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'desertprince', 'maze', 'crowd', 'shooter', 'defender', 'canyonhawk'] },
     { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['freekick', 'homerun', 'pitching', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
     { id: 'board', label: '♟️ 보드 · 카드', tab: '♟️ 보드·카드', ids: ['janggi', 'omok', 'matgo', 'onecard'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'merge', 'tetris' ] },
@@ -1861,7 +1846,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|bp|dp|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc|ft|zr|tt|hs)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|bp|dp|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc|ft|zr|tt)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
@@ -2362,7 +2347,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 34종';
+    document.title = '동구 아케이드 — 무료 미니게임 33종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
