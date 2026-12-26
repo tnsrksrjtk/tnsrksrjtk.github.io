@@ -2537,8 +2537,12 @@
       c.fillStyle = trim; rr(c, -w * 0.6, h * 0.02, 12, 16, 5); c.fill(); rr(c, -w * 0.6, h * 0.1, 12, 16, 5); c.fill();
     }
     if (fl > 0) {
-      c.save(); c.globalAlpha = fl * 0.26; c.fillStyle = '#ffffff';
-      rr(c, -w * 0.56, -h * 0.56, w * 1.12, h * 1.08, 26); c.fill(); c.restore();
+      /* 피격 번쩍임: 네모 상자 대신 부드러운 원형 광채 */
+      var frr = Math.max(w, h) * 0.66;
+      c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = clamp(fl, 0, 1) * 0.55;
+      var fg = c.createRadialGradient(0, 0, frr * 0.1, 0, 0, frr);
+      fg.addColorStop(0, 'rgba(255,250,225,.95)'); fg.addColorStop(0.55, 'rgba(255,225,150,.45)'); fg.addColorStop(1, 'rgba(255,200,120,0)');
+      c.fillStyle = fg; c.beginPath(); c.arc(0, 0, frr, 0, TAU); c.fill(); c.restore();
     }
     if (b.chargeT > 0) { glow(c, -w * 0.3, 0, 70, 'rgba(255,180,60,.7)', 0.8); }
     c.restore();
