@@ -427,7 +427,8 @@
       '.ch-side{display:none;flex-direction:column;gap:7px;flex:0 0 182px;width:182px;padding:10px 11px;border-radius:14px;background:linear-gradient(180deg,rgba(14,28,86,.92),rgba(8,18,60,.95));border:2px solid rgba(150,210,255,.5);box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(160,210,255,.25);color:#eaf4ff}',
       '.ch-root.ch-wide{flex-direction:row;align-items:flex-start;justify-content:center;gap:12px}',
       '.ch-root.ch-wide .ch-side{display:flex}',
-      '.ch-root.ch-wide .ch-stage-wrap{flex:1 1 820px;width:auto;min-width:0}',
+      '.ch-root.ch-wide .ch-stage-wrap{flex:1 1 auto;width:auto;min-width:0;max-width:100%;height:clamp(340px,calc(100dvh - 218px),820px)}',
+      '.ch-root.ch-wide .ch-stage-wrap.ch-menu-mode{height:auto;aspect-ratio:auto;min-height:470px}',
       '.ch-sideh{margin:0;font-size:12.5px;font-weight:900;color:#ffe27a;letter-spacing:.01em;text-shadow:0 0 10px rgba(255,200,61,.45);white-space:nowrap}',
       '.ch-hint{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:0;text-align:left;font-size:12px;color:#dcecff;line-height:1.35}',
       '.ch-krow{display:flex;align-items:center;flex-wrap:wrap;gap:4px}',
@@ -435,8 +436,8 @@
       '.ch-krow em{font-style:normal;color:#fff;font-weight:900;margin-left:2px}',
       '.ch-sidenote{margin:2px 0 0;padding-top:6px;border-top:1px dashed rgba(160,200,255,.35);font-size:10.5px;line-height:1.5;color:#bcd8f8}',
       /* ── 화면 크기 대응 ── */
-      'body.in-game .ch-stage-wrap{max-width:min(100%,calc((100dvh - 300px) * 1.7778))}',
-      '#game-view:fullscreen .ch-stage-wrap,body.game-zoomed .ch-stage-wrap{max-width:min(100%,max(380px,calc((100dvh - 200px) * 1.7778)))}',
+      'body.in-game .ch-stage-wrap{max-width:100%}',
+      '#game-view:fullscreen .ch-root.ch-wide .ch-stage-wrap:not(.ch-menu-mode),body.game-zoomed .ch-root.ch-wide .ch-stage-wrap:not(.ch-menu-mode){width:100%;height:clamp(360px,calc(100dvh - 148px),900px);max-width:100%}',
       '#game-view:fullscreen .ch-side,body.game-zoomed .ch-side{display:none}',
       '#game-view:fullscreen .ch-root.ch-wide,body.game-zoomed .ch-root.ch-wide{flex-direction:column;align-items:center}',
       '#game-view:has(.ch-root) #game-guide{display:none}',
@@ -1776,8 +1777,8 @@
     if (p.flareCd > 0) p.flareCd -= dt;
     if (G.empT > 0) G.empT -= dt;
 
-    /* 자동/수동 기관포 */
-    var firing = G.autoFire || G.keys.fire || G.uiHeld.fire;
+    /* 기본 무기(기관포)는 항상 자동 발사 */
+    var firing = true;
     if (firing && p.fireCd <= 0) shootGun();
 
     /* 엔진 연기 미세 효과 (가끔) */
@@ -2029,7 +2030,7 @@
     var shMax = def.trait === 'shield' ? Math.round(def.shield * (0.75 + st.n * 0.03) * df.hpMul) : 0;
     var b = {
       def: def, kind: def.kind, name: def.name, col: def.col,
-      x: G.camX + W + 300, y: H * 0.42, homeX: G.camX + W * (def.kind === 'fortress' ? 0.66 : 0.70), homeY: H * 0.42,
+      x: G.camX + W + 300, y: H * 0.44, homeX: G.camX + W * (def.kind === 'fortress' ? 0.66 : 0.70), homeY: H * 0.44,
       hp: hp, maxHp: hp, shield: shMax, shieldMax: shMax, shieldRegenT: 0,
       phase: 1, t: 0, state: 'enter', hitFlash: 0, rotor: 0, gunGlow: 0,
       hitRx: hr[0] * sc, hitRy: hr[1] * sc,
@@ -2713,8 +2714,10 @@
     var H = VIEW.H, k = VIEW.k, t = G.t, p = G.player;
     if (!p) return;
     var cwCss = (canvas && canvas.clientWidth) ? canvas.clientWidth : 1000;
+    var chCss = (canvas && canvas.clientHeight) ? canvas.clientHeight : 562;
     var compact = cwCss < 600;
-    var hs = compact ? clamp(W / 470, 1.6, 3.0) : 1;
+    /* HUD 배율: 모바일은 470-공간, 데스크톱은 캔버스 높이 비례(최소 0.8 CSS px/단위) */
+    var hs = compact ? clamp(W / 470, 1.6, 3.0) : Math.max(chCss / 720, 0.80) * W / cwCss;
     var HW = W / hs, HH = H / hs;
 
     /* ── 월드 좌표 기반 표시 (락온 · 레티클) ── */
@@ -2754,75 +2757,112 @@
     }
     ctx.restore();
 
-    /* ── HUD 패널 (모바일에서는 확대해 가독성 확보) ── */
+    /* ── HUD: 상단 슬림 스트립 + 하단 중앙 보스바 ── */
     ctx.save();
     ctx.scale(hs, hs);
     ctx.textBaseline = 'middle';
-    var hy = 10, pad = 10;
-    /* 좌측: HP · 무기 · 미사일 · 플레어 */
-    var lw = compact ? 250 : 322;
-    ctx.fillStyle = 'rgba(6,12,30,0.66)'; rr(ctx, pad, hy, lw, 62, 14); ctx.fill();
-    ctx.strokeStyle = 'rgba(150,200,255,0.45)'; ctx.lineWidth = 2; rr(ctx, pad, hy, lw, 62, 14); ctx.stroke();
     var hpR = p.hp / p.maxHp;
-    ctx.fillStyle = '#cfe2ff'; ctx.font = '900 13px Arial, sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText('HP', pad + 10, hy + 17);
-    var barX = pad + (compact ? 34 : 38), barW = lw - (compact ? 112 : 108) - 8;
-    ctx.fillStyle = 'rgba(255,255,255,0.16)'; rr(ctx, barX, hy + 9, barW, 16, 8); ctx.fill();
-    var hpCol = hpR > 0.5 ? '#4be07a' : (hpR > 0.25 ? '#ffc83d' : '#ff5a5a');
-    var hg = ctx.createLinearGradient(barX, 0, barX + barW, 0); hg.addColorStop(0, hpCol); hg.addColorStop(1, hpR > 0.25 ? '#c8ff9a' : '#ff9a8a');
-    ctx.fillStyle = hg; rr(ctx, barX, hy + 9, Math.max(0, barW * hpR), 16, 8); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.font = '900 13px Arial, sans-serif'; ctx.textAlign = 'right';
-    ctx.fillText(Math.ceil(p.hp) + '/100', pad + lw - 8, hy + 17);
-    /* 둘째 줄 */
-    ctx.textAlign = 'left'; ctx.font = '900 13px Arial, sans-serif';
-    ctx.fillStyle = WEAPON_COLS[p.weapon]; ctx.fillText('▸ ' + WEAPON_NAMES[p.weapon], pad + 10, hy + 42);
-    for (var w = 0; w < 3; w++) { ctx.fillStyle = w <= p.weapon ? WEAPON_COLS[p.weapon] : 'rgba(255,255,255,0.18)'; ctx.beginPath(); ctx.arc(pad + (compact ? 82 : 104) + w * 12, hy + 42, 4.2, 0, TAU); ctx.fill(); }
-    ctx.fillStyle = G.empT > 0 ? '#7a3a3a' : '#ffd34d'; ctx.fillText('✦', pad + (compact ? 122 : 148), hy + 42);
-    ctx.fillStyle = '#ffffff'; ctx.fillText('×' + p.missiles, pad + (compact ? 140 : 166), hy + 42);
-    var fr = p.flareCd > 0 ? 1 - p.flareCd / p.flareCdMax : 1;
-    ctx.fillStyle = fr >= 1 ? '#ff8a9a' : '#a86a7a'; ctx.font = '900 11px Arial, sans-serif'; ctx.fillText('FLR', pad + lw - 48, hy + 42);
-    ctx.fillStyle = 'rgba(255,255,255,0.16)'; rr(ctx, pad + lw - 28, hy + 37, 20, 10, 5); ctx.fill();
-    ctx.fillStyle = fr >= 1 ? '#ff7a8a' : '#ffd0d8'; rr(ctx, pad + lw - 28, hy + 37, 20 * fr, 10, 5); ctx.fill();
-
-    /* 우측: 스테이지 · 진행도 */
-    var sw = compact ? 196 : 300, sx = HW - sw - pad;
-    ctx.fillStyle = 'rgba(6,12,30,0.66)'; rr(ctx, sx, hy, sw, 62, 14); ctx.fill();
-    ctx.strokeStyle = 'rgba(150,200,255,0.45)'; ctx.lineWidth = 2; rr(ctx, sx, hy, sw, 62, 14); ctx.stroke();
-    ctx.textAlign = 'left'; ctx.font = '900 15px Arial, sans-serif'; ctx.fillStyle = '#ffe27a';
-    ctx.fillText('STAGE ' + G.stageN + '/15', sx + 10, hy + 17);
-    if (!compact) {
-      ctx.font = '800 12px Arial, sans-serif'; ctx.fillStyle = '#cfe2ff';
-      ctx.fillText(BIOME_INFO[G.stage.biome].name + ' · ' + G.stage.variant, sx + 122, hy + 17);
+    var narrow = HW < 1000;
+    if (narrow) {
+      /* 한 줄 스트립 (모바일 · 좁은 캔버스) */
+      var sy0 = 7, sh0 = 34, sx0 = 8, sw0 = HW - 16, cy0 = sy0 + sh0 / 2;
+      ctx.fillStyle = 'rgba(6,12,30,0.62)'; rr(ctx, sx0, sy0, sw0, sh0, 11); ctx.fill();
+      ctx.strokeStyle = 'rgba(150,200,255,0.4)'; ctx.lineWidth = 1.5; rr(ctx, sx0, sy0, sw0, sh0, 11); ctx.stroke();
+      var bx0 = sx0 + 8, bw0 = Math.max(70, Math.min(150, sw0 * 0.22));
+      ctx.fillStyle = 'rgba(255,255,255,0.16)'; rr(ctx, bx0, cy0 - 5, bw0, 10, 5); ctx.fill();
+      var hc0 = hpR > 0.5 ? '#4be07a' : (hpR > 0.25 ? '#ffc83d' : '#ff5a5a');
+      ctx.fillStyle = hc0; rr(ctx, bx0, cy0 - 5, Math.max(2, bw0 * hpR), 10, 5); ctx.fill();
+      var tx = bx0 + bw0 + 6;
+      ctx.textAlign = 'left'; ctx.font = '900 11px Arial, sans-serif'; ctx.fillStyle = '#ffffff';
+      ctx.fillText(Math.ceil(p.hp) + '/' + p.maxHp, tx, cy0);
+      tx += (compact ? 46 : 52);
+      ctx.fillStyle = WEAPON_COLS[p.weapon]; ctx.font = '900 12px Arial, sans-serif';
+      ctx.fillText('▸' + WEAPON_NAMES[p.weapon], tx, cy0);
+      tx += (compact ? 44 : 66);
+      if (!compact) { for (var w0 = 0; w0 < 3; w0++) { ctx.fillStyle = w0 <= p.weapon ? WEAPON_COLS[p.weapon] : 'rgba(255,255,255,0.2)'; ctx.beginPath(); ctx.arc(tx + w0 * 10, cy0, 3.4, 0, TAU); ctx.fill(); } tx += 32; }
+      ctx.fillStyle = '#ffd34d'; ctx.font = '900 11px Arial, sans-serif'; ctx.fillText('✦', tx, cy0);
+      ctx.fillStyle = '#ffffff'; ctx.fillText('×' + p.missiles, tx + 12, cy0);
+      ctx.textAlign = 'right'; ctx.font = '900 12px Arial, sans-serif'; ctx.fillStyle = '#cfe2ff';
+      var sc0 = '점수 ' + fmtNum(G.score);
+      ctx.fillText(sc0, sx0 + sw0 - 10, cy0);
+      var scW = ctx.measureText(sc0).width;
+      ctx.fillStyle = '#ffe27a'; ctx.fillText('STAGE ' + G.stageN + '/15', sx0 + sw0 - 10 - scW - 12, cy0);
+      if (!compact && HW > 1400) {
+        var stW0 = ctx.measureText('STAGE ' + G.stageN + '/15').width;
+        var pr0 = clamp((G.camX + W * 0.25) / G.stageLen, 0, 1);
+        var px0 = sx0 + sw0 - 10 - scW - 12 - stW0 - 14 - 110;
+        ctx.fillStyle = 'rgba(255,255,255,0.16)'; rr(ctx, px0, cy0 - 3, 110, 6, 3); ctx.fill();
+        ctx.fillStyle = '#7fe8ff'; rr(ctx, px0, cy0 - 3, 110 * pr0, 6, 3); ctx.fill();
+      }
     } else {
-      ctx.textAlign = 'right'; ctx.font = '800 11px Arial, sans-serif'; ctx.fillStyle = '#cfe2ff';
-      ctx.fillText(DIFFS[G.diff].name, sx + sw - 10, hy + 17); ctx.textAlign = 'left';
+      /* 데스크톱: 좌·우 분리 슬림 스트립 */
+      var sy = 8, sh = 40, cy = sy + sh / 2;
+      var lx = 12, lw = 518;
+      ctx.fillStyle = 'rgba(6,12,30,0.56)'; rr(ctx, lx, sy, lw, sh, 12); ctx.fill();
+      ctx.strokeStyle = 'rgba(150,200,255,0.4)'; ctx.lineWidth = 1.5; rr(ctx, lx, sy, lw, sh, 12); ctx.stroke();
+      ctx.textAlign = 'left'; ctx.font = '900 14px Arial, sans-serif'; ctx.fillStyle = '#cfe2ff';
+      ctx.fillText('HP', lx + 12, cy);
+      var barX = lx + 38, barW = 168, barY = cy - 7;
+      ctx.fillStyle = 'rgba(255,255,255,0.16)'; rr(ctx, barX, barY, barW, 14, 7); ctx.fill();
+      var hpCol = hpR > 0.5 ? '#4be07a' : (hpR > 0.25 ? '#ffc83d' : '#ff5a5a');
+      var hg = ctx.createLinearGradient(barX, 0, barX + barW, 0); hg.addColorStop(0, hpCol); hg.addColorStop(1, hpR > 0.25 ? '#c8ff9a' : '#ff9a8a');
+      ctx.fillStyle = hg; rr(ctx, barX, barY, Math.max(0, barW * hpR), 14, 7); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = '900 13px Arial, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(Math.ceil(p.hp) + '/100', barX + barW + 7, cy);
+      ctx.fillStyle = 'rgba(150,200,255,0.3)'; ctx.fillRect(lx + 272, sy + 9, 1.5, sh - 18);
+      ctx.font = '900 14px Arial, sans-serif'; ctx.fillStyle = WEAPON_COLS[p.weapon];
+      ctx.fillText('▸ ' + WEAPON_NAMES[p.weapon], lx + 282, cy);
+      for (var w = 0; w < 3; w++) { ctx.fillStyle = w <= p.weapon ? WEAPON_COLS[p.weapon] : 'rgba(255,255,255,0.2)'; ctx.beginPath(); ctx.arc(lx + 356 + w * 11, cy, 3.8, 0, TAU); ctx.fill(); }
+      ctx.fillStyle = G.empT > 0 ? '#7a3a3a' : '#ffd34d'; ctx.font = '900 13px Arial, sans-serif';
+      ctx.fillText('✦', lx + 398, cy);
+      ctx.fillStyle = '#ffffff'; ctx.fillText('×' + p.missiles, lx + 414, cy);
+      var fr = p.flareCd > 0 ? 1 - p.flareCd / p.flareCdMax : 1;
+      ctx.fillStyle = fr >= 1 ? '#ff8a9a' : '#a86a7a'; ctx.font = '900 11px Arial, sans-serif'; ctx.fillText('FLR', lx + 452, cy);
+      ctx.fillStyle = 'rgba(255,255,255,0.16)'; rr(ctx, lx + 478, cy - 4.5, 24, 9, 4.5); ctx.fill();
+      ctx.fillStyle = fr >= 1 ? '#ff7a8a' : '#ffd0d8'; rr(ctx, lx + 478, cy - 4.5, 24 * fr, 9, 4.5); ctx.fill();
+      /* 우측 스트립 */
+      var rw = 430, rx = HW - 12 - rw;
+      ctx.fillStyle = 'rgba(6,12,30,0.56)'; rr(ctx, rx, sy, rw, sh, 12); ctx.fill();
+      ctx.strokeStyle = 'rgba(150,200,255,0.4)'; ctx.lineWidth = 1.5; rr(ctx, rx, sy, rw, sh, 12); ctx.stroke();
+      ctx.textAlign = 'left'; ctx.font = '900 14px Arial, sans-serif'; ctx.fillStyle = '#ffe27a';
+      ctx.fillText('STAGE ' + G.stageN + '/15', rx + 12, cy);
+      var pr = clamp((G.camX + W * 0.25) / G.stageLen, 0, 1);
+      ctx.fillStyle = 'rgba(255,255,255,0.16)'; rr(ctx, rx + 106, cy - 3, 96, 6, 3); ctx.fill();
+      ctx.fillStyle = '#7fe8ff'; rr(ctx, rx + 106, cy - 3, 96 * pr, 6, 3); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(rx + 106 + 96 * pr, cy, 4.5, 0, TAU); ctx.fill();
+      ctx.font = '800 12.5px Arial, sans-serif'; ctx.fillStyle = '#ffd0a0';
+      ctx.fillText(G.boss || G.bossDefeated ? 'BOSS' : ('목표 ' + G.remaining), rx + 212, cy);
+      ctx.textAlign = 'right'; ctx.font = '900 13.5px Arial, sans-serif'; ctx.fillStyle = '#cfe2ff';
+      ctx.fillText('점수 ' + fmtNum(G.score), rx + rw - 12, cy);
     }
-    var pr = clamp((G.camX + W * 0.25) / G.stageLen, 0, 1);
-    ctx.fillStyle = 'rgba(255,255,255,0.16)'; rr(ctx, sx + 10, hy + 30, sw - 20, 6, 3); ctx.fill();
-    ctx.fillStyle = '#7fe8ff'; rr(ctx, sx + 10, hy + 30, (sw - 20) * pr, 6, 3); ctx.fill();
-    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(sx + 10 + (sw - 20) * pr, hy + 33, 5, 0, TAU); ctx.fill();
-    ctx.textAlign = 'left'; ctx.font = '900 12px Arial, sans-serif'; ctx.fillStyle = '#ffd0a0';
-    ctx.fillText(G.boss || G.bossDefeated ? 'BOSS' : ('목표 남음 ' + G.remaining), sx + 10, hy + 49);
-    ctx.textAlign = 'right'; ctx.fillStyle = '#cfe2ff';
-    ctx.fillText('점수 ' + fmtNum(G.score), sx + sw - 10, hy + 49);
 
-    /* 보스 HP 바 */
+    /* ── 하단 중앙: 얇은 보스 HP 바 (게임 영역 가림 없음) ── */
     if (b) {
-      var bw = compact ? HW - 2 * pad : 500, bx = compact ? pad : (HW - bw) / 2, by = compact ? hy + 68 : hy + 2;
-      ctx.fillStyle = 'rgba(10,6,16,0.78)'; rr(ctx, bx - 8, by - 2, bw + 16, 52, 14); ctx.fill();
-      ctx.strokeStyle = 'rgba(255,150,110,0.7)'; ctx.lineWidth = 2; rr(ctx, bx - 8, by - 2, bw + 16, 52, 14); ctx.stroke();
-      ctx.textAlign = 'center'; ctx.font = '900 17px Arial, sans-serif'; ctx.fillStyle = '#ffe2c8';
-      ctx.fillText('☠ ' + b.name + (b.phase >= 2 ? ' · PHASE 2' : ''), (bx + bw / 2), by + 13);
-      ctx.fillStyle = 'rgba(255,255,255,0.14)'; rr(ctx, bx, by + 24, bw, 14, 7); ctx.fill();
+      var bw = narrow ? HW - 24 : Math.min(760, HW - 40);
+      var bh = narrow ? 21 : 24;
+      var bx = (HW - bw) / 2, by = HH - 10 - bh - (b.shieldMax > 0 ? 7 : 0);
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = 'rgba(12,8,18,0.82)'; rr(ctx, bx, by, bw, bh, bh / 2); ctx.fill();
       var br = clamp(b.hp / b.maxHp, 0, 1);
       var bgr = ctx.createLinearGradient(bx, 0, bx + bw, 0); bgr.addColorStop(0, '#ff4a3a'); bgr.addColorStop(0.6, '#ff8a3a'); bgr.addColorStop(1, '#ffd04a');
-      ctx.fillStyle = bgr; rr(ctx, bx, by + 24, bw * br, 14, 7); ctx.fill();
+      ctx.save(); rr(ctx, bx, by, bw, bh, bh / 2); ctx.clip();
+      ctx.fillStyle = bgr; ctx.fillRect(bx, by, bw * br, bh);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(bx, by + 2, bw * br, bh * 0.3);
+      ctx.restore();
+      ctx.strokeStyle = 'rgba(255,170,120,0.8)'; ctx.lineWidth = 1.5; rr(ctx, bx, by, bw, bh, bh / 2); ctx.stroke();
       if (b.shieldMax > 0) {
-        ctx.fillStyle = 'rgba(255,255,255,0.14)'; rr(ctx, bx, by + 40, bw, 5, 2.5); ctx.fill();
-        ctx.fillStyle = '#7fe8ff'; rr(ctx, bx, by + 40, bw * clamp(b.shield / b.shieldMax, 0, 1), 5, 2.5); ctx.fill();
+        ctx.fillStyle = 'rgba(10,20,34,0.7)'; rr(ctx, bx + 8, by + bh + 2, bw - 16, 4, 2); ctx.fill();
+        ctx.fillStyle = '#7fe8ff'; rr(ctx, bx + 8, by + bh + 2, (bw - 16) * clamp(b.shield / b.shieldMax, 0, 1), 4, 2); ctx.fill();
       }
-      ctx.textAlign = 'right'; ctx.font = '900 12px Arial, sans-serif'; ctx.fillStyle = '#fff';
-      ctx.fillText(Math.ceil(b.hp) + ' / ' + b.maxHp, bx + bw - 4, by + 13);
+      var bfs = narrow ? 12 : 14;
+      ctx.font = '900 ' + bfs + 'px Arial, sans-serif'; ctx.textAlign = 'left';
+      var btitle = '☠ ' + b.name + (b.phase >= 2 ? ' · PHASE 2' : '');
+      ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(16,8,6,0.9)'; ctx.strokeText(btitle, bx + 13, by + bh / 2 + 0.5);
+      ctx.fillStyle = '#fff6e6'; ctx.fillText(btitle, bx + 13, by + bh / 2 + 0.5);
+      ctx.textAlign = 'right';
+      var bhp = Math.ceil(b.hp) + ' / ' + b.maxHp;
+      ctx.strokeText(bhp, bx + bw - 13, by + bh / 2 + 0.5);
+      ctx.fillStyle = '#ffffff'; ctx.fillText(bhp, bx + bw - 13, by + bh / 2 + 0.5);
     }
     ctx.restore();
 
@@ -2962,8 +3002,6 @@
     /* 시작 버튼 */
     var isCont = pg.unlocked > 1 && G.selectedStage === pg.unlocked && !(pg.stars[G.selectedStage] > 0);
     els.startbtn.textContent = (isCont ? '▶ 이어하기' : '▶ 출격') + ' (STAGE ' + G.selectedStage + ')';
-    els.autoBtn.textContent = '자동사격 ' + (G.autoFire ? 'ON' : 'OFF');
-    els.autoBtn.classList.toggle('on', !!G.autoFire);
     syncHud(true);
   }
 
@@ -3032,7 +3070,7 @@
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var pw = Math.round(cw * dpr), ph = Math.round(ch * dpr);
     if (canvas.width !== pw || canvas.height !== ph) { canvas.width = pw; canvas.height = ph; }
-    VIEW.H = clamp(Math.round(W * ch / cw), 520, 2200);
+    VIEW.H = clamp(Math.round(W * ch / cw), 380, 2200);
     VIEW.k = VIEW.H / 720;
     VIEW.aspect = cw / ch;
     ctx.setTransform(pw / W, 0, 0, ph / VIEW.H, 0, 0);
@@ -3113,7 +3151,6 @@
                 '</div>' +
                 '<div class="ch-actions">' +
                   '<button type="button" class="ch-startbtn" id="ch-startbtn">▶ 출격 (STAGE 1)</button>' +
-                  '<button type="button" class="ch-minibtn" id="ch-autofire-btn">자동사격 ON</button>' +
                 '</div>' +
                 '<div class="ch-optrow" id="ch-optrow"></div>' +
               '</div>' +
@@ -3125,22 +3162,15 @@
         '<aside class="ch-side" aria-label="PC 조작 키 안내">' +
           '<p class="ch-sideh">🎮 PC 조작 키</p>' +
           '<p class="ch-hint">' +
-            '<span class="ch-krow"><span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> / 방향키 <em>이동</em></span>' +
-            '<span class="ch-krow"><span class="kbd">Space</span> / 좌클릭 기관포</span>' +
-            '<span class="ch-krow"><span class="kbd">E</span> / <span class="kbd">X</span> / 우클릭 <em>유도 미사일</em></span>' +
-            '<span class="ch-krow"><span class="kbd">Shift</span> / <span class="kbd">F</span> <em>플레어 대시</em></span>' +
-            '<span class="ch-krow"><span class="kbd">T</span> 자동사격 ON/OFF</span>' +
+            '<span class="ch-krow"><span class="kbd">↑</span><span class="kbd">↓</span><span class="kbd">←</span><span class="kbd">→</span> <em>이동</em></span>' +
+            '<span class="ch-krow"><span class="kbd">E</span> <em>미사일</em></span>' +
+            '<span class="ch-krow"><span class="kbd">F</span> <em>플레어</em></span>' +
             '<span class="ch-krow"><span class="kbd">Esc</span> 일시정지</span>' +
           '</p>' +
-          '<p class="ch-sidenote">🎯 15개 협곡 · 15인 보스 · 난이도 3단계 · 자동 저장</p>' +
+          '<p class="ch-sidenote">💥 기본 무기 자동 발사<br>🎯 15개 협곡 · 15인 보스 · 자동 저장</p>' +
         '</aside>' +
       '</div>' +
     '</div>';
-
-  function toggleAutoFire() {
-    G.autoFire = !G.autoFire; G.save.autoFire = G.autoFire; persist(); sfx('ui');
-    if (G.status === 'menu') renderMenu(); else syncHud(true);
-  }
 
   function syncTouchUI() {
     if (!els.tmsl) return;
@@ -3155,7 +3185,7 @@
 
   function mountGame(root) {
     G.save = loadSave();
-    G.diff = G.save.diff; G.autoFire = G.save.autoFire;
+    G.diff = G.save.diff; G.autoFire = true; G.save.autoFire = true;
     try { G.best = Arcade.storage.get(BEST_KEY, 0) || 0; } catch (e) { G.best = 0; }
     root.innerHTML = SHELL_HTML;
     els = {
@@ -3163,7 +3193,7 @@
       menu: root.querySelector('#ch-menu'), result: root.querySelector('#ch-result'),
       diffs: root.querySelector('#ch-diffs'), grid: root.querySelector('#ch-grid'), diffdesc: root.querySelector('#ch-diffdesc'),
       proginfo: root.querySelector('#ch-proginfo'), optrow: root.querySelector('#ch-optrow'),
-      startbtn: root.querySelector('#ch-startbtn'), autoBtn: root.querySelector('#ch-autobtn-btn') || root.querySelector('#ch-autofire-btn'),
+      startbtn: root.querySelector('#ch-startbtn'),
       touch: root.querySelector('#ch-touch'), joy: root.querySelector('#ch-joy'), knob: root.querySelector('#ch-joy-knob'),
       heroSpace: root.querySelector('#ch-hero-space'),
       tmsl: root.querySelector('#ch-tmsl'), tcd: root.querySelector('#ch-tcd'),
@@ -3177,8 +3207,7 @@
 
     /* ── 키보드 ── */
     var KEYMAP = {
-      ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-      ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down'
+      ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down'
     };
     function onKeyDown(e) {
       if (e.defaultPrevented) return;
@@ -3188,10 +3217,8 @@
         if (playing) { G.keys[KEYMAP[code]] = true; e.preventDefault(); }
         return;
       }
-      if (code === 'Space') { if (playing) { G.keys.fire = true; e.preventDefault(); } return; }
-      if (code === 'KeyE' || code === 'KeyX') { if (playing && !e.repeat) { e.preventDefault(); tryMissile(); } return; }
-      if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyF') { if (playing && !e.repeat) { e.preventDefault(); tryFlare(); } return; }
-      if (code === 'KeyT') { if (!e.repeat && G.status !== 'over' && G.status !== 'clear') { e.preventDefault(); toggleAutoFire(); } return; }
+      if (code === 'KeyE') { if (playing && !e.repeat) { e.preventDefault(); tryMissile(); } return; }
+      if (code === 'KeyF') { if (playing && !e.repeat) { e.preventDefault(); tryFlare(); } return; }
       if (code === 'Enter' && G.status === 'menu' && !e.repeat) { e.preventDefault(); startStage(G.selectedStage); return; }
       if (code === 'Enter' && G.resultShown && G.result && !e.repeat) {
         e.preventDefault();
@@ -3203,7 +3230,6 @@
     function onKeyUp(e) {
       var code = e.code || '';
       if (KEYMAP[code]) { G.keys[KEYMAP[code]] = false; return; }
-      if (code === 'Space') G.keys.fire = false;
     }
     function onBlur() { G.keys.left = G.keys.right = G.keys.up = G.keys.down = G.keys.fire = false; G.uiHeld.fire = false; G.joy.active = false; G.joy.x = 0; G.joy.y = 0; if (els.knob) els.knob.style.transform = 'translate(0px,0px)'; }
     window.addEventListener('keydown', onKeyDown);
@@ -3213,12 +3239,9 @@
     /* ── 마우스 (캔버스) ── */
     function onPointerDown(e) {
       if (G.status !== 'playing') return;
-      if (e.pointerType === 'mouse') {
-        if (e.button === 0) { G.keys.fire = true; e.preventDefault(); }
-        else if (e.button === 2) { e.preventDefault(); tryMissile(); }
-      }
+      if (e.pointerType === 'mouse' && e.button === 2) { e.preventDefault(); tryMissile(); }
     }
-    function onPointerUp(e) { if (e.pointerType === 'mouse' && e.button === 0) G.keys.fire = false; }
+    function onPointerUp(e) { /* 기관포는 항상 자동 발사 */ }
     function onCtx(e) { e.preventDefault(); }
     canvas.addEventListener('pointerdown', onPointerDown);
     window.addEventListener('pointerup', onPointerUp);
@@ -3288,8 +3311,6 @@
         G.selectedStage = n; G.save.lastStage = n; persist(); sfx('select'); renderMenu();
       } else if (bt.id === 'ch-startbtn') {
         sfx('click'); startStage(G.selectedStage);
-      } else if (bt.id === 'ch-autofire-btn') {
-        toggleAutoFire();
       }
     });
     els.result.addEventListener('click', function (e) {
@@ -3356,7 +3377,7 @@
       setCamX: function (x) { G.camX = x; return G.camX; },
       setWeapon: function (w) { if (G.player) G.player.weapon = clamp(w | 0, 0, 2); return G.player ? G.player.weapon : 0; },
       addMissiles: function (n) { if (G.player) G.player.missiles = clamp(G.player.missiles + (n | 0), 0, G.player.maxMissiles); return G.player ? G.player.missiles : 0; },
-      setAutoFire: function (on) { G.autoFire = !!on; G.save.autoFire = G.autoFire; persist(); return G.autoFire; },
+      setAutoFire: function () { G.autoFire = true; G.save.autoFire = true; return true; },
       freeze: function (on) { G.debugFreeze = on !== false; return G.debugFreeze; },
       simulate: function (sec, dt) {
         dt = dt || 1 / 60; var n = Math.min(9000, Math.round(sec / dt));
@@ -3414,7 +3435,7 @@
     desc: '코만치 감성의 유선형 스텔스 헬기로 레드 캐년·알파인 피오르드·볼케이노 해협 15개 협곡을 왼쪽에서 오른쪽으로 돌파! 기관포·락온 유도 미사일·플레어 대시, 난이도 3단계, 15인 고유 보스, 자동 저장과 스테이지 선택까지.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    controls: 'WASD/방향키 이동 · Space 기관포 · E/X 미사일 · Shift 플레어 · T 자동사격 · Esc 일시정지 (모바일: 조이스틱 + GUN/MSL/FLR)',
+    controls: '↑↓←→ 이동 · E 미사일 · F 플레어 · Esc 일시정지 · 기본 무기 자동 발사 (모바일: 조이스틱 + MSL/FLR)',
     mount: function (root) {
       injectStyle();
       return mountGame(root);
