@@ -2817,8 +2817,8 @@
     var baseA = f > 0 ? Math.PI : 0;
     for (var i = 0; i < 8; i++) {
       var a = baseA + rand(-0.62, 0.62) + 0.26;
-      var sp = rand(150, 460);
-      G.decoys.push({ x: fx, y: fy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - rand(0, 70), life: rand(1.4, 2.1), max: 2.1, trailT: 0, seed: i * 1.7, r: rand(7, 12) });
+      var sp = rand(190, 540);
+      G.decoys.push({ x: fx, y: fy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - rand(0, 70), life: rand(1.4, 2.1), max: 2.1, trailT: 0, seed: i * 1.7, r: rand(9, 14) });
     }
     /* 무적 충격파 링 */
     G.rings.push({ x: p.wx, y: p.wy, t: 0, dur: 0.6, r0: 22, r1: 320, col: '#fff2c0', w: 9 });
@@ -3870,10 +3870,13 @@
           var dcy = G.decoys[i], dcx = dcy.x - cx;
           if (dcx < -60 || dcx > W + 60) continue;
           var dalpha = clamp(dcy.life / 0.5, 0, 1);
-          glow(ctx, dcx, dcy.y, 34 + 6 * Math.sin(t * 30 + dcy.seed), '#ffd27a', 0.85 * dalpha);
-          glow(ctx, dcx, dcy.y, 14, '#ffffff', dalpha);
-          ctx.save(); ctx.globalAlpha = dalpha; ctx.fillStyle = '#fffbe8';
-          ctx.beginPath(); ctx.arc(dcx, dcy.y, dcy.r * 0.55, 0, TAU); ctx.fill(); ctx.restore();
+          glow(ctx, dcx, dcy.y, 44 + 8 * Math.sin(t * 30 + dcy.seed), '#ffcf5a', 0.95 * dalpha);
+          glow(ctx, dcx, dcy.y, 20, '#fffbe8', dalpha);
+          ctx.save(); ctx.globalAlpha = dalpha;
+          ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(dcx, dcy.y, dcy.r, 0, TAU); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,196,84,0.95)'; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(dcx, dcy.y, dcy.r + 4 + 2 * Math.sin(t * 20 + dcy.seed), 0, TAU); ctx.stroke();
+          ctx.restore();
         }
         /* 플레어 화면 섬광 */
         if (G.flareFlash > 0) { ctx.save(); ctx.fillStyle = 'rgba(255,232,170,' + (0.20 * G.flareFlash) + ')'; ctx.fillRect(0, 0, W, VIEW.H); ctx.restore(); }
