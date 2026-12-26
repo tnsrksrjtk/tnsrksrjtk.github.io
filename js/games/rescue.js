@@ -1,4 +1,14 @@
-/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-24 pr6 개편 · 2026-12-25 pr7 재배치 · 2026-12-25 pr8 폭탄·힌트·패널)
+/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-25 pr8 폭탄·힌트·패널 · 2026-12-26 pr9 4종 재미 업그레이드)
+   [pr9] ① 방해 블록 — 🧊 얼음(1~2겹: 매치 줄 안·바로 옆 또는 특수 폭발에 한 겹씩 깨짐, 다 깨지면 블록도 사라짐),
+            🔒 자물쇠(스왑 불가, 자기 색 3매치·특수 폭발에 해제 — 보석은 유지), 🪨 돌(매치·스왑 불가, 로켓·폭탄·무지개 폭발에만 부서짐).
+            스테이지 1은 얼음 2칸 온보딩, 2~10단계로 갈수록 조합·밀도 상승.
+         ② 특수 블록 — 4매치 직선 → 로켓(가로 매치는 그 줄, 세로 매치는 그 열 전체 관통), L/T 교차 → 포탄 폭탄(3×3, pr8 유지),
+            5매치 직선 → 무지개 구슬(클릭 시 가장 많은 색 / 이웃 보석과 스왑 시 그 색 전부 제거). 셋 다 클릭·탭 즉시 발동, 연쇄 폭발.
+         ③ 위협 가속 + 콤보 역전 — 상단 위협 게이지는 게이지가 찰수록 빨라지고(최대 +55%), 화면 테두리 위험 펄스 + 경보음.
+            콤보 ×3부터 위협 게이지를 크게 되밀어 내고(COMBO ×3! 피버 연출·화면 진동·금빛 테두리) 제한 시간 스테이지는 시간을 돌려받는다.
+         ④ 미니 보스전 — 3단계 얼음 슬라임(주기적 얼음), 6단계 철갑 고블린(자물쇠·돌), 9단계 어둠 기사(혼합), 10단계 드래곤 마왕(종합전).
+            상단에 이름·HP바·공격 쿨타임·위협 게이지. 블록 제거·방해물 파괴·특수 폭발로 HP 감소 → 격파! → 자갈이 다 빠지면 클리어.
+   [pr8] ① 폭탄 블록: 도화선 불꽃 + 맥동하는 금색/주황 발광 링 + 자기 색 띠의 진짜 폭탄 아이콘(일반 블록과 한눈에 구분).
    [pr8] ① 폭탄 블록: 도화선 불꽃 + 맥동하는 금색/주황 발광 링 + 자기 색 띠의 진짜 폭탄 아이콘(일반 블록과 한눈에 구분).
             폭탄을 클릭·탭하면 주변 3×3이 즉시 폭발(연쇄 폭탄 포함, 턴 1회 소모, 자갈 유입·돌무더기·공주 하강 동일).
             같은 색 3매치에 끼워 맞춰도 기존처럼 3×3 폭발.
@@ -52,6 +62,13 @@
   var ANIM_SHUF = 0.34;                 // 자동 셔플
   var HINT_IDLE = 5.0;                  // pr8: 5초 동안 조작이 없으면 유효 수 힌트를 은은하게 반짝인다
   var HINT_CYCLE = 2.6;                 // pr8: 힌트 후보가 여러 개면 이 간격으로 번갈아 보여 준다
+  /* pr9: 방해 블록·특수 블록·위협 가속·콤보 역전·미니 보스전 */
+  var DMG_BLOCK = 1, DMG_ICE = 1, DMG_LOCK = 1, DMG_STONE = 3, DMG_SPECIAL = 3, DMG_RAINBOW = 8;
+  var THREAT_ACCEL = 0.55;              // 위협 가속: 게이지가 찰수록 최대 +55% 빨라진다
+  var COMBO_WINDOW = 3.0;               // 콤보 유지 시간(초) — 이 안에 다음 매치·특수 폭발(연쇄 포함)이 이어지면 콤보 +1
+  var COMBO_REV = 0.07;                 // x3 콤보부터 위협 게이지를 되밀어 내는 양(×(combo-2), 최대 COMBO_REV_MAX)
+  var COMBO_REV_MAX = 0.28;
+  var THREAT_PULSE = 0.58;              // 이 이상이면 화면 가장자리 위협 펄스 + 경보음
 
   /* 탈출 연출 타임라인(초) — 문이 먼저 활짝 열린 뒤 공주가 천천히 미끄러져 들어간다 */
   var WIN_DOOR_T = 0.65;                // 0 → 문짝이 활짝 열림
@@ -107,37 +124,59 @@
      timeToReach: 아무것도 안 해도 흐른 시간만으로 위협이 공주에게 닿기까지의 시간(초) — 순수 시간 압박
        (블록·턴과 무관. 사람이 보통 4~5초에 한 수 두고 클리어할 만큼 여유를 두되, 느긋하면 위협이 가까워지게)
      timeLimit: 모래시계 스테이지(5)는 남은 시간 자체가 제한 시간 */
+  /* ── 10개 스테이지 ─────────────────────────────────────────
+     다리(추적자 통로)는 모두 발판 앞 [326,132]에서 끝나고, 그 아래 PIT_TOP~BY가 자갈 구덩이다.
+     chaser: slime | boulder | wave | ghosts | dragon | bees | snowball | sandstorm | gearcart | combo
+     timeToReach: 아무것도 안 해도 흐른 시간만으로 위협이 공주에게 닿기까지의 시간(초) — 순수 시간 압박
+       (pr9: 진행도에 따라 위협이 가속된다 · 콤보 역전으로 게이지를 되밀어 낼 수 있다)
+     timeLimit: 모래시계 스테이지(5)는 남은 시간 자체가 제한 시간
+     obst(pr9 방해 블록): ice(1겹 얼음) / ice2(2겹 얼음) / lock(자물쇠) / stone(돌) — 1단계 온보딩은 얼음 2칸만
+     boss(pr9 미니 보스전): 3·6·9·10단계 — name·hp·atkEvery(초)·pattern(ice|lockstone|mixed|dragon)·kind(초상화) */
   var STAGES = [
     { name: '슬라임의 다리', hint: '거대 슬라임을 피해 탈출!', chaser: 'slime', chaserName: '거대 슬라임',
       track: [[56, 130], [326, 132]],
-      cols: 7, rows: 7, cell: 43, colors: 5, moves: 14, timeToReach: 80, seed: 1101 },
+      cols: 7, rows: 7, cell: 43, colors: 5, moves: 11, timeToReach: 72, seed: 1101,
+      obst: { ice: 2, ice2: 0, lock: 0, stone: 0 } },
     { name: '바위의 다리', hint: '데굴데굴 바위를 피해 탈출!', chaser: 'boulder', chaserName: '거대 바위',
       track: [[56, 129], [140, 131], [230, 128], [326, 132]],
-      cols: 8, rows: 8, cell: 38, colors: 5, moves: 16, timeToReach: 95, seed: 1202 },
-    { name: '파도의 다리', hint: '밀려오는 파도를 피해 탈출!', chaser: 'wave', chaserName: '푸른 파도',
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 12, timeToReach: 82, seed: 1202,
+      obst: { ice: 3, ice2: 1, lock: 2, stone: 0 } },
+    { name: '파도의 다리', hint: '얼음 슬라임 보스를 물리쳐라!', chaser: 'wave', chaserName: '푸른 파도',
       track: [[56, 131], [130, 128], [210, 132], [290, 129], [326, 132]],
-      cols: 8, rows: 8, cell: 38, colors: 5, moves: 18, timeToReach: 105, seed: 1303 },
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 13, timeToReach: 88, seed: 1303,
+      obst: { ice: 1, ice2: 4, lock: 1, stone: 0 },
+      boss: { name: '얼음 슬라임', kind: 'ice', hp: 44, atkEvery: 10, pattern: 'ice' } },
     { name: '유령의 다리', hint: '꼬마 유령 떼를 피해 탈출!', chaser: 'ghosts', chaserName: '꼬마 유령 떼',
       track: [[56, 129], [150, 131], [250, 129], [326, 132]],
-      cols: 8, rows: 8, cell: 38, colors: 5, moves: 15, timeToReach: 90, seed: 1404 },
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 12, timeToReach: 84, seed: 1404,
+      obst: { ice: 4, ice2: 1, lock: 3, stone: 2 } },
     { name: '모래시계의 다리', hint: '꼬마 용을 피해 탈출!', chaser: 'dragon', chaserName: '심술쟁이 꼬마 용',
       track: [[56, 130], [140, 128], [230, 132], [310, 129], [326, 132]],
-      cols: 8, rows: 8, cell: 38, colors: 5, moves: 0, timeLimit: 85, seed: 1505 },
-    { name: '벌떼의 다리', hint: '꿀벌 떼를 피해 탈출!', chaser: 'bees', chaserName: '꿀벌 떼',
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 0, timeLimit: 74, seed: 1505,
+      obst: { ice: 3, ice2: 1, lock: 2, stone: 2 } },
+    { name: '벌떼의 다리', hint: '철갑 고블린 보스를 물리쳐라!', chaser: 'bees', chaserName: '꿀벌 떼',
       track: [[56, 129], [140, 131], [230, 128], [300, 131], [326, 132]],
-      cols: 8, rows: 8, cell: 38, colors: 5, moves: 16, timeToReach: 90, seed: 1606 },
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 14, timeToReach: 86, seed: 1606,
+      obst: { ice: 2, ice2: 1, lock: 4, stone: 3 },
+      boss: { name: '철갑 고블린', kind: 'goblin', hp: 48, atkEvery: 9.5, pattern: 'lockstone' } },
     { name: '눈덩이의 성탑', hint: '거대 눈덩이를 피해 탈출!', chaser: 'snowball', chaserName: '거대 눈덩이',
       track: [[56, 131], [140, 128], [240, 132], [326, 132]],
-      cols: 9, rows: 8, cell: 38, colors: 5, moves: 16, timeToReach: 95, seed: 1707 },
+      cols: 9, rows: 8, cell: 38, colors: 5, moves: 14, timeToReach: 88, seed: 1707,
+      obst: { ice: 4, ice2: 2, lock: 4, stone: 3 } },
     { name: '모래 폭풍의 다리', hint: '모래 폭풍을 피해 탈출!', chaser: 'sandstorm', chaserName: '모래 폭풍',
       track: [[56, 129], [150, 131], [260, 128], [326, 132]],
-      cols: 9, rows: 9, cell: 34, colors: 5, moves: 24, timeToReach: 130, seed: 1808 },
-    { name: '톱니바퀴의 다리', hint: '톱니바퀴 수레를 피해 탈출!', chaser: 'gearcart', chaserName: '톱니바퀴 수레',
+      cols: 9, rows: 9, cell: 34, colors: 5, moves: 18, timeToReach: 106, seed: 1808,
+      obst: { ice: 4, ice2: 2, lock: 5, stone: 4 } },
+    { name: '톱니바퀴의 다리', hint: '어둠 기사 보스를 물리쳐라!', chaser: 'gearcart', chaserName: '톱니바퀴 수레',
       track: [[56, 131], [130, 128], [220, 132], [300, 129], [326, 132]],
-      cols: 9, rows: 8, cell: 38, colors: 5, moves: 15, timeToReach: 85, seed: 1909 },
-    { name: '마왕의 다리', hint: '슬라임 파도를 피해 탈출!', chaser: 'combo', chaserName: '슬라임 파도',
+      cols: 9, rows: 8, cell: 38, colors: 5, moves: 15, timeToReach: 84, seed: 1909,
+      obst: { ice: 3, ice2: 1, lock: 5, stone: 4 },
+      boss: { name: '어둠 기사', kind: 'knight', hp: 52, atkEvery: 9, pattern: 'mixed' } },
+    { name: '마왕의 다리', hint: '드래곤 마왕을 물리쳐라!', chaser: 'combo', chaserName: '슬라임 파도',
       track: [[56, 129], [140, 131], [230, 128], [320, 130], [326, 132]],
-      cols: 9, rows: 9, cell: 34, colors: 5, moves: 24, timeToReach: 130, seed: 2010 }
+      cols: 9, rows: 9, cell: 34, colors: 5, moves: 19, timeToReach: 110, seed: 2010,
+      obst: { ice: 3, ice2: 2, lock: 5, stone: 5 },
+      boss: { name: '드래곤 마왕', kind: 'dragon', hp: 60, atkEvery: 8.5, pattern: 'dragon' } }
   ];
 
   /* ── 모듈 자체 스타일 (밝고 따뜻한 카툰 톤) ───────────────── */
@@ -275,10 +314,17 @@
     return { marks: marks, runs: runs, keys: keys };
   }
 
-  /* 인접 두 블록을 맞바꿔 직선 3+ 매치가 생기는 "유효 수" 목록 */
+  /* pr9: 칸 판별 —
+     · isColorCell: 색을 가진 칸(일반·얼음·자물쇠·폭탄·로켓). 돌·자갈·무지개(c null)는 아니다
+     · isSwappable: 스왑 가능한 칸(자물쇠는 스왑 불가, 무지개는 따로 처리)
+     · isTapSpecial: 클릭하면 바로 발동하는 특수 블록(폭탄·로켓·무지개) */
+  function isColorCell(co) { return !!co && co.c != null && co.t !== 'peb'; }
+  function isSwappable(co) { return !!co && co.c != null && co.t !== 'peb' && !co.lock; }
+  function isTapSpecial(co) { return !!co && (co.t === 'bomb' || co.t === 'rocket' || co.t === 'rainbow'); }
+
+  /* 인접 두 블록을 맞바꿔 직선 3+ 매치가 생기는 "유효 수" 목록 (+ 무지개 구슬은 이웃 아무 보석과 교환 가능) */
   function findValidMoves(g, cols, rows) {
     var out = [], r, c;
-    function isBlock(co) { return !!co && co.c != null; }
     function tryPair(r1, c1, r2, c2) {
       var t = g[r1][c1]; g[r1][c1] = g[r2][c2]; g[r2][c2] = t;
       var ok = scanLines(g, cols, rows).keys.length > 0;
@@ -287,28 +333,34 @@
     }
     for (r = 0; r < rows; r++) {
       for (c = 0; c < cols; c++) {
-        if (!isBlock(g[r][c])) continue;
-        if (c + 1 < cols && isBlock(g[r][c + 1])) tryPair(r, c, r, c + 1);
-        if (r + 1 < rows && isBlock(g[r + 1][c])) tryPair(r, c, r + 1, c);
+        var a = g[r][c];
+        if (!a) continue;
+        if (a.t === 'rainbow') {
+          if (c + 1 < cols && isSwappable(g[r][c + 1])) out.push([r, c, r, c + 1]);
+          if (r + 1 < rows && isSwappable(g[r + 1][c])) out.push([r, c, r + 1, c]);
+          continue;
+        }
+        if (!isSwappable(a)) continue;                 // 자물쇠·돌·자갈은 스왑 불가
+        if (c + 1 < cols && isSwappable(g[r][c + 1])) tryPair(r, c, r, c + 1);
+        if (r + 1 < rows && isSwappable(g[r + 1][c])) tryPair(r, c, r + 1, c);
       }
     }
     return out;
   }
   function hasValidMove(g, cols, rows) { return findValidMoves(g, cols, rows).length > 0; }
 
-  /* pr8: 폭탄(탭하면 바로 터지는 블록)도 '할 수 있는 수'다 */
+  /* pr9: 폭탄·로켓·무지개 구슬(탭하면 바로 터지는 특수 블록)도 '할 수 있는 수'다 */
   function findBombCells(g, cols, rows) {
     var out = [], r, c;
     for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
       var co = g[r][c];
-      if (co && co.t === 'bomb') out.push([r, c]);
+      if (co && (co.t === 'bomb' || co.t === 'rocket' || co.t === 'rainbow')) out.push([r, c]);
     }
     return out;
   }
   function anyBomb(g, cols, rows) { return findBombCells(g, cols, rows).length > 0; }
-  /* 일반 3매치 스왑 1개 이상 또는 폭탄 1개 이상 → 아직 할 수 있는 수가 있다 */
+  /* 일반 3매치 스왑 1개 이상 또는 특수 블록 1개 이상 → 아직 할 수 있는 수가 있다 */
   function hasAnyMove(g, cols, rows) { return hasValidMove(g, cols, rows) || anyBomb(g, cols, rows); }
-
   /* ── 퍼즐판 생성: 시작부터 가로·세로 3개 이상 붙은 블록 0건 + 유효 수 1개 이상 보장 ── */
   function makeBoard(cols, rows, colors, seed) {
     var rng = seededRng(seed);
@@ -342,6 +394,44 @@
       g[rr][cc].c = (g[rr][cc].c + 1 + ((rng() * (colors - 1)) | 0)) % colors;
     }
     return g;
+  }
+
+  /* ── pr9: 스테이지별 방해 블록 배치(시드 고정) ──
+     얼음(1겹·2겹)·자물쇠·돌을 보드 가운데 영역에 고르게 깐다.
+     배치 뒤에도 '직선 0 + 할 수 있는 수 1개 이상'이어야 한다(아니면 자리를 다시 뽑는다). */
+  function placeObstacles(grid, st, seed) {
+    var o = st.obst;
+    if (!o) return true;
+    var cols = st.cols, rows = st.rows, r, c;
+    var base = [];
+    for (r = 0; r < rows; r++) { base.push([]); for (c = 0; c < cols; c++) base[r].push(grid[r][c]); }
+    function attempt(a) {
+      for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+        var b = base[r][c];
+        if (b) { b.ice = 0; b.lock = false; }
+        grid[r][c] = b;
+      }
+      var rng = seededRng((seed * 7 + a * 131 + 977) >>> 0);
+      var pool = [];
+      for (r = 1; r < rows - 1; r++) for (c = 0; c < cols; c++) pool.push([r, c]);
+      for (var i = pool.length - 1; i > 0; i--) { var j = (rng() * (i + 1)) | 0; var tt = pool[i]; pool[i] = pool[j]; pool[j] = tt; }
+      var stoneLeft = o.stone || 0, lockLeft = o.lock || 0, ice2Left = o.ice2 || 0, iceLeft = o.ice || 0;
+      var need = stoneLeft + lockLeft + ice2Left + iceLeft, placed = 0, k = 0;
+      while (k < pool.length && placed < need) {
+        var rc = pool[k++], rr = rc[0], cc = rc[1], co = grid[rr][cc];
+        if (!co || co.t !== 'block' || co.ice || co.lock) continue;
+        if (stoneLeft > 0) { grid[rr][cc] = { t: 'stone', c: null, born: 0 }; stoneLeft--; }
+        else if (lockLeft > 0) { co.lock = true; lockLeft--; }
+        else if (ice2Left > 0) { co.ice = 2; ice2Left--; }
+        else if (iceLeft > 0) { co.ice = 1; iceLeft--; }
+        else break;
+        placed++;
+      }
+      return placed > 0 && hasAnyMove(grid, cols, rows) && scanLines(grid, cols, rows).keys.length === 0;
+    }
+    for (var a = 0; a < 40; a++) if (attempt(a)) return true;
+    attempt(0);
+    return false;
   }
 
   /* ── 자갈 돌무더기: 다리 바로 밑(PIT_TOP)부터 퍼즐판 윗줄(BY)까지 가득 찬 돌무더기 ──
@@ -756,6 +846,460 @@
     ctx.restore();
   }
 
+  /* ══════════ pr9: 방해 블록(얼음·자물쇠·돌) · 특수 블록(로켓·무지개) · 보스 HUD 그리기 ══════════ */
+
+  /* 얼음 테두리 — 반투명 푸른 결정 + 반짝이. 2겹이면 테두리가 두껍고 얼음 결정 표시 2개 */
+  function drawIceOverlay(x, y, size, co, T) {
+    var pad = Math.max(2.5, size * 0.06), s = size - pad * 2, r = size * 0.24;
+    var two = co.ice >= 2;
+    var tw = 0.5 + 0.5 * Math.sin(T * 3.4 + x * 0.05 + y * 0.07);
+    ctx.save();
+    /* 반투명 얼음 면 (보석이 비쳐 보인다) */
+    rr(ctx, x + pad, y + pad, s, s, r);
+    var lg = ctx.createLinearGradient(x, y, x + size, y + size);
+    lg.addColorStop(0, 'rgba(224,248,255,0.46)');
+    lg.addColorStop(0.5, 'rgba(140,222,255,0.18)');
+    lg.addColorStop(1, 'rgba(205,242,255,0.44)');
+    ctx.fillStyle = lg; ctx.fill();
+    /* 푸른 테두리 (발광) */
+    ctx.lineWidth = Math.max(3, size * 0.085);
+    ctx.strokeStyle = two ? '#54c0ff' : '#8fdcff';
+    ctx.shadowColor = 'rgba(110,214,255,.95)'; ctx.shadowBlur = size * 0.16;
+    rr(ctx, x + pad + 1.5, y + pad + 1.5, s - 3, s - 3, Math.max(2, r - 1));
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = Math.max(1.4, size * 0.035);
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.62 + 0.32 * tw).toFixed(2) + ')';
+    rr(ctx, x + pad + 3.5, y + pad + 3.5, s - 7, s - 7, Math.max(2, r - 2.5));
+    ctx.stroke();
+    if (two) {
+      /* 2겹: 안쪽 한 겹 더 */
+      ctx.lineWidth = Math.max(1.6, size * 0.045);
+      ctx.strokeStyle = 'rgba(70,184,255,.88)';
+      rr(ctx, x + pad + 6.5, y + pad + 6.5, s - 13, s - 13, Math.max(2, r - 5));
+      ctx.stroke();
+    }
+    /* 대각선 광택 줄 */
+    ctx.save();
+    rr(ctx, x + pad, y + pad, s, s, r); ctx.clip();
+    ctx.strokeStyle = 'rgba(255,255,255,.58)'; ctx.lineWidth = Math.max(2, size * 0.055); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x + size * 0.22, y + size * 0.46); ctx.lineTo(x + size * 0.46, y + size * 0.22); ctx.stroke();
+    ctx.lineWidth = Math.max(1.4, size * 0.035);
+    ctx.beginPath(); ctx.moveTo(x + size * 0.30, y + size * 0.62); ctx.lineTo(x + size * 0.62, y + size * 0.30); ctx.stroke();
+    ctx.restore();
+    /* 반짝이 별 */
+    var sp = 0.45 + 0.55 * Math.sin(T * 5 + x * 0.09 + y * 0.03);
+    ctx.globalAlpha = 0.60 + 0.40 * sp;
+    drawStar(x + size * 0.70, y + size * 0.27, size * 0.13 * (0.7 + 0.5 * sp), size * 0.048, '#ffffff');
+    ctx.globalAlpha = 1;
+    /* 2겹 표시: 왼쪽 아래 얼음 결정 2개 */
+    if (two) {
+      for (var i = 0; i < 2; i++) {
+        var px = x + size * (0.20 + i * 0.17), py = y + size * 0.80;
+        ctx.beginPath();
+        ctx.moveTo(px, py - size * 0.085); ctx.lineTo(px + size * 0.06, py); ctx.lineTo(px, py + size * 0.085); ctx.lineTo(px - size * 0.06, py);
+        ctx.closePath();
+        ctx.fillStyle = '#e6f8ff'; ctx.fill();
+        ctx.lineWidth = 1.2; ctx.strokeStyle = '#3fa9e8'; ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  /* 자물쇠 — 보석 위에 걸린 황금 자물쇠 + 사슬 (스왑 불가 표시) */
+  function drawLockOverlay(x, y, size, co, T) {
+    var cx = x + size / 2, cy = y + size / 2;
+    ctx.save();
+    /* 사슬 한 줄 */
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(48,40,34,.88)'; ctx.lineWidth = Math.max(2.4, size * 0.075);
+    ctx.beginPath(); ctx.moveTo(x + size * 0.10, cy); ctx.lineTo(x + size * 0.90, cy); ctx.stroke();
+    ctx.strokeStyle = 'rgba(206,214,226,.92)'; ctx.lineWidth = Math.max(1, size * 0.03);
+    ctx.setLineDash([size * 0.10, size * 0.09]);
+    ctx.beginPath(); ctx.moveTo(x + size * 0.10, cy); ctx.lineTo(x + size * 0.90, cy); ctx.stroke();
+    ctx.setLineDash([]);
+    /* 자물쇠 몸통 */
+    var lw = size * 0.44, lh = size * 0.33, lx = cx - lw / 2, ly = cy + size * 0.03;
+    var sway = Math.sin(T * 3 + x) * 0.035;
+    ctx.translate(cx, ly); ctx.rotate(sway); ctx.translate(-cx, -ly);
+    /* 고리 */
+    ctx.strokeStyle = '#7a4a10'; ctx.lineWidth = Math.max(4, size * 0.105);
+    ctx.beginPath(); ctx.arc(cx, ly + size * 0.02, lw * 0.30, Math.PI, 0); ctx.stroke();
+    ctx.strokeStyle = '#ffd35c'; ctx.lineWidth = Math.max(2, size * 0.055);
+    ctx.beginPath(); ctx.arc(cx, ly + size * 0.02, lw * 0.30, Math.PI, 0); ctx.stroke();
+    /* 몸통 */
+    var g = ctx.createLinearGradient(0, ly, 0, ly + lh);
+    g.addColorStop(0, '#ffe78a'); g.addColorStop(0.5, '#ffc23a'); g.addColorStop(1, '#d88a12');
+    rr(ctx, lx, ly, lw, lh, size * 0.09);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = Math.max(1.8, size * 0.055); ctx.strokeStyle = '#6f4208'; ctx.stroke();
+    /* 열쇠 구멍 */
+    ctx.fillStyle = '#5a3408';
+    ctx.beginPath(); ctx.arc(cx, ly + lh * 0.40, Math.max(1.6, size * 0.045), 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx - size * 0.032, ly + lh * 0.48); ctx.lineTo(cx + size * 0.032, ly + lh * 0.48); ctx.lineTo(cx + size * 0.018, ly + lh * 0.82); ctx.lineTo(cx - size * 0.018, ly + lh * 0.82); ctx.closePath(); ctx.fill();
+    /* 광택 */
+    ctx.fillStyle = 'rgba(255,255,255,.55)';
+    rr(ctx, lx + lw * 0.12, ly + lh * 0.12, lw * 0.30, lh * 0.16, lh * 0.08); ctx.fill();
+    ctx.restore();
+  }
+
+  /* 돌 — 색 없는 회색 바위 덩어리. 매치·스왑 불가, 옆에서 터지는 특수 폭발로만 부서진다 */
+  function drawStoneCell(x, y, size, T, co) {
+    var cx = x + size / 2, cy = y + size / 2;
+    var grow = clamp(0.6 + (co.born || 0) * 2.4, 0.6, 1);
+    ctx.save();
+    ctx.translate(cx, cy); ctx.scale(grow, grow);
+    var R = size * 0.40;
+    /* 그림자 */
+    ctx.fillStyle = 'rgba(40,30,20,.25)';
+    ctx.beginPath(); ctx.ellipse(0, R * 0.84, R * 0.86, R * 0.22, 0, 0, TAU); ctx.fill();
+    /* 바위 몸통 */
+    var g = ctx.createLinearGradient(-R, -R, R * 0.6, R);
+    g.addColorStop(0, '#e6ebf2'); g.addColorStop(0.45, '#a9b3c1'); g.addColorStop(1, '#5f6879');
+    ctx.beginPath();
+    var pts = [[-0.92, 0.22], [-0.78, -0.52], [-0.26, -0.92], [0.42, -0.84], [0.90, -0.30], [0.86, 0.46], [0.34, 0.86], [-0.44, 0.80]];
+    for (var i = 0; i < pts.length; i++) {
+      var px = pts[i][0] * R, py = pts[i][1] * R;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+    ctx.fillStyle = g; ctx.fill();
+    ctx.lineWidth = Math.max(2.2, size * 0.07); ctx.strokeStyle = '#3f4655'; ctx.lineJoin = 'round'; ctx.stroke();
+    /* 윗면 하이라이트 */
+    ctx.beginPath(); ctx.ellipse(-R * 0.28, -R * 0.46, R * 0.42, R * 0.20, -0.5, 0, TAU);
+    ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fill();
+    /* 균열 */
+    ctx.strokeStyle = 'rgba(52,60,76,.78)'; ctx.lineWidth = Math.max(1.4, size * 0.04); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(R * 0.10, -R * 0.58); ctx.lineTo(R * 0.02, -R * 0.12); ctx.lineTo(R * 0.30, R * 0.18); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-R * 0.46, R * 0.20); ctx.lineTo(-R * 0.14, R * 0.42); ctx.stroke();
+    /* 작은 반짝 */
+    ctx.fillStyle = 'rgba(255,255,255,.6)';
+    ctx.beginPath(); ctx.arc(-R * 0.42, -R * 0.12, size * 0.035, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  /* 4매치 로켓 — 매치 축(가로/세로)을 따라 줄·열 전체를 관통 폭발.
+     자기 색 몸통 + 흰 콘 + 꼬리 불꽃 + 진행 방향 화살표, 맥동하는 금빛 발광 링 */
+  function drawRocketCell(x, y, size, T, co) {
+    var cx = x + size / 2, cy = y + size / 2;
+    var grow = clamp(0.55 + (co.born || 0) * 3.2, 0.55, 1);
+    var pulse = 1 + 0.045 * Math.sin(T * 6.4);
+    var col = BLOCK_COLORS[(co.c == null ? 0 : co.c) % BLOCK_COLORS.length];
+    var hor = co.dir !== 'v';
+    ctx.save();
+    ctx.translate(cx, cy); ctx.scale(grow * pulse, grow * pulse);
+    var glow = 0.5 + 0.5 * Math.sin(T * 5.8);
+    /* 발광 링 */
+    ctx.save();
+    ctx.globalAlpha = 0.58 + 0.36 * glow;
+    ctx.lineWidth = Math.max(2.2, size * 0.08);
+    ctx.strokeStyle = '#fff0a8';
+    ctx.shadowColor = '#ffd24a'; ctx.shadowBlur = size * 0.22;
+    ctx.beginPath(); ctx.arc(0, 0, size * 0.41, 0, TAU); ctx.stroke();
+    ctx.restore();
+    /* 후광 */
+    var halo = ctx.createRadialGradient(0, 0, size * 0.1, 0, 0, size * 0.5);
+    halo.addColorStop(0, 'rgba(255,240,170,' + (0.28 + 0.20 * glow).toFixed(2) + ')');
+    halo.addColorStop(1, 'rgba(255,220,120,0)');
+    ctx.beginPath(); ctx.arc(0, 0, size * 0.5, 0, TAU); ctx.fillStyle = halo; ctx.fill();
+    /* 로켓 몸 (hor=오른쪽, ver=위쪽) */
+    ctx.save();
+    if (!hor) ctx.rotate(-Math.PI / 2);
+    var L = size * 0.33, Wd = size * 0.12;
+    /* 꼬리 불꽃 */
+    var fl = 1 + 0.25 * Math.sin(T * 19) + 0.1 * Math.sin(T * 31);
+    var fg = ctx.createLinearGradient(-L - size * 0.16, 0, -L + size * 0.02, 0);
+    fg.addColorStop(0, 'rgba(255,90,20,0)');
+    fg.addColorStop(0.45, '#ff8a1e');
+    fg.addColorStop(1, '#ffe45a');
+    ctx.fillStyle = fg;
+    ctx.beginPath();
+    ctx.moveTo(-L + 2, -Wd * 0.72);
+    ctx.lineTo(-L - size * 0.15 * fl, 0);
+    ctx.lineTo(-L + 2, Wd * 0.72);
+    ctx.closePath(); ctx.fill();
+    /* 꼬리 날개 */
+    ctx.fillStyle = col.dark;
+    ctx.strokeStyle = col.stroke; ctx.lineWidth = 1.5; ctx.lineJoin = 'round';
+    ctx.beginPath(); ctx.moveTo(-L * 0.62, -Wd); ctx.lineTo(-L * 1.02, -Wd * 1.55); ctx.lineTo(-L * 0.36, -Wd * 0.92); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-L * 0.62, Wd); ctx.lineTo(-L * 1.02, Wd * 1.55); ctx.lineTo(-L * 0.36, Wd * 0.92); ctx.closePath(); ctx.fill(); ctx.stroke();
+    /* 몸통 */
+    var bg = ctx.createLinearGradient(0, -Wd, 0, Wd);
+    bg.addColorStop(0, col.hi); bg.addColorStop(0.45, col.base); bg.addColorStop(1, col.dark);
+    rr(ctx, -L * 0.95, -Wd, L * 1.62, Wd * 2, Wd * 0.95);
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = col.stroke; ctx.stroke();
+    /* 흰 콘 */
+    ctx.beginPath();
+    ctx.moveTo(L * 0.50, -Wd * 0.98);
+    ctx.quadraticCurveTo(L * 1.18, -Wd * 0.5, L * 1.22, 0);
+    ctx.quadraticCurveTo(L * 1.18, Wd * 0.5, L * 0.50, Wd * 0.98);
+    ctx.closePath();
+    ctx.fillStyle = '#fff7e2'; ctx.fill();
+    ctx.lineWidth = 1.8; ctx.strokeStyle = col.stroke; ctx.stroke();
+    /* 창문 */
+    ctx.beginPath(); ctx.arc(L * 0.10, 0, Wd * 0.50, 0, TAU);
+    ctx.fillStyle = '#9fe6ff'; ctx.fill();
+    ctx.lineWidth = 1.6; ctx.strokeStyle = '#2b5f86'; ctx.stroke();
+    ctx.beginPath(); ctx.arc(L * 0.04, -Wd * 0.18, Wd * 0.16, 0, TAU); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill();
+    ctx.restore();
+    /* 진행 방향 화살표 (가로 → 오른쪽 / 세로 → 위) */
+    ctx.save();
+    var ax = hor ? 1 : 0, ay = hor ? 0 : -1;
+    ctx.strokeStyle = 'rgba(255,255,255,' + (0.5 + 0.4 * glow).toFixed(2) + ')';
+    ctx.lineWidth = Math.max(1.6, size * 0.05); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (var k = 0; k < 2; k++) {
+      var off = size * (0.43 + k * 0.10);
+      var bx = ax * off, by = ay * off;
+      var pxp = hor ? 0 : 1, pyp = hor ? 1 : 0;
+      var sh = size * 0.085;
+      ctx.beginPath();
+      ctx.moveTo(bx - ax * sh + pxp * sh, by - ay * sh + pyp * sh);
+      ctx.lineTo(bx, by);
+      ctx.lineTo(bx - ax * sh - pxp * sh, by - ay * sh - pyp * sh);
+      ctx.stroke();
+    }
+    ctx.restore();
+    /* 짧은 궤적 점선 (보석 색) */
+    ctx.fillStyle = col.base;
+    for (var s2 = 0; s2 < 3; s2++) {
+      var u2 = (T * 2 + s2 * 0.33) % 1;
+      var o2 = size * (0.40 + 0.08 * u2);
+      ctx.globalAlpha = 0.55 * (1 - u2);
+      ctx.beginPath(); ctx.arc(-ax * o2, -ay * o2, size * 0.035, 0, TAU); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  /* 5매치 무지개 구슬 — 돌아가는 무지개 빛 구슬. 클릭 시 가장 많은 색, 이웃 보석과 스왑 시 그 색을 전부 지운다 */
+  function drawRainbowCell(x, y, size, T, co) {
+    var cx = x + size / 2, cy = y + size / 2;
+    var grow = clamp(0.5 + (co.born || 0) * 3.0, 0.5, 1);
+    var pulse = 1 + 0.05 * Math.sin(T * 5.2);
+    var RB = ['#ff5f72', '#ffb23f', '#ffe14d', '#45d96a', '#48a7f5', '#9a6cf2'];
+    ctx.save();
+    ctx.translate(cx, cy); ctx.scale(grow * pulse, grow * pulse);
+    var R = size * 0.335;
+    var glow = 0.5 + 0.5 * Math.sin(T * 4.8);
+    /* 발광 링 */
+    ctx.save();
+    ctx.globalAlpha = 0.55 + 0.4 * glow;
+    ctx.lineWidth = Math.max(2.2, size * 0.075);
+    ctx.strokeStyle = '#ffffff';
+    ctx.shadowColor = '#9fe8ff'; ctx.shadowBlur = size * 0.28;
+    ctx.beginPath(); ctx.arc(0, 0, R * 1.30, 0, TAU); ctx.stroke();
+    ctx.restore();
+    /* 회전하는 무지개 6조각 */
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU); ctx.clip();
+    var rot = T * 1.5;
+    for (var i = 0; i < 6; i++) {
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.arc(0, 0, R * 1.02, rot + i * TAU / 6, rot + (i + 1) * TAU / 6 + 0.01);
+      ctx.closePath();
+      ctx.fillStyle = RB[i]; ctx.fill();
+    }
+    var rg = ctx.createRadialGradient(-R * 0.25, -R * 0.3, R * 0.05, 0, 0, R);
+    rg.addColorStop(0, 'rgba(255,255,255,.95)');
+    rg.addColorStop(0.32, 'rgba(255,255,255,.45)');
+    rg.addColorStop(0.75, 'rgba(255,255,255,0)');
+    rg.addColorStop(1, 'rgba(20,10,40,.35)');
+    ctx.fillStyle = rg; ctx.fillRect(-R, -R, R * 2, R * 2);
+    ctx.restore();
+    /* 구슬 테두리 + 유리 광택 */
+    ctx.beginPath(); ctx.arc(0, 0, R, 0, TAU);
+    ctx.lineWidth = Math.max(2, size * 0.06); ctx.strokeStyle = '#ffffff'; ctx.stroke();
+    ctx.lineWidth = Math.max(1, size * 0.025); ctx.strokeStyle = 'rgba(40,20,70,.45)';
+    ctx.beginPath(); ctx.arc(0, 0, R + 1.2, 0, TAU); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.8)';
+    ctx.beginPath(); ctx.ellipse(-R * 0.34, -R * 0.38, R * 0.26, R * 0.14, -0.6, 0, TAU); ctx.fill();
+    /* 도는 반짝이 별 3개 */
+    for (var s = 0; s < 3; s++) {
+      var a = T * 2.2 + s * TAU / 3;
+      var sx = Math.cos(a) * R * 1.42, sy = Math.sin(a) * R * 1.42;
+      var sp = 0.5 + 0.5 * Math.sin(T * 6 + s * 2);
+      ctx.globalAlpha = 0.5 + 0.5 * sp;
+      drawStar(sx, sy, R * (0.22 + 0.12 * sp), R * 0.08, '#fffbe6');
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  /* 보스 초상화 (상단 HP바 왼쪽 동그란 얼굴) */
+  function drawBossPortrait(cx, cy, r, kind, T, ko, anim) {
+    ctx.save();
+    ctx.translate(cx + (anim > 0 ? Math.sin(anim * 26) * 2.4 * anim : 0), cy);
+    var bgc = kind === 'ice' ? ['#d6f6ff', '#59c2ef'] : kind === 'goblin' ? ['#d8f5c8', '#4fa64a'] : kind === 'knight' ? ['#c9b8e8', '#4a2f78'] : ['#ffd0b8', '#d8452f'];
+    var bg = ctx.createRadialGradient(-r * 0.3, -r * 0.3, r * 0.1, 0, 0, r);
+    bg.addColorStop(0, bgc[0]); bg.addColorStop(1, bgc[1]);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, TAU); ctx.fillStyle = bg; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = '#2c1a3a'; ctx.stroke();
+    ctx.save();
+    ctx.beginPath(); ctx.arc(0, 0, r - 0.5, 0, TAU); ctx.clip();
+    var bob = Math.sin(T * 3.4) * 0.6;
+    ctx.translate(0, bob);
+    if (kind === 'ice') {
+      /* 얼음 슬라임: 하늘색 몸 + 고드름 왕관 + 눈 */
+      ctx.fillStyle = '#8fe3ff';
+      ctx.beginPath(); ctx.ellipse(0, r * 0.28, r * 0.82, r * 0.62, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#e8fbff';
+      ctx.beginPath(); ctx.moveTo(-r * 0.42, -r * 0.30); ctx.lineTo(-r * 0.26, -r * 0.92); ctx.lineTo(-r * 0.08, -r * 0.34); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, -r * 0.34); ctx.lineTo(r * 0.10, -r * 1.02); ctx.lineTo(r * 0.24, -r * 0.32); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(r * 0.26, -r * 0.28); ctx.lineTo(r * 0.52, -r * 0.82); ctx.lineTo(r * 0.54, -r * 0.18); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#123';
+      ctx.beginPath(); ctx.arc(-r * 0.26, r * 0.22, r * 0.15, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(r * 0.26, r * 0.22, r * 0.15, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(-r * 0.22, r * 0.16, r * 0.05, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(r * 0.30, r * 0.16, r * 0.05, 0, TAU); ctx.fill();
+      ctx.strokeStyle = '#123'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.arc(0, r * 0.46, r * 0.14, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    } else if (kind === 'goblin') {
+      /* 철갑 고블린: 초록 얼굴 + 뾰족 귀 + 쇠 투구 */
+      ctx.fillStyle = '#6fc25a';
+      ctx.beginPath(); ctx.moveTo(-r * 0.55, -r * 0.05); ctx.lineTo(-r * 1.05, -r * 0.42); ctx.lineTo(-r * 0.52, r * 0.28); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(r * 0.55, -r * 0.05); ctx.lineTo(r * 1.05, -r * 0.42); ctx.lineTo(r * 0.52, r * 0.28); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(0, r * 0.16, r * 0.68, r * 0.62, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#8e99ab';
+      ctx.beginPath(); ctx.arc(0, -r * 0.10, r * 0.74, Math.PI, 0); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#c7d1e0';
+      rr(ctx, -r * 0.72, -r * 0.22, r * 1.44, r * 0.20, r * 0.1); ctx.fill();
+      ctx.fillStyle = '#eef3fa';
+      ctx.beginPath(); ctx.ellipse(-r * 0.3, -r * 0.42, r * 0.16, r * 0.08, -0.5, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffe23a';
+      ctx.beginPath(); ctx.ellipse(-r * 0.26, r * 0.16, r * 0.17, r * 0.12, 0, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(r * 0.26, r * 0.16, r * 0.17, r * 0.12, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#2a1a05';
+      ctx.beginPath(); ctx.arc(-r * 0.24, r * 0.16, r * 0.07, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(r * 0.28, r * 0.16, r * 0.07, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.moveTo(-r * 0.12, r * 0.46); ctx.lineTo(-r * 0.04, r * 0.60); ctx.lineTo(r * 0.02, r * 0.46); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(r * 0.10, r * 0.46); ctx.lineTo(r * 0.18, r * 0.60); ctx.lineTo(r * 0.24, r * 0.46); ctx.closePath(); ctx.fill();
+    } else if (kind === 'knight') {
+      /* 어둠 기사: 보라빛 검은 투구 + 붉은 눈 + 깃털 */
+      ctx.fillStyle = '#3b265f';
+      ctx.beginPath(); ctx.ellipse(0, r * 0.10, r * 0.76, r * 0.84, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#5b3d8f';
+      ctx.beginPath(); ctx.moveTo(-r * 0.18, -r * 0.75); ctx.quadraticCurveTo(-r * 0.65, -r * 1.25, -r * 0.2, -r * 1.2); ctx.quadraticCurveTo(-r * 0.02, -r * 1.0, -r * 0.18, -r * 0.75); ctx.fill();
+      ctx.fillStyle = '#140c24';
+      rr(ctx, -r * 0.62, -r * 0.08, r * 1.24, r * 0.34, r * 0.1); ctx.fill();
+      ctx.fillStyle = '#ff4a5e';
+      ctx.beginPath(); ctx.moveTo(-r * 0.44, r * 0.06); ctx.lineTo(-r * 0.16, r * 0.02); ctx.lineTo(-r * 0.20, r * 0.16); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(r * 0.44, r * 0.06); ctx.lineTo(r * 0.16, r * 0.02); ctx.lineTo(r * 0.20, r * 0.16); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#8e6cc9'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(0, -r * 0.72); ctx.lineTo(0, -r * 0.08); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-r * 0.5, r * 0.42); ctx.lineTo(r * 0.5, r * 0.42); ctx.stroke();
+    } else {
+      /* 드래곤 마왕: 빨간 머리 + 뿔 + 노란 눈 */
+      ctx.fillStyle = '#e04b32';
+      ctx.beginPath(); ctx.ellipse(0, r * 0.12, r * 0.74, r * 0.70, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffe6b0';
+      ctx.beginPath(); ctx.moveTo(-r * 0.44, -r * 0.40); ctx.lineTo(-r * 0.72, -r * 1.05); ctx.lineTo(-r * 0.16, -r * 0.62); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(r * 0.44, -r * 0.40); ctx.lineTo(r * 0.72, -r * 1.05); ctx.lineTo(r * 0.16, -r * 0.62); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ff9a63';
+      ctx.beginPath(); ctx.ellipse(0, r * 0.42, r * 0.44, r * 0.30, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#7a2412';
+      ctx.beginPath(); ctx.arc(-r * 0.14, r * 0.40, r * 0.06, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(r * 0.14, r * 0.40, r * 0.06, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffe23a';
+      ctx.beginPath(); ctx.ellipse(-r * 0.28, r * 0.02, r * 0.17, r * 0.11, 0.2, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(r * 0.28, r * 0.02, r * 0.17, r * 0.11, -0.2, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#2a0a05';
+      ctx.beginPath(); ctx.arc(-r * 0.26, r * 0.02, r * 0.06, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(r * 0.30, r * 0.02, r * 0.06, 0, TAU); ctx.fill();
+    }
+    if (ko) {
+      ctx.fillStyle = 'rgba(30,34,40,.55)'; ctx.fillRect(-r, -r, r * 2, r * 2);
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-r * 0.38, -r * 0.05); ctx.lineTo(-r * 0.12, r * 0.21); ctx.moveTo(-r * 0.12, -r * 0.05); ctx.lineTo(-r * 0.38, r * 0.21); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(r * 0.12, -r * 0.05); ctx.lineTo(r * 0.38, r * 0.21); ctx.moveTo(r * 0.38, -r * 0.05); ctx.lineTo(r * 0.12, r * 0.21); ctx.stroke();
+    }
+    ctx.restore();
+    if (ko) {
+      ctx.globalAlpha = 0.9;
+      drawStar(r * 0.66, -r * 0.66, r * 0.36, r * 0.15, '#ffe27a');
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+  }
+
+  /* 상단 HUD — 일반 스테이지: 위협 게이지 / 보스전: 보스 이름·HP바·공격 쿨타임·위협 */
+  function drawTopHud(state, T) {
+    var th = state.timeLimit ? clamp(1 - state.timeLeft / state.timeLimit, 0, 1) : clamp(state.threat, 0, 1);
+    var boss = state.boss;
+    var fever = state.fever > 0 ? clamp(state.fever, 0, 1) : 0;
+    if (!boss) {
+      var pw = 302, px = (W - pw) / 2, py = 13, ph = 28;
+      ctx.save();
+      if (fever > 0) { ctx.shadowColor = '#ffe27a'; ctx.shadowBlur = 16 * fever; }
+      rr(ctx, px, py, pw, ph, 14);
+      ctx.fillStyle = fever > 0 ? 'rgba(80,52,10,.80)' : 'rgba(38,24,58,.74)'; ctx.fill();
+      ctx.lineWidth = 2; ctx.strokeStyle = fever > 0 ? '#ffe27a' : 'rgba(255,255,255,.30)'; ctx.stroke();
+      ctx.restore();
+      font(ctx, 11.5, 900); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#ffe27a'; ctx.fillText('위협', px + 12, py + ph / 2 + 0.5);
+      var bx = px + 44, bw = pw - 44 - 52, by = py + 7, bh = 14;
+      rr(ctx, bx, by, bw, bh, 7); ctx.fillStyle = 'rgba(12,6,22,.85)'; ctx.fill();
+      var fw = clamp(th, 0, 1) * (bw - 4);
+      if (fw > 1) {
+        var gg = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+        gg.addColorStop(0, '#57d97a'); gg.addColorStop(0.55, '#ffd23f'); gg.addColorStop(1, '#ff4f5e');
+        ctx.save(); ctx.beginPath(); ctx.rect(bx + 2, by + 2, fw, bh - 4); ctx.clip();
+        rr(ctx, bx + 2, by + 2, bw - 4, bh - 4, 5); ctx.fillStyle = gg; ctx.fill();
+        ctx.restore();
+        /* 게이지 앞머리 점 */
+        ctx.fillStyle = th > 0.75 ? '#fff0c0' : '#ffffff';
+        ctx.beginPath(); ctx.arc(bx + 2 + fw, by + bh / 2, 3.6, 0, TAU); ctx.fill();
+      }
+      rr(ctx, bx, by, bw, bh, 7); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke();
+      ctx.textAlign = 'right'; font(ctx, 11, 900);
+      ctx.fillStyle = th > 0.75 ? '#ff9a9a' : (th > THREAT_PULSE ? '#ffd27a' : '#d9f5e2');
+      ctx.fillText(Math.round(th * 100) + '%', px + pw - 10, py + ph / 2 + 0.5);
+      return;
+    }
+    /* ── 보스전: 상단 보스 패널 ── */
+    var w2 = 406, x2 = (W - w2) / 2, y2 = 9, h2 = 41;
+    ctx.save();
+    if (boss.anim > 0) { ctx.shadowColor = '#ff6a4a'; ctx.shadowBlur = 14 * boss.anim; }
+    else if (fever > 0) { ctx.shadowColor = '#ffe27a'; ctx.shadowBlur = 14 * fever; }
+    rr(ctx, x2, y2, w2, h2, 15);
+    ctx.fillStyle = boss.ko ? 'rgba(24,64,42,.84)' : 'rgba(40,14,52,.84)'; ctx.fill();
+    ctx.lineWidth = 2; ctx.strokeStyle = boss.ko ? '#7fe3a0' : (boss.anim > 0 ? '#ff8a6a' : 'rgba(255,214,150,.60)'); ctx.stroke();
+    ctx.restore();
+    drawBossPortrait(x2 + 21, y2 + h2 / 2, 14, boss.kind, T, boss.ko, boss.anim);
+    /* 이름 + 공격 쿨타임 */
+    font(ctx, 12, 900); ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = boss.ko ? '#a8f5be' : '#ffe8a8';
+    ctx.fillText(boss.ko ? (boss.name + ' 격파!') : boss.name, x2 + 42, y2 + 11.5);
+    ctx.textAlign = 'right'; font(ctx, 9.5, 800);
+    ctx.fillStyle = boss.ko ? '#a8f5be' : '#ffc9a8';
+    ctx.fillText(boss.ko ? 'KO' : ('다음 공격 ' + Math.max(0, boss.atkCd).toFixed(1) + '초'), x2 + w2 - 10, y2 + 11.5);
+    /* HP 바 */
+    var hx1 = x2 + 42, hw = w2 - 42 - 64, hy = y2 + 19, hh = 10;
+    var pct = clamp(boss.hp / boss.maxHp, 0, 1);
+    rr(ctx, hx1, hy, hw, hh, 5); ctx.fillStyle = 'rgba(16,5,22,.88)'; ctx.fill();
+    if (pct > 0) {
+      var hg = ctx.createLinearGradient(hx1, 0, hx1 + hw, 0);
+      hg.addColorStop(0, '#ff4f5e'); hg.addColorStop(0.55, '#ff9d3c'); hg.addColorStop(1, '#ffe23a');
+      rr(ctx, hx1 + 1.5, hy + 1.5, Math.max(3, (hw - 3) * pct), hh - 3, 3.5); ctx.fillStyle = hg; ctx.fill();
+    }
+    if (boss.hitFlash > 0) { rr(ctx, hx1, hy, hw, hh, 5); ctx.fillStyle = 'rgba(255,255,255,' + (0.65 * boss.hitFlash).toFixed(2) + ')'; ctx.fill(); }
+    rr(ctx, hx1, hy, hw, hh, 5); ctx.lineWidth = 1.6; ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.stroke();
+    ctx.textAlign = 'right'; font(ctx, 10, 900);
+    ctx.fillStyle = boss.ko ? '#a8f5be' : '#fff1d6';
+    ctx.fillText(Math.max(0, Math.ceil(boss.hp)) + '/' + boss.maxHp, x2 + w2 - 10, hy + hh / 2 + 0.5);
+    /* 위협 슬림 바 + 수치 */
+    var tx = x2 + 42, tw = w2 - 42 - 58, ty = y2 + 32, thh = 4.5;
+    rr(ctx, tx, ty, tw, thh, 2.5); ctx.fillStyle = 'rgba(10,4,18,.82)'; ctx.fill();
+    if (th > 0.01) { rr(ctx, tx, ty, Math.max(2, tw * th), thh, 2.5); ctx.fillStyle = th > 0.75 ? '#ff4f5e' : (th > THREAT_PULSE ? '#ffb23f' : '#ffd23f'); ctx.fill(); }
+    rr(ctx, tx, ty, tw, thh, 2.5); ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.stroke();
+    ctx.textAlign = 'right'; font(ctx, 8.5, 800);
+    ctx.fillStyle = th > THREAT_PULSE ? '#ffb0a0' : '#f0d8ff';
+    ctx.fillText('위협 ' + Math.round(th * 100) + '%', x2 + w2 - 10, ty + 2.8);
+  }
+
   function drawBoard(state, T) {
     var g = state.geom, BX = g.BX, BW = g.BW, cell = g.cell, cols = g.cols, rows = g.rows, BB = g.BB;
     /* 나무 액자 */
@@ -845,7 +1389,14 @@
           ctx.translate(-(x + cell / 2), -(y + cell / 2));
           if (co.t === 'peb') drawPebCell(x, y, cell, co, T);
           else if (co.t === 'bomb') drawBombCell(x, y, cell, T, co);
-          else drawBlockCell(x, y, cell, co, T);
+          else if (co.t === 'rocket') drawRocketCell(x, y, cell, T, co);
+          else if (co.t === 'rainbow') drawRainbowCell(x, y, cell, T, co);
+          else if (co.t === 'stone') drawStoneCell(x, y, cell, T, co);
+          else {
+            drawBlockCell(x, y, cell, co, T);
+            if (co.ice > 0) drawIceOverlay(x, y, cell, co, T);
+            if (co.lock) drawLockOverlay(x, y, cell, co, T);
+          }
           ctx.restore();
         }
       }
@@ -2083,10 +2634,10 @@
     emoji: '👸',
     theme: 'puzzle',
     tags: ['퍼즐', '매치3', '구출'],
-    desc: '다리 밑 자갈 돌무더기 위에 갇힌 공주를 구하는 매치-3 퍼즐! 인접한 두 블록을 맞바꿔 가로·세로 3개 이상 맞추면 블록은 다시 채워지지 않고, 사라진 자리로 돌무더기 윗면에서 자갈이 흘러내린다. 빠져나간 만큼 돌무더기 윗면이 통째로 고르게 내려오고 공주도 그 위에서 조금씩 함께 내려와 멈춘다. 자갈이 모두 빠져나가면 공주가 맨 아래 출구로 탈출! 슬라임·바위·파도·유령 떼는 블록과 상관없이 오직 흐른 시간만큼 조금씩 다가온다. 10단계.',
+    desc: '다리 밑 자갈 돌무더기 위에 갇힌 공주를 구하는 매치-3 퍼즐! 인접한 두 블록을 맞바꿔 가로·세로 3개 이상 맞추면 블록은 다시 채워지지 않고, 사라진 자리로 돌무더기 윗면에서 자갈이 흘러내린다. 빠져나간 만큼 돌무더기 윗면이 통째로 고르게 내려오고 공주도 그 위에서 조금씩 함께 내려와 멈춘다. 자갈이 모두 빠져나가면 공주가 맨 아래 출구로 탈출! 4매치 로켓, L/T 폭탄, 5매치 무지개 구슬, 얼음·자물쇠·돌 방해 블록, 3콤보 위협 역전, 그리고 3·6·9·10단계 미니 보스전까지! 10단계.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return v + '단계'; },
-    controls: '인접한 두 블록을 클릭·드래그로 맞바꿔 가로·세로 3개 이상 맞추기 · 4개 이상·L/T자 매치는 폭탄 블록 생성 · 💣 폭탄은 클릭·탭하면 주변 3×3이 즉시 폭발! · 블록이 사라지면 돌무더기 윗면이 한 계단 내려오고 공주도 함께 내려와요 · 추적자는 시간이 흐르는 만큼만 다가와요',
+    controls: '인접한 두 블록을 클릭·드래그로 바꿔 가로·세로 3개 이상 맞추기 · 4개 🚀 로켓 · L/T 💣 폭탄 · 5개 🌈 무지개 구슬(클릭하면 바로 발동!) · 🧊 얼음·🔒 자물쇠·🪨 돌 방해 블록 · 3콤보마다 위협 게이지 역전! · 3·6·9·10단계는 보스전!',
 
     mount: function (root) {
       ensureStyle();
@@ -2119,7 +2670,7 @@
               '</div>' +
             '</div>' +
           '</div>' +
-          '<p class="rs-hint" id="rs-hint">인접한 두 블록을 <b>눌러 맞바꿔</b> 가로·세로 <b>3개 이상</b> 맞추면 사라진 자리로 <b>돌무더기 자갈</b>이 흘러내려 <b>윗면이 한 계단 내려와요</b> — 공주도 그 위에서 함께 내려와요! 추적자는 <b>시간이 흐르는 만큼</b> 조금씩 다가와요! 💣 <b>폭탄</b>은 누르면 바로 3×3이 터져요!</p>' +
+          '<p class="rs-hint" id="rs-hint"><b>4개 → 🚀 로켓</b> · <b>L/T → 💣 폭탄</b> · <b>5개 → 🌈 무지개 구슬</b> — <b>누르면 바로 발동</b>! 🧊 얼음·🔒 자물쇠는 매치로, 🪨 돌은 특수 폭발로 부숴요. <b>3콤보</b>마다 위협 게이지 <b>역전</b>! 3·6·9·10단계는 <b>보스전</b>!</p>' +
           '</div>' +
         '</div>';
 
@@ -2190,8 +2741,8 @@
           ovTitle.textContent = allClear ? 'ALL CLEAR!' : 'STAGE CLEAR!';
           ovSub.textContent = allClear
             ? '열 개의 다리를 모두 건넜어요! 공주가 무사히 탈출했습니다 💖'
-            : (state.stageIdx + 1) + '단계 · 다리 밑 자갈 ' + state.goal + '개가 모두 빠져나가 다리가 열렸어요!';
-          ovBig.textContent = '공주 탈출 성공! 👸';
+            : (state.stageIdx + 1) + '단계 · ' + (state.boss ? state.boss.name + ' 격파! · ' : '') + '자갈 ' + state.goal + '개가 모두 빠져나가 다리가 열렸어요!';
+          ovBig.textContent = state.boss ? '보스 격파! 공주 탈출 성공! 👸' : '공주 탈출 성공! 👸';
           btnPrimary.textContent = allClear ? '1단계부터 다시' : '다음 스테이지 →';
           btnSecondary.textContent = '다시 하기';
           btnSecondary.hidden = false;
@@ -2245,21 +2796,119 @@
       }
 
       /* ── 스테이지 시작 ─────────────────────────── */
+      /* ── pr9: 미니 보스전 (3·6·9·10단계) ───────────────
+         보스 HP는 블록 제거·얼음 균열·자물쇠 해제·돌 파괴·특수 폭발로 깎인다.
+         보스는 일정 시간마다 고유 방해(얼음·자물쇠·돌)를 만들고, HP 0 → 격파! → 자갈이 다 빠지면 스테이지 클리어 */
+      function bossAttack(s) {
+        var b = s.boss;
+        if (!b || b.ko || s.status !== 'playing') return false;
+        var g = s.grid, cols = s.st.cols, rows = s.st.rows, gx = s.geom;
+        b.attackCount++;
+        b.anim = 1;
+        b.atkCd = b.atkEvery;
+        function countIf(fn) { var n = 0; for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) if (fn(g[r][c])) n++; return n; }
+        function addIce(n) {
+          var placed = 0, tries = 0, tot = countIf(function (co) { return co && co.t === 'block' && co.ice > 0; });
+          while (placed < n && tries++ < 100) {
+            var r = 1 + ((Math.random() * (rows - 2)) | 0), c = (Math.random() * cols) | 0, co = g[r][c];
+            if (!co || co.t !== 'block' || co.lock || co.c == null) continue;
+            if (co.ice >= 2) continue;
+            if (co.ice === 0) { if (tot >= 12) continue; tot++; co.ice = 1; }
+            else co.ice = 2;
+            placed++;
+            var cx = gx.BX + c * gx.cell + gx.cell / 2, cy = BY + r * gx.cell + gx.cell / 2;
+            addRing(cx, cy, '#9fe8ff', gx.cell * 0.9, s);
+            addSpark(cx, cy, '#dff8ff', s);
+          }
+          return placed;
+        }
+        function addLock(n) {
+          var placed = 0, tries = 0, tot = countIf(function (co) { return co && co.lock; });
+          while (placed < n && tries++ < 100) {
+            var r = 1 + ((Math.random() * (rows - 2)) | 0), c = (Math.random() * cols) | 0, co = g[r][c];
+            if (!co || co.t !== 'block' || co.lock || co.c == null || co.ice > 0) continue;
+            if (tot >= 9) continue;
+            co.lock = true; tot++; placed++;
+            var cx = gx.BX + c * gx.cell + gx.cell / 2, cy = BY + r * gx.cell + gx.cell / 2;
+            addRing(cx, cy, '#ffd35c', gx.cell * 0.9, s);
+            addSpark(cx, cy, '#fff0b0', s);
+          }
+          return placed;
+        }
+        function addStone(n) {
+          var placed = 0, tries = 0, tot = countIf(function (co) { return co && co.t === 'stone'; });
+          while (placed < n && tries++ < 120) {
+            var r = 1 + ((Math.random() * (rows - 2)) | 0), c = (Math.random() * cols) | 0, co = g[r][c];
+            if (!co || co.t !== 'block' || co.lock || co.c == null || co.ice > 0) continue;
+            if (tot >= 8) continue;
+            g[r][c] = { t: 'stone', c: null, born: 0 }; tot++; placed++;
+            var cx = gx.BX + c * gx.cell + gx.cell / 2, cy = BY + r * gx.cell + gx.cell / 2;
+            addRing(cx, cy, '#dfe6f0', gx.cell * 0.95, s);
+            for (var k = 0; k < 4; k++) addSpark(cx, cy, '#cfd7e3', s);
+          }
+          return placed;
+        }
+        var label = '', done = 0, pat = b.pattern, n = b.attackCount;
+        if (pat === 'ice') {
+          done = addIce(n % 2 ? 2 : 1); label = '얼음 공격!';
+        } else if (pat === 'lockstone') {
+          if (n % 2) { done = addLock(1); label = '자물쇠!'; } else { done = addStone(1); label = '돌 투하!'; }
+        } else if (pat === 'mixed') {
+          if (n % 3 === 0) { done = addIce(1) + addLock(1); label = '얼음 + 자물쇠!'; }
+          else if (n % 3 === 1) { done = addStone(1); label = '돌 투하!'; }
+          else { done = addLock(2); label = '이중 자물쇠!'; }
+        } else {
+          /* dragon: 종합전 — 얼음·자물쇠·돌을 돌아가며 + 위협 게이지를 살짝 밀어 올린다 */
+          if (n % 3 === 0) { done = addIce(2); label = '냉기 브레스!'; }
+          else if (n % 3 === 1) { done = addLock(2); label = '쇠사슬!'; }
+          else { done = addStone(1) + addIce(1); label = '화염 + 돌!'; }
+          if (!s.timeLimit && !s.surge) s.threat = Math.min(0.98, s.threat + 0.025);
+        }
+        if (done > 0) {
+          addText(W / 2, BY + 24, label, '#ffb09a', 15, s);
+          SND.play('alert');
+          return true;
+        }
+        return false;
+      }
+
+      function damageBoss(s, dmg) {
+        var b = s.boss;
+        if (!b || b.ko || !(dmg > 0)) return;
+        b.hp = Math.max(0, b.hp - dmg);
+        b.hitFlash = 1;
+        s.totalDamage += dmg;
+        if (b.hp <= 0) {
+          b.ko = true; b.koT = 0;
+          s.shake = Math.min(1, s.shake + 0.6);
+          showBanner(b.name + ' 격파!', 1.9, 'clear');
+          SND.play('boom');
+          addRing(W / 2, 28, '#ffe27a', 180, s);
+          for (var i = 0; i < 24; i++) {
+            s.fx.push({ type: 'shard', x: rand(30, 400), y: rand(14, 46), vx: rand(-190, 190), vy: rand(-230, 60), life: 0, max: rand(0.5, 0.95), col: pick(['#ffd23f', '#ff7a6a', '#fff2a0', '#ffb347']), size: rand(5, 10), rot: rand(0, TAU), vr: rand(-9, 9), grav: 520 });
+          }
+        }
+      }
+
+      /* ── 스테이지 시작 ─────────────────────────── */
       function startStage(idx) {
         idx = clamp(idx, 0, STAGES.length - 1);
         var st = STAGES[idx];
         var geom = buildGeom(st);
         var grid = makeBoard(st.cols, st.rows, st.colors, st.seed);
+        placeObstacles(grid, st, st.seed);
         var pile = makePile(st, geom);
         var total = pile.count;
         var s = {
           stageIdx: idx, st: st, geom: geom, grid: grid, pile: pile, pour: [],
           status: 'playing', phase: 'idle', sel: null, anim: null, drag: null,
           chain: 0, shuffleCount: 0, badSwaps: 0, lastMove: null, popBombAt: null, popBombColor: 0,
+          popHit: null, specialAt: null, lastHit: null,
           idleT: 0, hint: null, hintRefresh: 0,
           movesLeft: st.moves || 0, movesMax: st.moves || 0,
           timeLimit: st.timeLimit || 0, timeLeft: st.timeLimit || 0,
           elapsed: 0, timeToReach: st.timeLimit ? 0 : (st.timeToReach || ((st.moves || 0) * 5 + 25)),
+          threat: 0, alarmT: 0,
           goal: total, drained: 0, poured: 0, pitLeft: total, pourPending: 0, pourGlowT: 0, exited: 0,
           pileTopShown: PIT_TOP, pileTargetY: PIT_TOP, stepT: 0,
           princessX: PRINCESS_X, princessY: PIT_TOP,
@@ -2267,7 +2916,9 @@
           chaserTarget: 0, chaserShown: 0, chaserHop: 0, chaserStepAcc: 0,
           surge: false, surgeT: 0, drainGlowT: 0,
           doorOpen: 0, winT: 0, caughtT: 0, confettiDone: false,
-          shake: 0, fx: [], combo: 0, comboT: 0, sfxCd: 0, hudT: 0,
+          shake: 0, fx: [], combo: 0, comboT: 0, comboBest: 0, reversals: 0, reversalTotal: 0, fever: 0, sfxCd: 0, hudT: 0,
+          totalDamage: 0,
+          boss: st.boss ? { name: st.boss.name, kind: st.boss.kind, hp: st.boss.hp, maxHp: st.boss.hp, ko: false, koT: 0, hitFlash: 0, anim: 0, attackCount: 0, atkCd: st.boss.atkEvery, atkEvery: st.boss.atkEvery, pattern: st.boss.pattern } : null,
           best: storedBest, newRecord: false
         };
         state = s;
@@ -2278,7 +2929,6 @@
         updateHud();
         showBanner((idx + 1) + '단계 · ' + st.hint, 2.4, '');
       }
-
       /* ── 매치-3: 직선 판정 · 교환 · 제거 · 낙하 · 보충 · 셔플 ── */
 
       function cellCx(r, c) { var g = state.geom; return g.BX + c * g.cell + g.cell / 2; }
@@ -2291,12 +2941,35 @@
         g[b[0]][b[1]] = t;
       }
 
-      function registerCombo() {
-        if (state.comboT > 0) state.combo++; else state.combo = 1;
-        state.comboT = 4.5;
-        if (state.combo >= 2) {
-          addText(W / 2, BY + 22, '콤보 ×' + state.combo + '!', '#ffe27a', 19, state);
+      /* pr9: 콤보 — 연속 매치·특수 폭발이 이어지면 콤보 +1, x3부터 '위협 역전'(게이지 되밀기 + 피버 연출) */
+      function bumpCombo(s) {
+        if (s.comboT > 0) s.combo++; else s.combo = 1;
+        s.comboT = COMBO_WINDOW;
+        if (s.combo > s.comboBest) s.comboBest = s.combo;
+        if (s.combo >= 2) {
+          addText(W / 2, BY + 20, '콤보 ×' + s.combo + '!', '#ffe27a', 17, s);
           SND.play('combo');
+        }
+        if (s.combo >= 3) {
+          /* 위협 역전: (combo-2)배만큼 게이지를 뒤로 민다 — 제한 시간 스테이지는 시간을 돌려받는다 */
+          var gain = Math.min(COMBO_REV_MAX, COMBO_REV * (s.combo - 2));
+          if (s.timeLimit) {
+            var addT = Math.min(Math.max(0, s.timeLimit - s.timeLeft), 2.0 * (s.combo - 2));
+            s.timeLeft += addT;
+            s.threat = clamp(1 - s.timeLeft / s.timeLimit, 0, 1);
+            s.reversalTotal += addT / s.timeLimit;
+          } else {
+            var before = s.threat;
+            s.threat = Math.max(0, s.threat - gain);
+            s.reversalTotal += before - s.threat;
+          }
+          s.reversals++;
+          s.fever = 1.0;
+          s.shake = Math.min(1, s.shake + 0.30);
+          addText(W / 2, BY + 48, 'COMBO ×' + s.combo + '!', s.combo >= 5 ? '#ff8a4a' : '#ffb23f', 25, s);
+          addText(W / 2, BY + 74, '위협 역전!', '#8fe8ff', 14, s);
+          addRing(W / 2, BY + 48, '#ffe27a', s.geom.BW * 0.42, s);
+          SND.play('pickup');
         }
       }
 
@@ -2318,15 +2991,32 @@
         var st = state.st;
         if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) return false;
         if (r1 < 0 || r2 < 0 || c1 < 0 || c2 < 0 || r1 >= st.rows || r2 >= st.rows || c1 >= st.cols || c2 >= st.cols) return false;
-        if (!state.grid[r1][c1] || !state.grid[r2][c2]) return false;
-        if (state.grid[r1][c1].c == null || state.grid[r2][c2].c == null) return false;   // 자갈 칸은 못 옮긴다
+        var a = state.grid[r1][c1], b = state.grid[r2][c2];
+        if (!a || !b) return false;
+        if (a.t === 'peb' || b.t === 'peb') return false;               // 자갈 칸은 못 옮긴다
+        if (a.lock || b.lock) {                                         // 자물쇠: 스왑 불가
+          var lr = a.lock ? r1 : r2, lc = a.lock ? c1 : c2;
+          addText(cellCx(lr, lc), cellCy(lr) - st.cell * 0.5, '잠김!', '#ffe27a', 12, state);
+          SND.play('swapbad');
+          return false;
+        }
+        if (a.t === 'stone' || b.t === 'stone') {                       // 돌: 스왑 불가
+          var sr = a.t === 'stone' ? r1 : r2, sc = a.t === 'stone' ? c1 : c2;
+          addText(cellCx(sr, sc), cellCy(sr) - st.cell * 0.5, '돌!', '#e6ecf5', 12, state);
+          SND.play('swapbad');
+          return false;
+        }
+        var aRain = a.t === 'rainbow', bRain = b.t === 'rainbow';
+        if (!aRain && a.c == null) return false;
+        if (!bRain && b.c == null) return false;
         state.sel = null;
         state.phase = 'swapping';
         state.anim = { kind: 'swap', t: 0, dur: ANIM_SWAP, a: [r1, c1], b: [r2, c2], back: false };
+        if (aRain) state.anim.rainbowFrom = [r1, c1];
+        else if (bRain) state.anim.rainbowFrom = [r2, c2];
         SND.play('ui');
         return true;
       }
-
       function advanceAnim(s, dt) {
         var an = s.anim;
         if (!an) return;
@@ -2347,6 +3037,39 @@
           s.phase = 'idle';
           return;
         }
+        /* pr9: 무지개 구슬 교환 — 줄 매치 없이도 이웃 보석의 색을 전부 지운다 */
+        if (an.rainbowFrom) {
+          var rf = an.rainbowFrom;
+          var o = (rf[0] === an.a[0] && rf[1] === an.a[1]) ? an.b : an.a;    // 스왑 후 무지개가 놓인 칸
+          var gem = s.grid[rf[0]][rf[1]];                                   // 무지개 자리로 옮겨진 보석
+          var rc = s.grid[o[0]][o[1]];
+          if (rc && rc.t === 'rainbow') {
+            var hitR = newHit();
+            hitR.clear[o[0] * cols + o[1]] = 1; hitR.damage += DMG_RAINBOW;
+            if (gem && gem.t === 'rainbow') {
+              /* 무지개 + 무지개: 보드 위 모든 색 보석을 지운다 */
+              for (var rr0 = 0; rr0 < rows; rr0++) for (var cc0 = 0; cc0 < cols; cc0++) {
+                var q0 = s.grid[rr0][cc0];
+                if (q0 && q0.t !== 'peb' && q0.t !== 'rainbow') hitCell(s, hitR, rr0, cc0, 'blast', null);
+              }
+              addText(W / 2, BY + 22, '무지개 폭발!!', '#fff3b0', 22, s);
+            } else if (gem && gem.c != null) {
+              hitR.rainbowColor = gem.c;
+              for (var r3 = 0; r3 < rows; r3++) for (var c3 = 0; c3 < cols; c3++) {
+                var q3 = s.grid[r3][c3];
+                if (q3 && q3.c === gem.c && q3.t !== 'peb') hitCell(s, hitR, r3, c3, 'blast', null);
+              }
+              if (BLOCK_COLORS[gem.c]) addText(W / 2, BY + 22, '무지개!', '#fff3b0', 19, s);
+            }
+            runDetonations(s, hitR);
+            s.lastMove = { type: 'rainbow', valid: true, from: an.a.slice(), to: an.b.slice(), removed: 0, cascades: 0, bomb: true };
+            consumeMove();
+            bumpCombo(s);
+            s.chain = 0;
+            beginPop(s, hitR, null, 'rainbow');
+            return;
+          }
+        }
         var m = scanLines(s.grid, cols, rows);
         if (!m.keys.length) {
           /* 3개 이상 직선이 안 되면 부드럽게 제자리로 되돌린다 (이동 횟수 차감 없음) */
@@ -2361,74 +3084,203 @@
         }
         s.lastMove = { type: 'swap', valid: true, from: an.a.slice(), to: an.b.slice(), removed: 0, cascades: 0, bomb: false };
         consumeMove();
-        registerCombo();
         s.chain = 0;
         resolveBoard(s, an.b);
       }
 
-      /* 보드에서 직선 매치를 찾아 제거 애니메이션 시작 (없으면 턴 종료) */
+      /* ── pr9: 타격 집합(hit) — 매치·특수 폭발이 무엇을 깨는지 한 번에 계산한다 ──
+         hit.clear  : 사라질 칸(일반·특수·얼음이 다 깨진 칸)
+         hit.ice    : 얼음이 한 겹 깨지고 블록은 남는 칸
+         hit.unlock : 자물쇠가 풀리고 보석은 남는 칸
+         hit.stone  : 돌이 부서지는 칸(특수 폭발만)
+         hit.damage : 보스에게 줄 피해 누적 / hit.sigs : 폭발 연출 목록 / hit.q : 연쇄 폭발 대기 특수 */
+      function newHit() { return { clear: {}, ice: {}, unlock: {}, stone: {}, damage: 0, detonated: {}, q: [], sigs: [], rainbowColor: -1 }; }
+
+      function enqueueSpecial(s, hit, r, c) {
+        var key = r * s.st.cols + c;
+        if (hit.detonated[key]) return;
+        hit.detonated[key] = 1;
+        hit.q.push([r, c]);
+      }
+
+      function clearCell(s, hit, r, c) {
+        var cols = s.st.cols, key = r * cols + c;
+        var co = s.grid[r][c];
+        if (!co || co.t === 'peb' || co.t === 'stone' || co.lock || co.ice > 0) return;
+        if (hit.clear[key]) return;
+        hit.clear[key] = 1; hit.damage += DMG_BLOCK;
+        if (co.t === 'bomb' || co.t === 'rocket') enqueueSpecial(s, hit, r, c);
+      }
+
+      /* cause: 'match'(매치 줄 안) | 'adj'(매치 줄 옆) | 'blast'(특수 폭발) — causeColor: 그 매치의 색 */
+      function hitCell(s, hit, r, c, cause, causeColor) {
+        var g = s.grid, cols = s.st.cols, rows = s.st.rows;
+        if (r < 0 || r >= rows || c < 0 || c >= cols) return;
+        var key = r * cols + c;
+        var co = g[r][c];
+        if (!co || co.t === 'peb') return;
+        if (co.t === 'stone') {
+          if (cause !== 'blast') return;                       // 돌: 특수 폭발로만 부서진다
+          if (!hit.stone[key]) { hit.stone[key] = 1; hit.damage += DMG_STONE; }
+          return;
+        }
+        if (co.lock) {
+          if (cause === 'blast' || causeColor === co.c) {      // 자물쇠: 폭발, 또는 자기 색 3매치로 해제(보석 유지)
+            if (!hit.unlock[key]) { hit.unlock[key] = 1; hit.damage += DMG_LOCK; }
+          }
+          return;
+        }
+        if (co.ice > 0) {
+          if (hit.clear[key] || hit.ice[key]) return;          // 한 단계에 얼음은 한 겹만
+          hit.damage += DMG_ICE;
+          if (co.ice <= 1) {                                   // 마지막 겹 → 얼음 깨짐 + 블록도 사라짐
+            hit.clear[key] = 1; hit.damage += DMG_BLOCK;
+          } else hit.ice[key] = 1;
+          return;
+        }
+        if (cause === 'adj') return;                           // 인접 타격은 얼음·자물쇠에만 영향 (일반 블록·특수는 건드리지 않는다)
+        clearCell(s, hit, r, c);
+      }
+
+      /* 연쇄 폭발: hit.q 에 담긴 특수(폭탄 3×3 / 로켓 줄·열 전체 관통)를 차례로 터뜨린다 */
+      function runDetonations(s, hit) {
+        var g = s.grid, cols = s.st.cols, rows = s.st.rows, guard = 0;
+        while (hit.q.length && guard++ < 240) {
+          var p = hit.q.shift(), kr = p[0], kc = p[1];
+          var co = g[kr][kc];
+          if (!co) continue;
+          hit.damage += DMG_SPECIAL;
+          if (co.t === 'bomb') {
+            hit.sigs.push({ kind: 'bomb', r: kr, c: kc });
+            for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
+              if (!dr && !dc) continue;
+              hitCell(s, hit, kr + dr, kc + dc, 'blast', null);
+            }
+          } else if (co.t === 'rocket') {
+            hit.sigs.push({ kind: 'rocket', r: kr, c: kc, dir: co.dir === 'v' ? 'v' : 'h' });
+            if (co.dir === 'v') { for (var r = 0; r < rows; r++) { if (r !== kr) hitCell(s, hit, r, kc, 'blast', null); } }
+            else { for (var c = 0; c < cols; c++) { if (c !== kc) hitCell(s, hit, kr, c, 'blast', null); } }
+          }
+        }
+      }
+
+      function applyHitFx(s, hit, cause) {
+        var gx = s.geom, cols = s.st.cols;
+        for (var i = 0; i < hit.sigs.length; i++) {
+          var sg = hit.sigs[i];
+          var cx = gx.BX + sg.c * gx.cell + gx.cell / 2, cy = BY + sg.r * gx.cell + gx.cell / 2;
+          if (sg.kind === 'bomb') {
+            addRing(cx, cy, '#ffb03a', gx.cell * 2.2, s);
+            addRing(cx, cy, '#fff0a0', gx.cell * 1.1, s);
+            addText(cx, clamp(cy - gx.cell * 0.5, BY + 14, H - 30), '펑!', '#ffd95c', 19, s);
+            for (var k = 0; k < 8; k++) addSpark(cx + rand(-gx.cell * 0.28, gx.cell * 0.28), cy + rand(-gx.cell * 0.28, gx.cell * 0.28), k % 2 ? '#ffd23f' : '#ff9d3c', s);
+            s.shake = Math.min(1, s.shake + 0.42);
+            SND.play('boom');
+          } else if (sg.kind === 'rocket') {
+            if (sg.dir === 'v') {
+              s.fx.push({ type: 'beam', x1: cx, y1: BY, x2: cx, y2: BY + gx.BH, life: 0, max: 0.42, col: '#ffe9a0', w: gx.cell * 0.62 });
+              addText(clamp(cx, 44, W - 44), BY + 20, '슈웅!', '#fff0b0', 17, s);
+            } else {
+              s.fx.push({ type: 'beam', x1: gx.BX, y1: cy, x2: gx.BX + gx.BW, y2: cy, life: 0, max: 0.42, col: '#ffe9a0', w: gx.cell * 0.62 });
+              addText(clamp(cx, 44, W - 44), clamp(cy - gx.cell * 0.5, BY + 16, H - 30), '슈웅!', '#fff0b0', 17, s);
+            }
+            for (var k2 = 0; k2 < 7; k2++) addSpark(cx + rand(-gx.cell * 0.3, gx.cell * 0.3), cy + rand(-gx.cell * 0.3, gx.cell * 0.3), '#fff3c0', s);
+            s.shake = Math.min(1, s.shake + 0.32);
+            SND.play('boost');
+          }
+        }
+        if (cause === 'rainbow' || hit.rainbowColor >= 0) {
+          if (hit.rainbowColor >= 0 && BLOCK_COLORS[hit.rainbowColor]) {
+            var rcol = BLOCK_COLORS[hit.rainbowColor];
+            addRing(W / 2, BY + s.geom.BH / 2, rcol.base, s.geom.BW * 0.55, s);
+            s.shake = Math.min(1, s.shake + 0.36);
+            for (var q = 0; q < 16; q++) addSpark(rand(gx.BX, gx.BX + gx.BW), rand(BY, BY + gx.BH), q % 2 ? rcol.shard : '#ffffff', s);
+          }
+          SND.play('combo');
+        } else if (!hit.sigs.length) {
+          SND.play(s.chain >= 2 ? 'combo' : 'match');
+        }
+        /* 얼음·자물쇠·돌 타격은 작은 반짝임으로 즉시 예고 */
+        for (var k3 in hit.unlock) addSpark(gx.BX + (Number(k3) % cols) * gx.cell + gx.cell / 2, BY + Math.floor(Number(k3) / cols) * gx.cell + gx.cell / 2, '#ffe27a', s);
+        for (var k4 in hit.stone) addRing(gx.BX + (Number(k4) % cols) * gx.cell + gx.cell / 2, BY + Math.floor(Number(k4) / cols) * gx.cell + gx.cell / 2, '#dfe6f0', gx.cell * 0.8, s);
+      }
+
+      function beginPop(s, hit, specialAt, cause) {
+        var keys = [], k;
+        for (k in hit.clear) keys.push(Number(k));
+        for (k in hit.stone) keys.push(Number(k));
+        s.popHit = hit;
+        s.specialAt = specialAt;
+        var lh = { cleared: 0, iceCracked: 0, unlocked: 0, stones: 0, damage: Math.round(hit.damage * 10) / 10, specials: hit.sigs.length, rainbowColor: hit.rainbowColor };
+        for (k in hit.clear) lh.cleared++;
+        for (k in hit.ice) lh.iceCracked++;
+        for (k in hit.unlock) lh.unlocked++;
+        for (k in hit.stone) lh.stones++;
+        s.lastHit = lh;
+        s.phase = 'popping';
+        s.anim = { kind: 'pop', t: 0, dur: ANIM_POP * ((hit.sigs.length || cause === 'rainbow') ? 1.12 : 1), keys: keys, cause: cause };
+        applyHitFx(s, hit, cause);
+      }
+
+      /* 보드에서 직선 매치를 찾아 제거 애니메이션 시작 (없으면 턴 종료)
+         · 5개 직선 → 무지개 구슬 / L·T 교차 → 포탄 폭탄(3×3) / 4개 직선 → 로켓(그 줄·열 관통) */
       function resolveBoard(s, swapCell) {
         var cols = s.st.cols, rows = s.st.rows, g = s.grid;
         var m = scanLines(g, cols, rows);
         if (!m.keys.length) { endTurn(s); return; }
         s.chain++;
+        bumpCombo(s);
         var i, k, key;
-        var hm = {}, vm = {}, four = false;
+        var hm = {}, vm = {}, best5 = null, best4 = null, crossKey = -1;
         for (i = 0; i < m.runs.length; i++) {
           var rn = m.runs[i];
-          if (rn.len >= 4) four = true;
+          if (rn.len >= 5 && (!best5 || rn.len > best5.len)) best5 = rn;
+          if (rn.len === 4 && !best4) best4 = rn;
           for (k = 0; k < rn.cells.length; k++) {
             key = rn.cells[k][0] * cols + rn.cells[k][1];
-            if (rn.dir === 'h') hm[key] = 1; else vm[key] = 1;
+            if (rn.dir === 'h') hm[key] = rn.c; else vm[key] = rn.c;
           }
         }
-        var crossKey = -1;
-        for (var kk in hm) if (vm[kk]) { crossKey = Number(kk); break; }
-        var bombAt = null, bombColor = m.runs[0].c;
-        if (four || crossKey >= 0) {
-          if (crossKey >= 0) bombAt = [Math.floor(crossKey / cols), crossKey % cols];
-          else if (swapCell && m.marks[swapCell[0] * cols + swapCell[1]]) bombAt = swapCell;
-          else {
-            var best = m.runs[0];
-            for (i = 1; i < m.runs.length; i++) if (m.runs[i].len > best.len) best = m.runs[i];
-            bombAt = best.cells[(best.cells.length / 2) | 0];
-          }
-          bombColor = g[bombAt[0]][bombAt[1]] ? g[bombAt[0]][bombAt[1]].c : m.runs[0].c;
-        }
-        /* 매치에 들어간 폭탄은 3×3 폭발 (연쇄 폭탄 포함) */
-        var clear = {};
-        for (i = 0; i < m.keys.length; i++) clear[m.keys[i]] = 1;
-        var changed = true;
-        while (changed) {
-          changed = false;
-          for (var k2 in clear) {
-            var kr = Math.floor(Number(k2) / cols), kc = Number(k2) % cols;
-            var co = g[kr][kc];
-            if (!co || co.t !== 'bomb' || co.__blasted) continue;
-            co.__blasted = true; changed = true;
-            for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) {
-              var nr = kr + dr, nc = kc + dc;
-              if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
-              if (!g[nr][nc] || g[nr][nc].t === 'peb') continue;     // 이미 자갈로 찬 칸은 그대로
-              if (!clear[nr * cols + nc]) { clear[nr * cols + nc] = 1; changed = true; }
-            }
+        for (var kk in hm) if (vm[kk] !== undefined && hm[kk] === vm[kk]) { crossKey = Number(kk); break; }
+        /* 매치 타격: 줄 안 + 바로 옆 칸(얼음 균열 · 같은 색 자물쇠 해제) */
+        var hit = newHit();
+        for (i = 0; i < m.runs.length; i++) {
+          var rn2 = m.runs[i];
+          for (k = 0; k < rn2.cells.length; k++) {
+            var rr = rn2.cells[k][0], cc = rn2.cells[k][1];
+            hitCell(s, hit, rr, cc, 'match', rn2.c);
+            hitCell(s, hit, rr - 1, cc, 'adj', rn2.c); hitCell(s, hit, rr + 1, cc, 'adj', rn2.c);
+            hitCell(s, hit, rr, cc - 1, 'adj', rn2.c); hitCell(s, hit, rr, cc + 1, 'adj', rn2.c);
           }
         }
-        var keys = [];
-        for (var k3 in clear) {
-          var kn = Number(k3);
-          var q = g[Math.floor(kn / cols)][kn % cols];
-          if (q) delete q.__blasted;
-          keys.push(kn);
-        }
-        if (bombAt && !clear[bombAt[0] * cols + bombAt[1]]) bombAt = null;
-        s.popBombAt = bombAt; s.popBombColor = bombColor;
-        s.phase = 'popping';
-        s.anim = { kind: 'pop', t: 0, dur: ANIM_POP, keys: keys };
-        SND.play(s.chain >= 2 ? 'combo' : 'match');
-      }
+        runDetonations(s, hit);
 
-      /* 칸 (r,c)에 자갈 9개(3×3)가 앉을 자리 */
+        /* 새 특수 블록 결정: 5 → 무지개, L/T → 폭탄, 4 → 로켓 */
+        var specialAt = null;
+        if (best5 || crossKey >= 0 || best4) {
+          var want = best5 ? { t: 'rainbow', c: null, dir: null } : (crossKey >= 0 ? { t: 'bomb', c: hm[crossKey], dir: null } : { t: 'rocket', c: best4.c, dir: best4.dir });
+          function eligible(rc) {
+            if (!rc) return false;
+            var co0 = g[rc[0]][rc[1]];
+            var k0 = rc[0] * cols + rc[1];
+            return !!(co0 && co0.t === 'block' && !co0.lock && !(co0.ice > 0) && m.marks[k0]);
+          }
+          var pickPos = null;
+          if (eligible(swapCell)) pickPos = swapCell;
+          if (!pickPos && best5) { var mid5 = best5.cells[(best5.cells.length / 2) | 0]; if (eligible(mid5)) pickPos = mid5; }
+          if (!pickPos && crossKey >= 0) { var cr = Math.floor(crossKey / cols), ccl = crossKey % cols; if (eligible([cr, ccl])) pickPos = [cr, ccl]; }
+          if (!pickPos && best4) { var mid4 = best4.cells[(best4.cells.length / 2) | 0]; if (eligible(mid4)) pickPos = mid4; }
+          for (i = 0; i < m.keys.length && !pickPos; i++) {
+            var kx = m.keys[i], rcx = [Math.floor(kx / cols), kx % cols];
+            if (eligible(rcx)) pickPos = rcx;
+          }
+          if (pickPos) {
+            specialAt = { r: pickPos[0], col: pickPos[1], t: want.t, color: want.c, dir: want.dir };
+            hit.clear[pickPos[0] * cols + pickPos[1]] = 1;     // 이 칸은 터진 뒤 특수 블록으로 다시 놓인다
+          }
+        }
+        beginPop(s, hit, specialAt, 'match');
+      }
       function pebSlot(r, c, k, gx) {
         var col = k % 3, row = (k / 3) | 0;
         return [gx.BX + c * gx.cell + (1 + 2 * col) * gx.cell / 6, BY + r * gx.cell + (1 + 2 * row) * gx.cell / 6];
@@ -2447,15 +3299,15 @@
         if (s.sfxCd <= 0) { SND.play('swapbad'); s.sfxCd = 0.08; }
       }
       /* 블록이 사라진 빈 칸마다 다리 밑 돌무더기 윗면에서 자갈을 쪼르르 흘려보내 채운다 (새 블록 리필 없음) */
+      /* 블록이 사라진 빈 칸마다 다리 밑 돌무더기 윗면에서 자갈을 쪼르르 흘려보내 채운다 (새 블록 리필 없음).
+         pr9: 돌이 칼럼을 가로막아 생기는 '중간 빈 칸'도 자갈이 직접 날아가 채운다 */
       function fillFromPit(s) {
         var g = s.grid, gx = s.geom, cols = s.st.cols, rows = s.st.rows;
         var r0 = gx.cell / 6, any = false;
         var oldTarget = s.pileTargetY;
         for (var c = 0; c < cols; c++) {
-          var r = 0;
-          while (r < rows && !g[r][c]) r++;
-          /* 위에서부터 r칸이 빈 칸 — 아래쪽 빈 칸부터 자갈을 채운다 */
-          for (var rr = r - 1; rr >= 0; rr--) {
+          for (var rr = 0; rr < rows; rr++) {
+            if (g[rr][c] != null) continue;
             if (s.pitLeft <= 0) break;
             var cx = gx.BX + c * gx.cell + gx.cell / 2;
             var n = Math.min(PEB_PER_CELL, s.pitLeft);
@@ -2490,12 +3342,15 @@
         if (!co) return;
         var cx = state.geom.BX + c * state.geom.cell + state.geom.cell / 2;
         var cy = BY + r * state.geom.cell + state.geom.cell / 2;
-        if (co.t === 'block') for (var k = 0; k < 4; k++) addShard(cx, cy, BLOCK_COLORS[co.c].shard, state);
-        else for (var k2 = 0; k2 < 5; k2++) addShard(cx, cy, '#ffd23f', state);
+        if (co.t === 'stone') { for (var ks = 0; ks < 6; ks++) addShard(cx, cy, ks % 2 ? '#b9c2cf' : '#7c8698', state); }
+        else if (co.t === 'rainbow') { for (var kr = 0; kr < 6; kr++) addShard(cx, cy, pick(['#ff5f72', '#ffb23f', '#ffe14d', '#45d96a', '#48a7f5', '#9a6cf2']), state); }
+        else if (co.t === 'block') { var shc = co.c != null && BLOCK_COLORS[co.c] ? BLOCK_COLORS[co.c].shard : '#ffd95c'; for (var k = 0; k < 4; k++) addShard(cx, cy, co.ice > 0 ? '#bdeeff' : shc, state); }
+        else { for (var k2 = 0; k2 < 5; k2++) addShard(cx, cy, '#ffd23f', state); }
         state.grid[r][c] = null;
         SND.play('brick');
       }
 
+      /* pr9: 돌은 제자리에 고정 — 돌 위쪽 블록만 그 위에 쌓인다 */
       function applyGravity(s) {
         var g = s.grid, cols = s.st.cols, rows = s.st.rows, dy = {}, cell = s.st.cell;
         for (var c = 0; c < cols; c++) {
@@ -2503,6 +3358,7 @@
           for (r = rows - 1; r >= 0; r--) {
             var co = g[r][c];
             if (!co) continue;
+            if (co.t === 'stone') { write = r - 1; continue; }
             if (write !== r) {
               g[write][c] = co; g[r][c] = null;
               dy[write * cols + c] = write - r;
@@ -2519,38 +3375,87 @@
 
       function onPopDone(s, an) {
         var cols = s.st.cols, g = s.grid, gx = s.geom;
+        var hit = s.popHit || newHit();
         var n = 0, i, key, r, c, co;
         for (i = 0; i < an.keys.length; i++) {
           key = an.keys[i]; r = Math.floor(key / cols); c = key % cols;
           co = g[r][c];
           if (!co || co.t === 'peb') continue;
           var cx = gx.BX + c * gx.cell + gx.cell / 2, cy = BY + r * gx.cell + gx.cell / 2;
-          if (co.t === 'bomb') {
+          if (hit.stone[key] || co.t === 'stone') {
+            /* 돌: 회색 파편 + 먼지 */
+            for (var ks = 0; ks < 8; ks++) addShard(cx, cy, ks % 2 ? '#b9c2cf' : '#7c8698', s);
+            addRing(cx, cy, '#dfe6f0', gx.cell * 1.0, s);
+            SND.play('rock');
+          } else if (co.t === 'bomb') {
             for (var k2 = 0; k2 < 6; k2++) addShard(cx, cy, '#ffd23f', s);
             addRing(cx, cy, '#ffe27a', gx.cell * 1.3, s);
+          } else if (co.t === 'rocket') {
+            var rcsh = co.c != null && BLOCK_COLORS[co.c] ? BLOCK_COLORS[co.c].shard : '#ffe27a';
+            for (var k3 = 0; k3 < 6; k3++) addShard(cx, cy, rcsh, s);
+            addRing(cx, cy, '#fff0a8', gx.cell * 1.1, s);
           } else {
-            for (var k = 0; k < 5; k++) addShard(cx, cy, BLOCK_COLORS[co.c].shard, s);
+            var scol = co.c != null && BLOCK_COLORS[co.c] ? BLOCK_COLORS[co.c].shard : '#ffd95c';
+            for (var k4 = 0; k4 < 5; k4++) addShard(cx, cy, co.ice > 0 ? '#bdeeff' : scol, s);
+            if (co.ice > 0) for (var ki = 0; ki < 4; ki++) addSpark(cx, cy, '#e8fbff', s);
           }
           addSpark(cx, cy, '#fffbe6', s);
           g[r][c] = null;
           n++;
         }
+        /* 얼음 한 겹 깨짐 (블록은 남는다) */
+        for (var kIce in hit.ice) {
+          var kiN = Number(kIce), ir = Math.floor(kiN / cols), ic = kiN % cols;
+          var ico = g[ir][ic];
+          if (ico && ico.ice > 0) {
+            ico.ice--;
+            var icx = gx.BX + ic * gx.cell + gx.cell / 2, icy = BY + ir * gx.cell + gx.cell / 2;
+            for (var q1 = 0; q1 < 5; q1++) addSpark(icx + rand(-gx.cell * 0.3, gx.cell * 0.3), icy + rand(-gx.cell * 0.3, gx.cell * 0.3), '#cdf3ff', s);
+            addRing(icx, icy, '#aee6ff', gx.cell * 0.8, s);
+            SND.play('brick');
+          }
+        }
+        /* 자물쇠 해제 (보석은 그대로) */
+        for (var kLock in hit.unlock) {
+          var lkN = Number(kLock), lr = Math.floor(lkN / cols), lc = lkN % cols;
+          var lco = g[lr][lc];
+          if (lco && lco.lock) {
+            lco.lock = false;
+            var lcx = gx.BX + lc * gx.cell + gx.cell / 2, lcy = BY + lr * gx.cell + gx.cell / 2;
+            addRing(lcx, lcy, '#ffe27a', gx.cell * 0.95, s);
+            addText(lcx, lcy - gx.cell * 0.45, '열림!', '#ffe27a', 12, s);
+            for (var q2 = 0; q2 < 5; q2++) addSpark(lcx, lcy, '#ffe9a0', s);
+            SND.play('pickup');
+          }
+        }
         if (n) s.shake = Math.min(1, s.shake + 0.08 + Math.min(0.25, n * 0.018));
+        var lh0 = s.lastHit || {};
         if (s.lastMove && s.lastMove.valid) {
           s.lastMove.removed += n;
+          s.lastMove.unlocked = (s.lastMove.unlocked || 0) + (lh0.unlocked || 0);
+          s.lastMove.iceCracked = (s.lastMove.iceCracked || 0) + (lh0.iceCracked || 0);
+          s.lastMove.stones = (s.lastMove.stones || 0) + (lh0.stones || 0);
+          s.lastMove.specials = (s.lastMove.specials || 0) + (lh0.specials || 0);
+          s.lastMove.damage = (s.lastMove.damage || 0) + (hit.damage || 0);
+          if (hit.rainbowColor >= 0) s.lastMove.rainbowColor = hit.rainbowColor;
           if (s.chain >= 2) s.lastMove.cascades = Math.max(s.lastMove.cascades, s.chain - 1);
         }
-        if (s.popBombAt) {
-          var br = s.popBombAt[0], bc = s.popBombAt[1];
-          g[br][bc] = { t: 'bomb', c: s.popBombColor, born: 0 };
-          var bx2 = gx.BX + bc * gx.cell + gx.cell / 2, by2 = BY + br * gx.cell + gx.cell / 2;
-          addRing(bx2, by2, '#ffe27a', gx.cell * 1.15, s);
-          addText(bx2, by2 - gx.cell * 0.6, '폭탄!', '#ffe27a', 14, s);
+        /* 새 특수 블록 놓기 */
+        if (s.specialAt) {
+          var sp = s.specialAt, sr = sp.r, sc2 = sp.col;
+          var cellObj = { t: sp.t, c: sp.t === 'rainbow' ? null : sp.color, born: 0 };
+          if (sp.t === 'rocket') cellObj.dir = sp.dir || 'h';
+          g[sr][sc2] = cellObj;
+          var bx2 = gx.BX + sc2 * gx.cell + gx.cell / 2, by2 = BY + sr * gx.cell + gx.cell / 2;
+          addRing(bx2, by2, sp.t === 'rainbow' ? '#ffd0f0' : '#ffe27a', gx.cell * 1.15, s);
+          addText(bx2, by2 - gx.cell * 0.6, sp.t === 'rainbow' ? '무지개!' : (sp.t === 'rocket' ? '로켓!' : '폭탄!'), sp.t === 'rainbow' ? '#fff3b0' : '#ffe27a', 14, s);
           if (s.lastMove) s.lastMove.bomb = true;
           SND.play('pickup');
-          s.popBombAt = null;
+          s.specialAt = null;
         }
-        if (s.chain >= 2) addText(W / 2, BY + 24, '콤보 ×' + s.chain + '!', '#ffe27a', 19, s);
+        /* 보스 피해 */
+        damageBoss(s, hit.damage);
+        s.popHit = null;
         var dy = applyGravity(s);
         fillFromPit(s);
         s.phase = 'falling';
@@ -2564,12 +3469,14 @@
 
       function endTurn(s) {
         s.phase = 'idle';
-        if (s.pitLeft <= 0) return;               // 자갈이 다 빠져나갔다 → 프레임 루프에서 탈출 시작
-        /* pr8: 일반 3매치가 0개이고 폭탄도 없을 때만 자동 재배치(폭탄은 탭으로 터뜨릴 수 있으니 유지).
-           → '블록이 남아 있는데 할 수 있는 수가 0'인 엣지 케이스가 없도록 hasAnyMove 로 한 번에 판정 */
+        if (s.pitLeft <= 0) {
+          /* 보스전 안전장치: 자갈이 먼저 다 빠졌는데 보스가 살아 있으면 남은 체력을 마무리 타격 */
+          if (s.boss && !s.boss.ko) damageBoss(s, s.boss.hp);
+          return;                                 // 자갈이 다 빠져나갔다 → 프레임 루프에서 탈출 시작
+        }
+        /* pr8/pr9: 일반 3매치 0개 + 특수 블록 0개일 때만 자동 재배치(특수 블록은 탭으로 터뜨릴 수 있으니 유지). */
         if (!hasAnyMove(s.grid, s.st.cols, s.st.rows)) startShuffle(s);
       }
-
       function startShuffle(s) {
         s.phase = 'shuffling';
         s.shuffleCount++;
@@ -2579,7 +3486,8 @@
       }
 
       /* 2026-12-25: 블록(폭탄 포함, 자갈 칸 제외) 판별 */
-      function isShuffleBlock(co) { return !!co && co.c != null && co.t !== 'peb'; }
+      /* 2026-12-26 pr9: 색이 있는 스왑 가능 블록만 재배치 대상(자물쇠·돌·자갈 제외) */
+      function isShuffleBlock(co) { return !!co && co.c != null && co.t !== 'peb' && !co.lock; }
 
       /* 남은 블록이 흩어져(고립·분리) 있는지 — 4-연결 덩어리가 하나로 이어지지 않았거나 가장 큰 덩어리가 3개 미만이면
          자리만 바꿔 색을 섞어도 유효 수가 안 나오기 쉬우므로 중앙 밀집 재배치 대상이다 */
@@ -2733,19 +3641,38 @@
         SND.play('alert');
       }
 
+      /* 막판 안전장치(pr9): 남은 블록·얼음·자물쇠·돌을 하나씩 정리한다 — 불합리한 막힘 방지 */
       function cleanupStep(s) {
         var g = s.grid, cols = s.st.cols, rows = s.st.rows, gx = s.geom;
         var found = false;
         for (var r = rows - 1; r >= 0 && !found; r--) {
           for (var c = 0; c < cols; c++) {
             var co = g[r][c];
-            if (!co || co.c == null) continue;
+            if (!co || co.t === 'peb') continue;
             var cx = gx.BX + c * gx.cell + gx.cell / 2, cy = BY + r * gx.cell + gx.cell / 2;
-            if (co.t === 'bomb') { for (var k2 = 0; k2 < 6; k2++) addShard(cx, cy, '#ffd23f', s); addRing(cx, cy, '#ffe27a', gx.cell * 1.2, s); }
-            else { for (var k = 0; k < 4; k++) addShard(cx, cy, BLOCK_COLORS[co.c].shard, s); }
-            addSpark(cx, cy, '#fffbe6', s);
-            g[r][c] = null;
-            SND.play('brick');
+            if (co.t === 'stone') {
+              for (var ks = 0; ks < 6; ks++) addShard(cx, cy, ks % 2 ? '#b9c2cf' : '#7c8698', s);
+              addRing(cx, cy, '#dfe6f0', gx.cell * 1.0, s);
+              g[r][c] = null; damageBoss(s, DMG_STONE);
+            } else if (co.lock) {
+              co.lock = false;
+              addRing(cx, cy, '#ffe27a', gx.cell * 0.95, s);
+              addSpark(cx, cy, '#ffe9a0', s);
+              SND.play('pickup');
+            } else if (co.ice > 0) {
+              co.ice--;
+              for (var ki = 0; ki < 4; ki++) addSpark(cx, cy, '#cdf3ff', s);
+              addRing(cx, cy, '#aee6ff', gx.cell * 0.8, s);
+              if (co.ice <= 0) { g[r][c] = null; damageBoss(s, DMG_BLOCK); }
+              SND.play('brick');
+            } else {
+              if (co.t === 'bomb' || co.t === 'rocket') { for (var k2 = 0; k2 < 6; k2++) addShard(cx, cy, '#ffd23f', s); addRing(cx, cy, '#ffe27a', gx.cell * 1.2, s); }
+              else if (co.t === 'rainbow') { for (var k3 = 0; k3 < 6; k3++) addShard(cx, cy, pick(['#ff5f72', '#ffb23f', '#ffe14d', '#45d96a', '#48a7f5', '#9a6cf2']), s); }
+              else { var csh = co.c != null && BLOCK_COLORS[co.c] ? BLOCK_COLORS[co.c].shard : '#ffd95c'; for (var k = 0; k < 4; k++) addShard(cx, cy, csh, s); }
+              addSpark(cx, cy, '#fffbe6', s);
+              g[r][c] = null; damageBoss(s, DMG_BLOCK);
+              SND.play('brick');
+            }
             found = true;
             break;
           }
@@ -2755,8 +3682,6 @@
         s.shake = Math.min(1, s.shake + 0.06);
         if (!found) s.phase = 'idle';
       }
-
-      /* 탈출 통로(세로줄)를 위에서부터 뚫는다: 블록은 팡, 자갈 칸은 문으로 쏟아져 나간다 */
       function clearChuteCell(s, r, c) {
         var co = s.grid[r][c];
         if (!co) return;
@@ -2777,79 +3702,88 @@
         }
       }
 
-      /* ── pr8: 폭탄 탭 즉시 폭발 ─────────────────────────
-         (r0,c0) 폭탄을 중심으로 주변 3×3의 블록·폭탄을 모두 제거한다. 3×3 안에 다른 폭탄이 있으면
-         그 폭탄의 3×3도 연쇄로 터진다(자갈 칸은 그대로). */
-      function blastKeys(s, r0, c0) {
-        var g = s.grid, cols = s.st.cols, rows = s.st.rows;
-        var clear = {}, queue = [[r0, c0]], i, dr, dc;
-        clear[r0 * cols + c0] = 1;
-        for (i = 0; i < queue.length; i++) {
-          var kr = queue[i][0], kc = queue[i][1];
-          var kc0 = g[kr] && g[kr][kc];
-          if (!kc0 || kc0.t !== 'bomb') continue;        // 폭탄만 3×3을 넓힌다
-          for (dr = -1; dr <= 1; dr++) for (dc = -1; dc <= 1; dc++) {
-            var nr = kr + dr, nc = kc + dc;
-            if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) continue;
-            var q = g[nr][nc];
-            if (!q || q.t === 'peb') continue;           // 자갈 칸은 그대로
-            var key = nr * cols + nc;
-            if (!clear[key]) {
-              clear[key] = 1;
-              if (q.t === 'bomb') queue.push([nr, nc]);  // 연쇄 폭탄
-            }
-          }
+      /* ── pr9: 특수 블록 탭 즉시 발동 ─────────────────────────
+         · 폭탄: 주변 3×3  · 로켓: 가로/세로 줄 전체 관통  · 무지개 구슬: 가장 많은 색 전부
+         연쇄(폭탄·로켓이 다른 특수에 닿으면 그 특수도 터짐) 포함. 턴 1회 소모.
+         자갈 칸은 그대로, 돌은 폭발에 닿으면 부서지고, 자물쇠는 해제(보석 유지), 얼음은 한 겹씩 깨진다. */
+      function pickRainbowColor(s, skipR, skipC) {
+        var g = s.grid, cols = s.st.cols, rows = s.st.rows, cnt = [0, 0, 0, 0, 0, 0], r, c;
+        for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
+          if (r === skipR && c === skipC) continue;
+          var co = g[r][c];
+          if (co && co.c != null && co.c >= 0 && co.c < cnt.length) cnt[co.c]++;
         }
-        var keys = [];
-        for (var k in clear) keys.push(Number(k));
-        return keys;
+        var best = -1, bn = 0;
+        for (var i = 0; i < cnt.length; i++) if (cnt[i] > bn) { bn = cnt[i]; best = i; }
+        return best;
       }
 
-      function detonateBomb(r, c) {
+      function detonateSpecial(r, c) {
         if (!state || state.status !== 'playing' || state.phase !== 'idle') return false;
-        var s = state, g = s.grid, gx = s.geom;
+        var s = state, g = s.grid, gx = s.geom, cols = s.st.cols, rows = s.st.rows;
         var co = g[r] && g[r][c];
-        if (!co || co.t !== 'bomb') return false;
-        var keys = blastKeys(s, r, c);
-        var cx = gx.BX + c * gx.cell + gx.cell / 2, cy = BY + r * gx.cell + gx.cell / 2;
+        if (!isTapSpecial(co)) return false;
+        var hit = newHit();
         s.sel = null; s.idleT = 0; s.hint = null;
-        s.popBombAt = null; s.popBombColor = 0;
-        s.lastMove = { type: 'bomb', valid: true, from: [r, c], to: null, removed: 0, cascades: 0, bomb: true };
-        consumeMove();                                    // 턴 1회 소모 (제한 시간 스테이지는 시간만)
-        registerCombo();
-        s.chain = 1;                                      // 이번 폭발이 1연쇄, 이어지는 낙하 매치는 2연쇄부터
-        s.phase = 'popping';
-        s.anim = { kind: 'pop', t: 0, dur: ANIM_POP * 1.12, keys: keys };
-        addRing(cx, cy, '#ffb03a', gx.cell * 2.2, s);
-        addRing(cx, cy, '#fff0a0', gx.cell * 1.15, s);
-        addText(cx, clamp(cy - gx.cell * 0.55, BY + 14, H - 30), '펑!', '#ffd95c', 19, s);
-        for (var k = 0; k < 10; k++) addSpark(cx + rand(-gx.cell * 0.25, gx.cell * 0.25), cy + rand(-gx.cell * 0.25, gx.cell * 0.25), k % 2 ? '#ffd23f' : '#ff9d3c', s);
-        s.shake = Math.min(1, s.shake + 0.42);
-        SND.play('boom');
+        s.specialAt = null; s.popBombAt = null; s.popBombColor = 0;
+        var typ = co.t;
+        if (typ === 'rainbow') {
+          hit.clear[r * cols + c] = 1; hit.damage += DMG_RAINBOW;
+          var col = pickRainbowColor(s, r, c);
+          hit.rainbowColor = col;
+          hit.detonated[r * cols + c] = 1;
+          if (col >= 0) {
+            for (var rr = 0; rr < rows; rr++) for (var cc = 0; cc < cols; cc++) {
+              var q = g[rr][cc];
+              if (q && q.c === col && q.t !== 'peb' && !(rr === r && cc === c)) hitCell(s, hit, rr, cc, 'blast', null);
+            }
+          }
+          runDetonations(s, hit);
+          s.lastMove = { type: 'rainbow', valid: true, from: [r, c], to: null, removed: 0, cascades: 0, bomb: true };
+          consumeMove();
+          bumpCombo(s);
+          s.chain = 1;                                      // 이번 폭발이 1연쇄, 이어지는 낙하 매치는 2연쇄부터
+          beginPop(s, hit, null, 'rainbow');
+        } else {
+          hit.clear[r * cols + c] = 1; hit.damage += DMG_BLOCK;
+          enqueueSpecial(s, hit, r, c);
+          runDetonations(s, hit);
+          s.lastMove = { type: typ, valid: true, from: [r, c], to: null, removed: 0, cascades: 0, bomb: true };
+          consumeMove();
+          bumpCombo(s);
+          s.chain = 1;
+          beginPop(s, hit, null, typ);
+        }
         return true;
       }
 
-      /* pr8: 5초 무입력 힌트 대상 — 폭탄이 있으면 폭탄 1칸, 없으면 유효 스왑 2칸 (HINT_CYCLE 마다 번갈아) */
+      /* 5초 무입력 힌트 대상 — 특수 블록이 있으면 그 1칸(폭탄·로켓·무지개), 없으면 유효 스왑 2칸 (HINT_CYCLE 마다 번갈아) */
       function computeHint(s) {
-        var g = s.grid, cols = s.st.cols, rows = s.st.rows, r, c;
+        var g = s.grid, cols = s.st.cols, rows = s.st.rows;
         var idx = Math.max(0, Math.floor((s.idleT - HINT_IDLE) / HINT_CYCLE));
         var bombs = findBombCells(g, cols, rows);
-        if (bombs.length) return { kind: 'bomb', cells: [bombs[idx % bombs.length]] };
+        if (bombs.length) {
+          var bc = bombs[idx % bombs.length];
+          var bco = g[bc[0]] && g[bc[0]][bc[1]];
+          return { kind: bco ? bco.t : 'special', cells: [bc] };
+        }
         var vm = findValidMoves(g, cols, rows);
         if (!vm.length) return null;
         var mv = vm[idx % vm.length];
         return { kind: 'swap', cells: [[mv[0], mv[1]], [mv[2], mv[3]]] };
       }
 
-      /* ── 입력: 클릭(선택→교환 / 폭탄은 즉시 폭발) · 드래그/스와이프 ── */
+      /* ── 입력: 클릭(선택→교환 / 특수 블록은 즉시 발동) · 드래그/스와이프 ── */
       function handleTap(r, c) {
         if (!state || state.status !== 'playing' || state.phase !== 'idle') return false;
         state.idleT = 0; state.hint = null;
         var st = state.st;
         if (r < 0 || r >= st.rows || c < 0 || c >= st.cols) return false;
         var co = state.grid[r][c];
-        if (!co || co.c == null) return false;            // 자갈 칸은 선택 불가
-        if (co.t === 'bomb') return detonateBomb(r, c);   // pr8: 폭탄은 클릭·탭 한 번으로 즉시 3×3 폭발
+        if (!co || co.t === 'peb') return false;            // 자갈 칸은 선택 불가
+        if (co.t === 'stone') { addText(cellCx(r, c), cellCy(r) - st.cell * 0.5, '돌!', '#e6ecf5', 12, state); SND.play('swapbad'); return false; }
+        if (co.lock) { addText(cellCx(r, c), cellCy(r) - st.cell * 0.5, '잠김!', '#ffe27a', 12, state); SND.play('swapbad'); return false; }
+        if (isTapSpecial(co)) return detonateSpecial(r, c);  // 폭탄·로켓·무지개는 클릭·탭 한 번으로 즉시 발동
         if (!state.sel) {
           state.sel = [r, c];
           SND.play('ui');
@@ -2872,10 +3806,16 @@
       /* ── 승리 / 실패 전환 ──────────────────────── */
       /* 추적자 접근도: 블록·턴과 전혀 상관없이 오직 흐른 시간만으로 다가온다.
          (제한 시간 스테이지도 시간만의 함수 — Esc 일시정지 동안에는 elapsed가 멈춰 그대로 멈춘다) */
+      /* pr9: 위협 속도 — 게이지가 찰수록(진행도가 높을수록) 조금씩 빨라진다(최대 +THREAT_ACCEL) */
+      function threatRate(s) {
+        var prog = s.timeLimit ? clamp(1 - s.timeLeft / s.timeLimit, 0, 1) : clamp(s.threat, 0, 1);
+        return 1 + THREAT_ACCEL * prog;
+      }
+      /* 추적자 접근도: 블록·턴과 상관없이 시간에 따라 다가오되, 3콤보 이상 '위협 역전'이 게이지를 되민다 */
       function chaserTargetOf(s) {
         if (s.surge) return 1;
         if (s.timeLimit) return clamp(1 - s.timeLeft / s.timeLimit, 0, 1);
-        return s.timeToReach > 0 ? clamp(s.elapsed / s.timeToReach, 0, 1) : 0;
+        return clamp(s.threat, 0, 1);
       }
 
       function beginWin(s) {
@@ -2902,7 +3842,7 @@
         }
         s.best = storedBest;
         SND.play('win');
-        showBanner('다리가 활짝 열렸다! 공주 탈출!', 1.5, 'clear');
+        showBanner(s.boss ? '보스를 물리치고 다리가 활짝 열렸다! 공주 탈출!' : '다리가 활짝 열렸다! 공주 탈출!', 1.5, 'clear');
         updateHud();
       }
 
@@ -3008,15 +3948,47 @@
           drawPourPebbles(state);
           drawBottom(state, T);
           drawChaser(state, T);
+          drawTopHud(state, T);
           drawPrincessState(state, T);
           drawFx(state);
-          /* 추적자가 아주 가까우면 화면 가장자리가 붉게 물든다 */
-          if (state.status === 'playing' && state.chaserShown > 0.8) {
-            var ra = ((state.chaserShown - 0.8) / 0.2) * (0.2 + 0.1 * Math.sin(T * 9));
-            var rgx = ctx.createRadialGradient(W / 2, H / 2, 130, W / 2, H / 2, 430);
-            rgx.addColorStop(0, 'rgba(255,40,60,0)');
-            rgx.addColorStop(1, 'rgba(255,40,60,' + clamp(ra, 0, 0.45).toFixed(3) + ')');
-            ctx.fillStyle = rgx; ctx.fillRect(0, 0, W, H);
+          /* pr9: 위협 게이지가 높으면 화면 가장자리가 붉게 맥동(위험 펄스), 콤보 역전 피버는 금빛 테두리 */
+          if (state.status === 'playing') {
+            var th = state.timeLimit ? clamp(1 - state.timeLeft / state.timeLimit, 0, 1) : clamp(state.threat, 0, 1);
+            if (th > THREAT_PULSE) {
+              var pk = (th - THREAT_PULSE) / (1 - THREAT_PULSE);
+              var pulse = 0.5 + 0.5 * Math.sin(T * (6 + pk * 8));
+              var ra = pk * (0.10 + 0.16 * pulse);
+              var rgx = ctx.createRadialGradient(W / 2, H / 2, 150, W / 2, H / 2, 430);
+              rgx.addColorStop(0, 'rgba(255,40,60,0)');
+              rgx.addColorStop(1, 'rgba(255,40,60,' + clamp(ra, 0, 0.42).toFixed(3) + ')');
+              ctx.fillStyle = rgx; ctx.fillRect(0, 0, W, H);
+              ctx.save();
+              ctx.globalAlpha = 0.30 + 0.55 * pulse * pk;
+              ctx.strokeStyle = '#ff4a5e'; ctx.lineWidth = 4 + 3 * pulse;
+              ctx.shadowColor = '#ff4a5e'; ctx.shadowBlur = 16 * pulse * pk;
+              rr(ctx, 6, 6, W - 12, H - 12, 14); ctx.stroke();
+              ctx.restore();
+            }
+            if (state.fever > 0) {
+              var fk = clamp(state.fever, 0, 1);
+              var gg = ctx.createRadialGradient(W / 2, H / 2, 170, W / 2, H / 2, 430);
+              gg.addColorStop(0, 'rgba(255,220,80,0)');
+              gg.addColorStop(1, 'rgba(255,214,70,' + (0.30 * fk).toFixed(3) + ')');
+              ctx.fillStyle = gg; ctx.fillRect(0, 0, W, H);
+              ctx.save();
+              ctx.globalAlpha = Math.min(1, fk * 1.2); ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = 6;
+              ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 20 * fk;
+              rr(ctx, 6.5, 6.5, W - 13, H - 13, 14); ctx.stroke();
+              ctx.restore();
+              /* 네 모서리 반짝이 */
+              for (var ci = 0; ci < 4; ci++) {
+                var qx = ci % 2 ? W - 22 : 22, qy = ci < 2 ? 22 : H - 22;
+                var qs = 0.6 + 0.4 * Math.sin(T * 10 + ci * 1.6);
+                ctx.save(); ctx.globalAlpha = fk * (0.55 + 0.45 * qs);
+                drawStar(qx, qy, 9 * qs + 3, 3.6, '#fff3b0');
+                ctx.restore();
+              }
+            }
           }
         }
         ctx.restore();
@@ -3049,13 +4021,14 @@
           if (s.drainGlowT > 0) s.drainGlowT -= dt;
           if (s.pourGlowT > 0) s.pourGlowT -= dt;
           if (s.comboT > 0) { s.comboT -= dt; if (s.comboT <= 0) s.combo = 0; }
+          if (s.fever > 0) s.fever = Math.max(0, s.fever - dt);
           s.shake = Math.max(0, s.shake - dt * 2.8);
 
-          /* 폭탄 생성 등장 애니메이션 */
+          /* 특수 블록(폭탄·로켓·무지개)·돌 등장 애니메이션 */
           for (var r = 0; r < st.rows; r++) {
             for (var c = 0; c < st.cols; c++) {
               var cellObj = s.grid[r][c];
-              if (cellObj && cellObj.t === 'bomb') cellObj.born = Math.min(0.5, (cellObj.born || 0) + dt);
+              if (cellObj && (cellObj.t === 'bomb' || cellObj.t === 'rocket' || cellObj.t === 'rainbow' || cellObj.t === 'stone')) cellObj.born = Math.min(0.5, (cellObj.born || 0) + dt);
               else if (cellObj && cellObj.t === 'block' && cellObj.born > 0) cellObj.born = Math.max(0, cellObj.born - dt);
               else if (cellObj && cellObj.t === 'peb' && cellObj.ready) cellObj.born = Math.min(0.22, (cellObj.born || 0) + dt);
             }
@@ -3071,7 +4044,7 @@
               s.cleanupT -= dt;
               if (s.cleanupT <= 0) { s.cleanupT = 0.09; cleanupStep(s); }
             }
-            /* pr8: 5초 무입력 힌트 — 입력이 있을 때마다 idleT 가 0으로 돌아간다 */
+            /* 5초 무입력 힌트 — 입력이 있을 때마다 idleT 가 0으로 돌아간다 */
             if (s.phase === 'idle') {
               s.idleT += dt;
               if (s.idleT >= HINT_IDLE) {
@@ -3080,27 +4053,61 @@
               } else if (s.hint) { s.hint = null; }
             } else { s.idleT = 0; s.hint = null; }
             advanceAnim(s, dt);
-            /* 다리 밑 자갈이 모두 빠져나갔고 흘러내리던 자갈도 다 앉았으면 탈출 시작 */
-            if (s.status === 'playing' && s.pitLeft <= 0 && s.pourPending <= 0 && s.phase === 'idle' && !s.anim) beginWin(s);
+            /* 다리 밑 자갈이 모두 빠져나갔고 흘러내리던 자갈도 다 앉았으면 탈출 시작.
+               보스전은 보스 격파가 먼저 — 자갈이 먼저 다 빠진 경우엔 남은 보스를 마지막 일격으로 마무리한다(막힘 방지) */
+            if (s.status === 'playing' && s.pitLeft <= 0 && s.pourPending <= 0 && s.phase === 'idle' && !s.anim) {
+              if (s.boss && !s.boss.ko) damageBoss(s, s.boss.hp);
+              if (!s.boss || s.boss.ko) beginWin(s);
+            }
           }
 
           if (s.status === 'playing') {
-            if (s.timeLimit && !s.surge) {
-              s.timeLeft = Math.max(0, s.timeLeft - dt);
-              if (s.timeLeft <= 0) {
-                s.surge = true; s.surgeT = 0;
-                showBanner('시간이 다 됐다!', 1.4, 'bad');
-                SND.play('alert');
-                updateHud();
-              } else {
+            /* pr9: 위협 게이지 — 진행도가 높을수록 빨라진다(가속). 콤보 역전이 게이지를 되민다 */
+            if (s.timeLimit) {
+              if (!s.surge) {
+                s.timeLeft = Math.max(0, s.timeLeft - dt * threatRate(s));
+                s.threat = clamp(1 - s.timeLeft / s.timeLimit, 0, 1);
+                if (s.timeLeft <= 0) {
+                  s.surge = true; s.surgeT = 0;
+                  showBanner('시간이 다 됐다!', 1.4, 'bad');
+                  SND.play('alert');
+                }
                 s.hudT -= dt;
                 if (s.hudT <= 0) { s.hudT = 0.15; updateHud(); }
               }
+            } else if (!s.surge && s.timeToReach > 0) {
+              s.threat = Math.min(1, s.threat + dt * threatRate(s) / s.timeToReach);
+              if (s.threat >= 1) {
+                s.surge = true; s.surgeT = 0;
+                showBanner('으악! ' + st.chaserName + '가 다 왔다!', 1.4, 'bad');
+                SND.play('alert');
+              }
             }
-            if (!s.surge && !s.timeLimit && s.timeToReach > 0 && s.elapsed >= s.timeToReach) {
-              s.surge = true; s.surgeT = 0;
-              showBanner('으악! ' + st.chaserName + '가 다 왔다!', 1.4, 'bad');
-              SND.play('alert');
+            if (!s.surge) {
+              var thNow = s.timeLimit ? clamp(1 - s.timeLeft / s.timeLimit, 0, 1) : s.threat;
+              /* 위험 경보음 — 게이지가 높을 때만 살짝 */
+              if (thNow > THREAT_PULSE) {
+                s.alarmT -= dt;
+                if (s.alarmT <= 0) { SND.play('alert'); s.alarmT = Math.max(1.8, 4.6 - 3.2 * thNow); }
+              } else s.alarmT = 0.6;
+              /* 보스 공격 타이머 (애니메이션 중이면 잠깐 대기) */
+              if (s.boss && !s.boss.ko) {
+                s.boss.atkCd -= dt;
+                if (s.boss.atkCd <= 0) {
+                  if (s.phase === 'idle' && !s.anim) bossAttack(s);
+                  else s.boss.atkCd = 0.08;
+                }
+              }
+            }
+            if (s.boss) {
+              if (s.boss.anim > 0) s.boss.anim = Math.max(0, s.boss.anim - dt * 2.2);
+              if (s.boss.hitFlash > 0) s.boss.hitFlash = Math.max(0, s.boss.hitFlash - dt * 4);
+              if (s.boss.ko) {
+                s.boss.koT += dt;
+                if (s.boss.koT < 0.75 && Math.random() < dt * 24) {
+                  s.fx.push({ type: 'shard', x: rand(26, 404), y: rand(14, 44), vx: rand(-160, 160), vy: rand(-180, 40), life: 0, max: rand(0.4, 0.8), col: pick(['#ffd23f', '#ff7a6a', '#fff2a0']), size: rand(5, 9), rot: rand(0, TAU), vr: rand(-8, 8), grav: 480 });
+                }
+              }
             }
             if (s.surge && s.drainGlowT <= 0 && s.pourGlowT <= 0 && s.pourPending <= 0) {
               s.surgeT += dt;
@@ -3108,7 +4115,7 @@
             }
             if (s.status === 'playing') {
               var tgt = chaserTargetOf(s);
-              /* 시간으로만 다가온다: 일정 거리(3.5%)마다 한 번씩 통통 — 턴 때문에 점프하지 않는다 */
+              /* 일정 거리(3.5%)마다 한 번씩 통통 — 역전으로 게이지가 줄면 뒤로 물러난다 */
               if (tgt > s.chaserTarget) {
                 s.chaserStepAcc += (tgt - s.chaserTarget);
                 if (s.chaserStepAcc >= 0.035) { s.chaserStepAcc = 0; s.chaserHop = 1; }
@@ -3171,12 +4178,18 @@
         state: function () {
           if (!state) return null;
           var g = state.geom, st = state.st;
-          var board = [];
+          var board = [], iceCells = [], lockCells = [], stoneCells = [], specials = [];
           for (var r = 0; r < st.rows; r++) {
             var row = [];
             for (var c = 0; c < st.cols; c++) {
               var co = state.grid[r][c];
-              row.push(co ? { t: co.t, c: co.c == null ? -1 : co.c } : null);
+              if (co) {
+                row.push({ t: co.t, c: co.c == null ? -1 : co.c, ice: co.ice || 0, lock: !!co.lock, dir: co.dir || null });
+                if (co.ice > 0) iceCells.push([r, c, co.ice]);
+                if (co.lock) lockCells.push([r, c]);
+                if (co.t === 'stone') stoneCells.push([r, c]);
+                if (co.t === 'bomb' || co.t === 'rocket' || co.t === 'rainbow') specials.push({ t: co.t, r: r, c: c, dir: co.dir || null });
+              } else row.push(null);
             }
             board.push(row);
           }
@@ -3188,8 +4201,13 @@
             if (q2 && q2.t === 'peb') pebCells++;
             else if (q2) blockCells++;
           }
-          var minPitTop = state.pileTopShown;
           var pourNow = state.pour.length;
+          var th = state.timeLimit ? clamp(1 - state.timeLeft / state.timeLimit, 0, 1) : clamp(state.threat, 0, 1);
+          var bossOut = null;
+          if (state.boss) {
+            bossOut = { name: state.boss.name, kind: state.boss.kind, hp: state.boss.hp, maxHp: state.boss.maxHp, ko: state.boss.ko, koT: +state.boss.koT.toFixed(2),
+              atkCd: +state.boss.atkCd.toFixed(2), atkEvery: state.boss.atkEvery, attackCount: state.boss.attackCount, pattern: state.boss.pattern, anim: +state.boss.anim.toFixed(2) };
+          }
           return {
             stage: state.stageIdx, stageNo: state.stageIdx + 1, stageName: st.name, hint: st.hint,
             shape: st.shape, chaser: st.chaser, chaserName: st.chaserName, colors: st.colors,
@@ -3198,14 +4216,20 @@
             chain: state.chain, shuffleCount: state.shuffleCount, badSwaps: state.badSwaps,
             lastMove: state.lastMove, lineCells: lines.keys.length, lineRuns: lines.runs.length, validMoves: vm.length,
             hasAnyMove: vm.length > 0 || findBombCells(state.grid, st.cols, st.rows).length > 0,
-            validMoveList: vm.slice(0, 40),
+            validMoveList: vm.slice(0, 60),
             movesLeft: state.movesLeft, movesMax: state.movesMax,
-            timeLimit: state.timeLimit, timeLeft: state.timeLeft,
+            timeLimit: state.timeLimit, timeLeft: +state.timeLeft.toFixed(2),
             goal: state.goal, drained: state.drained, poured: state.poured, pitLeft: state.pitLeft, pourPending: state.pourPending,
             pebblesAlive: state.pitLeft, pebblesPouring: pourNow, pebblesTotal: state.goal, pebCells: pebCells, blockCells: blockCells,
-            minPitTop: +minPitTop.toFixed(1), pileTop: +state.pileTopShown.toFixed(1), pileTarget: +state.pileTargetY.toFixed(1), pileBottom: PILE_BOTTOM,
+            minPitTop: +state.pileTopShown.toFixed(1), pileTop: +state.pileTopShown.toFixed(1), pileTarget: +state.pileTargetY.toFixed(1), pileBottom: PILE_BOTTOM,
             princessX: state.princessX, princessY: +state.princessY.toFixed(1), stepT: +state.stepT.toFixed(2),
             elapsed: +state.elapsed.toFixed(2), timeToReach: state.timeToReach, bridgeOpen: +state.doorOpen.toFixed(3),
+            threat: +th.toFixed(4), threatRate: +threatRate(state).toFixed(3), threatPulse: THREAT_PULSE,
+            combo: state.combo, comboT: +state.comboT.toFixed(2), comboBest: state.comboBest, reversals: state.reversals, reversalTotal: +state.reversalTotal.toFixed(4), fever: +state.fever.toFixed(2),
+            boss: bossOut, totalDamage: +state.totalDamage.toFixed(1),
+            lastHit: state.lastHit ? { cleared: state.lastHit.cleared, iceCracked: state.lastHit.iceCracked, unlocked: state.lastHit.unlocked, stones: state.lastHit.stones, damage: state.lastHit.damage, specials: state.lastHit.specials, rainbowColor: state.lastHit.rainbowColor } : null,
+            iceCells: iceCells, lockCells: lockCells, stoneCells: stoneCells, specials: specials,
+            bombs: findBombCells(state.grid, st.cols, st.rows),
             surge: state.surge, surgeT: +state.surgeT.toFixed(2),
             chaserShown: +state.chaserShown.toFixed(3), chaserTarget: +state.chaserTarget.toFixed(3),
             doorOpen: +state.doorOpen.toFixed(3), doorPct: Math.round(clamp(state.drained / state.goal, 0, 1) * 100),
@@ -3213,19 +4237,17 @@
             winPhase: state.status === 'win' ? (state.winT < WIN_DOOR_T ? 'door-opening' : state.winT < WIN_HOP_START ? 'door-open' : state.winT < WIN_HOP_END ? 'hop' : state.winT < WIN_SLIDE_END ? 'slide' : state.winT < WIN_ENTER_END ? 'enter' : 'inside') : state.status,
             best: storedBest, newRecord: !!state.newRecord,
             cols: st.cols, rows: st.rows, cell: g.cell, BX: g.BX, BY: BY, BB: g.BB, BW: g.BW,
-            openCols: [], drainCols: [],
             board: board,
             overlay: overlay.classList.contains('show'),
             ovTitle: ovTitle.textContent, ovSub: ovSub.textContent, ovBig: ovBig.textContent,
             primaryText: btnPrimary.textContent, secondaryText: btnSecondary.textContent,
             banner: bannerEl.textContent, bannerShown: bannerEl.classList.contains('show'),
             idleT: +state.idleT.toFixed(2),
-            hint: state.hint ? { kind: state.hint.kind, cells: state.hint.cells.map(function (q) { return q.slice(); }) } : null,
-            bombs: findBombCells(state.grid, st.cols, st.rows)
+            hint: state.hint ? { kind: state.hint.kind, cells: state.hint.cells.map(function (q) { return q.slice(); }) } : null
           };
         },
         tapCell: function (r, c) { return handleTap(r, c); },
-        detonate: function (r, c) { return detonateBomb(r, c); },
+        detonate: function (r, c) { return detonateSpecial(r, c); },
         swapCells: function (r1, c1, r2, c2) { return trySwap(r1, c1, r2, c2); },
         validMoves: function () { return state ? findValidMoves(state.grid, state.st.cols, state.st.rows) : []; },
         scanLines: function () { return state ? scanLines(state.grid, state.st.cols, state.st.rows) : null; },
@@ -3236,14 +4258,37 @@
           for (var r = 0; r < st.rows; r++) for (var c = 0; c < st.cols; c++) {
             var v = rowsArr[r] && rowsArr[r][c];
             if (v == null) state.grid[r][c] = null;
-            else if (typeof v === 'object') state.grid[r][c] = { t: v.t || 'block', c: v.c, born: 0 };
-            else state.grid[r][c] = { t: 'block', c: v, born: 0 };
+            else if (typeof v === 'object') {
+              var o = { t: v.t || 'block', c: v.c == null ? null : v.c, born: 0 };
+              if (v.ice) o.ice = v.ice;
+              if (v.lock) o.lock = true;
+              if (v.dir) o.dir = v.dir;
+              if (o.t === 'peb') { o.c = null; o.n = v.n != null ? v.n : 9; o.tones = v.tones || [0, 1, 2, 3, 4, 0, 1, 2, 3]; o.landed = 0; o.ready = true; o.ts = 0; }
+              state.grid[r][c] = o;
+            } else state.grid[r][c] = { t: 'block', c: v, born: 0 };
           }
           state.sel = null; state.anim = null; state.phase = 'idle'; state.chain = 0;
         },
         checkBoard: function () { if (state && state.status === 'playing' && state.phase === 'idle') endTurn(state); },
         setMoves: function (n) { if (state && !state.timeLimit) { state.movesLeft = Math.max(0, n | 0); updateHud(); } },
-        skipTime: function (sec) { if (state) { if (state.timeLimit) state.timeLeft = Math.max(0, state.timeLeft - sec); else state.elapsed += sec; } },
+        skipTime: function (sec) {
+          if (!state) return;
+          if (state.timeLimit) { state.timeLeft = Math.max(0, state.timeLeft - sec); state.threat = clamp(1 - state.timeLeft / state.timeLimit, 0, 1); }
+          else {
+            var rem = sec, h = 0.05;
+            while (rem > 0) { var dd = Math.min(h, rem); state.threat = Math.min(1, state.threat + dd * threatRate(state) / state.timeToReach); rem -= dd; }
+            state.elapsed += sec;
+          }
+        },
+        setThreat: function (v) {
+          if (!state) return;
+          v = clamp(v, 0, 1);
+          if (state.timeLimit) state.timeLeft = state.timeLimit * (1 - v);
+          else state.threat = v;
+        },
+        damageBoss: function (n) { if (state) damageBoss(state, n); return state && state.boss ? state.boss.hp : null; },
+        forceBossAttack: function () { if (state) bossAttack(state); return state && state.boss ? { attackCount: state.boss.attackCount, atkCd: state.boss.atkCd } : null; },
+        debugCombo: function (n) { if (!state) return null; for (var i = 0; i < (n || 1); i++) bumpCombo(state); return { combo: state.combo, threat: state.threat, reversals: state.reversals }; },
         cellCenter: function (r, c) {
           var g = state.geom;
           return { x: g.BX + c * g.cell + g.cell / 2, y: BY + r * g.cell + g.cell / 2 };
