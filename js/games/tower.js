@@ -2471,7 +2471,23 @@
           '.td-root .td-shop-btn.on:hover{border-color:#067a4c !important;filter:brightness(1.03) !important}' +
           '.td-root .td-shop-btn.on .ts-name{color:#064e33 !important}' +
           '.td-root .td-shop-btn.on .ts-cost{color:#7a3500 !important}' +
-          '.td-root .td-shop-btn.on:active{box-shadow:0 0 0 2px rgba(255,255,255,.95),0 0 0 4px #0b9a5f,0 2px 0 #05663f !important}';
+          '.td-root .td-shop-btn.on:active{box-shadow:0 0 0 2px rgba(255,255,255,.95),0 0 0 4px #0b9a5f,0 2px 0 #05663f !important}' +
+          /* ── td7 (2026-12-26): 전체화면 레이아웃 튐 수정 — 하단 안내/선택 바 높이 34px 고정 ──
+             유닛을 새로 선택하면 선택 패널(#td-sel)이 뜨면서 하단 바가 26→49px 로 커져
+             전체화면 fsFit 이 전장을 47px 줄였다가, 선택을 풀면 도로 늘리던 문제.
+             안내·선택·업그레이드 어느 상태든 한 줄 34px 고정(넘치면 말줄임 …)으로 막는다. */
+          '@media (min-width:860px){' +
+            'body.in-game #game-view .td-footer{height:34px !important;min-height:34px !important;max-height:34px !important;box-sizing:border-box !important;align-items:center !important;justify-content:stretch !important;overflow:hidden !important}' +
+            'body.in-game #game-view .td-footer .td-hint{height:34px !important;min-height:34px !important;max-height:34px !important;box-sizing:border-box !important;line-height:32px !important;padding:0 10px !important;margin:0 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
+            'body.in-game #game-view .td-footer .td-sel{height:34px !important;min-height:34px !important;max-height:34px !important;box-sizing:border-box !important;padding:2px 10px !important;gap:8px !important;flex-wrap:nowrap !important;align-items:center !important;overflow:hidden !important}' +
+            'body.in-game #game-view .td-footer .td-sel-info{flex-wrap:nowrap !important;min-width:0 !important;flex:1 1 auto !important;overflow:hidden !important;gap:6px !important}' +
+            'body.in-game #game-view .td-footer .td-sel-name{font-size:13px !important;line-height:1.3 !important;white-space:nowrap !important;flex:0 0 auto !important}' +
+            'body.in-game #game-view .td-footer .td-sel-lv{flex:0 0 auto !important;font-size:11px !important;line-height:1.25 !important;padding:1px 7px !important}' +
+            'body.in-game #game-view .td-footer .td-sel-stats{flex:1 1 auto !important;flex-basis:auto !important;min-width:0 !important;font-size:12px !important;line-height:1.3 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}' +
+            'body.in-game #game-view .td-footer .td-sel-actions{flex:0 0 auto !important;flex-wrap:nowrap !important;margin-left:auto !important;gap:6px !important}' +
+            'body.in-game #game-view .td-footer .td-sel-actions .btn{height:24px !important;min-height:24px !important;max-height:24px !important;padding:0 10px !important;font-size:12px !important;line-height:1.2 !important;box-sizing:border-box !important;white-space:nowrap !important}' +
+            'body.in-game #game-view .td-footer .td-sel-actions #td-upgrade.btn{height:24px !important;min-height:24px !important;max-height:24px !important;padding:0 10px !important;font-size:12px !important}' +
+          '}';
         document.head.appendChild(bstyle);
       }
       var shopHtml = '';
