@@ -158,6 +158,48 @@
         '<path d="M60 60 L40 56 L34 54 L34 64 L42 63 Z" fill="rgba(255,170,70,.85)"/>' +
         '<circle cx="178" cy="67" r="4" fill="#8fe6ff"/>' +
       '</svg>',
+    steelranger:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="srSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#203a6e"/><stop offset=".55" stop-color="#ff8a4a"/><stop offset="1" stop-color="#ffe0a0"/></linearGradient>' +
+          '<linearGradient id="srGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5bb650"/><stop offset="1" stop-color="#1f5527"/></linearGradient>' +
+        '</defs>' +
+        '<rect x="0" y="0" width="240" height="140" fill="url(#srSky)"/>' +
+        '<circle cx="196" cy="38" r="17" fill="#fff3ac"/>' +
+        '<circle cx="196" cy="38" r="29" fill="rgba(255,210,120,.35)"/>' +
+        '<path d="M0 92 Q30 70 60 84 T120 82 T180 78 T240 86 V140 H0 Z" fill="#3f8a66"/>' +
+        '<path d="M0 104 Q40 88 84 98 T160 96 T240 100 V140 H0 Z" fill="#256b43"/>' +
+        '<rect x="0" y="118" width="240" height="22" fill="url(#srGround)"/>' +
+        '<rect x="0" y="118" width="240" height="3.5" fill="#b0e684"/>' +
+        '<g fill="#1d5a38"><ellipse cx="26" cy="70" rx="20" ry="16"/><ellipse cx="44" cy="76" rx="14" ry="11"/><ellipse cx="10" cy="78" rx="13" ry="10"/></g>' +
+        '<rect x="22" y="84" width="7" height="36" rx="3.5" fill="#3b2c1c"/>' +
+        '<g class="a-bob">' +
+          '<path d="M76 118 C72 108 72 96 78 88 C82 82 90 82 93 88 C96 96 96 108 92 118 Z" fill="#1d3058"/>' +
+          '<rect x="78" y="92" width="12" height="14" rx="4" fill="#27878a"/>' +
+          '<rect x="76" y="108" width="16" height="5" rx="2.5" fill="#141c30"/>' +
+          '<circle cx="86" cy="78" r="9.6" fill="#f2c79a"/>' +
+          '<path d="M77 76 A9.5 9.5 0 0 1 95 76 L95 70 Q86 62 77 70 Z" fill="#232838"/>' +
+          '<path d="M78 74 Q86 70 94 74" fill="none" stroke="#ff3b4a" stroke-width="3.6" stroke-linecap="round"/>' +
+          '<path d="M78 76 C66 70 56 78 44 70 C54 82 66 80 78 84 Z" fill="#ff3b4a" class="a-flap"/>' +
+          '<path d="M80 104 L80 118 M88 104 L90 118" stroke="#27406e" stroke-width="7" stroke-linecap="round" fill="none"/>' +
+          '<rect x="82" y="92" width="34" height="8" rx="4" fill="#161c28"/>' +
+          '<rect x="106" y="90" width="8" height="6" rx="2.5" fill="#ffd45a"/>' +
+          '<path d="M116 94 L136 90 L136 98 Z" fill="#ffe27a" class="a-zoom"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<path d="M164 118 C160 106 162 94 170 90 C176 88 182 90 184 96 C186 106 184 112 182 118 Z" fill="#9a2f38"/>' +
+          '<circle cx="173" cy="84" r="8.6" fill="#f2c79a"/>' +
+          '<path d="M164 82 A8.6 8.6 0 0 1 182 82 L182 78 Q173 70 164 78 Z" fill="#5a1a22"/>' +
+          '<rect x="150" y="96" width="16" height="6" rx="3" fill="#1c2230"/>' +
+        '</g>' +
+        '<g class="a-pulse">' +
+          '<circle cx="196" cy="86" r="16" fill="rgba(255,200,90,.55)"/>' +
+          '<path d="M190 86 l6 -9 l6 9 l-6 9 z" fill="#fff3b0"/>' +
+        '</g>' +
+        '<rect x="120" y="104" width="22" height="22" rx="4" fill="#d39a54" stroke="#7a4a22" stroke-width="2.5"/>' +
+        '<path d="M122 106 L140 124 M140 106 L122 124" stroke="#9a642e" stroke-width="2.5"/>' +
+        '<g fill="#ffe27a" class="a-dash"><rect x="142" y="112" width="12" height="3.6" rx="1.8"/><rect x="152" y="116" width="12" height="3.6" rx="1.8"/></g>' +
+      '</svg>',
     shooter:
       '<svg viewBox="0 0 240 140" aria-hidden="true">' +
         '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
@@ -1723,7 +1765,7 @@
 
   /* ── 홈 장르별 분류 (33종 · 5개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
-    { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'desertprince', 'maze', 'crowd', 'shooter', 'defender', 'canyonhawk'] },
+    { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'desertprince', 'maze', 'crowd', 'shooter', 'defender', 'canyonhawk', 'steelranger'] },
     { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['freekick', 'homerun', 'pitching', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
     { id: 'board', label: '♟️ 보드 · 카드', tab: '♟️ 보드·카드', ids: ['janggi', 'omok', 'matgo', 'onecard'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'merge', 'tetris' ] },
