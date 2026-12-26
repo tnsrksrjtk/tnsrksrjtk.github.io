@@ -2767,10 +2767,10 @@
       function addRing(x, y, col, size, s) {
         s.fx.push({ type: 'ring', x: x, y: y, life: 0, max: 0.4, col: col, size: size });
       }
-      function addText(x, y, text, col, size, s) {
+      function addText(x, y, text, col, size, s, dur) {
         var half = (String(text).length * size * 0.62) / 2 + 6;
         x = clamp(x, Math.min(half, W / 2), Math.max(W - half, W / 2));
-        s.fx.push({ type: 'text', x: x, y: clamp(y, 24, H - 24), life: 0, max: 0.95, text: text, col: col, size: size, vy: -46 });
+        s.fx.push({ type: 'text', x: x, y: clamp(y, 24, H - 24), life: 0, max: dur || 0.95, text: text, col: col, size: size, vy: -46 });
       }
       function addConfetti(s, n) {
         var cols = ['#ffd23f', '#ff7aa8', '#6fd0ff', '#8fe08a', '#c59bff', '#ffa25c'];
@@ -2964,10 +2964,10 @@
             s.reversalTotal += before - s.threat;
           }
           s.reversals++;
-          s.fever = 1.0;
+          s.fever = 1.7;
           s.shake = Math.min(1, s.shake + 0.30);
-          addText(W / 2, BY + 48, 'COMBO ×' + s.combo + '!', s.combo >= 5 ? '#ff8a4a' : '#ffb23f', 25, s);
-          addText(W / 2, BY + 74, '위협 역전!', '#8fe8ff', 14, s);
+          addText(W / 2, BY + 48, 'COMBO ×' + s.combo + '!', s.combo >= 5 ? '#ff8a4a' : '#ffb23f', 25, s, 1.3);
+          addText(W / 2, BY + 74, '위협 역전!', '#8fe8ff', 14, s, 1.3);
           addRing(W / 2, BY + 48, '#ffe27a', s.geom.BW * 0.42, s);
           SND.play('pickup');
         }
