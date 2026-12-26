@@ -135,6 +135,30 @@
   ];
 
   /* ═══════════════════════════════════════════════════════════════
+     지형 구역 (스테이지별) — 다리 위(bridge) · 산속(mountain) · 지하 벙커(cave)
+     [종류, 시작 x, 끝 x] — 보스 아레나(arenaTrigger=length-1130) 앞에서 끝난다.
+     스테이지 1~3에서 세 지형을 모두 보여 주고, 4~15는 조합을 바꿔가며 이어진다.
+     ═══════════════════════════════════════════════════════════════ */
+  var ZONE_NAMES = { bridge: '다리 위', mountain: '산속 협곡', cave: '지하 벙커' };
+  var STAGE_ZONES = {
+    1:  [['mountain', 820, 1370], ['bridge', 1410, 1950], ['cave', 1990, 2485]],
+    2:  [['bridge', 820, 1370], ['cave', 1410, 1960], ['mountain', 2000, 2615]],
+    3:  [['cave', 820, 1390], ['mountain', 1430, 2090], ['bridge', 2130, 2745]],
+    4:  [['mountain', 820, 1480], ['bridge', 1520, 2180], ['cave', 2220, 2875]],
+    5:  [['bridge', 820, 1510], ['cave', 1550, 2250], ['mountain', 2290, 3005]],
+    6:  [['cave', 820, 1560], ['mountain', 1600, 2320], ['bridge', 2360, 3135]],
+    7:  [['bridge', 820, 1590], ['mountain', 1630, 2400], ['cave', 2440, 3265]],
+    8:  [['mountain', 820, 1630], ['cave', 1670, 2440], ['bridge', 2480, 3395]],
+    9:  [['bridge', 820, 1650], ['cave', 1690, 2460], ['mountain', 2500, 3525]],
+    10: [['cave', 820, 1650], ['bridge', 1690, 2460], ['mountain', 2500, 3200], ['cave', 3240, 3655]],
+    11: [['mountain', 820, 1660], ['cave', 1700, 2480], ['bridge', 2520, 3340], ['mountain', 3380, 3785]],
+    12: [['bridge', 820, 1680], ['mountain', 1720, 2500], ['cave', 2540, 3360], ['bridge', 3400, 3915]],
+    13: [['cave', 820, 1690], ['bridge', 1730, 2510], ['mountain', 2550, 3380], ['cave', 3420, 4045]],
+    14: [['mountain', 820, 1700], ['bridge', 1740, 2520], ['cave', 2560, 3400], ['bridge', 3440, 4175]],
+    15: [['cave', 820, 1700], ['mountain', 1740, 2520], ['bridge', 2560, 3400], ['cave', 3440, 4305]]
+  };
+
+  /* ═══════════════════════════════════════════════════════════════
      무기 4종 — 기본 소총 → 헤비 머신건(H) → 샷건(S) → 플라즈마(L)
      ═══════════════════════════════════════════════════════════════ */
   var WEAPONS = [
@@ -384,7 +408,7 @@
     t: 0, time: 0, score: 0, kills: 0, powRescued: 0, cratesBroken: 0,
     camX: 0, stageLen: 4000, groundY: 600, stage: null, pal: null, stageName: '',
     player: null, enemies: [], ebullets: [], bullets: [], grenades: [], explosions: [], pickups: [], crates: [],
-    platforms: [], solids: [], particles: [], texts: [], freed: [], waves: [], waveIdx: 0, pendingSpawns: [],
+    platforms: [], solids: [], particles: [], texts: [], freed: [], waves: [], waveIdx: 0, pendingSpawns: [], zones: [],
     boss: null, bossActive: false, bossDefeated: false, bossWarn: 0, arenaLock: false, arenaTrigger: 0,
     result: null, resultShown: false, banner: null, shake: 0, hurtFlash: 0, flashA: 0,
     spawnedCount: 0, totalToSpawn: 0, enemySeq: 0, crateSeq: 0, pickSeq: 0,
@@ -394,6 +418,15 @@
 
   function prog() { return G.save.byDiff[G.diff]; }
   function persist() { try { Arcade.storage.set(SAVE_KEY, G.save); } catch (e) {} }
+  /* ── 지형 구역 조회 (다리 위 · 산속 · 지하 벙커) ── */
+  function zoneAt(wx) {
+    var zs = G.zones || [];
+    for (var i = 0; i < zs.length; i++) if (wx >= zs[i].x0 && wx < zs[i].x1) return zs[i];
+    return null;
+  }
+  /* 지하 벙커 천장(슬래브 아래끝)의 화면 y — 상단 HUD 슬립 바로 아래 (구간 밖은 0) */
+  function caveCeilH() { return clamp(Math.round(VIEW.H * 0.085), 34, 62); }
+  function undergroundCeilAt(wx) { var z = zoneAt(wx); return (z && z.type === 'cave') ? caveCeilH() : 0; }
   function addScore(base) { G.score += base * DIFFS[G.diff].scoreMul; }
   function addText(x, y, text, col, big) {
     G.texts.push({ x: x, y: y, vy: -58, life: 0.95, max: 0.95, text: text, col: col || '#fff', big: !!big });
@@ -485,11 +518,13 @@
     }
     /* 배경 소품 위치 */
     for (var d = 0; d < 26; d++) decoBg.push({ x: Math.round(rng() * (length + 400)), s: 0.7 + rng() * 0.7, k: Math.floor(rng() * 4) });
+    /* 지형 구역 (스테이지별 고정) */
+    var zones = (STAGE_ZONES[n] || []).map(function (z) { return { type: z[0], x0: z[1], x1: z[2] }; });
 
     var total = 0;
     for (var w2 = 0; w2 < waves.length; w2++) total += waves[w2].units.length;
 
-    return { st: st, length: length, arenaTrigger: arenaTrigger, groundY: gy, platforms: platforms, solids: solids, crates: crates, waves: waves, total: total, deco: decoBg };
+    return { st: st, length: length, arenaTrigger: arenaTrigger, groundY: gy, platforms: platforms, solids: solids, crates: crates, waves: waves, total: total, deco: decoBg, zones: zones };
   }
 
   function wavePool(n) {
@@ -537,6 +572,7 @@
     G.solids = G.stage.solids;
     G.crates = G.stage.crates;
     G.waves = G.stage.waves;
+    G.zones = G.stage.zones || [];
     G.totalToSpawn = G.stage.total;
     G.waveIdx = 0; G.spawnedCount = 0;
     G.enemies.length = 0; G.ebullets.length = 0; G.bullets.length = 0; G.grenades.length = 0;
@@ -546,7 +582,7 @@
     G.enemySeq = 0; G.crateSeq = 0; G.pickSeq = 0;
     G.time = 0; G.kills = 0; G.powRescued = 0; G.cratesBroken = 0;
     if (!keepScore) G.score = 0;
-    G.camX = 0; G.shake = 0; G.hurtFlash = 0; G.flashA = 0.6;
+    G.camX = 0; G.shake = 0; G.hurtFlash = 0; G.flashA = 0.6; G.zoneCur = '';
     G.result = null; G.resultShown = false; G.clearT = 0; G.overT = 0;
     G.banner = { t: 'stage', text: 'STAGE ' + n, sub: G.stage.st.name + ' · ' + G.stage.st.tname, life: 1.8 };
     G.player = blankPlayer();
@@ -563,7 +599,7 @@
     G.boss = null; G.bossActive = false; G.arenaLock = false;
     G.enemies.length = 0; G.ebullets.length = 0; G.bullets.length = 0; G.grenades.length = 0;
     G.explosions.length = 0; G.pickups.length = 0; G.particles.length = 0; G.texts.length = 0; G.freed.length = 0;
-    G.platforms = []; G.solids = []; G.crates = []; G.waves = [];
+    G.platforms = []; G.solids = []; G.crates = []; G.waves = []; G.zones = []; G.zoneCur = '';
     G.pal = STAGES[0].pal; G.stage = null; G.stageName = STAGES[0].name;
     G.groundY = VIEW.H - groundOffset();
     G.player = null;
@@ -693,6 +729,8 @@
       e.baseY = o.y != null ? o.y : (type === 'bomber' ? G.groundY - 335 : type === 'heli' ? G.groundY - 250 : G.groundY - 230);
       /* 짧은 화면에서도 HUD 스트립 아래로 유지 */
       e.baseY = clamp(e.baseY, 74 + def.h / 2, Math.max(74 + def.h / 2, G.groundY - def.h / 2 - 8));
+      /* 지하 벙커 구간이면 천장 아래로 */
+      if (undergroundCeilAt(e.x)) e.baseY = Math.max(e.baseY, caveCeilH() + def.h / 2 + 12);
       e.y = e.baseY;
       e.dir = -1;
     } else {
@@ -1368,6 +1406,12 @@
     } else {
       p.onGround = false;
     }
+    /* 지하 벙커: 천장 슬래브에 머리가 끼지 않게 막아 준다 */
+    var uceil = undergroundCeilAt(p.x);
+    if (uceil > 0) {
+      var topLim = uceil + playerH(p);
+      if (p.y < topLim) { p.y = topLim; if (p.vy < 0) p.vy = 0; }
+    }
   }
 
   /* ═══════════════════════════════════════════════════════════════
@@ -1618,6 +1662,14 @@
     /* 카메라 */
     if (G.arenaLock) { G.camX = G.stageLen - W; }
     else if (p) { G.camX = clamp(p.x - W * 0.36, 0, G.stageLen - W); }
+    /* 지형 구역 진입 배너 (다리 위 · 산속 · 지하 벙커) */
+    if (p) {
+      var znow = zoneAt(p.x), zt = znow ? znow.type : '';
+      if (zt !== G.zoneCur) {
+        if (zt && !G.boss) G.banner = { t: 'zone', text: ZONE_NAMES[zt], sub: '지형 구역', life: 1.25 };
+        G.zoneCur = zt;
+      }
+    }
 
     /* 적 */
     for (var i = 0; i < G.enemies.length; i++) { if (G.enemies[i].alive) updateEnemy(G.enemies[i], dt); }
@@ -2578,6 +2630,590 @@
   }
 
   /* ═══════════════════════════════════════════════════════════════
+     지형 구역 렌더 — 다리 위(bridge) · 산속(mountain) · 지하 벙커(cave)
+     배경(drawBackdrop 뒤)과 지면(drawGround 뒤)을 구역 단위로 다시 그린다.
+     물리(지면 G.groundY·발판·상자)는 그대로라 정렬이 100% 유지된다.
+     ═══════════════════════════════════════════════════════════════ */
+  function zonePal(type, st) {
+    var bi = st.biome;
+    var lavaZone = (bi === 2 && st.n >= 13);
+    if (type === 'bridge') {
+      if (bi === 0) return {
+        hazeTop: 'rgba(190,240,255,0.16)', hazeBot: 'rgba(255,240,200,0.10)', farRock: 'rgba(90,130,100,0.45)',
+        tower: '#8aa0b8', tower2: '#3c4c60', cable: 'rgba(236,246,255,0.85)', lamp: '#ffd45a', lampGlow: 'rgba(255,210,110,1)',
+        deck: '#a8b6c8', deck2: '#56657a', edge: '#e6f2ff', girder: '#333e4e', rail: '#e8f2ff',
+        gorgeTop: '#5c7c54', gorgeMid: '#33502f', gorgeLow: '#16281c',
+        waterA: '#5fe0ee', waterB: '#177aa6', waterHi: '#e8ffff', pier: '#6e7e8e', pierHi: '#a4b4c4', glowRiver: false
+      };
+      if (bi === 1) return {
+        hazeTop: 'rgba(255,240,210,0.16)', hazeBot: 'rgba(255,220,170,0.10)', farRock: 'rgba(170,130,80,0.42)',
+        tower: '#b09a7a', tower2: '#584634', cable: 'rgba(255,242,216,0.85)', lamp: '#ffd45a', lampGlow: 'rgba(255,210,110,1)',
+        deck: '#c8b8a0', deck2: '#6c5c48', edge: '#fff0d0', girder: '#463828', rail: '#ffeecc',
+        gorgeTop: '#c9a060', gorgeMid: '#8a6438', gorgeLow: '#4a3018',
+        waterA: '#54d6ee', waterB: '#166f9c', waterHi: '#e8ffff', pier: '#8a6e50', pierHi: '#c8a47a', glowRiver: false
+      };
+      if (lavaZone) return {
+        hazeTop: 'rgba(255,140,70,0.14)', hazeBot: 'rgba(255,90,40,0.10)', farRock: 'rgba(90,40,40,0.5)',
+        tower: '#7a5a5a', tower2: '#301c1e', cable: 'rgba(255,206,170,0.8)', lamp: '#ffb04a', lampGlow: 'rgba(255,150,70,1)',
+        deck: '#6e6472', deck2: '#322c38', edge: '#ffb47a', girder: '#221c26', rail: '#ffd8a0',
+        gorgeTop: '#542c2c', gorgeMid: '#2e1618', gorgeLow: '#150a0c',
+        waterA: '#ffb03a', waterB: '#d83a12', waterHi: '#fff2b0', pier: '#4a3438', pierHi: '#8a5a4a', glowRiver: true
+      };
+      return {
+        hazeTop: 'rgba(230,246,255,0.18)', hazeBot: 'rgba(200,230,255,0.12)', farRock: 'rgba(130,165,200,0.5)',
+        tower: '#9ab4cc', tower2: '#3a5470', cable: 'rgba(240,250,255,0.9)', lamp: '#ffd45a', lampGlow: 'rgba(255,210,110,1)',
+        deck: '#b8cede', deck2: '#587490', edge: '#ffffff', girder: '#2e445c', rail: '#ffffff',
+        gorgeTop: '#a6c6e0', gorgeMid: '#5c86ac', gorgeLow: '#2a4668',
+        waterA: '#6fe6f6', waterB: '#1986b2', waterHi: '#f0ffff', pier: '#6e8aa6', pierHi: '#b4d2e8', glowRiver: false
+      };
+    }
+    if (type === 'mountain') {
+      if (bi === 0) return { peakFar: 'rgba(150,180,170,0.5)', peakMid: 'rgba(90,130,100,0.62)', wallHi: '#8fae7e', wall: '#56784c', wallDk: '#2c462e', ledge: '#7c9c64', strata: 'rgba(18,38,20,0.32)', crack: 'rgba(14,30,16,0.45)', pine: '#1c5436', pine2: '#2c7a48', archEdge: '#c8e6a8', snow: 0 };
+      if (bi === 1) return { peakFar: 'rgba(228,200,150,0.5)', peakMid: 'rgba(190,140,80,0.62)', wallHi: '#e8c482', wall: '#c28e4a', wallDk: '#7a5428', ledge: '#d8a862', strata: 'rgba(70,40,10,0.32)', crack: 'rgba(60,34,8,0.45)', pine: '#7e8a44', pine2: '#5c6c30', archEdge: '#ffe8b8', snow: 0 };
+      if (lavaZone) return { peakFar: 'rgba(120,70,60,0.5)', peakMid: 'rgba(80,40,36,0.62)', wallHi: '#7c4c40', wall: '#4c2e2a', wallDk: '#24141a', ledge: '#ff9a4a', strata: 'rgba(0,0,0,0.34)', crack: 'rgba(255,120,50,0.38)', pine: '#3a2420', pine2: '#4a2c26', archEdge: '#ffb070', snow: 0 };
+      return { peakFar: 'rgba(196,220,240,0.55)', peakMid: 'rgba(120,156,190,0.66)', wallHi: '#f4fbff', wall: '#a2c4e0', wallDk: '#56789c', ledge: '#eaf6ff', strata: 'rgba(40,70,110,0.28)', crack: 'rgba(36,64,100,0.42)', pine: '#2e5a72', pine2: '#4a7e96', archEdge: '#ffffff', snow: 1 };
+    }
+    if (bi === 0) return { dark1: '#0a1216', dark2: '#16262a', rockDk: '#0c1416', rock: '#243230', rockTop: '#3e4c48', slabEdge: '#7a8c98', beam: '#4a5868', beamHi: '#9ab0c4', beamDk: '#1a222c', pipe: '#6a825e', pipeHi: '#a4c08a', lamp: '#ffd27a', lampCore: '#fff8d8', glow: 'rgba(255,196,104,1)', cone: 'rgba(255,210,130,0.22)', hazardA: '#ffd45a', hazardB: '#1c1e22', floorTop: '#4c5c62', floorMid: '#2a383a', floorEdge: '#9ab4b8', mineral: '#7df3ff', mineralGlow: 'rgba(110,240,255,1)', sign: '#ffe2a0', beacon: '#ffb03a' };
+    if (bi === 1) return { dark1: '#14100c', dark2: '#241c14', rockDk: '#120e0a', rock: '#342a20', rockTop: '#584a3a', slabEdge: '#a49478', beam: '#5c5242', beamHi: '#b8a684', beamDk: '#221c14', pipe: '#8a7a52', pipeHi: '#d0bc88', lamp: '#ffd27a', lampCore: '#fff8d8', glow: 'rgba(255,196,104,1)', cone: 'rgba(255,210,130,0.22)', hazardA: '#ffc83d', hazardB: '#1e180e', floorTop: '#6a5c48', floorMid: '#3c3326', floorEdge: '#c8b48a', mineral: '#7df3ff', mineralGlow: 'rgba(110,240,255,1)', sign: '#ffe2a0', beacon: '#ffb03a' };
+    if (lavaZone) return { dark1: '#12080c', dark2: '#241016', rockDk: '#0e0608', rock: '#281a1e', rockTop: '#463034', slabEdge: '#8a6a62', beam: '#4c4e5c', beamHi: '#a8b0c8', beamDk: '#1a1c24', pipe: '#6a4234', pipeHi: '#c87a50', lamp: '#ffb45a', lampCore: '#fff0c0', glow: 'rgba(255,150,70,1)', cone: 'rgba(255,160,90,0.24)', hazardA: '#ffb02e', hazardB: '#1a1216', floorTop: '#5c4c52', floorMid: '#34262c', floorEdge: '#c89070', mineral: '#ff9a3a', mineralGlow: 'rgba(255,140,60,1)', sign: '#ffd8a0', beacon: '#ff8a4a' };
+    return { dark1: '#0a121e', dark2: '#1a2838', rockDk: '#0c1622', rock: '#2a3a4e', rockTop: '#4a5e78', slabEdge: '#8aa4c0', beam: '#4a5c72', beamHi: '#a8c4e0', beamDk: '#18222e', pipe: '#6a86a0', pipeHi: '#b4d4ec', lamp: '#ffe0a0', lampCore: '#fffbe8', glow: 'rgba(255,224,150,1)', cone: 'rgba(255,232,170,0.22)', hazardA: '#ffd45a', hazardB: '#161e2c', floorTop: '#566a80', floorMid: '#2c3c50', floorEdge: '#a8c8e4', mineral: '#8af6ff', mineralGlow: 'rgba(120,240,255,1)', sign: '#e8f6ff', beacon: '#ffb03a' };
+  }
+
+  function zonePine(c, x, baseY, h, zp) {
+    c.fillStyle = '#3a2a1c'; rr(c, x - 3, baseY - h * 0.22, 6, h * 0.26, 2); c.fill();
+    for (var i = 0; i < 3; i++) {
+      var w = h * (0.36 - i * 0.075), yb = baseY - h * 0.16 - i * h * 0.24;
+      c.fillStyle = zp.pine; c.beginPath();
+      c.moveTo(x - w, yb); c.quadraticCurveTo(x - w * 0.4, yb - h * 0.12, x, yb - h * 0.40); c.quadraticCurveTo(x + w * 0.4, yb - h * 0.12, x + w, yb); c.closePath(); c.fill();
+      c.fillStyle = zp.pine2; c.beginPath();
+      c.moveTo(x - w * 0.86, yb - 2); c.quadraticCurveTo(x - w * 0.1, yb - h * 0.12, x, yb - h * 0.40); c.quadraticCurveTo(x + w * 0.2, yb - h * 0.1, x + w * 0.46, yb - 2); c.closePath(); c.fill();
+      if (zp.snow) { c.fillStyle = 'rgba(255,255,255,0.92)'; ell(c, x, yb - h * 0.40 + 4, w * 0.34, 4); c.fill(); }
+    }
+  }
+
+  function zoneHazard(c, x, y, w, h, zp, vertical) {
+    c.save();
+    c.beginPath(); c.rect(x, y, w, h); c.clip();
+    c.fillStyle = zp.hazardB; c.fillRect(x, y, w, h);
+    c.fillStyle = zp.hazardA;
+    for (var i = -h; i < w + h; i += 16) {
+      c.beginPath();
+      if (vertical) { c.moveTo(x, y + i); c.lineTo(x + w, y + i + 10); c.lineTo(x + w, y + i + 18); c.lineTo(x, y + i + 8); }
+      else { c.moveTo(x + i, y); c.lineTo(x + i + 8, y); c.lineTo(x + i + 8 - h, y + h); c.lineTo(x + i - h, y + h); }
+      c.closePath(); c.fill();
+    }
+    c.restore();
+  }
+
+  function bridgeTowers(z) {
+    var w = z.x1 - z.x0;
+    var nT = Math.max(2, Math.round(w / 430) + 1);
+    var arr = [];
+    for (var i = 0; i < nT; i++) arr.push(z.x0 + 18 + (w - 36) * i / (nT - 1));
+    return arr;
+  }
+
+  /* ── 구역 배경 (drawBackdrop 뒤 · drawGround 앞) ── */
+  function drawZoneBackdrop(c, pal, camX, gy, t, st) {
+    var zs = G.zones || [];
+    if (!zs.length || !st) return;
+    for (var i = 0; i < zs.length; i++) {
+      var z = zs[i];
+      var sx0 = z.x0 - camX, sx1 = z.x1 - camX;
+      if (sx1 < -90 || sx0 > W + 90) continue;
+      var L = Math.max(-12, sx0), R = Math.min(W + 12, sx1);
+      if (R <= L + 1) continue;
+      var zp = zonePal(z.type, st);
+      c.save();
+      c.beginPath(); c.rect(L, 0, R - L, VIEW.H); c.clip();
+      if (z.type === 'mountain') drawMountainBackdrop(c, z, zp, camX, gy, t, st);
+      else if (z.type === 'cave') drawCaveBackdrop(c, z, zp, camX, gy, t, st);
+      else drawBridgeBackdrop(c, z, zp, camX, gy, t, st);
+      c.restore();
+    }
+  }
+
+  /* ── 다리 위: 골짜기 협곡 + 현수교 교탑·케이블 ── */
+  function drawBridgeBackdrop(c, z, zp, camX, gy, t, st) {
+    var H = VIEW.H;
+    var hz = c.createLinearGradient(0, 0, 0, gy);
+    hz.addColorStop(0, zp.hazeTop); hz.addColorStop(1, zp.hazeBot);
+    c.fillStyle = hz; c.fillRect(-12, 0, W + 24, gy + 2);
+    /* 건너편 먼 협곡 절벽 실루엣 */
+    for (var k = Math.floor(z.x0 / 240) * 240; k < z.x1 + 240; k += 240) {
+      var sx = k - camX + h1(k * 0.41) * 60;
+      if (sx < -200 || sx > W + 200) continue;
+      var hh = gy * (0.22 + h1(k * 0.93) * 0.2);
+      c.fillStyle = zp.farRock;
+      c.beginPath(); c.moveTo(sx - 130, gy + 4); c.lineTo(sx - 70, gy - hh * 0.72); c.lineTo(sx - 26, gy - hh); c.lineTo(sx + 34, gy - hh * 0.86); c.lineTo(sx + 110, gy + 4); c.closePath(); c.fill();
+    }
+    var towers = bridgeTowers(z);
+    var topY = Math.max(56, gy * 0.20);
+    /* 주 현수 케이블 + 수직 서스펜더 */
+    c.save();
+    for (var i = 0; i < towers.length - 1; i++) {
+      var ax = towers[i] - camX, bx = towers[i + 1] - camX;
+      if (bx < -90 || ax > W + 90) continue;
+      var midX = (ax + bx) / 2, ctrlY = gy + 76;
+      c.strokeStyle = zp.cable; c.lineWidth = 3.4; c.lineCap = 'round'; c.globalAlpha = 0.92;
+      c.beginPath(); c.moveTo(ax, topY + 8); c.quadraticCurveTo(midX, ctrlY, bx, topY + 8); c.stroke();
+      var nS = Math.max(2, Math.round((bx - ax) / 44));
+      c.lineWidth = 1.6; c.globalAlpha = 0.62;
+      for (var s = 1; s < nS; s++) {
+        var u = s / nS;
+        var px = (1 - u) * (1 - u) * ax + 2 * (1 - u) * u * midX + u * u * bx;
+        var py = (1 - u) * (1 - u) * (topY + 8) + 2 * (1 - u) * u * ctrlY + u * u * (topY + 8);
+        if (py > gy - 22) py = gy - 22;
+        c.beginPath(); c.moveTo(px, py); c.lineTo(px, gy - 18); c.stroke();
+      }
+    }
+    c.restore();
+    /* 교탑 (H형 강철 파일런) */
+    for (var ti = 0; ti < towers.length; ti++) {
+      var tx = towers[ti] - camX;
+      if (tx < -70 || tx > W + 70) continue;
+      var legW = 11, gap = 12;
+      c.fillStyle = zp.tower2;
+      rr(c, tx - gap / 2 - legW, topY, legW, gy - topY + 4, 3); c.fill();
+      rr(c, tx + gap / 2, topY, legW, gy - topY + 4, 3); c.fill();
+      c.fillStyle = zp.tower;
+      rr(c, tx - gap / 2 - legW + 2.5, topY + 2, legW - 5, gy - topY - 2, 2); c.fill();
+      rr(c, tx + gap / 2 + 2.5, topY + 2, legW - 5, gy - topY - 2, 2); c.fill();
+      var beams = [topY + 4, (topY + gy) * 0.5, gy - 52];
+      for (var b = 0; b < beams.length; b++) {
+        c.fillStyle = zp.tower2; rr(c, tx - gap / 2 - legW - 3, beams[b], legW * 2 + gap + 6, 9, 3); c.fill();
+        c.fillStyle = zp.tower; rr(c, tx - gap / 2 - legW - 3, beams[b], legW * 2 + gap + 6, 3.6, 1.8); c.fill();
+      }
+      c.strokeStyle = zp.tower2; c.lineWidth = 3.2; c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(tx - gap / 2 - legW + 2, beams[0] + 9); c.lineTo(tx + gap / 2 + legW - 2, beams[1]);
+      c.moveTo(tx + gap / 2 + legW - 2, beams[0] + 9); c.lineTo(tx - gap / 2 - legW + 2, beams[1]);
+      c.moveTo(tx - gap / 2 - legW + 2, beams[1] + 9); c.lineTo(tx + gap / 2 + legW - 2, beams[2]);
+      c.moveTo(tx + gap / 2 + legW - 2, beams[1] + 9); c.lineTo(tx - gap / 2 - legW + 2, beams[2]);
+      c.stroke();
+      /* 꼭대기 항공 경고등 */
+      var bl = 0.5 + 0.5 * Math.sin(t * 4 + ti * 1.3);
+      c.fillStyle = zp.tower2; rr(c, tx - 6, topY - 16, 12, 18, 4); c.fill();
+      glow(c, tx, topY - 12, 24, zp.lampGlow, 0.35 + 0.4 * bl);
+      c.fillStyle = bl > 0.5 ? '#fff3c0' : zp.lamp; c.beginPath(); c.arc(tx, topY - 12, 4.6, 0, TAU); c.fill();
+    }
+  }
+
+  /* ── 산속: 층층 암벽 · 계단식 선반 · 소나무 · 아치형 바위 오버행 ── */
+  function drawMountainBackdrop(c, z, zp, camX, gy, t, st) {
+    var sd = st.n * 1.7 + 0.5;
+    /* 1) 안개 낀 먼 봉우리 2겹 */
+    for (var layer = 0; layer < 2; layer++) {
+      c.fillStyle = layer === 0 ? zp.peakFar : zp.peakMid;
+      c.beginPath(); c.moveTo(-12, gy);
+      for (var x = -12; x <= W + 12; x += 24) {
+        var wx = x + camX + layer * 260;
+        var pk = Math.pow(1 - Math.abs(Math.sin(wx * 0.0019 + layer * 1.9 + sd)), 1.5);
+        var hgt = gy * ((layer === 0 ? 0.62 : 0.52) + (layer === 0 ? 0.24 : 0.20) * pk) + Math.sin(wx * 0.0043 + layer) * gy * 0.02;
+        c.lineTo(x, gy - hgt);
+      }
+      c.lineTo(W + 12, gy); c.closePath(); c.fill();
+    }
+    /* 2) 바위 절벽 벽면 */
+    var topAt = function (wx) {
+      return gy * 0.275 + Math.sin(wx * 0.0052 + sd) * gy * 0.035 + Math.sin(wx * 0.0131 + sd * 2.3) * gy * 0.02;
+    };
+    c.beginPath(); c.moveTo(-12, gy + 2);
+    for (var x2 = -12; x2 <= W + 12; x2 += 14) c.lineTo(x2, topAt(x2 + camX));
+    c.lineTo(W + 12, gy + 2); c.closePath();
+    var wg = c.createLinearGradient(0, gy * 0.16, 0, gy);
+    wg.addColorStop(0, zp.wallHi); wg.addColorStop(0.26, zp.wall); wg.addColorStop(1, zp.wallDk);
+    c.fillStyle = wg; c.fill();
+    c.save(); c.clip();
+    /* 지층 띠 */
+    for (var li = 0; li < 5; li++) {
+      var yy0 = gy * (0.30 + li * 0.125);
+      c.strokeStyle = zp.strata; c.lineWidth = 6; c.lineCap = 'round';
+      c.beginPath();
+      for (var x3 = -12; x3 <= W + 12; x3 += 22) {
+        var wx3 = x3 + camX;
+        var yy = yy0 + Math.sin(wx3 * 0.004 + li * 1.3 + sd) * 9 + Math.sin(wx3 * 0.011 + li) * 4;
+        if (x3 === -12) c.moveTo(x3, yy); else c.lineTo(x3, yy);
+      }
+      c.stroke();
+    }
+    /* 세로 균열 */
+    c.strokeStyle = zp.crack; c.lineWidth = 2.4; c.lineCap = 'round';
+    for (var ck = Math.floor(z.x0 / 130) * 130; ck < z.x1 + 130; ck += 130) {
+      var ch = h1(ck * 0.73 + sd);
+      if (ch < 0.35) continue;
+      var cx2 = ck - camX + ch * 60, cy0 = gy * 0.24, cy1 = gy * (0.42 + ch * 0.36);
+      c.beginPath(); c.moveTo(cx2, cy0); c.lineTo(cx2 + (ch - 0.5) * 26, (cy0 + cy1) / 2); c.lineTo(cx2 + (ch - 0.5) * 12, cy1); c.stroke();
+    }
+    /* 꼭대기 눈/하이라이트 */
+    c.strokeStyle = zp.archEdge; c.lineWidth = zp.snow ? 7 : 3.4; c.lineJoin = 'round'; c.globalAlpha = zp.snow ? 0.95 : 0.6;
+    c.beginPath();
+    for (var x4 = -12; x4 <= W + 12; x4 += 14) { if (x4 === -12) c.moveTo(x4, topAt(x4 + camX)); else c.lineTo(x4, topAt(x4 + camX)); }
+    c.stroke(); c.globalAlpha = 1;
+    c.restore();
+    /* 3) 계단식 절벽 선반 + 소나무 */
+    for (var tk = Math.floor(z.x0 / 205) * 205; tk < z.x1 + 205; tk += 205) {
+      var th = h1(tk * 0.37 + sd);
+      var sx = tk - camX + th * 70;
+      if (sx < -130 || sx > W + 130) continue;
+      var ly = gy * (0.42 + th * 0.34), lw = 74 + th * 46;
+      c.fillStyle = zp.wallDk; rr(c, sx - lw / 2, ly, lw, 13, 5); c.fill();
+      c.fillStyle = zp.ledge; rr(c, sx - lw / 2, ly - 2.5, lw, 6, 3); c.fill();
+      zonePine(c, sx - lw * 0.22, ly - 2, 42 + th * 24, zp);
+      zonePine(c, sx + lw * 0.16, ly - 2, 32 + th * 20, zp);
+    }
+    /* 4) 바닥 자갈·큰 바위 (배경 — 지면 그리기 전이라 아래가 가려짐) */
+    for (var bk = Math.floor(z.x0 / 250) * 250; bk < z.x1 + 250; bk += 250) {
+      var bh = h1(bk * 0.57 + sd);
+      var bx = bk - camX + bh * 90;
+      if (bx < -90 || bx > W + 90) continue;
+      var bw = 46 + bh * 40, bhh = 26 + bh * 26;
+      c.fillStyle = zp.wallDk;
+      c.beginPath(); c.moveTo(bx - bw / 2, gy + 4); c.lineTo(bx - bw * 0.34, gy - bhh * 0.78); c.quadraticCurveTo(bx, gy - bhh * 1.06, bx + bw * 0.34, gy - bhh * 0.74); c.lineTo(bx + bw / 2, gy + 4); c.closePath(); c.fill();
+      c.fillStyle = zp.wall; c.globalAlpha = 0.8;
+      c.beginPath(); c.moveTo(bx - bw * 0.28, gy + 4); c.lineTo(bx - bw * 0.2, gy - bhh * 0.68); c.quadraticCurveTo(bx - bw * 0.02, gy - bhh * 0.92, bx + bw * 0.12, gy - bhh * 0.7); c.lineTo(bx + bw * 0.2, gy + 4); c.closePath(); c.fill();
+      c.globalAlpha = 1;
+    }
+    /* 5) 아치형 바위 오버행 / 고갯길 입구 (구간 안에 꽉 차게 — 경계에서 잘리지 않게) */
+    var zw = z.x1 - z.x0;
+    var overhangs = zw >= 760 ? [z.x0 + 116, (z.x0 + z.x1) / 2, z.x1 - 116] : [z.x0 + 108, z.x1 - 108];
+    for (var oi = 0; oi < overhangs.length; oi++) {
+      var ox = overhangs[oi] - camX;
+      var span = 190;
+      if (ox < -span || ox > W + span) continue;
+      var apex = gy * 0.145, th2 = 40;
+      c.beginPath();
+      c.moveTo(ox - span / 2, -12);
+      c.quadraticCurveTo(ox - span * 0.30, apex, ox, apex);
+      c.quadraticCurveTo(ox + span * 0.30, apex, ox + span / 2, -12);
+      c.lineTo(ox + span / 2 - 50, -12);
+      c.quadraticCurveTo(ox + span * 0.20, apex + th2, ox, apex + th2);
+      c.quadraticCurveTo(ox - span * 0.20, apex + th2, ox - span / 2 + 50, -12);
+      c.closePath();
+      var ag = c.createLinearGradient(0, 0, 0, apex + th2 + 6);
+      ag.addColorStop(0, zp.wallHi); ag.addColorStop(0.5, zp.wall); ag.addColorStop(1, zp.wallDk);
+      c.fillStyle = ag; c.fill();
+      c.strokeStyle = zp.archEdge; c.lineWidth = zp.snow ? 5 : 2.6; c.lineJoin = 'round'; c.globalAlpha = zp.snow ? 0.95 : 0.7;
+      c.beginPath(); c.moveTo(ox - span / 2, -12); c.quadraticCurveTo(ox - span * 0.30, apex, ox, apex); c.quadraticCurveTo(ox + span * 0.30, apex, ox + span / 2, -12); c.stroke();
+      c.globalAlpha = 1;
+      /* 아치 아래 그늘 */
+      c.strokeStyle = zp.crack; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(ox - span / 2 + 50, -12); c.quadraticCurveTo(ox - span * 0.20, apex + th2, ox, apex + th2); c.quadraticCurveTo(ox + span * 0.20, apex + th2, ox + span / 2 - 50, -12); c.stroke();
+    }
+    /* 6) 구간 경계 바위 기둥 (좌우 이음새 가림) */
+    var gates = [[z.x0, 1], [z.x1 - 30, -1]];
+    for (var gi = 0; gi < gates.length; gi++) {
+      var gx = gates[gi][0] - camX, gw = 30;
+      if (gx + gw < -20 || gx > W + 20) continue;
+      var gg2 = c.createLinearGradient(0, 0, 0, gy);
+      gg2.addColorStop(0, zp.wallHi); gg2.addColorStop(0.4, zp.wall); gg2.addColorStop(1, zp.wallDk);
+      c.fillStyle = gg2; rr(c, gx, -6, gw, gy + 8, 8); c.fill();
+      c.fillStyle = zp.crack; c.fillRect(gx + 6, gy * 0.2, 3, gy * 0.5); c.fillRect(gx + 18, gy * 0.34, 3, gy * 0.42);
+      c.strokeStyle = zp.archEdge; c.globalAlpha = 0.6; c.lineWidth = 2; c.beginPath(); c.moveTo(gates[gi][1] > 0 ? gx + 2 : gx + gw - 2, 8); c.lineTo(gates[gi][1] > 0 ? gx + 2 : gx + gw - 2, gy); c.stroke(); c.globalAlpha = 1;
+    }
+  }
+
+  /* ── 지하 벙커: 어두운 콘크리트·암반 배경 + 천장 슬래브 + 기둥·파이프·램프 ── */
+  function drawCaveBackdrop(c, z, zp, camX, gy, t, st) {
+    var ceilY = caveCeilH();
+    /* 1) 지하 벙커 벽면 */
+    var bg = c.createLinearGradient(0, ceilY, 0, gy);
+    bg.addColorStop(0, zp.dark1); bg.addColorStop(0.55, zp.dark2); bg.addColorStop(1, zp.rockDk);
+    c.fillStyle = bg; c.fillRect(-12, 0, W + 24, gy + 4);
+    /* 콘크리트·암반 판 이음새 */
+    c.save();
+    for (var k = Math.floor(z.x0 / 160) * 160; k < z.x1 + 160; k += 160) {
+      var sx = k - camX;
+      c.strokeStyle = 'rgba(0,0,0,0.38)'; c.lineWidth = 2.5;
+      c.beginPath(); c.moveTo(sx, ceilY); c.lineTo(sx, gy); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,0.05)'; c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(sx + 2.4, ceilY); c.lineTo(sx + 2.4, gy); c.stroke();
+    }
+    for (var row = 1; row < 5; row++) {
+      var yy = ceilY + (gy - ceilY) * row / 5;
+      c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 2.2;
+      c.beginPath(); c.moveTo(-12, yy); c.lineTo(W + 12, yy); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,0.04)'; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(-12, yy + 2); c.lineTo(W + 12, yy + 2); c.stroke();
+      c.fillStyle = 'rgba(255,255,255,0.07)';
+      for (var rk = Math.floor(z.x0 / 160) * 160; rk < z.x1 + 160; rk += 160) {
+        var rx = rk - camX; c.beginPath(); c.arc(rx + 22, yy + 16, 2.2, 0, TAU); c.arc(rx + 140, yy + 16, 2.2, 0, TAU); c.fill();
+      }
+    }
+    /* 벽면 얼룩·물때 */
+    for (var sk = Math.floor(z.x0 / 190) * 190; sk < z.x1 + 190; sk += 190) {
+      var sh = h1(sk * 0.61 + st.n);
+      var sxx = sk - camX + sh * 90, syy = ceilY + (gy - ceilY) * (0.25 + h1(sk * 1.3) * 0.55);
+      c.fillStyle = 'rgba(0,0,0,0.22)'; ell(c, sxx, syy, 30 + sh * 34, 22 + sh * 26); c.fill();
+    }
+    /* 뒤쪽 벽의 수직 배수관 */
+    for (var pk0 = Math.floor(z.x0 / 400) * 400; pk0 < z.x1 + 400; pk0 += 400) {
+      var px0 = pk0 - camX; if (px0 < -30 || px0 > W + 30) continue;
+      c.fillStyle = zp.beamDk; c.fillRect(px0 - 5, ceilY, 10, gy - ceilY);
+      c.fillStyle = zp.pipe; c.fillRect(px0 - 2.5, ceilY, 5, gy - ceilY);
+      c.fillStyle = zp.beamHi; c.fillRect(px0 - 2.5, ceilY, 1.6, gy - ceilY);
+      for (var fp = ceilY + 60; fp < gy - 20; fp += 90) { c.fillStyle = zp.beam; c.fillRect(px0 - 8, fp, 16, 6); }
+    }
+    c.restore();
+    /* 2) 철골 지지 기둥 */
+    for (var gp = Math.floor(z.x0 / 330) * 330; gp < z.x1 + 330; gp += 330) {
+      if (gp < z.x0 + 70 || gp > z.x1 - 70) continue;
+      var gx = gp - camX; if (gx < -50 || gx > W + 50) continue;
+      /* 상단 브래킷 */
+      c.fillStyle = zp.beamDk;
+      c.beginPath(); c.moveTo(gx - 10, ceilY); c.lineTo(gx - 36, ceilY); c.lineTo(gx - 10, ceilY + 30); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(gx + 10, ceilY); c.lineTo(gx + 36, ceilY); c.lineTo(gx + 10, ceilY + 30); c.closePath(); c.fill();
+      /* 기둥 몸통 */
+      c.fillStyle = zp.beamDk; rr(c, gx - 9, ceilY, 18, gy - ceilY + 2, 4); c.fill();
+      c.fillStyle = zp.beam; rr(c, gx - 6, ceilY, 12, gy - ceilY + 2, 3); c.fill();
+      c.fillStyle = zp.beamHi; rr(c, gx - 6, ceilY, 3, gy - ceilY, 1.5); c.fill();
+      /* 기둥 하단 해저드 */
+      zoneHazard(c, gx - 8, gy - 52, 16, 18, zp, true);
+      c.fillStyle = zp.beamHi; c.globalAlpha = 0.8;
+      c.beginPath(); c.arc(gx, gy - 76, 2.4, 0, TAU); c.arc(gx, gy - 96, 2.4, 0, TAU); c.fill(); c.globalAlpha = 1;
+    }
+    /* 3) 천장 슬래브 (암반 + 콘크리트) */
+    var cg = c.createLinearGradient(0, 0, 0, ceilY + 6);
+    cg.addColorStop(0, zp.rockDk); cg.addColorStop(0.45, zp.rock); cg.addColorStop(1, zp.rockTop);
+    c.fillStyle = cg; c.fillRect(-12, -4, W + 24, ceilY + 8);
+    c.fillStyle = zp.slabEdge; c.fillRect(-12, ceilY - 1.5, W + 24, 3);
+    c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(-12, ceilY + 1.5, W + 24, 4);
+    /* 슬래브 이음매 */
+    for (var cs = Math.floor(z.x0 / 110) * 110; cs < z.x1 + 110; cs += 110) {
+      var csx = cs - camX; c.fillStyle = 'rgba(0,0,0,0.4)'; c.fillRect(csx - 1.5, 0, 3, ceilY - 2);
+    }
+    /* 천장 I빔 (200px) */
+    for (var bk = Math.floor(z.x0 / 200) * 200; bk < z.x1 + 200; bk += 200) {
+      var bsx = bk - camX; if (bsx < -30 || bsx > W + 30) continue;
+      c.fillStyle = zp.beamDk; rr(c, bsx - 12, -4, 24, ceilY + 4, 4); c.fill();
+      c.fillStyle = zp.beam; rr(c, bsx - 8, -4, 16, ceilY + 1, 3); c.fill();
+      c.fillStyle = zp.beamHi; rr(c, bsx - 8, ceilY - 9, 16, 4.5, 2); c.fill();
+      c.fillStyle = zp.beamHi; c.globalAlpha = 0.85;
+      c.beginPath(); c.arc(bsx - 4, 7, 2, 0, TAU); c.arc(bsx + 4, 7, 2, 0, TAU); c.arc(bsx - 4, ceilY - 16, 2, 0, TAU); c.arc(bsx + 4, ceilY - 16, 2, 0, TAU); c.fill(); c.globalAlpha = 1;
+    }
+    /* 천장 해저드 스트라이프 (이따금) */
+    for (var hk = Math.floor(z.x0 / 320) * 320; hk < z.x1 + 320; hk += 320) {
+      var hsx = hk - camX; if (hsx < -100 || hsx > W + 40) continue;
+      zoneHazard(c, hsx, ceilY - 13, 92, 9, zp, false);
+    }
+    /* 4) 천장 아래 배관 (가로 파이프 2줄) */
+    var py1 = ceilY + 12, py2 = ceilY + 21;
+    c.fillStyle = zp.beamDk; c.fillRect(-12, py1 - 4.5, W + 24, 9); c.fillRect(-12, py2 - 4, W + 24, 8);
+    c.fillStyle = zp.pipe; c.fillRect(-12, py1 - 2.5, W + 24, 5); c.fillRect(-12, py2 - 2, W + 24, 4);
+    c.fillStyle = zp.pipeHi; c.globalAlpha = 0.6; c.fillRect(-12, py1 - 2.5, W + 24, 1.4); c.fillRect(-12, py2 - 2, W + 24, 1.2); c.globalAlpha = 1;
+    for (var fl = Math.floor(z.x0 / 130) * 130; fl < z.x1 + 130; fl += 130) {
+      var flx = fl - camX; c.fillStyle = zp.beam; c.fillRect(flx - 3, py1 - 6, 6, 12); c.fillRect(flx - 3, py2 - 5, 6, 10);
+    }
+    /* 5) 매다는 벙커 램프 (따뜻한 조명 + 빛기둥) */
+    for (var lk = Math.floor(z.x0 / 280) * 280; lk < z.x1 + 280; lk += 280) {
+      if (lk < z.x0 + 90 || lk > z.x1 - 90) continue;
+      var lx = lk - camX; if (lx < -120 || lx > W + 120) continue;
+      var flick = 0.86 + 0.14 * Math.sin(t * 5 + lk * 0.11);
+      var ly0 = py2 + 4, drop = 14;
+      c.strokeStyle = zp.beamDk; c.lineWidth = 2.5; c.beginPath(); c.moveTo(lx, ly0); c.lineTo(lx, ly0 + drop); c.stroke();
+      c.fillStyle = zp.beamDk; rr(c, lx - 18, ly0 + drop - 4, 36, 12, 5); c.fill();
+      c.fillStyle = zp.beam; rr(c, lx - 15, ly0 + drop - 3, 30, 4.5, 2.2); c.fill();
+      glow(c, lx, ly0 + drop + 8, 92, zp.glow, 0.46 * flick);
+      c.fillStyle = zp.lampCore; ell(c, lx, ly0 + drop + 6, 10, 6.5); c.fill();
+      c.fillStyle = zp.lamp; c.globalAlpha = 0.85; c.beginPath(); c.ellipse(lx, ly0 + drop + 7, 13, 5, 0, 0, Math.PI); c.fill(); c.globalAlpha = 1;
+      var cone = c.createLinearGradient(0, ly0 + drop + 8, 0, ly0 + drop + 150);
+      cone.addColorStop(0, zp.cone); cone.addColorStop(1, 'rgba(0,0,0,0)');
+      c.save(); c.globalCompositeOperation = 'lighter'; c.fillStyle = cone;
+      c.beginPath(); c.moveTo(lx - 13, ly0 + drop + 8); c.lineTo(lx + 13, ly0 + drop + 8); c.lineTo(lx + 78, ly0 + drop + 150); c.lineTo(lx - 78, ly0 + drop + 150); c.closePath(); c.fill();
+      c.restore();
+    }
+    /* 6) 입구·출구 벙커 문틀 (강철 + 해저드 + 경고등 + 표지) */
+    drawBunkerGate(c, z, zp, camX, gy, t, 1);
+    drawBunkerGate(c, z, zp, camX, gy, t, -1);
+  }
+
+  function drawBunkerGate(c, z, zp, camX, gy, t, which) {
+    var ceilY = caveCeilH();
+    var gx = (which > 0 ? z.x0 : z.x1 - 28) - camX, gw = 28;
+    if (gx + gw < -30 || gx > W + 30) return;
+    /* 문틀 기둥 */
+    c.fillStyle = zp.beamDk; rr(c, gx, -4, gw, gy + 8, 5); c.fill();
+    c.fillStyle = zp.beam; rr(c, gx + 4, -4, gw - 8, gy + 4, 3); c.fill();
+    c.fillStyle = zp.beamHi; rr(c, which > 0 ? gx + 4 : gx + gw - 8, -4, 4, gy + 4, 2); c.fill();
+    /* 해저드 */
+    zoneHazard(c, gx + 5, 12, gw - 10, 46, zp, true);
+    zoneHazard(c, gx + 5, gy - 70, gw - 10, 58, zp, true);
+    /* 경고등 */
+    var bx = gx + gw / 2, by = ceilY - 6;
+    var bl = 0.55 + 0.45 * Math.sin(t * 7 + which * 1.7);
+    glow(c, bx, by, 34, zp.beacon, 0.4 + 0.35 * bl);
+    c.fillStyle = zp.beamDk; rr(c, bx - 10, by - 9, 20, 15, 5); c.fill();
+    c.fillStyle = bl > 0.5 ? '#fff2c8' : zp.beacon; c.beginPath(); c.arc(bx, by - 1.5, 4.6, 0, TAU); c.fill();
+    /* 매다는 표지판 */
+    var tx = (which > 0 ? z.x0 + 96 : z.x1 - 96) - camX, ty = ceilY + 27;
+    if (tx > -70 && tx < W + 70) {
+      c.fillStyle = 'rgba(8,10,16,0.86)'; rr(c, tx - 48, ty - 11, 96, 22, 7); c.fill();
+      c.strokeStyle = zp.beacon; c.lineWidth = 2; rr(c, tx - 48, ty - 11, 96, 22, 7); c.stroke();
+      c.fillStyle = zp.sign; c.font = '900 13px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.fillText(which > 0 ? '⬇ 지하 벙커' : '⬆ 벙커 출구', tx, ty + 0.5);
+      c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    }
+  }
+
+  /* ── 구역 지면 (drawGround 뒤 · 월드 엔티티 앞) ── */
+  function drawZoneGround(c, pal, camX, gy, t, st) {
+    var zs = G.zones || [];
+    if (!zs.length || !st) return;
+    for (var i = 0; i < zs.length; i++) {
+      var z = zs[i];
+      var sx0 = z.x0 - camX, sx1 = z.x1 - camX;
+      if (sx1 < -40 || sx0 > W + 40) continue;
+      var L = Math.max(-8, sx0), R = Math.min(W + 8, sx1);
+      if (R <= L + 1) continue;
+      var zp = zonePal(z.type, st);
+      c.save();
+      c.beginPath(); c.rect(L, 0, R - L, VIEW.H); c.clip();
+      if (z.type === 'bridge') drawBridgeGround(c, z, zp, camX, gy, t);
+      else if (z.type === 'mountain') drawMountainGround(c, z, zp, camX, gy, t);
+      else drawCaveGround(c, z, zp, camX, gy, t);
+      c.restore();
+    }
+  }
+
+  function drawBridgeGround(c, z, zp, camX, gy, t) {
+    var H = VIEW.H, L = z.x0 - camX, R = z.x1 - camX;
+    /* 1) 골짜기 (지면 밴드 덮어쓰기) */
+    var gg = c.createLinearGradient(0, gy, 0, H);
+    gg.addColorStop(0, zp.gorgeTop); gg.addColorStop(0.42, zp.gorgeMid); gg.addColorStop(1, zp.gorgeLow);
+    c.fillStyle = gg; c.fillRect(L, gy - 1, R - L, H - gy + 4);
+    /* 골짜기 절벽 결 */
+    for (var k = Math.floor(z.x0 / 42) * 42; k < z.x1 + 42; k += 42) {
+      var sx = k - camX; if (sx < L - 30 || sx > R + 30) continue;
+      var hh = h1(k * 0.77);
+      c.strokeStyle = 'rgba(0,0,0,0.22)'; c.lineWidth = 3; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(sx, gy + 20 + hh * 18); c.lineTo(sx + (hh - 0.5) * 18, gy + 46 + hh * 30); c.stroke();
+    }
+    /* 2) 협곡 강물 / 용암 */
+    var riverY = gy + (H - gy) * 0.52;
+    var wg = c.createLinearGradient(0, riverY, 0, H);
+    wg.addColorStop(0, zp.waterA); wg.addColorStop(1, zp.waterB);
+    c.fillStyle = wg; c.fillRect(L, riverY, R - L, H - riverY + 4);
+    c.fillStyle = zp.waterHi; c.globalAlpha = 0.6; c.fillRect(L, riverY, R - L, 2.6); c.globalAlpha = 1;
+    if (zp.glowRiver) glow(c, (L + R) / 2, riverY + 14, Math.max(R - L, 120) * 0.6, zp.waterA, 0.35);
+    /* 흐르는 물결·반사 */
+    c.save();
+    for (var wk = Math.floor(z.x0 / 70) * 70; wk < z.x1 + 70; wk += 70) {
+      var sx2 = wk - camX;
+      var drift = ((t * 70 + wk * 0.4) % 90) - 45;
+      var wy = riverY + 8 + h1(wk * 0.33) * Math.max(6, (H - riverY) - 16);
+      c.fillStyle = zp.waterHi; c.globalAlpha = 0.32 + 0.3 * Math.sin(t * 3 + wk * 0.1);
+      ell(c, sx2 + drift, wy, 20 + h1(wk) * 16, 2.4); c.fill();
+    }
+    c.restore();
+    /* 3) 교각 (다리 받침 기둥) */
+    var towers = bridgeTowers(z);
+    for (var i = 0; i < towers.length; i++) {
+      var px = towers[i] - camX;
+      if (px < L - 50 || px > R + 50) continue;
+      c.fillStyle = zp.pier; rr(c, px - 17, gy + 36, 34, H - gy + 4, 6); c.fill();
+      c.fillStyle = zp.pierHi; rr(c, px - 17, gy + 36, 9, H - gy + 4, 5); c.fill();
+      c.fillStyle = 'rgba(0,0,0,0.22)'; rr(c, px + 6, gy + 36, 11, H - gy + 4, 5); c.fill();
+      /* 물 부딪힘 포말 */
+      c.fillStyle = zp.waterHi; c.globalAlpha = 0.55 + 0.25 * Math.sin(t * 4 + i);
+      ell(c, px, riverY + 2, 24 + 5 * Math.sin(t * 5 + i), 4); c.fill(); c.globalAlpha = 1;
+    }
+    /* 4) 트러스 거더 (상판 아래) */
+    var gTop = gy + 15, gBot = gy + 41;
+    c.fillStyle = zp.girder; c.fillRect(L, gTop, R - L, gBot - gTop + 5);
+    c.strokeStyle = zp.deck2; c.lineWidth = 4;
+    for (var tx = Math.floor(z.x0 / 62) * 62; tx < z.x1 + 62; tx += 62) {
+      var sx3 = tx - camX; c.beginPath(); c.moveTo(sx3, gTop); c.lineTo(sx3, gBot + 5); c.stroke();
+    }
+    c.strokeStyle = zp.deck; c.lineWidth = 2.6; c.globalAlpha = 0.55;
+    for (var tx2 = Math.floor(z.x0 / 62) * 62; tx2 < z.x1 + 62; tx2 += 62) {
+      var sx4 = tx2 - camX;
+      c.beginPath(); c.moveTo(sx4, gTop + 1); c.lineTo(sx4 + 62, gBot + 3); c.moveTo(sx4 + 62, gTop + 1); c.lineTo(sx4, gBot + 3); c.stroke();
+    }
+    c.globalAlpha = 1;
+    c.fillStyle = zp.deck2; c.fillRect(L, gBot + 4, R - L, 6);
+    c.fillStyle = zp.edge; c.globalAlpha = 0.5; c.fillRect(L, gBot + 4, R - L, 1.6); c.globalAlpha = 1;
+    /* 5) 강철 상판 (지면 높이 gy) */
+    c.fillStyle = zp.deck2; c.fillRect(L, gy, R - L, 16);
+    c.fillStyle = zp.deck; c.fillRect(L, gy, R - L, 7);
+    c.fillStyle = zp.edge; c.fillRect(L, gy, R - L, 2.4);
+    for (var dk = Math.floor(z.x0 / 46) * 46; dk < z.x1 + 46; dk += 46) {
+      var sx5 = dk - camX;
+      c.fillStyle = zp.deck2; c.fillRect(sx5 - 1.2, gy + 2, 2.4, 14);
+      c.fillStyle = zp.edge; c.beginPath(); c.arc(sx5 + 12, gy + 5.5, 1.8, 0, TAU); c.arc(sx5 + 34, gy + 5.5, 1.8, 0, TAU); c.fill();
+    }
+    /* 6) 안전 난간 (뒤쪽 레일) */
+    c.strokeStyle = zp.rail; c.globalAlpha = 0.85; c.lineWidth = 3; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(L, gy - 21); c.lineTo(R, gy - 21); c.stroke();
+    c.globalAlpha = 0.55; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(L, gy - 11); c.lineTo(R, gy - 11); c.stroke();
+    c.globalAlpha = 1; c.lineWidth = 4; c.strokeStyle = zp.deck2;
+    for (var rk = Math.floor(z.x0 / 60) * 60; rk < z.x1 + 60; rk += 60) {
+      var sx6 = rk - camX; c.beginPath(); c.moveTo(sx6, gy); c.lineTo(sx6, gy - 23); c.stroke();
+    }
+  }
+
+  function drawMountainGround(c, z, zp, camX, gy, t) {
+    var H = VIEW.H, L = z.x0 - camX, R = z.x1 - camX;
+    var mg = c.createLinearGradient(0, gy, 0, H);
+    mg.addColorStop(0, zp.ledge); mg.addColorStop(0.30, zp.wall); mg.addColorStop(1, zp.wallDk);
+    c.fillStyle = mg; c.fillRect(L, gy - 1, R - L, H - gy + 4);
+    c.fillStyle = zp.snow ? '#ffffff' : zp.wallHi; c.fillRect(L, gy, R - L, zp.snow ? 7 : 5);
+    /* 자갈·바위 텍스처 */
+    for (var k = Math.floor(z.x0 / 34) * 34; k < z.x1 + 34; k += 34) {
+      var sx = k - camX; if (sx < L - 30 || sx > R + 30) continue;
+      var hh = h1(k * 1.37);
+      if (hh < 0.45) { c.fillStyle = zp.wallDk; c.globalAlpha = 0.55; ell(c, sx + hh * 18, gy + 18 + hh * 26, 8 + hh * 9, 4.5 + hh * 2); c.fill(); c.globalAlpha = 1; }
+      else if (hh < 0.75) { c.fillStyle = zp.wallHi; c.globalAlpha = 0.35; ell(c, sx, gy + 10 + hh * 14, 6 + hh * 5, 3); c.fill(); c.globalAlpha = 1; }
+      else if (zp.snow) { c.fillStyle = 'rgba(255,255,255,0.8)'; ell(c, sx, gy + 3, 14, 4); c.fill(); }
+    }
+    /* 지층 띠 */
+    c.strokeStyle = zp.strata; c.lineWidth = 3; c.globalAlpha = 0.7;
+    c.beginPath(); c.moveTo(L, gy + 34); c.lineTo(R, gy + 38); c.moveTo(L, gy + 64); c.lineTo(R, gy + 60); c.stroke(); c.globalAlpha = 1;
+    /* 가장자리 풀잎 */
+    for (var pk = Math.floor(z.x0 / 90) * 90; pk < z.x1 + 90; pk += 90) {
+      if (h1(pk * 0.7) < 0.5) continue;
+      var sx2 = pk - camX + h1(pk) * 30;
+      c.strokeStyle = zp.pine; c.lineWidth = 2.2; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(sx2 - 4, gy); c.lineTo(sx2 - 6, gy - 8); c.moveTo(sx2, gy); c.lineTo(sx2 + 1, gy - 10); c.moveTo(sx2 + 4, gy); c.lineTo(sx2 + 7, gy - 7); c.stroke();
+    }
+  }
+
+  function drawCaveGround(c, z, zp, camX, gy, t) {
+    var H = VIEW.H, L = z.x0 - camX, R = z.x1 - camX;
+    var fg = c.createLinearGradient(0, gy, 0, H);
+    fg.addColorStop(0, zp.floorTop); fg.addColorStop(0.17, zp.floorMid); fg.addColorStop(0.32, zp.rock); fg.addColorStop(1, zp.rockDk);
+    c.fillStyle = fg; c.fillRect(L, gy - 1, R - L, H - gy + 4);
+    c.fillStyle = zp.floorEdge; c.fillRect(L, gy, R - L, 2.6);
+    /* 바닥판 이음매 + 리벳 */
+    for (var k = Math.floor(z.x0 / 74) * 74; k < z.x1 + 74; k += 74) {
+      var sx = k - camX;
+      c.fillStyle = 'rgba(0,0,0,0.38)'; c.fillRect(sx - 1.4, gy + 2, 2.8, 16);
+      c.fillStyle = zp.floorEdge; c.globalAlpha = 0.65;
+      c.beginPath(); c.arc(sx + 14, gy + 9, 1.9, 0, TAU); c.arc(sx + 56, gy + 9, 1.9, 0, TAU); c.fill(); c.globalAlpha = 1;
+    }
+    /* 해저드 띠 */
+    for (var hk = Math.floor(z.x0 / 300) * 300; hk < z.x1 + 300; hk += 300) {
+      var hsx = hk - camX; if (hsx < L - 90 || hsx > R) continue;
+      zoneHazard(c, hsx, gy + 19, 86, 8, zp, false);
+    }
+    /* 암반 결 + 광물 가닥 발광 */
+    for (var rk = Math.floor(z.x0 / 150) * 150; rk < z.x1 + 150; rk += 150) {
+      var rx = rk - camX + h1(rk * 0.51) * 60, rh = h1(rk * 1.1);
+      if (rx < L - 40 || rx > R + 40) continue;
+      c.strokeStyle = zp.mineralGlow; c.globalAlpha = 0.32 + 0.14 * Math.sin(t * 2.2 + rk * 0.07); c.lineWidth = 2.6; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(rx, gy + 24 + rh * 10); c.lineTo(rx + 16, gy + 36 + rh * 16); c.lineTo(rx + 4, gy + 50 + rh * 20); c.stroke();
+      c.globalAlpha = 1;
+    }
+    /* 발광 광석 점 */
+    for (var mk = Math.floor(z.x0 / 170) * 170; mk < z.x1 + 170; mk += 170) {
+      var mx = mk - camX + h1(mk * 0.29) * 80; if (mx < L - 20 || mx > R + 20) continue;
+      var my = gy + 30 + h1(mk * 0.9) * 44;
+      glow(c, mx, my, 18, zp.mineralGlow, 0.36 + 0.16 * Math.sin(t * 2.6 + mk));
+      c.fillStyle = zp.mineral; ell(c, mx, my, 4.5, 3); c.fill();
+    }
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
      렌더링 — 레인저 · 탄 · HUD · 메뉴/결과 · 레이아웃
      ═══════════════════════════════════════════════════════════════ */
   function drawRanger(c, x, feetY, o) {
@@ -2993,7 +3629,9 @@
     if (sh > 0.4) ctx.translate(rand(-sh, sh) * 0.55, rand(-sh, sh) * 0.55);
     var camX = G.camX, gy = G.groundY;
     drawBackdrop(ctx, G.pal, camX, gy, t, G.stage ? G.stage.st : null);
+    drawZoneBackdrop(ctx, G.pal, camX, gy, t, G.stage ? G.stage.st : null);
     drawGround(ctx, G.pal, camX, gy, t);
+    drawZoneGround(ctx, G.pal, camX, gy, t, G.stage ? G.stage.st : null);
 
     ctx.save();
     ctx.translate(-camX, 0);
@@ -3154,6 +3792,7 @@
       var al = clamp(bn.life / 0.35, 0, 1);
       ctx.save(); ctx.globalAlpha = al;
       if (bn.t === 'stage') bannerText(ctx, bn.text, bn.sub, '#ffe27a', '#ffffff', 66);
+      else if (bn.t === 'zone') bannerText(ctx, bn.text, bn.sub, '#ffe27a', '#ffffff', 54);
       else if (bn.t === 'bossgo') bannerText(ctx, bn.text, 'BOSS', '#ff7a5a', '#ffe27a', 56);
       else if (bn.t === 'phase') bannerText(ctx, bn.text, bn.sub, '#ff9a5a', '#ffffff', 54);
       ctx.restore();
@@ -3594,6 +4233,9 @@
           time: +G.time.toFixed(2), result: G.result, resultShown: G.resultShown,
           viewH: VIEW.H, viewK: +VIEW.k.toFixed(3), aspect: +VIEW.aspect.toFixed(3),
           pal: G.stage ? G.stage.st.name : '', tname: G.stage ? G.stage.st.tname : '', biome: G.stage ? G.stage.st.biome : -1,
+          zones: (G.zones || []).map(function (z) { return { type: z.type, x0: z.x0, x1: z.x1 }; }),
+          zone: p ? (zoneAt(p.x) ? zoneAt(p.x).type : '') : '', camZone: zoneAt(G.camX + W / 2) ? zoneAt(G.camX + W / 2).type : '',
+          caveCeil: caveCeilH(),
           save: JSON.parse(JSON.stringify(G.save)), selectedStage: G.selectedStage,
           crateList: G.crates.map(function (c) { return { id: c.id, x: Math.round(c.x), y: Math.round(c.y), content: c.content, pow: c.pow, broken: c.broken, hp: c.hp }; }),
           enemyList: G.enemies.map(function (e) { return { type: e.type, x: Math.round(e.x), y: Math.round(e.y), hp: Math.round(e.hp), maxHp: e.maxHp, alive: e.alive, minion: e.minion }; }),

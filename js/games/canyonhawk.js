@@ -264,35 +264,50 @@
      ═══════════════════════════════════════════════════════════════ */
   var STAGES = [
     { n: 1,  biome: 'canyon',  pal: 'canyon:dawn',     variant: '아침 햇살',  title: '붉은 협곡의 경계',   seed: 101, length: 5000, amp: 0.9, scroll: 92, boss: 0,
-      mix: { turret: 4, tank: 2, truck: 1, heli: 0, drone: 2 }, goal: '국경 초소 격파' },
+      mix: { turret: 4, tank: 2, truck: 1, heli: 0, drone: 2 }, goal: '국경 초소 격파' ,
+      caves: [[1150, 1950]] },
     { n: 2,  biome: 'canyon',  pal: 'canyon:noon',     variant: '한낮',      title: '메사 고원 돌파',     seed: 102, length: 5200, amp: 1.0, scroll: 94, boss: 1,
-      mix: { turret: 3, tank: 2, truck: 2, heli: 1, drone: 2 }, goal: '장갑 호위대 격파' },
+      mix: { turret: 3, tank: 2, truck: 2, heli: 1, drone: 2 }, goal: '장갑 호위대 격파' ,
+      caves: [[1350, 2150], [3650, 4400]] },
     { n: 3,  biome: 'canyon',  pal: 'canyon:sunset',   variant: '노을',      title: '핏빛 협곡',         seed: 103, length: 5400, amp: 1.15, scroll: 96, boss: 2,
-      mix: { turret: 3, tank: 2, truck: 2, heli: 2, drone: 1 }, goal: '습격 헬기 편대 격파' },
+      mix: { turret: 3, tank: 2, truck: 2, heli: 2, drone: 1 }, goal: '습격 헬기 편대 격파' ,
+      caves: [[1250, 2050], [3600, 4350]] },
     { n: 4,  biome: 'canyon',  pal: 'canyon:dusk',     variant: '황혼',      title: '그림자 계곡',       seed: 104, length: 5600, amp: 1.2, scroll: 98, boss: 3,
-      mix: { turret: 3, tank: 1, truck: 2, radar: 1, heli: 1, drone: 2 }, goal: '레이더 기지 무력화' },
+      mix: { turret: 3, tank: 1, truck: 2, radar: 1, heli: 1, drone: 2 }, goal: '레이더 기지 무력화' ,
+      caves: [[1400, 2200], [3700, 4450]] },
     { n: 5,  biome: 'canyon',  pal: 'canyon:storm',    variant: '모래폭풍',  title: '모래폭풍의 요새',   seed: 105, length: 5800, amp: 1.1, scroll: 100, boss: 4,
-      mix: { turret: 3, tank: 3, truck: 2, radar: 1, heli: 1, drone: 2 }, goal: '사막 요새 돌파' },
+      mix: { turret: 3, tank: 3, truck: 2, radar: 1, heli: 1, drone: 2 }, goal: '사막 요새 돌파' ,
+      caves: [[1300, 2100], [3900, 4700]] },
     { n: 6,  biome: 'alpine',  pal: 'alpine:morning',  variant: '맑은 아침', title: '눈빛 피오르드',     seed: 201, length: 5600, amp: 1.1, scroll: 96, boss: 5,
-      mix: { turret: 2, truck: 2, radar: 1, heli: 2, drone: 3 }, goal: '빙하 감시망 돌파' },
+      mix: { turret: 2, truck: 2, radar: 1, heli: 2, drone: 3 }, goal: '빙하 감시망 돌파' ,
+      caves: [[1300, 2150], [3650, 4450]] },
     { n: 7,  biome: 'alpine',  pal: 'alpine:noon',     variant: '한낮',      title: '에메랄드 빙하',     seed: 202, length: 5800, amp: 1.2, scroll: 98, boss: 6,
-      mix: { turret: 2, truck: 3, radar: 1, heli: 2, drone: 2, bunker: 1 }, goal: '발사 진지 제거' },
+      mix: { turret: 2, truck: 3, radar: 1, heli: 2, drone: 2, bunker: 1 }, goal: '발사 진지 제거' ,
+      caves: [[1450, 2250], [3900, 4700]] },
     { n: 8,  biome: 'alpine',  pal: 'alpine:sunset',   variant: '노을',      title: '설원의 잔광',       seed: 203, length: 6000, amp: 1.25, scroll: 100, boss: 7,
-      mix: { turret: 2, tank: 2, truck: 2, heli: 3, drone: 2 }, goal: '고산 포격대 격파' },
+      mix: { turret: 2, tank: 2, truck: 2, heli: 3, drone: 2 }, goal: '고산 포격대 격파' ,
+      caves: [[1250, 2100], [3750, 4550]] },
     { n: 9,  biome: 'alpine',  pal: 'alpine:aurora',   variant: '극광 황혼', title: '오로라 협곡',       seed: 204, length: 6200, amp: 1.15, scroll: 102, boss: 8,
-      mix: { turret: 2, radar: 2, heli: 2, drone: 4, truck: 1 }, goal: '전자전 기지 격파' },
+      mix: { turret: 2, radar: 2, heli: 2, drone: 4, truck: 1 }, goal: '전자전 기지 격파' ,
+      caves: [[1500, 2350], [4000, 4850]] },
     { n: 10, biome: 'alpine',  pal: 'alpine:blizzard', variant: '눈보라',    title: '백색 지옥',         seed: 205, length: 6400, amp: 1.3, scroll: 104, boss: 9,
-      mix: { turret: 3, tank: 2, bunker: 2, truck: 2, heli: 2, drone: 2 }, goal: '폭풍 속 요새 돌파' },
+      mix: { turret: 3, tank: 2, bunker: 2, truck: 2, heli: 2, drone: 2 }, goal: '폭풍 속 요새 돌파' ,
+      caves: [[1300, 2150], [3500, 4300], [4950, 5700]] },
     { n: 11, biome: 'volcano', pal: 'volcano:ash',     variant: '재의 안개', title: '재의 해협',         seed: 301, length: 6000, amp: 1.1, scroll: 100, boss: 10,
-      mix: { turret: 3, bunker: 2, truck: 2, tank: 2, heli: 1, drone: 2 }, goal: '재의 초소 격파' },
+      mix: { turret: 3, bunker: 2, truck: 2, tank: 2, heli: 1, drone: 2 }, goal: '재의 초소 격파' ,
+      caves: [[1300, 2150], [3800, 4600]] },
     { n: 12, biome: 'volcano', pal: 'volcano:sunset',  variant: '노을',      title: '용암 노을',         seed: 302, length: 6200, amp: 1.2, scroll: 102, boss: 11,
-      mix: { turret: 2, bunker: 2, truck: 3, tank: 2, heli: 2, drone: 2 }, goal: '용암 포대 침묵' },
+      mix: { turret: 2, bunker: 2, truck: 3, tank: 2, heli: 2, drone: 2 }, goal: '용암 포대 침묵' ,
+      caves: [[1400, 2250], [4050, 4900]] },
     { n: 13, biome: 'volcano', pal: 'volcano:storm',   variant: '폭풍',      title: '번개 해협',         seed: 303, length: 6400, amp: 1.25, scroll: 104, boss: 12,
-      mix: { turret: 3, tank: 2, truck: 2, radar: 1, heli: 3, drone: 3 }, goal: '폭풍 진지 격파' },
+      mix: { turret: 3, tank: 2, truck: 2, radar: 1, heli: 3, drone: 3 }, goal: '폭풍 진지 격파' ,
+      caves: [[1250, 2100], [3750, 4600]] },
     { n: 14, biome: 'volcano', pal: 'volcano:midnight',variant: '자정',      title: '흑요석 심연',       seed: 304, length: 6600, amp: 1.3, scroll: 106, boss: 13,
-      mix: { turret: 3, bunker: 3, tank: 2, truck: 3, heli: 2, drone: 3 }, goal: '심연 수비대 격파' },
+      mix: { turret: 3, bunker: 3, tank: 2, truck: 3, heli: 2, drone: 3 }, goal: '심연 수비대 격파' ,
+      caves: [[1350, 2200], [3850, 4700], [5200, 5950]] },
     { n: 15, biome: 'volcano', pal: 'volcano:final',   variant: '최후의 불꽃', title: '최후의 항공요새', seed: 305, length: 7000, amp: 1.35, scroll: 108, boss: 14,
-      mix: { turret: 3, bunker: 2, tank: 2, truck: 3, radar: 1, heli: 3, drone: 4 }, goal: '최종 요새 격파' }
+      mix: { turret: 3, bunker: 2, tank: 2, truck: 3, radar: 1, heli: 3, drone: 4 }, goal: '최종 요새 격파' ,
+      caves: [[1400, 2250], [4000, 4850], [5500, 6300]] }
   ];
   function stageDef(n) { return STAGES[clamp(n | 0, 1, 15) - 1]; }
   function stagePal(st) { return PALETTES[st.pal]; }
@@ -1567,6 +1582,347 @@
     }
   }
   /* ═══════════════════════════════════════════════════════════════
+     지하 동굴 · 터널 구간 — 천장 지형 · 조명 · 충돌 경계
+     (스테이지별 st.caves = [[x0, x1], ...] 구간을 지나가며 펼쳐진다)
+     ═══════════════════════════════════════════════════════════════ */
+  var CAVE_RAMP = 150;
+  var CAVE_THEMES = {
+    canyon: {
+      rockTop: '#8a4f34', rockMid: '#55291c', rockLow: '#2a120e', strata: 'rgba(16,5,5,0.45)',
+      rim: '#c88252', rimHi: '#ffcf9a', spike: '#3c1c14',
+      steel: '#6a6e7c', steelHi: '#b4c0d4', steelDk: '#22262e',
+      pipe: '#9a6038', pipeHi: '#e0a870',
+      lamp: '#ffd27a', lampCore: '#fff8d8', glow: 'rgba(255,196,104,1)', cone: 'rgba(255,210,130,0.22)',
+      mineral: '#4ff2e0', mineralGlow: 'rgba(80,242,224,1)',
+      river: '#5fe8f4', riverGlow: 'rgba(70,220,240,1)',
+      dark: 'rgba(12,8,14,0.58)', floorDark: 'rgba(10,6,10,0.52)',
+      wallTop: 'rgba(30,18,16,0.92)', wallMid: 'rgba(44,26,22,0.86)', wallLow: 'rgba(20,12,12,0.9)',
+      backRock: 'rgba(8,4,5,0.34)',
+      beacon: '#ffb03a', sign: '#ffe0a0'
+    },
+    alpine: {
+      rockTop: '#c8e6fa', rockMid: '#6f9ac4', rockLow: '#2c4a6c', strata: 'rgba(20,44,78,0.42)',
+      rim: '#bfe2ff', rimHi: '#ffffff', spike: '#c4eaff',
+      steel: '#8ea4bc', steelHi: '#e0f0ff', steelDk: '#26364a',
+      pipe: '#6a8aa8', pipeHi: '#c0dcf4',
+      lamp: '#ffe2a0', lampCore: '#fffbe8', glow: 'rgba(255,224,150,1)', cone: 'rgba(255,232,170,0.22)',
+      mineral: '#8af6ff', mineralGlow: 'rgba(120,240,255,1)',
+      river: '#9af2ff', riverGlow: 'rgba(120,240,255,1)',
+      dark: 'rgba(8,18,38,0.58)', floorDark: 'rgba(8,14,30,0.54)',
+      wallTop: 'rgba(20,34,58,0.92)', wallMid: 'rgba(36,56,86,0.86)', wallLow: 'rgba(12,22,40,0.9)',
+      backRock: 'rgba(4,10,22,0.36)',
+      beacon: '#ffb03a', sign: '#e8f6ff'
+    },
+    volcano: {
+      rockTop: '#5a3a3a', rockMid: '#2e1a1e', rockLow: '#140a10', strata: 'rgba(0,0,0,0.48)',
+      rim: '#a0522e', rimHi: '#ffa060', spike: '#1c1014',
+      steel: '#565a6a', steelHi: '#a8b0c8', steelDk: '#1c1e26',
+      pipe: '#74483a', pipeHi: '#d88a5a',
+      lamp: '#ffb45a', lampCore: '#fff0c0', glow: 'rgba(255,150,70,1)', cone: 'rgba(255,160,90,0.24)',
+      mineral: '#ff9a3a', mineralGlow: 'rgba(255,140,60,1)',
+      river: '#ffc04a', riverGlow: 'rgba(255,110,40,1)',
+      dark: 'rgba(14,6,10,0.62)', floorDark: 'rgba(12,4,8,0.56)',
+      wallTop: 'rgba(36,20,22,0.93)', wallMid: 'rgba(52,28,26,0.88)', wallLow: 'rgba(22,10,12,0.92)',
+      backRock: 'rgba(6,2,4,0.4)',
+      beacon: '#ff8a4a', sign: '#ffd8a0'
+    }
+  };
+  function caveTheme() { return CAVE_THEMES[(G.stage && G.stage.biome) || 'canyon'] || CAVE_THEMES.canyon; }
+  function caveSegs() { return (G.stage && G.stage.caves) ? G.stage.caves : []; }
+  function caveHash(wx, sd) { var v = Math.sin(wx * 12.9898 + sd * 78.233) * 43758.5453; return v - Math.floor(v); }
+  function caveDepthAt(wx) {
+    var segs = caveSegs();
+    for (var i = 0; i < segs.length; i++) {
+      var s = segs[i];
+      if (wx >= s[0] && wx <= s[1]) {
+        var a = smoothstep(0, 1, (wx - s[0]) / CAVE_RAMP);
+        var b = smoothstep(0, 1, (s[1] - wx) / CAVE_RAMP);
+        return Math.min(a, b);
+      }
+    }
+    return 0;
+  }
+  function caveCeilBase(wx) {
+    var st = G.stage, k = VIEW.k, H = VIEW.H;
+    var sd = st ? st.seed * 0.61 : 1;
+    var wob = (Math.sin(wx * 0.0062 + sd) * 7 + Math.sin(wx * 0.0165 + sd * 1.9) * 3.5) * k;
+    return H * 0.225 + wob;
+  }
+  /* 천장 바위면의 화면 y (구간 밖이면 -999). 구간 안에서는 입구 램프 포함 항상 값이 있다 */
+  function caveCeilY(wx) {
+    var segs = caveSegs();
+    for (var i = 0; i < segs.length; i++) {
+      var s = segs[i];
+      if (wx >= s[0] && wx <= s[1]) {
+        var a = smoothstep(0, 1, (wx - s[0]) / CAVE_RAMP);
+        var b = smoothstep(0, 1, (s[1] - wx) / CAVE_RAMP);
+        return lerp(-16, caveCeilBase(wx), Math.min(a, b));
+      }
+    }
+    return -999;
+  }
+  /* 충돌 · 적 위치 보정용: 구간 안쪽 천장 y, 구간 밖은 0 */
+  function caveCeilFor(wx) {
+    var y = caveCeilY(wx);
+    return y > 0 ? y : 0;
+  }
+
+  function drawCaveMouth(ctx, th, seg, camX, t, which) {
+    var x0 = seg[0], x1 = seg[1];
+    var a = which < 0 ? x0 : x1 - CAVE_RAMP;
+    var b = which < 0 ? x0 + CAVE_RAMP : x1;
+    if (b - camX < -60 || a - camX > W + 60) return;
+    var k = VIEW.k;
+    function lipY(wx) {
+      var d = Math.min(smoothstep(0, 1, (wx - x0) / CAVE_RAMP), smoothstep(0, 1, (x1 - wx) / CAVE_RAMP));
+      return lerp(-16, caveCeilBase(wx), clamp(d, 0, 1));
+    }
+    var pts = [], i, wx;
+    for (i = 0; i <= 16; i++) { wx = a + (b - a) * i / 16; pts.push([wx - camX, lipY(wx)]); }
+    ctx.save();
+    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    var trace = function () { ctx.beginPath(); for (var j = 0; j < pts.length; j++) { if (j === 0) ctx.moveTo(pts[j][0], pts[j][1]); else ctx.lineTo(pts[j][0], pts[j][1]); } };
+    /* 강철 보강 아치 밴드 */
+    trace(); ctx.strokeStyle = th.steelDk; ctx.lineWidth = 19; ctx.stroke();
+    trace(); ctx.strokeStyle = th.steel; ctx.lineWidth = 12; ctx.stroke();
+    trace(); ctx.strokeStyle = th.steelHi; ctx.lineWidth = 3; ctx.globalAlpha = 0.85; ctx.stroke(); ctx.globalAlpha = 1;
+    /* 리벳 */
+    ctx.fillStyle = th.steelDk;
+    for (i = 2; i < pts.length - 1; i += 3) { ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], 2.4, 0, TAU); ctx.fill(); }
+    /* 경고등 (깜빡이는 비콘) */
+    var mx = which < 0 ? x0 + 92 : x1 - 92;
+    var bx2 = mx - camX, by2 = lipY(mx) + 26;
+    var bl = 0.55 + 0.45 * Math.sin(t * 7 + which * 1.7);
+    glow(ctx, bx2, by2, 44, th.beacon, 0.42 + 0.34 * bl);
+    ctx.fillStyle = th.steelDk; rr(ctx, bx2 - 14, by2 - 17, 28, 15, 5); ctx.fill();
+    ctx.fillStyle = th.steel; rr(ctx, bx2 - 12, by2 - 15.5, 24, 4, 2); ctx.fill();
+    ctx.fillStyle = bl > 0.5 ? '#fff2c8' : th.beacon; ctx.beginPath(); ctx.arc(bx2, by2 - 8, 5.2, 0, TAU); ctx.fill();
+    /* 안내 표지판 */
+    var tip = which < 0 ? '▼ 지하 터널' : '▲ 터널 출구';
+    var sx2 = mx - camX, sy2 = by2 + 22;
+    ctx.fillStyle = 'rgba(10,12,20,0.82)'; rr(ctx, sx2 - 52, sy2 - 12, 104, 24, 8); ctx.fill();
+    ctx.strokeStyle = th.beacon; ctx.lineWidth = 2; rr(ctx, sx2 - 52, sy2 - 12, 104, 24, 8); ctx.stroke();
+    ctx.font = '900 13px Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = th.sign; ctx.fillText(tip, sx2, sy2 + 0.5);
+    ctx.restore();
+  }
+
+  function drawCaveLayer(ctx, camX, t) {
+    var st = G.stage;
+    if (!st || !st.caves || !st.caves.length) return;
+    var H = VIEW.H, k = VIEW.k, segs = st.caves;
+    var th = caveTheme(), sd = st.seed;
+    for (var si = 0; si < segs.length; si++) {
+      var x0 = segs[si][0], x1 = segs[si][1];
+      if (x1 < camX - 80 || x0 > camX + W + 80) continue;
+      var ax = Math.max(x0, camX - 30), bx = Math.min(x1, camX + W + 30);
+      var step = 16, wx, first;
+
+      /* ① 내부를 지하 암벽으로 덮기 (천장 아래 ~ 지면 위) */
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(ax - camX, caveCeilY(ax));
+      for (wx = ax; wx <= bx; wx += step) ctx.lineTo(wx - camX, caveCeilY(wx));
+      ctx.lineTo(bx - camX, caveCeilY(bx));
+      for (wx = bx; wx >= ax; wx -= step) ctx.lineTo(wx - camX, groundY(wx) + 2);
+      ctx.closePath();
+      ctx.save(); ctx.clip();
+      var ig = ctx.createLinearGradient(0, H * 0.22, 0, H * 0.86);
+      ig.addColorStop(0, th.wallTop); ig.addColorStop(0.5, th.wallMid); ig.addColorStop(1, th.wallLow);
+      ctx.fillStyle = ig; ctx.fillRect(ax - camX - 10, -20, bx - ax + 40, H + 40);
+      /* 동굴 안쪽 원경 암벽 실루엣: 석순·기둥·돌출부 */
+      ctx.fillStyle = th.backRock;
+      var rs = Math.floor(ax / 130) * 130;
+      for (var rwx = rs; rwx <= bx + 130; rwx += 130) {
+        var rh = caveHash(rwx + 1.9, sd * 1.3);
+        var rpx = rwx - camX + rh * 70, rgy = groundY(rwx);
+        if (rh < 0.38) {
+          /* 바닥에서 솟은 석순 */
+          var rsz = (26 + rh * 70) * k + 8;
+          ctx.beginPath(); ctx.moveTo(rpx - rsz * 0.34, rgy + 3); ctx.lineTo(rpx - rsz * 0.06, rgy - rsz); ctx.lineTo(rpx + rsz * 0.34, rgy + 3); ctx.closePath(); ctx.fill();
+        } else if (rh < 0.62) {
+          /* 천장~바닥을 잇는 굵은 동굴 기둥 */
+          var colW = (16 + rh * 20) * k + 6, cTopY = caveCeilY(rwx);
+          ctx.beginPath(); ctx.moveTo(rpx - colW * 0.5, cTopY); ctx.quadraticCurveTo(rpx - colW * 0.9, (cTopY + rgy) / 2, rpx - colW * 0.7, rgy + 3);
+          ctx.lineTo(rpx + colW * 0.7, rgy + 3); ctx.quadraticCurveTo(rpx + colW * 0.85, (cTopY + rgy) / 2, rpx + colW * 0.5, cTopY); ctx.closePath(); ctx.fill();
+        } else if (rh < 0.8) {
+          /* 천장에서 내려온 굵은 석종 */
+          var rsw = (20 + rh * 26) * k + 6, rTopY = caveCeilY(rwx), rDep = (30 + rh * 46) * k;
+          ctx.beginPath(); ctx.moveTo(rpx - rsw, rTopY); ctx.lineTo(rpx + rsw, rTopY); ctx.lineTo(rpx + rsw * 0.2, rTopY + rDep); ctx.closePath(); ctx.fill();
+        }
+      }
+      ctx.restore();
+      ctx.restore();
+
+      /* ② 바닥 아래 지하 틴트 */
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(ax - camX, H + 10);
+      for (wx = ax; wx <= bx; wx += step) ctx.lineTo(wx - camX, groundY(wx) + 1);
+      ctx.lineTo(bx - camX, H + 10); ctx.closePath();
+      ctx.fillStyle = th.floorDark; ctx.fill();
+      ctx.restore();
+
+      /* ③ 천장 바위 (불투명) + 지층·균열 */
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(ax - camX, -24);
+      for (wx = ax; wx <= bx; wx += step) ctx.lineTo(wx - camX, Math.max(-24, caveCeilY(wx)));
+      ctx.lineTo(bx - camX, -24); ctx.closePath();
+      var cg = ctx.createLinearGradient(0, 0, 0, H * 0.27);
+      cg.addColorStop(0, th.rockLow); cg.addColorStop(0.52, th.rockMid); cg.addColorStop(1, th.rockTop);
+      ctx.fillStyle = cg; ctx.fill();
+      ctx.save(); ctx.clip();
+      ctx.lineWidth = 2.4;
+      for (var li = 0; li < 5; li++) {
+        ctx.strokeStyle = th.strata;
+        ctx.beginPath();
+        var ly0 = H * 0.03 + li * H * 0.044;
+        first = true;
+        for (var lx = ax - 48; lx <= bx + 48; lx += 48) {
+          var yy = ly0 + Math.sin(lx * 0.011 + li * 1.7 + sd) * 5 * k + Math.sin(lx * 0.027 + li) * 2 * k;
+          if (first) { ctx.moveTo(lx - camX, yy); first = false; } else ctx.lineTo(lx - camX, yy);
+        }
+        ctx.stroke();
+      }
+      ctx.strokeStyle = th.strata; ctx.lineWidth = 1.8;
+      var ks = Math.floor(ax / 150) * 150;
+      for (var kx = ks; kx < bx + 150; kx += 150) {
+        var kh = caveHash(kx, sd);
+        if (kh < 0.35) continue;
+        var kpx = kx + kh * 80 - camX, ky0 = H * 0.015, ky1 = (0.05 + kh * 0.10) * H;
+        ctx.beginPath(); ctx.moveTo(kpx, ky0); ctx.lineTo(kpx + (kh - 0.5) * 24, (ky0 + ky1) / 2); ctx.lineTo(kpx + (kh - 0.5) * 10, ky1); ctx.stroke();
+      }
+      ctx.restore();
+      ctx.restore();
+
+      /* ④ 천장 아래쪽 림 하이라이트 */
+      ctx.save();
+      ctx.beginPath(); first = true;
+      for (wx = ax; wx <= bx; wx += step) { var cyy = Math.max(-24, caveCeilY(wx)); if (first) { ctx.moveTo(wx - camX, cyy); first = false; } else ctx.lineTo(wx - camX, cyy); }
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.strokeStyle = th.rim; ctx.globalAlpha = 0.42; ctx.lineWidth = 7; ctx.stroke();
+      ctx.globalAlpha = 0.9; ctx.strokeStyle = th.rimHi; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.restore();
+
+      /* 5 종유석 / 고드름 */
+      ctx.save(); ctx.fillStyle = th.spike;
+      var ss = Math.floor(ax / 58) * 58;
+      for (var sxw = ss; sxw <= bx; sxw += 58) {
+        var sh = caveHash(sxw + 3.3, sd);
+        if (sh < 0.42 || caveDepthAt(sxw) < 0.9) continue;
+        var sc = caveCeilY(sxw), sw = (4 + sh * 7) * k, sdep = (9 + sh * 17) * k;
+        var spx = sxw - camX + sh * 26;
+        ctx.beginPath(); ctx.moveTo(spx - sw, sc - 2); ctx.lineTo(spx + sw, sc - 2); ctx.lineTo(spx + sw * 0.15, sc + sdep); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.22)';
+        ctx.beginPath(); ctx.moveTo(spx - sw * 0.5, sc); ctx.lineTo(spx + sw * 0.15, sc + sdep); ctx.lineTo(spx - sw * 0.05, sc); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = th.spike;
+      }
+      ctx.restore();
+
+      /* 6 강철 보강 빔 · 천장 파이프 */
+      ctx.save();
+      var bs = Math.floor(ax / 250) * 250;
+      for (var bxw = bs; bxw <= bx + 250; bxw += 250) {
+        var bxx = bxw - camX, bcy = caveCeilY(bxw);
+        if (bxx < -30 || bxx > W + 30 || caveDepthAt(bxw) < 0.93) continue;
+        ctx.strokeStyle = th.steel; ctx.lineWidth = 4; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(bxx + 5, bcy + 5); ctx.lineTo(bxx + 28, bcy - 5); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(bxx - 5, bcy + 5); ctx.lineTo(bxx - 28, bcy - 5); ctx.stroke();
+        ctx.fillStyle = th.steelDk; rr(ctx, bxx - 7, bcy - 8, 14, 24 * k + 8, 4); ctx.fill();
+        ctx.fillStyle = th.steel; rr(ctx, bxx - 4.5, bcy - 6, 9, 20 * k + 4, 3); ctx.fill();
+        ctx.fillStyle = th.steelHi; rr(ctx, bxx - 4.5, bcy - 6, 9, 3, 1.5); ctx.fill();
+        ctx.beginPath(); ctx.arc(bxx, bcy + 5, 2, 0, TAU); ctx.arc(bxx, bcy + 12 * k + 4, 2, 0, TAU); ctx.fill();
+      }
+      var pStart = Math.max(ax, x0 + 70), pEnd = Math.min(bx, x1 - 70);
+      if (pEnd > pStart) {
+        var tracePipe = function () {
+          ctx.beginPath(); first = true;
+          for (var wx2 = pStart; wx2 <= pEnd; wx2 += step) {
+            var py2 = caveCeilY(wx2) + 9 * k + Math.sin(wx2 * 0.02) * 2;
+            if (first) { ctx.moveTo(wx2 - camX, py2); first = false; } else ctx.lineTo(wx2 - camX, py2);
+          }
+        };
+        ctx.lineCap = 'round';
+        tracePipe(); ctx.strokeStyle = th.steelDk; ctx.lineWidth = 7 * k + 2.5; ctx.stroke();
+        tracePipe(); ctx.strokeStyle = th.pipe; ctx.lineWidth = 4.5 * k; ctx.stroke();
+        tracePipe(); ctx.strokeStyle = th.pipeHi; ctx.globalAlpha = 0.7; ctx.lineWidth = 1.6 * k; ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.fillStyle = th.steelHi;
+        var fs = Math.floor(pStart / 150) * 150;
+        for (var fxw = fs; fxw <= pEnd; fxw += 150) {
+          if (fxw < pStart || caveDepthAt(fxw) < 0.95) continue;
+          var fpx = fxw - camX, fpy = caveCeilY(fxw) + 9 * k;
+          ctx.fillRect(fpx - 2.5, fpy - 5 * k, 5, 10 * k);
+        }
+      }
+      ctx.restore();
+
+      /* 7 매다는 터널 램프 (따뜻한 조명 + 빛기둥) */
+      var ls = Math.floor((ax - 120) / 300) * 300;
+      for (var lwx = ls; lwx <= bx + 300; lwx += 300) {
+        if (lwx < x0 + 120 || lwx > x1 - 120) continue;
+        if (caveDepthAt(lwx) < 0.95) continue;
+        var lpx = lwx - camX;
+        if (lpx < -90 || lpx > W + 90) continue;
+        var lcy = caveCeilY(lwx), drop = 22 * k + 4;
+        var flick = 0.86 + 0.14 * Math.sin(t * 5 + lwx * 0.13);
+        ctx.save();
+        ctx.strokeStyle = th.steelDk; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(lpx, lcy + 4); ctx.lineTo(lpx, lcy + drop); ctx.stroke();
+        ctx.fillStyle = th.steelDk; rr(ctx, lpx - 17 * k, lcy + drop - 4, 34 * k, 12, 5); ctx.fill();
+        ctx.fillStyle = th.steel; rr(ctx, lpx - 15 * k, lcy + drop - 3, 30 * k, 5, 2.5); ctx.fill();
+        glow(ctx, lpx, lcy + drop + 8, 88 * k, th.glow, 0.5 * flick);
+        ctx.fillStyle = th.lampCore; ctx.beginPath(); ctx.ellipse(lpx, lcy + drop + 6, 8 * k + 2, 6 * k + 1.5, 0, 0, TAU); ctx.fill();
+        ctx.fillStyle = th.lamp; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.ellipse(lpx, lcy + drop + 7, 11 * k + 3, 4 * k + 1.5, 0, 0, Math.PI); ctx.fill(); ctx.globalAlpha = 1;
+        var cone = ctx.createLinearGradient(0, lcy + drop + 8, 0, lcy + drop + 150 * k);
+        cone.addColorStop(0, th.cone); cone.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = cone;
+        ctx.beginPath(); ctx.moveTo(lpx - 12 * k, lcy + drop + 8); ctx.lineTo(lpx + 12 * k, lcy + drop + 8);
+        ctx.lineTo(lpx + 72 * k, lcy + drop + 155 * k); ctx.lineTo(lpx - 72 * k, lcy + drop + 155 * k); ctx.closePath();
+        ctx.globalCompositeOperation = 'lighter'; ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+        ctx.restore();
+      }
+
+      /* 8 바닥 광물 · 분출구 · 지하 강/용암 발광 */
+      ctx.save();
+      var ms = Math.floor(ax / 104) * 104;
+      for (var mxw = ms; mxw <= bx + 104; mxw += 104) {
+        if (mxw < x0 + 40 || mxw > x1 - 40) continue;
+        var mh = caveHash(mxw + 7.7, sd);
+        var mpx = mxw - camX + mh * 40;
+        if (mpx < -50 || mpx > W + 50) continue;
+        var mgy = groundY(mxw);
+        if (mh < 0.34) {
+          var csz = (7 + mh * 12) * k + 3;
+          glow(ctx, mpx, mgy - csz * 0.6, csz * 3.4, th.mineralGlow, 0.38 + 0.16 * Math.sin(t * 2.4 + mxw));
+          ctx.fillStyle = th.mineral;
+          ctx.beginPath(); ctx.moveTo(mpx - csz * 0.55, mgy + 2); ctx.lineTo(mpx - csz * 0.2, mgy - csz * 1.5); ctx.lineTo(mpx + csz * 0.2, mgy + 2); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(mpx - csz * 0.05, mgy + 2); ctx.lineTo(mpx + csz * 0.45, mgy - csz * 1.05); ctx.lineTo(mpx + csz * 0.8, mgy + 2); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = 'rgba(255,255,255,0.7)';
+          ctx.beginPath(); ctx.moveTo(mpx - csz * 0.2, mgy - csz * 1.5); ctx.lineTo(mpx - csz * 0.05, mgy + 2); ctx.lineTo(mpx - csz * 0.28, mgy + 2); ctx.closePath(); ctx.fill();
+        } else if (mh < 0.52) {
+          glow(ctx, mpx, mgy, 34 * k + 12, th.glow, 0.3 + 0.12 * Math.sin(t * 3 + mxw));
+          ctx.fillStyle = 'rgba(10,8,10,0.5)'; ctx.beginPath(); ctx.ellipse(mpx, mgy + 3, 16 * k + 4, 4.5 * k + 1.5, 0, 0, TAU); ctx.fill();
+        }
+      }
+      var gx0 = Math.max(ax, x0 + 30), gx1 = Math.min(bx, x1 - 30);
+      if (gx1 > gx0) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.beginPath(); first = true;
+        for (wx = gx0; wx <= gx1; wx += 24) { var ry = groundY(wx) + 34 * k; if (first) { ctx.moveTo(wx - camX, ry); first = false; } else ctx.lineTo(wx - camX, ry); }
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.strokeStyle = th.riverGlow; ctx.globalAlpha = 0.34 + 0.14 * Math.sin(t * 2.2); ctx.lineWidth = 20 * k; ctx.stroke();
+        ctx.globalAlpha = 0.55; ctx.strokeStyle = th.river; ctx.lineWidth = 6 * k; ctx.stroke();
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.restore();
+
+      /* 9 입구·출구 터널 아치 */
+      drawCaveMouth(ctx, th, segs[si], camX, t, -1);
+      drawCaveMouth(ctx, th, segs[si], camX, t, 1);
+    }
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
      게임 상태 · 로직
      ═══════════════════════════════════════════════════════════════ */
   var VIEW = { W: W, H: 720, k: 1 };
@@ -1679,7 +2035,16 @@
       /* 같은 웨이브에 지상+공중 섞기 */
       waves.push({ x: Math.round(860 + (w / Math.max(1, nW - 1)) * span + (rnd() - 0.5) * 120), types: group, done: false });
     }
-    return { waves: waves, total: pool.length };
+    /* 지하 터널 구간에는 동굴 맞춤 웨이브(드론·터렛/해안포대)를 한 무리씩 배치 */
+    (st.caves || []).forEach(function (sg) {
+      var mid = Math.round((sg[0] + sg[1]) / 2);
+      var ctypes = st.biome === 'volcano' ? ['drone', 'bunker'] : (st.biome === 'alpine' ? ['drone', 'drone'] : ['drone', 'turret']);
+      waves.push({ x: mid, types: ctypes, done: false });
+    });
+    waves.sort(function (a, b) { return a.x - b.x; });
+    var total = 0;
+    for (var ti = 0; ti < waves.length; ti++) total += waves[ti].types.length;
+    return { waves: waves, total: total };
   }
 
   function rebuildTiles() {
@@ -1709,10 +2074,10 @@
     G.player = {
       wx: W * 0.24, wy: H * 0.42, hp: 100, maxHp: 100, missiles: 8, maxMissiles: 12,
       weapon: 0, fireCd: 0, missileCd: 0, flareCd: 0, flareCdMax: 4.5, invulnT: 1.2, dashT: 0, dashV: 0,
-      hitT: 0, rotor: 0, tilt: 0, muzzle: 0, boost: 0, trailT: 0
+      hitT: 0, rotor: 0, tilt: 0, muzzle: 0, boost: 0, trailT: 0, scrapeT: 0
     };
     G.lock = { target: null, t: 0 };
-    G.freezeWaves = false;
+    G.freezeWaves = false; G.caveIn = false;
     G.result = null; G.resultShown = false; G.clearT = 0;
     G.status = 'playing';
     hideOverlays();
@@ -1743,6 +2108,12 @@
       add: !!isAdd, dead: false, deadT: 0, rotor: Math.random() * 6, tilt: 0, gunGlow: 0, spawnX: wx, aim: Math.PI
     };
     e.baseY = e.cy;
+    /* 지하 터널 안이면 천장 아래로 들어오도록 보정 */
+    var cTop = caveCeilFor(wx);
+    if (cTop > 0) {
+      var cLo = cTop + def.r + 30 * VIEW.k;
+      if (e.cy < cLo) { e.cy = Math.min(cLo, groundY(wx) - 120); e.baseY = e.cy; }
+    }
     G.enemies.push(e);
     return e;
   }
@@ -1763,6 +2134,16 @@
     if (G.bossActive) maxX = G.camX + W * 0.52;
     p.wx = clamp(p.wx, minX, maxX);
     var minY = H * 0.09 + 26 * k, maxY = groundY(p.wx) - 44 * k;
+    /* 지하 동굴 천장: 막히지 않고 살짝 튕기며 소량 스크레이프 피해 */
+    var cY = caveCeilY(p.wx);
+    if (cY > -900) {
+      var cMin = cY + 36;
+      if (p.wy < cMin) {
+        p.wy = cMin + 2;
+        if (p.scrapeT <= 0) { p.scrapeT = 0.8; scrapePlayer(4); }
+      }
+      if (cMin > minY) minY = cMin;
+    }
     p.wy = clamp(p.wy, minY, maxY);
     /* 기울기 */
     var targetTilt = -mvy * 0.2 + (p.dashT > 0 ? -0.1 : 0);
@@ -1775,6 +2156,7 @@
     if (p.fireCd > 0) p.fireCd -= dt;
     if (p.missileCd > 0) p.missileCd -= dt;
     if (p.flareCd > 0) p.flareCd -= dt;
+    if (p.scrapeT > 0) p.scrapeT -= dt;
     if (G.empT > 0) G.empT -= dt;
 
     /* 기본 무기(기관포)는 항상 자동 발사 */
@@ -1943,6 +2325,7 @@
       } else if (e.type === 'drone') {
         e.wx -= (150 + G.stage.n * 3.5) * dt;
         e.cy = e.baseY + Math.sin(e.t * 3.1 + e.phase) * 34 * VIEW.k;
+        var dCeil = caveCeilFor(e.wx); if (dCeil > 0 && e.cy < dCeil + 16) e.cy = dCeil + 16;
         e.rotor = (e.rotor || 0) + dt * 30;
         if (onScreen) {
           e.fireT -= dt;
@@ -1952,7 +2335,8 @@
       } else if (e.type === 'heli') {
         var tgtX = G.camX + W * 0.64 + Math.sin(e.t * 0.7 + e.phase) * 130;
         var tgtY = p.wy + Math.sin(e.t * 1.4 + e.phase) * 76 * VIEW.k;
-        var dxh = tgtX - e.wx, dyh = clamp(tgtY, H * 0.12, groundY(e.wx) - 130 * VIEW.k) - e.cy;
+        var hLo = H * 0.12; var hCeil = caveCeilFor(e.wx); if (hCeil > 0) hLo = Math.max(hLo, hCeil + 50 * VIEW.k);
+        var dxh = tgtX - e.wx, dyh = clamp(tgtY, hLo, groundY(e.wx) - 130 * VIEW.k) - e.cy;
         e.wx += clamp(dxh * 1.3, -150, 150) * dt;
         e.cy += clamp(dyh * 1.5, -140, 140) * dt;
         e.tilt = lerp(e.tilt, clamp(dyh * 0.004, -0.22, 0.22), Math.min(1, dt * 5));
@@ -2256,6 +2640,12 @@
     /* 플레이어 탄 */
     for (i = G.bullets.length - 1; i >= 0; i--) {
       b = G.bullets[i]; b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
+      /* 지하 동굴 천장 바위에 막힘 */
+      var bCeil = caveCeilY(b.x);
+      if (bCeil > -900 && b.y < bCeil + 2) {
+        addPart({ k: 'spark', x: b.x, y: bCeil + 3, vx: rand(-90, 40), vy: rand(30, 130), life: 0.2, max: 0.2, size: 2.2, col: '#ffe9a0' });
+        G.bullets.splice(i, 1); continue;
+      }
       if (b.life <= 0 || b.x > G.camX + W + 120 || b.x < G.camX - 60 || b.y < -40 || b.y > VIEW.H + 40) { G.bullets.splice(i, 1); continue; }
       var hit = false;
       /* 보스 */
@@ -2313,6 +2703,8 @@
       } else {
         eb.x += eb.vx * dt; eb.y += eb.vy * dt;
       }
+      var ebCeil = caveCeilY(eb.x);
+      if (ebCeil > -900 && eb.y < ebCeil + 2) { G.ebullets.splice(i, 1); continue; }
       if (eb.life <= 0 || eb.x < G.camX - 140 || eb.x > G.camX + W + 260 || eb.y < -120 || eb.y > VIEW.H + 120) { G.ebullets.splice(i, 1); continue; }
       /* 플레이어 피격 */
       if (p.hp > 0 && Math.hypot(eb.x - p.wx, eb.y - (p.wy + 4)) < eb.r + 15) {
@@ -2350,8 +2742,9 @@
           if (Math.abs(ms.x - e.wx) < e.r + 14 && Math.abs(ms.y - e.cy) < e.r + 14) { hitM = { x: e.wx, y: e.cy }; break; }
         }
       }
-      if (hitM || ms.life <= 0 || ms.y > groundY(ms.x) - 6 || ms.x > G.camX + W + 200 || ms.y < -60) {
-        var ex2 = hitM ? hitM.x : ms.x, ey2 = hitM ? hitM.y : Math.min(ms.y, groundY(ms.x) - 8);
+      var mCeil = caveCeilY(ms.x), mHitCeil = mCeil > -900 && ms.y < mCeil + 4;
+      if (hitM || ms.life <= 0 || ms.y > groundY(ms.x) - 6 || mHitCeil || ms.x > G.camX + W + 200 || ms.y < -60) {
+        var ex2 = hitM ? hitM.x : ms.x, ey2 = hitM ? hitM.y : (mHitCeil ? Math.max(ms.y, mCeil + 10) : Math.min(ms.y, groundY(ms.x) - 8));
         boom(ex2, ey2, 72, '#fff2c0', '#ff7a2e'); addShake(9); sfx('explosion');
         /* 범위 피해 */
         var R = ms.r, DM = ms.dmg;
@@ -2395,6 +2788,7 @@
       var dx = p.wx - pk.x, dy = p.wy - pk.y, dist = Math.hypot(dx, dy);
       if (dist < 190) { var sp = 260 + (190 - dist) * 4; pk.x += (dx / dist) * sp * dt; pk.y += (dy / dist) * sp * dt; }
       else { pk.x -= 20 * dt; pk.y += Math.sin(pk.t * 2 + pk.seed) * 10 * dt; }
+      var pkCeil = caveCeilFor(pk.x); if (pkCeil > 0 && pk.y < pkCeil + 22) pk.y = pkCeil + 22;
       if (dist < 32) {
         if (pk.type === 'hp') { var heal = Math.min(24, p.maxHp - p.hp); p.hp += heal; addFloat(p.wx, p.wy - 34, '+' + Math.round(heal) + ' HP', '#7dff9a'); sfx('score'); }
         else if (pk.type === 'msl') { p.missiles = Math.min(p.maxMissiles, p.missiles + 4); addFloat(p.wx, p.wy - 34, '+4 미사일', '#ffd34d'); sfx('score'); }
@@ -2411,6 +2805,18 @@
   /* ═══════════════════════════════════════════════════════════════
      피해 · 클리어 · 게임오버
      ═══════════════════════════════════════════════════════════════ */
+  /* 천장 바위에 스칠 때 — 무적·넉백 없이 소량 피해만 */
+  function scrapePlayer(dmg) {
+    var p = G.player;
+    if (!p || G.status !== 'playing' || p.dashT > 0) return;
+    var d = dmg * diff().dmgMul;
+    p.hp -= d; p.hitT = Math.max(p.hitT, 0.22); addShake(4); G.hurtFlash = Math.max(G.hurtFlash, 0.22);
+    sparks(p.wx - 4, p.wy - 26, 6, '#ffd0a0', 150);
+    sfx('click');
+    if (p.hp <= 0) { p.hp = 0; gameOver(); }
+    syncHud(true);
+  }
+
   function hurtPlayer(dmg) {
     var p = G.player;
     if (!p || G.status !== 'playing' || p.invulnT > 0 || p.dashT > 0) return;
@@ -2482,6 +2888,10 @@
       updatePickups(dt);
       updateLock(dt);
       updateParts(dt);
+      /* 지하 터널 진입 알림 */
+      var inCaveNow = caveDepthAt(G.player ? G.player.wx : G.camX + W * 0.5) > 0.35;
+      if (inCaveNow && !G.caveIn) { G.caveIn = true; showBanner('지하 터널', BIOME_INFO[G.stage.biome].name + ' 지하 구간', 1.1, 'info'); }
+      else if (!inCaveNow && G.caveIn) G.caveIn = false;
       if (G.bossWarn > 0) G.bossWarn -= dt;
       if (G.banner) { G.banner.t += dt; if (G.banner.t >= G.banner.dur) G.banner = null; }
     } else if (G.status === 'clearWait') {
@@ -2515,6 +2925,7 @@
       drawTileLayer(ctx, tiles.near, cx * 0.55, H * 1.0 - NT * k, NT * k);
     }
     drawGroundLayer(ctx, cx, t);
+    drawCaveLayer(ctx, cx, t);
     renderEntities(ctx);
     drawWeather(ctx, t);
   }
@@ -3348,6 +3759,12 @@
           viewH: VIEW.H, viewK: +VIEW.k.toFixed(3),
           save: JSON.parse(JSON.stringify(G.save)),
           tileKey: G.tilesKey, pal: G.stage ? G.stage.pal : '',
+          caveSegs: G.stage && G.stage.caves ? G.stage.caves : [],
+          caveY: Math.round(caveCeilY(p ? p.wx : G.camX)), caveDepth: +(p ? caveDepthAt(p.wx) : 0).toFixed(2),
+          caveIn: !!G.caveIn,
+          bulletList: G.bullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), kind: b.kind }; }),
+          missileList: G.missiles.map(function (m) { return { x: Math.round(m.x), y: Math.round(m.y) }; }),
+          enemyList: G.enemies.map(function (e) { return { type: e.type, x: Math.round(e.wx), y: Math.round(e.cy), air: e.air, alive: e.alive }; }),
           spawnDebug: G.debugSpawn
         };
       },
