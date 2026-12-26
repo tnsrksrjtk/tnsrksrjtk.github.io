@@ -2718,9 +2718,10 @@
   }
 
   function drawBullets(c, cx, t) {
+    /* 참고: ctx는 translate(-camX) 상태 → 그리기 좌표는 월드(b.x), 화면 밖 컬링만 camX 기준 */
     for (var i = 0; i < G.bullets.length; i++) {
-      var b = G.bullets[i], bx = b.x - cx, by = b.y;
-      if (bx < -90 || bx > W + 90) continue;
+      var b = G.bullets[i], bx = b.x, by = b.y, sx = bx - cx;
+      if (sx < -90 || sx > W + 90) continue;
       var ang = Math.atan2(b.vy, b.vx), ca = Math.cos(ang), sa = Math.sin(ang);
       var wi = b.wi;
       var w = (b.bh || 5) + 4;
@@ -2750,8 +2751,8 @@
 
   function drawEBullets(c, cx, t) {
     for (var i = 0; i < G.ebullets.length; i++) {
-      var o = G.ebullets[i], x = o.x - cx, y = o.y;
-      if (x < -80 || x > W + 80) continue;
+      var o = G.ebullets[i], x = o.x, y = o.y;
+      if (x - cx < -80 || x - cx > W + 80) continue;
       if (o.type === 'rocket' || o.type === 'missile') {
         var ang = Math.atan2(o.vy, o.vx);
         glow(c, x, y, 22, o.type === 'missile' ? 'rgba(125,243,255,.8)' : 'rgba(255,140,60,.8)', 0.75);
@@ -3084,9 +3085,9 @@
         ctx.restore();
       }
     }
-    /* 탄 */
-    drawBullets(ctx, 0, t);
-    drawEBullets(ctx, 0, t);
+    /* 탄 — 월드 좌표 → 화면 좌표(camX) 기준으로 컬링해야 카메라가 넘어가도 보인다 */
+    drawBullets(ctx, camX, t);
+    drawEBullets(ctx, camX, t);
     /* 폭발 */
     for (i = 0; i < G.explosions.length; i++) {
       var ex = G.explosions[i], pr = ex.t / ex.life;
@@ -3585,6 +3586,7 @@
           total: G.totalToSpawn, spawned: G.spawnedCount, remaining: Math.max(0, G.totalToSpawn - G.spawnedCount) + alive,
           kills: G.kills, powRescued: G.powRescued, cratesBroken: G.cratesBroken,
           enemies: alive, ebullets: G.ebullets.length, bullets: G.bullets.length, grenadesList: G.grenades.length,
+          bulletList: G.bullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), wi: b.wi, age: +b.age.toFixed(2) }; }), ebList: G.ebullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), type: b.type }; }),
           pickups: G.pickups.length, cratesAlive: G.crates.filter(function (c) { return !c.broken; }).length,
           platforms: G.platforms.length, solids: G.solids.length, waves: G.waves.length, waveIdx: G.waveIdx, freed: G.freed.length,
           boss: b ? { name: b.name, kind: b.kind, state: b.state, hp: Math.round(b.hp), maxHp: b.maxHp, phase: b.phase, x: Math.round(b.x), y: Math.round(b.y), w: b.w, h: b.h, hitFlash: +b.hitFlash.toFixed(2), laser: b.laser ? b.laser.phase : null, patterns: b.def.patterns.map(function (x) { return x.t; }), pats: b.pats.map(function (x) { return x.t; }) } : null,
