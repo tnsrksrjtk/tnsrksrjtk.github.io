@@ -2537,7 +2537,7 @@
       c.fillStyle = trim; rr(c, -w * 0.6, h * 0.02, 12, 16, 5); c.fill(); rr(c, -w * 0.6, h * 0.1, 12, 16, 5); c.fill();
     }
     if (fl > 0) {
-      c.save(); c.globalAlpha = fl * 0.55; c.fillStyle = '#ffffff';
+      c.save(); c.globalAlpha = fl * 0.26; c.fillStyle = '#ffffff';
       rr(c, -w * 0.56, -h * 0.56, w * 1.12, h * 1.08, 26); c.fill(); c.restore();
     }
     if (b.chargeT > 0) { glow(c, -w * 0.3, 0, 70, 'rgba(255,180,60,.7)', 0.8); }
