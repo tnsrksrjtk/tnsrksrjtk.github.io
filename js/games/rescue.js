@@ -1,4 +1,7 @@
-/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-26 pr9 4종 재미·2026-12-26 pr10 고디테일 로얄풍 비주얼 리뉴얼·2026-12-27 pr11 한 스테이지 = 위협 하나)
+/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-26 pr9 4종 재미·2026-12-26 pr10 고디테일 로얄풍 비주얼 리뉴얼·2026-12-27 pr11 한 스테이지 = 위협 하나·2026-12-27 pr12 가시 벽 단계는 기둥 없는 열린 방)
+   [pr12] '공주 가운데 나무벽이 의미가 있나?' — 가시 벽(foe 'wall', 2·5·8단계)에서는 공주 방 왼쪽의 나무·금장 기둥과 수문 아치를 아예 그리지 않는다.
+          S자 자갈 수로가 그대로 열린 넓은 공주 방으로 이어져 강철 가시 피스톤 벽을 정면으로 맞닥뜨린 한 방이 되고,
+          자갈도 기둥이 있던 자리까지 빈틈·이음선 없이 이어서 채워진다. 뱀(1·4·7)·보스(3·6·9·10) 단계는 기존 기둥·수문 그대로.
    [pr11] '벽이든 슬라임이든 뱀이든 한 개만 오게' — 스테이지마다 위협을 딱 하나만 그린다.
           foe: 'snake' = 터널에서 수문·공주 방 쪽으로 기어 내려오는 거대 뱀 하나(위협 게이지 = 기어 내려온 길이),
                'wall'  = 오른쪽에서 밀려오는 강철 가시 피스톤 벽 하나(뱀·돌연체 없음),
@@ -540,6 +543,7 @@
     ch:   { x0: 244, y0: 44, x1: 424, y1: 274, lintel: 16 },    // 공주 방 외곽 (상인방 y 44..60)
     chIn: { x0: 262, y0: 60, x1: 410, y1: 274 },                // 공주 방 안쪽
     sl:   { x0: 248, y0: 148, x1: 268, y1: 254, r: 9 },         // 왼쪽 기둥의 수문 아치 (자갈 통로)
+    openX: 254,                                                 // pr12: 가시 벽 단계(기둥 없음) — 공주 방이 왼쪽 수로 굴 경계까지 열린다
     /* 수로 위쪽 S자 윤곽 (오른쪽 수문 → 왼쪽 → 아래). 이 선 아래가 자갈이 차는 수로다 */
     edge: [[252, 116], [220, 136], [188, 164], [154, 168], [120, 146], [88, 136], [54, 150], [28, 184], [14, 230], [10, 274]]
   };
@@ -613,8 +617,9 @@
     }
     return p[p.length - 1][1];
   }
-  /* 자갈이 찰 수 있는 영역(수로 S자 + 공주 방 바닥 + 수문) — 클리핑용 패스 (모든 하위 경로 같은 도는 방향) */
-  function pebRegionPath() {
+  /* 자갈이 찰 수 있는 영역(수로 S자 + 공주 방 바닥 + 수문) — 클리핑용 패스 (모든 하위 경로 같은 도는 방향)
+     pr12: open=true(가시 벽 단계)면 기둥·수문이 없으니 수로 끝(e[0][0])에서 공주 방 끝(q.x1)까지 기둥 자리째 한 덩어리로 잇는다 */
+  function pebRegionPath(open) {
     var e = DIO.edge;
     ctx.beginPath();
     ctx.moveTo(e[0][0], e[0][1]);
@@ -627,17 +632,22 @@
     ctx.lineTo(e[0][0], BY);
     ctx.closePath();
     var q = DIO.chIn;
-    ctx.moveTo(q.x0, q.y0); ctx.lineTo(q.x0, q.y1); ctx.lineTo(q.x1, q.y1); ctx.lineTo(q.x1, q.y0); ctx.closePath();
-    var s = DIO.sl;
-    ctx.moveTo(s.x0, s.y0); ctx.lineTo(s.x0, s.y1); ctx.lineTo(s.x1, s.y1); ctx.lineTo(s.x1, s.y0); ctx.closePath();
+    var rx0 = open ? e[0][0] : q.x0;
+    ctx.moveTo(rx0, q.y0); ctx.lineTo(rx0, q.y1); ctx.lineTo(q.x1, q.y1); ctx.lineTo(q.x1, q.y0); ctx.closePath();
+    if (!open) {
+      var s = DIO.sl;
+      ctx.moveTo(s.x0, s.y0); ctx.lineTo(s.x0, s.y1); ctx.lineTo(s.x1, s.y1); ctx.lineTo(s.x1, s.y0); ctx.closePath();
+    }
   }
-  function inPebRegion(x, y) {
+  function inPebRegion(x, y, open) {
     if (y >= BY) return false;
     if (x >= 10 && x <= 252 && y >= edgeYAt(x) - 1.5) return true;
     var q = DIO.chIn;
-    if (x >= q.x0 && x <= q.x1 && y >= q.y0) return true;
-    var s = DIO.sl;
-    if (x >= s.x0 && x <= s.x1 && y >= s.y0 && y <= s.y1) return true;
+    if (x >= (open ? 252 : q.x0) && x <= q.x1 && y >= q.y0) return true;
+    if (!open) {
+      var s = DIO.sl;
+      if (x >= s.x0 && x <= s.x1 && y >= s.y0 && y <= s.y1) return true;
+    }
     return false;
   }
   /* 위쪽 두 모서리만 둥근 사각형 경로 (수문 아치 등) */
@@ -760,15 +770,17 @@
     c.beginPath(); c.ellipse(x, y, 2.2, 3.6, 0, 0, TAU); c.fill();
   }
 
-  /* 공주 방 내부 — 어두운 갈색 벽돌 벽 + 아치 벽감 + 횃불 2개 */
-  function paintChamberIn(c) {
+  /* 공주 방 내부 — 어두운 갈색 벽돌 벽 + 아치 벽감 + 횃불 2개
+     pr12: open=true(가시 벽 단계)면 기둥이 없으므로 방 안쪽을 수로 굴 오른쪽 경계(DIO.openX=254)까지 넓게 칠한다 */
+  function paintChamberIn(c, open) {
     var q = DIO.chIn;
+    var rx0 = open ? DIO.openX : q.x0;
     c.save();
-    c.beginPath(); c.rect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); c.clip();
+    c.beginPath(); c.rect(rx0, q.y0, q.x1 - rx0, q.y1 - q.y0); c.clip();
     var g = c.createLinearGradient(0, q.y0, 0, q.y1);
     g.addColorStop(0, '#33200f'); g.addColorStop(0.4, '#4d3220'); g.addColorStop(1, '#5b3c22');
-    c.fillStyle = g; c.fillRect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0);
-    paintBricks(c, q.x0, q.y0, q.x1, q.y1, 24, 11, 1.8, ['#5b3b25', '#523421', '#62402a', '#4a2e1c', '#57381f'], '#2a1810', 2.2, seededRng(913));
+    c.fillStyle = g; c.fillRect(rx0, q.y0, q.x1 - rx0, q.y1 - q.y0);
+    paintBricks(c, rx0, q.y0, q.x1, q.y1, 24, 11, 1.8, ['#5b3b25', '#523421', '#62402a', '#4a2e1c', '#57381f'], '#2a1810', 2.2, seededRng(913));
     /* 아치형 벽감 */
     var ax = (q.x0 + q.x1) / 2, aw = 88, atop = 152;
     c.beginPath();
@@ -788,25 +800,25 @@
     /* 횃불 2개 */
     paintSconce(c, q.x0 + 20, q.y0 + 30);
     paintSconce(c, q.x1 - 18, q.y0 + 30);
-    /* 방 안쪽 그늘 */
+    /* 방 안쪽 그늘 (열린 방은 수로 쪽과 맞닿는 안쪽 모서리에 옅은 그늘만) */
     var ao = c.createLinearGradient(0, q.y0, 0, q.y0 + 36);
     ao.addColorStop(0, 'rgba(0,0,0,0.70)'); ao.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = ao; c.fillRect(q.x0, q.y0, q.x1 - q.x0, 36);
-    var aoL = c.createLinearGradient(q.x0, 0, q.x0 + 26, 0);
-    aoL.addColorStop(0, 'rgba(0,0,0,0.55)'); aoL.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = aoL; c.fillRect(q.x0, q.y0, 26, q.y1 - q.y0);
+    c.fillStyle = ao; c.fillRect(rx0, q.y0, q.x1 - rx0, 36);
+    var aoL = c.createLinearGradient(rx0, 0, rx0 + 22, 0);
+    aoL.addColorStop(0, open ? 'rgba(0,0,0,0.34)' : 'rgba(0,0,0,0.55)'); aoL.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = aoL; c.fillRect(rx0, q.y0, open ? 22 : 26, q.y1 - q.y0);
     var aoR = c.createLinearGradient(q.x1, 0, q.x1 - 24, 0);
     aoR.addColorStop(0, 'rgba(0,0,0,0.45)'); aoR.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = aoR; c.fillRect(q.x1 - 24, q.y0, 24, q.y1 - q.y0);
     c.restore();
   }
 
-  function buildBgLayer() {
+  function buildBgLayer(open) {
     var cv = makeCanvas(W * LS, H * LS), c = cv.getContext('2d');
     c.setTransform(LS, 0, 0, LS, 0, 0);
     paintBricks(c, 0, 0, W, H, 46, 20, 2.2, BRICK_PAL, BRICK_MORTAR, 2.6, seededRng(20261226));
     paintTunnel(c);
-    paintChamberIn(c);
+    paintChamberIn(c, open);
     /* 전체 조명 — 위쪽의 따뜻한 빛 + 가장자리 비네트 */
     var lg = c.createRadialGradient(W * 0.5, 40, 30, W * 0.5, 320, 540);
     lg.addColorStop(0, 'rgba(255,236,190,0.16)');
@@ -821,9 +833,10 @@
     return cv;
   }
 
-  function drawBackground(T) {
-    if (!SPR.bg) SPR.bg = buildBgLayer();
-    ctx.drawImage(SPR.bg, 0, 0, W, H);
+  function drawBackground(T, open) {
+    var k = open ? 'bgOpen' : 'bg';
+    if (!SPR[k]) SPR[k] = buildBgLayer(open);
+    ctx.drawImage(SPR[k], 0, 0, W, H);
   }
 
   /* ══════════════════════════════════════════════════════════
@@ -836,7 +849,7 @@
     c.strokeStyle = gg; c.lineWidth = w; c.stroke();
   }
 
-  function buildRimLayer() {
+  function buildRimLayer(open) {
     var cv = makeCanvas(W * LS, H * LS), c = cv.getContext('2d');
     c.setTransform(LS, 0, 0, LS, 0, 0);
     c.lineCap = 'round'; c.lineJoin = 'round';
@@ -927,27 +940,29 @@
     c.lineWidth = 1.2; c.strokeStyle = '#560a14'; c.stroke();
     c.beginPath(); c.arc(kx - 1.4, ch.y0 + 6.6, 1.2, 0, TAU); c.fillStyle = 'rgba(255,255,255,0.85)'; c.fill();
 
-    /* 3b) 왼쪽 기둥 (수문 아치 구멍 뚫기) */
-    var jg = c.createLinearGradient(244, 0, 264, 0);
-    jg.addColorStop(0, '#6f4410'); jg.addColorStop(0.28, '#e5ae46'); jg.addColorStop(0.62, '#b0711e'); jg.addColorStop(1, '#68400d');
-    rr(c, ch.x0, 60, 18, 214, 3); c.fillStyle = jg; c.fill();
-    c.lineWidth = 1.6; c.strokeStyle = '#4e2d05'; c.stroke();
-    c.strokeStyle = 'rgba(255,246,204,0.6)'; c.lineWidth = 1.3;
-    c.beginPath(); c.moveTo(ch.x0 + 3.2, 66); c.lineTo(ch.x0 + 3.2, 268); c.stroke();
-    /* 수문 아치 구멍 (레이어에서 지운다) */
-    var sl = DIO.sl;
-    c.save(); c.globalCompositeOperation = 'destination-out';
-    roundTop(c, sl.x0 + 1, sl.y0 + 2, sl.x1 - sl.x0 - 2, sl.y1 - sl.y0 - 2, 9); c.fillStyle = '#000'; c.fill();
-    c.restore();
-    /* 수문 테두리 금장 */
-    roundTop(c, sl.x0 + 1, sl.y0 + 2, sl.x1 - sl.x0 - 2, sl.y1 - sl.y0 - 2, 9);
-    c.lineWidth = 3; c.strokeStyle = '#f4c65e'; c.stroke();
-    c.lineWidth = 1.1; c.strokeStyle = 'rgba(92,52,8,0.8)'; c.stroke();
-    /* 기둥 리벳 */
-    for (var jy = 66; jy < 268; jy += 26) {
-      if (jy > sl.y0 - 6 && jy < sl.y1 + 6) continue;
-      c.beginPath(); c.arc(ch.x0 + 9, jy, 2.2, 0, TAU); c.fillStyle = '#ffe9a6'; c.fill();
-      c.lineWidth = 1; c.strokeStyle = 'rgba(100,60,8,0.9)'; c.stroke();
+    /* 3b) 왼쪽 기둥 (수문 아치 구멍 뚫기) — pr12: 가시 벽 단계(open)는 기둥·수문 없이 활짝 열린 한 방이라 그리지 않는다 */
+    if (!open) {
+      var jg = c.createLinearGradient(244, 0, 264, 0);
+      jg.addColorStop(0, '#6f4410'); jg.addColorStop(0.28, '#e5ae46'); jg.addColorStop(0.62, '#b0711e'); jg.addColorStop(1, '#68400d');
+      rr(c, ch.x0, 60, 18, 214, 3); c.fillStyle = jg; c.fill();
+      c.lineWidth = 1.6; c.strokeStyle = '#4e2d05'; c.stroke();
+      c.strokeStyle = 'rgba(255,246,204,0.6)'; c.lineWidth = 1.3;
+      c.beginPath(); c.moveTo(ch.x0 + 3.2, 66); c.lineTo(ch.x0 + 3.2, 268); c.stroke();
+      /* 수문 아치 구멍 (레이어에서 지운다) */
+      var sl = DIO.sl;
+      c.save(); c.globalCompositeOperation = 'destination-out';
+      roundTop(c, sl.x0 + 1, sl.y0 + 2, sl.x1 - sl.x0 - 2, sl.y1 - sl.y0 - 2, 9); c.fillStyle = '#000'; c.fill();
+      c.restore();
+      /* 수문 테두리 금장 */
+      roundTop(c, sl.x0 + 1, sl.y0 + 2, sl.x1 - sl.x0 - 2, sl.y1 - sl.y0 - 2, 9);
+      c.lineWidth = 3; c.strokeStyle = '#f4c65e'; c.stroke();
+      c.lineWidth = 1.1; c.strokeStyle = 'rgba(92,52,8,0.8)'; c.stroke();
+      /* 기둥 리벳 */
+      for (var jy = 66; jy < 268; jy += 26) {
+        if (jy > sl.y0 - 6 && jy < sl.y1 + 6) continue;
+        c.beginPath(); c.arc(ch.x0 + 9, jy, 2.2, 0, TAU); c.fillStyle = '#ffe9a6'; c.fill();
+        c.lineWidth = 1; c.strokeStyle = 'rgba(100,60,8,0.9)'; c.stroke();
+      }
     }
 
     /* 3c) 오른쪽 하우징(가시 피스톤이 들어 있는 강철 기둥) */
@@ -963,13 +978,14 @@
     rr(c, q.x1, 60, ch.x1 - q.x1, 6, 2); c.fillStyle = '#e7b34a'; c.fill(); c.strokeStyle = '#5e3708'; c.lineWidth = 1.2; c.stroke();
     rr(c, q.x1, 268, ch.x1 - q.x1, 6, 2); c.fillStyle = '#c9922f'; c.fill(); c.strokeStyle = '#5e3708'; c.lineWidth = 1.2; c.stroke();
 
-    /* 3d) 안내 레일 (위·아래) + 롤러 */
+    /* 3d) 안내 레일 (위·아래) + 롤러 — pr12: 열린 방(open)은 레일도 수로 쪽 경계(DIO.openX)부터 방 끝까지 깐다 */
+    var roomX0 = open ? DIO.openX : q.x0;
     function rail(y) {
       var rgd = c.createLinearGradient(0, y, 0, y + 8);
       rgd.addColorStop(0, '#f2f6fb'); rgd.addColorStop(0.35, '#aab7c8'); rgd.addColorStop(0.7, '#5e6b7d'); rgd.addColorStop(1, '#2a3340');
-      rr(c, q.x0, y, q.x1 - q.x0, 8, 2.5); c.fillStyle = rgd; c.fill();
+      rr(c, roomX0, y, q.x1 - roomX0, 8, 2.5); c.fillStyle = rgd; c.fill();
       c.lineWidth = 1.4; c.strokeStyle = '#161c25'; c.stroke();
-      c.fillStyle = 'rgba(255,255,255,0.55)'; c.fillRect(q.x0 + 6, y + 1.6, q.x1 - q.x0 - 12, 1.2);
+      c.fillStyle = 'rgba(255,255,255,0.55)'; c.fillRect(roomX0 + 6, y + 1.6, q.x1 - roomX0 - 12, 1.2);
     }
     rail(60);
     rail(266);
@@ -981,15 +997,17 @@
       c.beginPath(); c.arc(q.x1 - 8, ry, 6, 0, TAU); c.fillStyle = rgr; c.fill();
       c.lineWidth = 1.4; c.strokeStyle = '#161c25'; c.stroke();
     }
-    /* 방 안쪽 테두리 그늘 (상인방·기둥 바로 아래) */
+    /* 방 안쪽 테두리 그늘 (상인방·기둥 바로 아래) — 열린 방(open)은 왼쪽 기둥 그늘 없이 상인방 그늘만 */
     c.save();
-    c.beginPath(); c.rect(q.x0, q.y0, q.x1 - q.x0, q.y1 - q.y0); c.clip();
+    c.beginPath(); c.rect(roomX0, q.y0, q.x1 - roomX0, q.y1 - q.y0); c.clip();
     var t1 = c.createLinearGradient(0, 68, 0, 100);
     t1.addColorStop(0, 'rgba(0,0,0,0.55)'); t1.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = t1; c.fillRect(q.x0, 68, q.x1 - q.x0, 32);
-    var t2 = c.createLinearGradient(q.x0, 0, q.x0 + 22, 0);
-    t2.addColorStop(0, 'rgba(0,0,0,0.40)'); t2.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = t2; c.fillRect(q.x0, q.y0, 22, q.y1 - q.y0);
+    c.fillStyle = t1; c.fillRect(roomX0, 68, q.x1 - roomX0, 32);
+    if (!open) {
+      var t2 = c.createLinearGradient(q.x0, 0, q.x0 + 22, 0);
+      t2.addColorStop(0, 'rgba(0,0,0,0.40)'); t2.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = t2; c.fillRect(q.x0, q.y0, 22, q.y1 - q.y0);
+    }
     c.restore();
 
     /* ── 4) 화면 가장자리 비네트 (전체를 감싸는 어두운 테) ── */
@@ -1001,8 +1019,10 @@
   }
 
   function drawRims(state, T) {
-    if (!SPR.rim) SPR.rim = buildRimLayer();
-    ctx.drawImage(SPR.rim, 0, 0, W, H);
+    var open = !!(state && state.st && state.st.foe === 'wall');     // pr12: 가시 벽 단계는 기둥 없는 열린 방 레이어
+    var k = open ? 'rimOpen' : 'rim';
+    if (!SPR[k]) SPR[k] = buildRimLayer(open);
+    ctx.drawImage(SPR[k], 0, 0, W, H);
   }
 
   /* ══════════════════════════════════════════════════════════
@@ -1473,8 +1493,9 @@
     var top = state.pileTopShown;
     if (top >= BY - 1) return;
     var r = pl.r, sx = pl.sx, sy = pl.sy, n = pl.n;
+    var open = state.st.foe === 'wall';               // pr12: 가시 벽 단계 — 기둥 자리까지 자갈을 빈틈없이 이어서 채운다
     ctx.save();
-    pebRegionPath();
+    pebRegionPath(open);
     ctx.clip();
     /* 자갈 틈새 밑판 */
     ctx.fillStyle = '#170d06';
@@ -1496,7 +1517,7 @@
         var x = x0 + i * sx + jx;
         var yy = cy + jy;
         if (k === 0) yy += Math.sin(x * 0.05 + T * 1.4) * 1.05;   // 윗면만 아주 조금 물결
-        if (!inPebRegion(x, yy)) continue;
+        if (!inPebRegion(x, yy, open)) continue;
         var sc = 0.90 + (((hsh >>> 24) % 100) / 100) * 0.20;
         drawOnePebble(x, yy, r * sc, (hsh >>> 16) % 8, 0);
       }
@@ -5084,7 +5105,7 @@
           var sh = state.shake * 5;
           ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
         }
-        drawBackground(T);
+        drawBackground(T, !!(state && state.st.foe === 'wall'));
         if (state) {
           drawPile(state, T);
           drawRims(state, T);
