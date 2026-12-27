@@ -262,54 +262,57 @@
      스테이지 15종 (바이옴 × 시간대/기상, 모두 다른 지형 시드·목표·보스)
      mix: 웨이브에 나오는 적 비중 (turret/tank/truck/radar/heli/drone/bunker/mech/hoverbot/walker)
      caves: [[x0, x1, kind], ...] — kind: 'down'(하강 지하 동굴) | 'up'(상승 상층 동굴) | 'flat'(수평 터널)
-       ※ 카메라 최대 지점 = stageLen - 1280 → 마지막 동굴은 그보다 120px 이상 앞에서 끝나 보스 아레나가 열린다
+       ※ 2026-12-27 ch5 배치 불변식 (part2d_cave.js enforceCaveInvariants 가 강제):
+          · 동굴과 동굴 사이는 최소 CAVE_MIN_GAP(750px) 의 개활 하늘 구간
+          · 마지막 동굴은 보스 아레나 시작(stageLen - 1280) - 450px 이전에 끝난다
+          · 동굴 길이는 최소 CAVE_RAMP*2 + 200(1480px)
      ═══════════════════════════════════════════════════════════════ */
   var STAGES = [
     { n: 1,  biome: 'canyon',  pal: 'canyon:dawn',     variant: '아침 햇살',  title: '붉은 협곡의 경계',   seed: 101, length: 5000, amp: 0.9, scroll: 92, boss: 0,
       mix: { turret: 3, tank: 2, truck: 1, drone: 2, mech: 2, hoverbot: 2 }, goal: '국경 초소 격파' ,
-      caves: [[900, 2500, 'down']] },
+      caves: [[820, 2540, 'down']] },
     { n: 2,  biome: 'canyon',  pal: 'canyon:noon',     variant: '한낮',      title: '메사 고원 돌파',     seed: 102, length: 5200, amp: 1.0, scroll: 94, boss: 1,
       mix: { turret: 3, tank: 2, truck: 2, heli: 1, drone: 2, mech: 2, hoverbot: 2 }, goal: '장갑 호위대 격파' ,
-      caves: [[880, 2250, 'down'], [2350, 3800, 'up']] },
+      caves: [[820, 2520, 'up']] },
     { n: 3,  biome: 'canyon',  pal: 'canyon:sunset',   variant: '노을',      title: '핏빛 협곡',         seed: 103, length: 5400, amp: 1.15, scroll: 96, boss: 2,
       mix: { turret: 2, tank: 2, truck: 2, heli: 2, drone: 1, mech: 2, hoverbot: 2 }, goal: '습격 헬기 편대 격파' ,
-      caves: [[880, 2250, 'up'], [2350, 3980, 'down']] },
+      caves: [[820, 2620, 'down']] },
     { n: 4,  biome: 'canyon',  pal: 'canyon:dusk',     variant: '황혼',      title: '그림자 계곡',       seed: 104, length: 5600, amp: 1.2, scroll: 98, boss: 3,
       mix: { turret: 3, tank: 1, truck: 2, radar: 1, heli: 1, drone: 2, mech: 2, hoverbot: 2 }, goal: '레이더 기지 무력화' ,
-      caves: [[880, 2250, 'down'], [2350, 4180, 'flat']] },
+      caves: [[820, 2620, 'flat']] },
     { n: 5,  biome: 'canyon',  pal: 'canyon:storm',    variant: '모래폭풍',  title: '모래폭풍의 요새',   seed: 105, length: 5800, amp: 1.1, scroll: 100, boss: 4,
       mix: { turret: 3, tank: 3, truck: 2, radar: 1, heli: 1, drone: 2, mech: 2, hoverbot: 2, walker: 1 }, goal: '사막 요새 돌파' ,
-      caves: [[880, 2250, 'flat'], [2350, 4380, 'down']] },
+      caves: [[820, 2620, 'down']] },
     { n: 6,  biome: 'alpine',  pal: 'alpine:morning',  variant: '맑은 아침', title: '눈빛 피오르드',     seed: 201, length: 5600, amp: 1.1, scroll: 96, boss: 5,
       mix: { turret: 2, truck: 2, radar: 1, heli: 2, drone: 3, mech: 2, hoverbot: 3 }, goal: '빙하 감시망 돌파' ,
-      caves: [[880, 2250, 'down'], [2350, 4180, 'up']] },
+      caves: [[820, 2620, 'up']] },
     { n: 7,  biome: 'alpine',  pal: 'alpine:noon',     variant: '한낮',      title: '에메랄드 빙하',     seed: 202, length: 5800, amp: 1.2, scroll: 98, boss: 6,
       mix: { turret: 2, truck: 3, radar: 1, heli: 2, drone: 2, bunker: 1, mech: 2, hoverbot: 2, walker: 1 }, goal: '발사 진지 제거' ,
-      caves: [[880, 2250, 'up'], [2350, 4380, 'flat']] },
+      caves: [[820, 2660, 'flat']] },
     { n: 8,  biome: 'alpine',  pal: 'alpine:sunset',   variant: '노을',      title: '설원의 잔광',       seed: 203, length: 6000, amp: 1.25, scroll: 100, boss: 7,
       mix: { turret: 2, tank: 2, truck: 2, heli: 3, drone: 2, mech: 2, hoverbot: 2, walker: 1 }, goal: '고산 포격대 격파' ,
-      caves: [[880, 2250, 'flat'], [2350, 4580, 'down']] },
+      caves: [[820, 2660, 'down']] },
     { n: 9,  biome: 'alpine',  pal: 'alpine:aurora',   variant: '극광 황혼', title: '오로라 협곡',       seed: 204, length: 6200, amp: 1.15, scroll: 102, boss: 8,
       mix: { turret: 2, radar: 2, heli: 2, drone: 4, truck: 1, mech: 2, hoverbot: 3 }, goal: '전자전 기지 격파' ,
-      caves: [[880, 2250, 'up'], [2350, 4780, 'down']] },
+      caves: [[760, 2240, 'up'], [2990, 4470, 'down']] },
     { n: 10, biome: 'alpine',  pal: 'alpine:blizzard', variant: '눈보라',    title: '백색 지옥',         seed: 205, length: 6400, amp: 1.3, scroll: 104, boss: 9,
       mix: { turret: 3, tank: 2, bunker: 2, truck: 2, heli: 2, drone: 2, mech: 3, hoverbot: 2, walker: 2 }, goal: '폭풍 속 요새 돌파' ,
-      caves: [[780, 2160, 'down'], [2240, 3580, 'up'], [3660, 5000, 'flat']] },
+      caves: [[760, 2280, 'down'], [3040, 4670, 'up']] },
     { n: 11, biome: 'volcano', pal: 'volcano:ash',     variant: '재의 안개', title: '재의 해협',         seed: 301, length: 6000, amp: 1.1, scroll: 100, boss: 10,
       mix: { turret: 3, bunker: 2, truck: 2, tank: 2, heli: 1, drone: 2, mech: 2, hoverbot: 2, walker: 1 }, goal: '재의 초소 격파' ,
-      caves: [[880, 2250, 'flat'], [2350, 4580, 'up']] },
+      caves: [[820, 2660, 'flat']] },
     { n: 12, biome: 'volcano', pal: 'volcano:sunset',  variant: '노을',      title: '용암 노을',         seed: 302, length: 6200, amp: 1.2, scroll: 102, boss: 11,
       mix: { turret: 2, bunker: 2, truck: 3, tank: 2, heli: 2, drone: 2, mech: 2, hoverbot: 2, walker: 1 }, goal: '용암 포대 침묵' ,
-      caves: [[880, 2250, 'up'], [2350, 4780, 'down']] },
+      caves: [[760, 2240, 'up'], [2990, 4470, 'down']] },
     { n: 13, biome: 'volcano', pal: 'volcano:storm',   variant: '폭풍',      title: '번개 해협',         seed: 303, length: 6400, amp: 1.25, scroll: 104, boss: 12,
       mix: { turret: 3, tank: 2, truck: 2, radar: 1, heli: 3, drone: 3, mech: 2, hoverbot: 3, walker: 1 }, goal: '폭풍 진지 격파' ,
-      caves: [[880, 2250, 'down'], [2350, 4990, 'up']] },
+      caves: [[760, 2280, 'down'], [3040, 4670, 'up']] },
     { n: 14, biome: 'volcano', pal: 'volcano:midnight',variant: '자정',      title: '흑요석 심연',       seed: 304, length: 6600, amp: 1.3, scroll: 106, boss: 13,
       mix: { turret: 3, bunker: 3, tank: 2, truck: 3, heli: 2, drone: 3, mech: 3, hoverbot: 3, walker: 2 }, goal: '심연 수비대 격파' ,
-      caves: [[780, 2160, 'flat'], [2240, 3580, 'down'], [3660, 5180, 'up']] },
+      caves: [[760, 2300, 'flat'], [3060, 4870, 'up']] },
     { n: 15, biome: 'volcano', pal: 'volcano:final',   variant: '최후의 불꽃', title: '최후의 항공요새', seed: 305, length: 7000, amp: 1.35, scroll: 108, boss: 14,
       mix: { turret: 3, bunker: 2, tank: 2, truck: 3, radar: 1, heli: 3, drone: 4, mech: 3, hoverbot: 3, walker: 2 }, goal: '최종 요새 격파' ,
-      caves: [[780, 2160, 'down'], [2240, 3580, 'up'], [3660, 5580, 'flat']] }
+      caves: [[780, 2400, 'down'], [3180, 5270, 'flat']] }
   ];
   function stageDef(n) { return STAGES[clamp(n | 0, 1, 15) - 1]; }
   function stagePal(st) { return PALETTES[st.pal]; }
@@ -1942,6 +1945,12 @@
      · 입구 앞 안내 화살표(▼/▲)와 바위 가장자리 위험 접근 발광
      ═══════════════════════════════════════════════════════════════ */
   var CAVE_RAMP = 640;
+  var CAVE_MIN_GAP = 750;                 /* 동굴 사이 최소 개활 하늘 간격 (px) */
+  var CAVE_MIN_LEN = CAVE_RAMP * 2 + 200; /* 램프 2개 + 최소 통로 200px */
+  var CAVE_ARENA_PAD = 450;               /* 보스 아레나 시작(stageLen - W) 전 종료 여유 */
+  var CAVE_UP_CEIL = 0.175;               /* 상층 동굴 천장 — 상단 HUD 슬림 스트립 아래 (≥ 16%H) */
+  var CAVE_UP_FLOOR = 0.675;              /* 상층 동굴 바닥 → 통로 높이 50%H */
+  var CAVE_OPEN_TOP = 0.12;               /* 개활 하늘 상한: H*0.12 + 26k (≈15.6%H) — HUD 아래 */
   var CAVE_THEMES = {
     canyon: {
       rockTop: '#8a4f34', rockMid: '#55291c', rockLow: '#2a120e', strata: 'rgba(16,5,5,0.45)',
@@ -1999,7 +2008,7 @@
     var d = clamp(Math.min(a, b), 0, 1);
     var tunTop, tunBot;
     if (kind === 'down') { tunTop = H * 0.53 + caveWob(wx) * 0.6; tunBot = H * 0.965; }
-    else if (kind === 'up') { tunTop = H * 0.055 + 15 * k + caveWob(wx) * 0.35; tunBot = H * 0.625; }
+    else if (kind === 'up') { tunTop = H * CAVE_UP_CEIL + caveWob(wx) * 0.3; tunBot = H * CAVE_UP_FLOOR; }
     else { tunTop = H * 0.225 + caveWob(wx); tunBot = groundY(wx); }
     var top = lerp(-24, tunTop, d);
     var gy = groundY(wx);
@@ -2038,12 +2047,30 @@
     return '▼ 수평 터널 진입';
   }
 
+  /* 동굴 아치 표지판 위치: 아치가 터널 천장과 만나는 지점(jx) 기준 — 항상 HUD 아래·천장 옆에 깔끔하게 */
+  function caveSignPos(seg, which) {
+    var x0 = seg[0], x1 = seg[1];
+    var jx = which < 0 ? x0 + CAVE_RAMP : x1 - CAVE_RAMP;
+    var jy = caveGeomIn(seg, clamp(jx, x0, x1)).top;
+    var hb = hudBottomY();
+    var above = jy >= hb + 92;                       /* 천장 위 바위에 표지판 자리가 있으면 위쪽에 */
+    return { x: jx, y: jy, above: above, hb: hb,
+      lampY: above ? jy - 26 : jy + 26 * Math.max(0.8, VIEW.k),
+      chipY: above ? jy - 62 : jy + 62, chipHalf: 13 };
+  }
+  function caveGuideX(seg) { return seg[0] - 220; }
+
   /* 입구·출구 강철 아치 + 경고등 + 표지판 */
   function drawCaveMouth(ctx, th, seg, camX, t, which) {
     var x0 = seg[0], x1 = seg[1], kind = caveKindOf(seg);
     var a = which < 0 ? x0 : x1 - CAVE_RAMP;
     var b = which < 0 ? x0 + CAVE_RAMP : x1;
     if (b - camX < -80 || a - camX > W + 80) return;
+    /* 표지판 페이드 — 입구: 진입하며 사라짐 / 출구: 출구에 가까워질 때 나타나 빠져나가면 사라짐 */
+    var pf = G.player ? G.player.wx : 0;
+    var signFade = which < 0
+      ? clamp((x0 + CAVE_RAMP + 160 - pf) / 160, 0, 1)
+      : clamp((pf - (x1 - 900)) / 180, 0, 1) * clamp((x1 + 260 - pf) / 160, 0, 1);
     var k = VIEW.k, H = VIEW.H;
     var pts = [], i, wx;
     for (i = 0; i <= 14; i++) { wx = a + (b - a) * i / 14; pts.push([wx - camX, caveGeomIn(seg, wx).top]); }
@@ -2057,23 +2084,25 @@
     /* 리벳 */
     ctx.fillStyle = th.steelDk;
     for (i = 2; i < pts.length - 1; i += 3) { ctx.beginPath(); ctx.arc(pts[i][0], pts[i][1], 2.4, 0, TAU); ctx.fill(); }
-    /* 경고등 (깜빡이는 비콘) */
-    var mx = which < 0 ? x0 + 120 : x1 - 120;
-    var stopTop = Math.max(-24, caveGeomIn(seg, mx).top);
-    var bx2 = mx - camX, by2 = stopTop + 30 * Math.max(0.8, k);
+    /* 경고등·표지판: 아치가 터널 천장과 만나는 지점에 단다 (HUD 밑으로 깔리지 않는다) */
+    var sp = caveSignPos(seg, which);
+    var bx2 = sp.x - camX, by2 = sp.lampY;
     var bl = 0.55 + 0.45 * Math.sin(t * 7 + which * 1.7);
-    glow(ctx, bx2, by2, 46, th.beacon, 0.42 + 0.34 * bl);
-    ctx.fillStyle = th.steelDk; rr(ctx, bx2 - 14, by2 - 17, 28, 15, 5); ctx.fill();
-    ctx.fillStyle = th.steel; rr(ctx, bx2 - 12, by2 - 15.5, 24, 4, 2); ctx.fill();
-    ctx.fillStyle = bl > 0.5 ? '#fff2c8' : th.beacon; ctx.beginPath(); ctx.arc(bx2, by2 - 8, 5.2, 0, TAU); ctx.fill();
-    /* 안내 표지판 */
-    var tip = caveLabel(kind, which);
-    var sx2 = mx - camX, sy2 = Math.min(H * 0.46, by2 + 42);
-    ctx.font = '900 14px Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    var tw = ctx.measureText(tip).width + 26;
-    ctx.fillStyle = 'rgba(10,12,20,0.86)'; rr(ctx, sx2 - tw / 2, sy2 - 13, tw, 26, 9); ctx.fill();
-    ctx.strokeStyle = th.beacon; ctx.lineWidth = 2; rr(ctx, sx2 - tw / 2, sy2 - 13, tw, 26, 9); ctx.stroke();
-    ctx.fillStyle = th.sign; ctx.fillText(tip, sx2, sy2 + 0.5);
+    if (signFade > 0.01) {
+      ctx.globalAlpha = signFade;
+      glow(ctx, bx2, by2, 46, th.beacon, 0.42 + 0.34 * bl);
+      ctx.fillStyle = th.steelDk; rr(ctx, bx2 - 14, by2 - 17, 28, 15, 5); ctx.fill();
+      ctx.fillStyle = th.steel; rr(ctx, bx2 - 12, by2 - 15.5, 24, 4, 2); ctx.fill();
+      ctx.fillStyle = bl > 0.5 ? '#fff2c8' : th.beacon; ctx.beginPath(); ctx.arc(bx2, by2 - 8, 5.2, 0, TAU); ctx.fill();
+      /* 안내 표지판 */
+      var tip = caveLabel(kind, which);
+      var sx2 = bx2, sy2 = sp.chipY;
+      ctx.font = '900 14px Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var tw = ctx.measureText(tip).width + 26;
+      ctx.fillStyle = 'rgba(10,12,20,0.86)'; rr(ctx, sx2 - tw / 2, sy2 - 13, tw, 26, 9); ctx.fill();
+      ctx.strokeStyle = th.beacon; ctx.lineWidth = 2; rr(ctx, sx2 - tw / 2, sy2 - 13, tw, 26, 9); ctx.stroke();
+      ctx.fillStyle = th.sign; ctx.fillText(tip, sx2, sy2 + 0.5);
+    }
     ctx.restore();
   }
 
@@ -2086,7 +2115,7 @@
   }
   function drawCaveGuide(ctx, th, seg, camX, t) {
     var kind = caveKindOf(seg), x0 = seg[0];
-    var gx = x0 - 190;
+    var gx = caveGuideX(seg);          /* 개활 하늘 간격 안, 동굴 입구보다 충분히 앞 */
     var sx = gx - camX;
     if (sx < -200 || sx > W + 200) return;
     var H = VIEW.H, k = VIEW.k;
@@ -2387,7 +2416,7 @@
   function drawCaveDanger(ctx, camX, t) {
     var p = G.player;
     if (!p || G.status !== 'playing' || !G.stage || !G.stage.caves) return;
-    var segs = G.stage.caves, R = 16;
+    var segs = G.stage.caves, R = playerHitR();
     for (var si = 0; si < segs.length; si++) {
       var seg = segs[si];
       if (p.wx < seg[0] || p.wx > seg[1]) continue;
@@ -2427,6 +2456,39 @@
       glow(ctx, p.wx - camX, isTop ? Math.max(-24, g.top) + 8 : g.bot - 8, 130, 'rgba(255,90,40,1)', 0.42 * inten);
       ctx.restore();
     }
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     동굴 배치 하드 불변식 (2026-12-27 ch5)
+     · 모든 동굴은 앞 동굴 끝 + CAVE_MIN_GAP(750px) 이상 떨어져야 한다 (겹침·하늘 틈 금지)
+     · 마지막 동굴은 보스 아레나 시작(stageLen - W) - CAVE_ARENA_PAD(450px) 이전에 끝난다
+     · 동굴 길이는 CAVE_MIN_LEN(1480px) 이상 — 모자라면 줄이거나 버린다
+     ═══════════════════════════════════════════════════════════════ */
+  function sanitizeCaves(segs, stageLen) {
+    var out = [], prevEnd = -1e9, i, lim = stageLen - W - CAVE_ARENA_PAD;
+    if (!segs || !segs.length) return out;
+    for (i = 0; i < segs.length; i++) {
+      var s = segs[i];
+      var kind = s[2] || 'flat';
+      var x0 = Math.max(Math.round(s[0]), prevEnd + CAVE_MIN_GAP);
+      var x1 = Math.min(Math.round(s[1]), lim);
+      if (x1 - x0 < CAVE_MIN_LEN) continue;      /* 자리가 없으면 버린다 */
+      out.push([x0, x1, kind]);
+      prevEnd = x1;
+    }
+    return out;
+  }
+  (function enforceCaveInvariants() {
+    for (var i = 0; i < STAGES.length; i++) STAGES[i].caves = sanitizeCaves(STAGES[i].caves, STAGES[i].length);
+  })();
+  /* 동굴 표지판·안내 비콘 실제 배치 (검증용) */
+  function caveSignsOf(segs) {
+    var out = [];
+    for (var i = 0; i < (segs || []).length; i++) {
+      var s = segs[i], e = caveSignPos(s, -1), x = caveSignPos(s, 1);
+      out.push({ seg: s, guideX: caveGuideX(s), entry: e, exit: x });
+    }
+    return out;
   }
 
   /* ═══════════════════════════════════════════════════════════════
@@ -2700,7 +2762,7 @@
     if (p.wx < minW) p.wx = minW;
     if (p.wx > maxW) p.wx = maxW;
     /* 세로 한계: 하늘 천장 / 지면 */
-    var minY = H * 0.09 + 26 * k;
+    var minY = H * CAVE_OPEN_TOP + 26 * k;
     var maxY = groundY(p.wx) - 44 * k;
     /* 동굴 구간: 천장·바닥 바위에 닿으면 즉사 추락 */
     var cg = caveGeomAt(p.wx);
@@ -4016,7 +4078,7 @@
     if (rightD < 150) edgeShimmer(ctx, H, 'right', clamp(1 - rightD / 150, 0, 1) * (0.55 + 0.45 * pulse), '우측 한계');
     var cg = caveGeomAt(p.wx);
     if (!(cg.on && cg.d > 0.35)) {
-      var topLim = H * 0.09 + 26 * k + 15;
+      var topLim = H * CAVE_OPEN_TOP + 26 * k + 15;
       var topD = p.wy - topLim;
       if (topD < 46) {
         var aT = clamp(1 - topD / 46, 0, 1) * (0.5 + 0.5 * pulse);
@@ -4052,14 +4114,24 @@
   }
 
   /* ── 인게임 HUD (캔버스) ── */
+  /* HUD 배율: 모바일은 470-공간, 데스크톱은 캔버스 높이 비례(최소 0.8 CSS px/단위) */
+  function hudScale() {
+    var cwCss = (canvas && canvas.clientWidth) ? canvas.clientWidth : 1000;
+    var chCss = (canvas && canvas.clientHeight) ? canvas.clientHeight : 562;
+    return cwCss < 600 ? clamp(W / 470, 1.6, 3.0) : Math.max(chCss / 720, 0.80) * W / cwCss;
+  }
+  /* 상단 HUD 슬림 스트립의 아래쪽 끝 (논리 px) — 동굴 표지판·천장 판정이 HUD 아래에 오도록 */
+  function hudBottomY() {
+    var cwCss = (canvas && canvas.clientWidth) ? canvas.clientWidth : 1000;
+    return hudScale() * (cwCss < 600 ? 41 : 48);
+  }
   function drawHud(ctx) {
     var H = VIEW.H, k = VIEW.k, t = G.t, p = G.player;
     if (!p) return;
     var cwCss = (canvas && canvas.clientWidth) ? canvas.clientWidth : 1000;
     var chCss = (canvas && canvas.clientHeight) ? canvas.clientHeight : 562;
     var compact = cwCss < 600;
-    /* HUD 배율: 모바일은 470-공간, 데스크톱은 캔버스 높이 비례(최소 0.8 CSS px/단위) */
-    var hs = compact ? clamp(W / 470, 1.6, 3.0) : Math.max(chCss / 720, 0.80) * W / cwCss;
+    var hs = hudScale();
     var HW = W / hs, HH = H / hs;
 
     /* ── 월드 좌표 기반 표시 (락온 · 레티클) ── */
@@ -4696,6 +4768,9 @@
           bossActive: G.bossActive, bossDefeated: G.bossDefeated, bossWarn: +G.bossWarn.toFixed(2),
           time: +G.time.toFixed(2), result: G.result, resultShown: G.resultShown,
           viewH: VIEW.H, viewK: +VIEW.k.toFixed(3),
+          hudBottom: Math.round(hudBottomY()), openTopY: Math.round(VIEW.H * CAVE_OPEN_TOP + 26 * VIEW.k),
+          cavePolicy: { minGap: CAVE_MIN_GAP, minLen: CAVE_MIN_LEN, arenaPad: CAVE_ARENA_PAD, ramp: CAVE_RAMP,
+            upCeil: CAVE_UP_CEIL, upFloor: CAVE_UP_FLOOR, openTop: CAVE_OPEN_TOP },
           save: JSON.parse(JSON.stringify(G.save)),
           tileKey: G.tilesKey, pal: G.stage ? G.stage.pal : '',
           caveSegs: G.stage && G.stage.caves ? G.stage.caves : [],
@@ -4748,6 +4823,7 @@
       addPickup: function (type, wx, wy) { dropPickup(wx == null ? G.camX + W * 0.55 : wx, wy == null ? VIEW.H * 0.45 : wy, type || 'hp'); return G.pickups.length; },
       teleport: function (wx, wy) { var p = G.player; if (!p) return null; if (wx != null) p.wx = wx; if (wy != null) p.wy = wy; G.camX = clamp(p.wx - W * 0.36, 0, camMaxX()); return { wx: Math.round(p.wx), wy: Math.round(p.wy), camX: Math.round(G.camX) }; },
       caveInfo: function (wx) { var g = caveGeomAt(wx == null ? (G.player ? G.player.wx : G.camX) : wx); return { on: g.on, kind: g.kind, top: Math.round(g.top), bot: Math.round(g.bot), d: +g.d.toFixed(2) }; },
+      caveSigns: function () { return caveSignsOf(G.stage && G.stage.caves).map(function (o) { return { seg: o.seg, guideX: o.guideX, entryX: o.entry.x, entryChipY: Math.round(o.entry.chipY), entryLampY: Math.round(o.entry.lampY), entryAbove: o.entry.above, exitX: o.exit.x, exitChipY: Math.round(o.exit.chipY), exitLampY: Math.round(o.exit.lampY), exitAbove: o.exit.above, hb: Math.round(o.entry.hb) }; }); },
       killBoss: function () { if (G.boss) { hitBoss(G.boss, 9999999, G.boss.x, G.boss.y, false); return true; } return false; },
       setAutoFire: function () { G.autoFire = true; G.save.autoFire = true; return true; },
       freeze: function (on) { G.debugFreeze = on !== false; return G.debugFreeze; },
