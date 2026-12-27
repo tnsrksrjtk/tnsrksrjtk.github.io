@@ -480,6 +480,19 @@
       '.ch-krow .kbd{font-size:11px;padding:1px 5px}',
       '.ch-krow em{font-style:normal;color:#fff;font-weight:900;margin-left:2px}',
       '.ch-sidenote{margin:2px 0 0;padding-top:6px;border-top:1px dashed rgba(160,200,255,.35);font-size:10.5px;line-height:1.5;color:#bcd8f8}',
+      /* ── ch10: 콤팩트 1줄 조작 키 알약 — 우측 PC 패널(.ch-side)이 숨겨질 때만. 터치 전용 모바일은 숨김. 캔버스 크기·위치는 0px도 바꾸지 않는다 ── */
+      '.ch-keypill{display:none;position:absolute;left:9px;top:56px;z-index:5;padding:3px 11px;border-radius:999px;background:rgba(6,13,32,.6);border:1px solid rgba(150,210,255,.4);box-shadow:0 2px 10px rgba(0,0,0,.32);color:#e6f1ff;font-size:11px;font-weight:800;line-height:1.35;letter-spacing:.01em;white-space:nowrap;pointer-events:none;max-width:calc(100% - 18px);overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}',
+      '.ch-keypill b{color:#ffe27a;font-weight:900;letter-spacing:.02em}',
+      '.ch-keypill i{font-style:normal;color:rgba(170,205,255,.55);margin:0 1px}',
+      'body:not(.fs-on):not(.game-zoomed) .ch-root:not(.ch-wide) .ch-stage-wrap:not(.ch-menu-mode):not(:has(.ch-overlay.show)) .ch-keypill{display:inline-block}',
+      'body.game-paused .ch-keypill{display:none !important}',
+      '@media (hover:none) and (pointer:coarse){.ch-keypill{display:none !important}}',
+      /* 큰 화면(전체화면·줌): 캔버스 바깥 아래 한 줄을 알약으로 (줄 높이·상단 여백·글자 크기는 종전 그대로 → 캔버스 크기 변화 없음) */
+      '#game-view:fullscreen:has(.ch-root) #game-guide.one-line,body.fs-on:has(.ch-root) #game-view:fullscreen #game-guide.one-line,body.game-zoomed:has(.ch-root:not(.ch-wide)) #game-view #game-guide.one-line{display:flex !important;width:fit-content !important;max-width:calc(100% - 12px) !important;margin-left:auto !important;margin-right:auto !important;padding-left:14px !important;padding-right:14px !important;border-style:solid !important;border-radius:999px !important;background:rgba(6,13,32,.6) !important;box-shadow:0 2px 10px rgba(0,0,0,.32) !important;color:#e6f1ff !important}',
+      '#game-view:fullscreen:has(.ch-root) #game-guide.one-line .guide-line,body.fs-on:has(.ch-root) #game-view:fullscreen #game-guide.one-line .guide-line,body.game-zoomed:has(.ch-root:not(.ch-wide)) #game-view #game-guide.one-line .guide-line{display:inline-block !important;max-width:100% !important;min-width:0 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}',
+      '#game-view:fullscreen:has(.ch-root) #game-guide.one-line b,body.fs-on:has(.ch-root) #game-view:fullscreen #game-guide.one-line b,body.game-zoomed:has(.ch-root:not(.ch-wide)) #game-view #game-guide.one-line b{color:#ffe27a !important;font-weight:900 !important}',
+      /* 터치 전용 모바일: 알약 숨김 (큰 화면에서는 줄 자리 높이는 그대로 두고 투명 처리 → 캔버스 크기 변화 없음) */
+      '@media (hover:none) and (pointer:coarse){#game-view:fullscreen:has(.ch-root) #game-guide.one-line,body.fs-on:has(.ch-root) #game-view:fullscreen #game-guide.one-line,body.game-zoomed:has(.ch-root:not(.ch-wide)) #game-view #game-guide.one-line{visibility:hidden !important;background:none !important;border-color:transparent !important;box-shadow:none !important}}',
       /* ── 화면 크기 대응 ── */
       'body.in-game .ch-stage-wrap{max-width:100%}',
       'body.game-zoomed .ch-root.ch-wide .ch-stage-wrap:not(.ch-menu-mode),#game-view:fullscreen .ch-root.ch-wide .ch-stage-wrap:not(.ch-menu-mode){width:100%;height:clamp(320px,calc(100dvh - 196px),880px);max-width:100%}',
@@ -5942,6 +5955,8 @@
       '<div class="ch-root" id="ch-root">' +
         '<div class="ch-stage-wrap ch-menu-mode" id="ch-wrap">' +
           '<canvas class="ch-canvas" id="ch-canvas" role="img" aria-label="캐년 호크 게임 화면"></canvas>' +
+          /* ch10: 콤팩트 1줄 조작 키 알약 — 우측 PC 패널(.ch-side)이 숨겨진 좁은 창(960×540 등)에서만 캔버스 모서리 안쪽에 반투명 표시 (오버레이 · 캔버스 크기 0px 변화 · 터치 전용 모바일은 CSS로 숨김) */
+          '<div class="ch-keypill" id="ch-keypill" role="note" aria-label="PC 조작 키"><b>↑↓←→</b> 이동<i> · </i><b>E</b> 미사일<i> · </i><b>Esc</b> 일시정지</div>' +
           '<div class="ch-touch" id="ch-touch">' +
             '<div class="ch-joy" id="ch-joy"><span class="ch-joy-ring"></span><span class="ch-joy-knob" id="ch-joy-knob"></span>' +
               '<span class="ar u">▲</span><span class="ar d">▼</span><span class="ar l">◀</span><span class="ar r">▶</span></div>' +
@@ -6344,7 +6359,7 @@
     desc: '스텔스 헬기로 레드 캐년·알파인 피오르드·볼케이노 해협 15개 협곡을 돌파! HP 없이 5잔기 아케이드, 한 대 맞으면 1잔기·1.8초 무적, +1UP 하트 보급, 락온 유도 미사일, 난이도 3단계, 15척 외계 드레드노트 보스, 자동 저장과 스테이지 선택까지.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    controls: '↑↓←→ 이동 · 기관포 자동 발사 · E 미사일 · Esc 일시정지 (모바일: 조이스틱 + MSL/GUN)',
+    controls: '<b>↑↓←→</b> 이동 · <b>E</b> 미사일 · <b>Esc</b> 일시정지',   /* ch10: 큰 화면(전체화면·줌)에서는 캔버스 밖 아래 알약으로 표시 */
     mount: function (root) {
       injectStyle();
       return mountGame(root);
