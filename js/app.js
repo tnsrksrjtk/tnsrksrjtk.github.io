@@ -680,28 +680,70 @@
         '</g>' +
         '<path d="M206 102 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
       '</svg>',
-    merge:
+    puzzlebubble:
       '<svg viewBox="0 0 240 140" aria-hidden="true">' +
-        '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
-          '<line x1="10" y1="20" x2="44" y2="20" class="a-dash"/>' +
-          '<line x1="198" y1="16" x2="230" y2="16" class="a-dash d2"/>' +
-        '</g>' +
-        '<rect x="20" y="112" width="200" height="18" rx="7" fill="#ffb02e" stroke="#fff" stroke-width="2.5"/>' +
-        '<rect x="20" y="24" width="10" height="100" rx="5" fill="#ffb02e" stroke="#fff" stroke-width="2.5"/>' +
-        '<rect x="210" y="24" width="10" height="100" rx="5" fill="#ffb02e" stroke="#fff" stroke-width="2.5"/>' +
+        '<defs>' +
+          '<linearGradient id="pbSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e9fbff"/><stop offset="1" stop-color="#a5dcff"/></linearGradient>' +
+          '<linearGradient id="pbRoof" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd36b"/><stop offset="1" stop-color="#e2701a"/></linearGradient>' +
+          '<linearGradient id="pbGun" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e2701a"/></linearGradient>' +
+        '</defs>' +
+        '<rect x="6" y="6" width="228" height="128" rx="14" fill="url(#pbSky)"/>' +
+        '<path d="M6 20 Q6 8 18 8 H222 Q234 8 234 20 V26 H6 Z" fill="url(#pbRoof)" stroke="#7a3a00" stroke-width="2.4"/>' +
+        '<g stroke="rgba(255,255,255,.65)" stroke-width="2.2" fill="none" class="a-dash"><path d="M168 96 L222 54"/><path d="M222 54 L186 38"/></g>' +
+        '<circle cx="186" cy="38" r="5.5" fill="none" stroke="#fff" stroke-width="2" class="a-pulse"/>' +
         '<g class="a-bob">' +
-          '<circle cx="120" cy="94" r="30" fill="#3fcf6a" stroke="#fff" stroke-width="3"/>' +
-          '<path d="M96 88 q24 14 48 0" fill="none" stroke="#1f8f45" stroke-width="4" stroke-linecap="round"/>' +
-          '<path d="M98 104 q22 12 44 0" fill="none" stroke="#1f8f45" stroke-width="4" stroke-linecap="round"/>' +
-          '<text x="120" y="104" text-anchor="middle" font-size="30" font-family="sans-serif">🍉</text>' +
+          '<circle cx="36" cy="42" r="13" fill="#ff4d6d" stroke="#fff" stroke-width="2.4"/>' +
+          '<path d="M36 47 C30 43 30 38 33 37 C35 36.6 36 38.4 36 39.4 C36 38.4 37 36.6 39 37 C42 38 42 43 36 47 Z" fill="#fff"/>' +
         '</g>' +
-        '<g class="a-bob d2"><circle cx="64" cy="92" r="20" fill="#ff9f2e" stroke="#fff" stroke-width="2.5"/><text x="64" y="101" text-anchor="middle" font-size="22" font-family="sans-serif">🍊</text></g>' +
-        '<g class="a-bob d3"><circle cx="182" cy="90" r="22" fill="#ff5347" stroke="#fff" stroke-width="2.5"/><text x="182" y="100" text-anchor="middle" font-size="24" font-family="sans-serif">🍎</text></g>' +
-        '<g class="a-bob d2"><circle cx="66" cy="52" r="14" fill="#ff4f6d" stroke="#fff" stroke-width="2"/><text x="66" y="59" text-anchor="middle" font-size="16" font-family="sans-serif">🍒</text></g>' +
-        '<g class="a-bob"><circle cx="120" cy="42" r="15" fill="#ff5c7a" stroke="#fff" stroke-width="2"/><text x="120" y="49" text-anchor="middle" font-size="17" font-family="sans-serif">🍓</text></g>' +
-        '<g class="a-bob d3"><circle cx="172" cy="48" r="15" fill="#9b6bff" stroke="#fff" stroke-width="2"/><text x="172" y="55" text-anchor="middle" font-size="17" font-family="sans-serif">🍇</text></g>' +
-        '<path d="M206 60 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#fff7c2" class="a-spin"/>' +
-        '<path d="M34 68 l3 7 8 1 -6 5 2 8 -7 -4 -7 4 2 -8 -6 -5 8 -1z" fill="#7df3ff" class="a-pulse"/>' +
+        '<g class="a-bob d2">' +
+          '<circle cx="62" cy="42" r="13" fill="#ffc531" stroke="#fff" stroke-width="2.4"/>' +
+          '<path d="M62 34 l2.6 5.4 5.9 .7 -4.4 4 1.2 5.8 -5.3 -3 -5.3 3 1.2 -5.8 -4.4 -4 5.9 -.7 z" fill="#fff"/>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+          '<circle cx="88" cy="42" r="13" fill="#3fd06a" stroke="#fff" stroke-width="2.4"/>' +
+          '<path d="M88 34 C94 38 94 44 88 49 C82 44 82 38 88 34 Z" fill="#fff"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<circle cx="114" cy="42" r="13" fill="#2fa8ff" stroke="#fff" stroke-width="2.4"/>' +
+          '<path d="M114 33 C119 39 122 42 122 45 A 8 8 0 1 1 106 45 C106 42 109 39 114 33 Z" fill="#fff"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<circle cx="140" cy="42" r="13" fill="#9f5bff" stroke="#fff" stroke-width="2.4"/>' +
+          '<path d="M140 33 L148 40 L140 51 L132 40 Z" fill="#fff"/>' +
+        '</g>' +
+        '<g class="a-bob d3">' +
+          '<circle cx="62" cy="68" r="13" fill="#ff8a3d" stroke="#fff" stroke-width="2.4"/>' +
+          '<path d="M66 58 A 10 10 0 1 0 66 78 A 8 8 0 1 1 66 58 Z" fill="#fff"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<circle cx="88" cy="68" r="13" fill="#ff4d6d" stroke="#fff" stroke-width="2.4"/>' +
+          '<path d="M88 73 C82 69 82 64 85 63 C87 62.6 88 64.4 88 65.4 C88 64.4 89 62.6 91 63 C94 64 94 69 88 73 Z" fill="#fff"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<circle cx="114" cy="68" r="13" fill="#2fa8ff" stroke="#fff" stroke-width="2.4"/>' +
+          '<path d="M114 59 C119 65 122 68 122 71 A 8 8 0 1 1 106 71 C106 68 109 65 114 59 Z" fill="#fff"/>' +
+        '</g>' +
+        '<circle cx="140" cy="68" r="13" fill="#fff" stroke="#fff" stroke-width="2.4"/>' +
+        '<circle cx="140" cy="68" r="11" fill="#ff7ad1" class="a-pulse"/>' +
+        '<path d="M140 60 l2.4 5 5.4 .6 -4 3.7 1.1 5.4 -4.9 -2.8 -4.9 2.8 1.1 -5.4 -4 -3.7 5.4 -.6 z" fill="#fff"/>' +
+        '<g class="a-bob d3">' +
+          '<circle cx="186" cy="62" r="13" fill="#3fd06a" stroke="#fff" stroke-width="2.4"/>' +
+          '<path d="M186 54 C192 58 192 64 186 69 C180 64 180 58 186 54 Z" fill="#fff"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<circle cx="210" cy="62" r="13" fill="#ffc531" stroke="#fff" stroke-width="2.4"/>' +
+          '<path d="M210 54 l2.6 5.4 5.9 .7 -4.4 4 1.2 5.8 -5.3 -3 -5.3 3 1.2 -5.8 -4.4 -4 5.9 -.7 z" fill="#fff"/>' +
+        '</g>' +
+        '<g class="a-drift">' +
+          '<rect x="84" y="104" width="72" height="20" rx="10" fill="url(#pbGun)" stroke="#7a3a00" stroke-width="2.4" transform="rotate(-16 120 114)"/>' +
+          '<circle cx="120" cy="112" r="17" fill="#5ad6bd" stroke="#14535e" stroke-width="2.6"/>' +
+          '<circle cx="114" cy="108" r="3.4" fill="#fff"/><circle cx="126" cy="108" r="3.4" fill="#fff"/>' +
+          '<circle cx="114.6" cy="107" r="1.7" fill="#12303a"/><circle cx="126.6" cy="107" r="1.7" fill="#12303a"/>' +
+          '<path d="M116 117 q4 3.6 8 0" fill="none" stroke="#14535e" stroke-width="2" stroke-linecap="round"/>' +
+          '<path d="M114 95 q3 -6 7 -1 q4 -5 7 1" fill="#3fd06a" stroke="#0b5526" stroke-width="1.6"/>' +
+        '</g>' +
+        '<ellipse cx="120" cy="131" rx="52" ry="6" fill="rgba(255,255,255,.75)" stroke="#245a8c" stroke-width="2"/>' +
+        '<path d="M196 24 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#fff7c2" class="a-spin"/>' +
       '</svg>',
     fishing:
       '<svg viewBox="0 0 240 140" aria-hidden="true">' +
@@ -1798,7 +1840,7 @@
     { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'desertprince', 'maze', 'crowd', 'shooter', 'defender', 'canyonhawk', 'steelranger', 'hydrostrike'] },
     { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['freekick', 'homerun', 'pitching', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
     { id: 'board', label: '♟️ 보드 · 카드', tab: '♟️ 보드·카드', ids: ['janggi', 'omok', 'matgo', 'onecard'] },
-    { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'merge', 'tetris' ] },
+    { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'puzzlebubble', 'tetris' ] },
     { id: 'strategy', label: '🏰 전략 · 아케이드', tab: '🏰 전략·아케이드', ids: ['tower', 'ageofwar', 'racing', 'sled', 'brick', 'bubblepop', 'fishing', 'fortress' , 'zombieroad'] }
   ];
   var activeGenre = 'all';
@@ -1918,7 +1960,7 @@
   /* ── 게임 방법을 PC 2단 화면에서는 오른쪽 패널 아래로 옮긴다 ── */
   var guideAnchor = null;
   var wideQuery = null;
-  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|bp|dp|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc|ft|zr|tt)-root(\s|$)/;
+  var ROOT_CLASS_RE = /(^|\s)(ac|bl|cw|mz|sh|rc|sl|td|ms|rs|sp3|bb|bp|dp|pb|fm|fs|gd|jg|om|b3|b4|wd|ao|fk|hr|pp|sd|pt|mg|oc|ft|zr|tt)-root(\s|$)/;
   function gameRootEl() {
     var mount = $('game-mount');
     if (!mount) return null;
