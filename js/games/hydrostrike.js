@@ -771,6 +771,11 @@
       '.hs-cbtn-steer{width:82px;height:58px;font-size:23px;border-radius:16px;padding:0}',
       '.hs-cbtn-fire{background:linear-gradient(180deg,#9af6ff,#2b9bff);border-color:#e0fbff;color:#06213f;font-weight:900;min-width:104px}',
       '.hs-cbtn-boost{background:linear-gradient(180deg,#ffe88f,#ff9f1c);border-color:#fff0c0;color:#2a1502;font-weight:900}',
+      /* ── ⌨️ 발사·부스트 버튼 안 키캡 표시 (발사 SPACE · 부스트 SHIFT) ── */
+      '.hs-cbtn-fire,.hs-cbtn-boost{flex-direction:column;gap:2px;line-height:1.05}',
+      '.hs-cbtn-lbl{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;line-height:1.05}',
+      '.hs-keycap{display:inline-flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:800;font-size:9.5px;line-height:1;letter-spacing:.06em;padding:2px 4px 2px 6px;border-radius:5px;background:rgba(8,20,52,.84);color:#eef8ff;border:1px solid rgba(255,255,255,.34);border-bottom:2px solid rgba(0,0,0,.55);box-shadow:0 1px 0 rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.18);white-space:nowrap;pointer-events:none;text-shadow:none}',
+      '#game-view:fullscreen .hs-keycap,body.game-zoomed .hs-keycap{font-size:10px}',
       '.hs-hint{margin:0;font-size:12px;color:#dbe6ff;text-align:center;line-height:1.5;max-width:960px}',
       /* ── 🧭 심플 한 화면 로비 (2026-12-27: 스크롤 없이 한 화면에) ── */
       '#hs-menu{gap:5px}',
@@ -2332,8 +2337,8 @@
               '<button class="btn hs-cbtn hs-cbtn-steer" type="button" data-k="right" aria-label="오른쪽 조향">▶</button>' +
             '</div>' +
             '<div class="hs-ctl hs-ctl-act">' +
-              '<button class="btn hs-cbtn hs-cbtn-fire" type="button" data-k="fire" id="hs-firebtn" aria-label="무기 발사">🎯 발사</button>' +
-              '<button class="btn hs-cbtn hs-cbtn-boost" type="button" data-k="boost" aria-label="부스트">🔥 부스트</button>' +
+              '<button class="btn hs-cbtn hs-cbtn-fire" type="button" data-k="fire" id="hs-firebtn" aria-label="무기 발사 (Space)"><span class="hs-cbtn-lbl">🎯 발사</span><span class="hs-keycap" aria-hidden="true">SPACE</span></button>' +
+              '<button class="btn hs-cbtn hs-cbtn-boost" type="button" data-k="boost" aria-label="부스트 (Shift)"><span class="hs-cbtn-lbl">🔥 부스트</span><span class="hs-keycap" aria-hidden="true">SHIFT</span></button>' +
             '</div>' +
           '</div>' +
           '<aside class="hs-side" id="hs-side" aria-label="PC 조작 키 안내">' +
