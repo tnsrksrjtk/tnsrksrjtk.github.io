@@ -435,12 +435,28 @@
       // 밝아진 화면에서도 배너·보스 이름이 잘 읽히도록 (crowd.js 전용 스코프 스타일)
       var cwStyle = document.createElement('style');
       cwStyle.textContent =
-        '.cw-stage-wrap .cw-banner{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:94%;' +
-        'padding:3px 16px;border-radius:999px;background:rgba(9,14,44,.5);backdrop-filter:blur(2px);' +
-        '-webkit-backdrop-filter:blur(2px);text-shadow:0 2px 0 rgba(0,0,0,.6),0 0 18px rgba(0,0,0,.5);}' +
-        '.cw-stage-wrap .cw-banner.stage,.cw-stage-wrap .cw-banner.boss,.cw-stage-wrap .cw-banner.clear{background:rgba(9,14,44,.62)}' +
+        // 주의·안내 배너는 앞 시야(길·기믹)를 가리지 않도록 상단 HUD 띠 왼쪽 구석의 작은 알약 배지로 띄운다
+        '.cw-stage-wrap .cw-banner{position:absolute;left:10px;right:auto;top:6px;transform:none;width:max-content;max-width:calc(100% - 130px);box-sizing:border-box;' +
+        'padding:3px 12px;border-radius:999px;background:rgba(8,12,38,.78);border:1px solid rgba(255,255,255,.2);' +
+        'box-shadow:0 2px 8px rgba(0,0,0,.3);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);' +
+        'font-family:var(--mono);font-weight:800;font-size:clamp(11px,1.55vw,14px);line-height:1.3;letter-spacing:.01em;' +
+        'color:#f4f6ff;text-shadow:0 1px 0 rgba(0,0,0,.5);text-align:left;white-space:normal;overflow-wrap:anywhere;' +
+        'pointer-events:none;z-index:8;opacity:0;transition:opacity .14s ease;}' +
+        '.cw-stage-wrap .cw-banner.show{opacity:1}' +
+        '.cw-stage-wrap .cw-banner.gain{color:#c9ffd8;background:rgba(8,34,26,.82);border-color:rgba(90,240,170,.45);text-shadow:none}' +
+        '.cw-stage-wrap .cw-banner.lose{color:#ffd6dd;background:rgba(46,10,20,.84);border-color:rgba(255,110,140,.5);text-shadow:none}' +
+        '.cw-stage-wrap .cw-banner.stage,.cw-stage-wrap .cw-banner.boss,.cw-stage-wrap .cw-banner.clear{top:6px;font-size:clamp(11.5px,1.7vw,15px)}' +
+        '.cw-stage-wrap .cw-banner.stage{color:#fff6d6;background:rgba(36,30,8,.82);border-color:rgba(255,226,122,.45);text-shadow:none}' +
+        '.cw-stage-wrap .cw-banner.boss{color:#ffe0e4;background:rgba(84,12,24,.88);border-color:rgba(255,110,130,.7);text-shadow:none}' +
+        '.cw-stage-wrap .cw-banner.clear{color:#a9ffdc;background:rgba(8,34,28,.84);border-color:rgba(80,240,180,.55);text-shadow:none}' +
+        '.cw-stage-wrap .cw-bossbar:not([hidden]) ~ .cw-banner{top:38px}' +
         '.cw-stage-wrap .cw-bossbar .lbl{padding:3px 9px;border-radius:999px;background:rgba(8,12,40,.74);' +
-        'text-shadow:0 1px 2px rgba(0,0,0,.8);color:#ffe27a;}';
+        'text-shadow:0 1px 2px rgba(0,0,0,.8);color:#ffe27a;}' +
+        '@media (max-width:680px){' +
+        '.cw-stage-wrap .cw-banner{left:6px;top:5px;max-width:calc(100% - 92px);padding:2px 9px;font-size:11px}' +
+        '.cw-stage-wrap .cw-banner.stage,.cw-stage-wrap .cw-banner.boss,.cw-stage-wrap .cw-banner.clear{top:5px;font-size:11.5px}' +
+        '.cw-stage-wrap .cw-bossbar:not([hidden]) ~ .cw-banner{top:26px}' +
+        '}';
       root.appendChild(cwStyle);
       var canvas = $('cw-canvas');
       var wrap = canvas.parentNode;
@@ -3488,7 +3504,8 @@
 
       /* ── 배너 ───────────────────────────────── */
       function banner(text, kind, dur) {
-        state.banner = { dur: dur || 1.4 };
+        // 상단 배지는 잠깐만 또렷하게 보이고 빠르게 사라진다 (0.85~1.4초)
+        state.banner = { dur: Math.max(0.85, Math.min(1.4, dur || 1.4)) };
         state.bannerT = 0;
         bannerEl.textContent = text;
         bannerEl.className = 'cw-banner show ' + (kind || '');
