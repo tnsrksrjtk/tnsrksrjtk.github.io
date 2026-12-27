@@ -601,11 +601,20 @@
       '.hs-banner.warn{color:#ffd0d8;text-shadow:0 0 18px rgba(255,77,109,.95),0 4px 0 rgba(60,0,20,.55)}',
       '.hs-banner.pick{color:#e3fff5;font-size:clamp(16px,3vw,24px)}',
       '.hs-minimap{position:absolute;right:8px;top:8px;width:clamp(76px,13%,124px);aspect-ratio:1/1;border-radius:12px;background:rgba(6,14,44,.62);border:2px solid rgba(150,210,255,.6);box-shadow:0 4px 10px rgba(0,0,0,.35);pointer-events:none;z-index:3}',
-      '.hs-boostwrap{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:6px;z-index:3;pointer-events:none;background:rgba(6,14,44,.6);border:2px solid rgba(150,210,255,.45);border-radius:999px;padding:4px 10px 4px 8px}',
-      '.hs-boostlbl{font-family:var(--mono);font-weight:900;font-size:12px;color:#ffe27a;white-space:nowrap}',
-      '.hs-boostbar{width:clamp(84px,16vw,150px);height:10px;border-radius:999px;background:rgba(255,255,255,.22);overflow:hidden}',
-      '.hs-boostfill{height:100%;width:30%;border-radius:999px;background:linear-gradient(90deg,#22e3ff,#7dff9a 50%,#fff3b0)}',
-      '.hs-stage-wrap.hs-overlay-mode .hs-minimap,.hs-stage-wrap.hs-overlay-mode .hs-boostwrap{display:none}',
+      /* ⚡ 부스트 게이지 — 화면 아래 → 상단 HUD 바의 필 안으로 */
+      '.hs-boostwrap{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;align-self:stretch;padding:4px 10px;pointer-events:none;background:linear-gradient(180deg,#fff 0%,#edf2ff 100%);border:2px solid #10174d;border-radius:10px;box-shadow:0 2px 0 #10174d}',
+      '.hs-boostlbl{font-family:var(--mono);font-weight:900;font-size:12px;line-height:1.2;color:#5f6ba0;white-space:nowrap;letter-spacing:.01em}',
+      '.hs-boostbar{flex:1 1 auto;width:clamp(84px,16vw,150px);min-width:40px;max-width:150px;height:10px;border-radius:999px;background:rgba(16,23,77,.18);box-shadow:inset 0 1px 2px rgba(16,23,77,.22);overflow:hidden}',
+      '.hs-boostfill{height:100%;width:30%;border-radius:999px;background:linear-gradient(90deg,#0ea5e9,#22c55e 52%,#f59e0b)}',
+      '.game-shell > .hud.game-hudbar .hs-boostwrap,body.in-game .game-shell > .hud.game-hudbar .hs-boostwrap{flex:0 1 auto;max-width:260px}',
+      '.game-shell > .hud.game-hudbar .hs-boostwrap.hs-boost-off,body.in-game .game-shell > .hud.game-hudbar .hs-boostwrap.hs-boost-off{display:none !important}',
+      '#game-view:fullscreen .hs-boostwrap,body.game-zoomed .hs-boostwrap{padding:2px 8px;gap:5px}',
+      '#game-view:fullscreen .hs-boostlbl,body.game-zoomed .hs-boostlbl{font-size:10.5px}',
+      '#game-view:fullscreen .hs-boostbar,body.game-zoomed .hs-boostbar{height:10px}',
+      'body.fs-on #game-view .game-shell > .hud.game-hudbar .hs-boostwrap{padding:1px 8px !important;border-width:1.5px !important;border-radius:7px !important;box-shadow:0 1px 0 #10174d !important;align-self:stretch}',
+      'body.fs-on #game-view .game-shell > .hud.game-hudbar .hs-boostwrap .hs-boostlbl{font-size:10.5px !important;line-height:1.15 !important}',
+      '@media (max-width:680px){body.fs-on #game-view .game-shell > .hud.game-hudbar .hs-boostwrap .hs-boostlbl{font-size:9.5px !important}}',
+      '.hs-stage-wrap.hs-overlay-mode .hs-minimap{display:none}',
       '.hs-stage-wrap.hs-overlay-mode ~ .hs-controls{display:none}',
       '.hs-stage-wrap.hs-overlay-mode .hs-banner{display:none}',
       '.hs-overlay{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:clamp(7px,1.1vw,12px) clamp(8px,1.4vw,14px);background:linear-gradient(180deg,rgba(12,24,74,.86),rgba(8,20,64,.94));color:#fff;text-align:center}',
@@ -745,6 +754,7 @@
       '.hs-cupw{color:#ffe27a;font-weight:900}',
       '.hs-cupbonus{font-size:clamp(12px,1.7vw,15px);font-weight:900;color:#a9ffdc}',
       '.hs-controls{display:flex;width:100%;max-width:960px;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}',
+      '.hs-ctl{display:flex;gap:8px;align-items:center;justify-content:center}',
       /* ── PC 슬림 사이드 패널 (일반 화면: 조작키 안내를 게임 옆으로, 캔버스는 하늘색 바닥까지 확대) ── */
       '.hs-side{display:none;flex-direction:column;gap:7px;flex:0 0 178px;width:178px;padding:10px 11px;border-radius:14px;background:linear-gradient(180deg,rgba(14,28,86,.92),rgba(8,18,60,.95));border:2px solid rgba(150,210,255,.5);box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(160,210,255,.25);color:#eaf4ff}',
       '.hs-root.hs-wide{flex-direction:row;align-items:flex-start;justify-content:center;gap:12px}',
@@ -867,6 +877,10 @@
       '  .hs-card{padding:5px 6px}',
       '  .hs-stage-wrap{aspect-ratio:4/3}',
       '  .hs-controls{gap:6px}',
+      '  .hs-ctl{gap:6px}',
+      '  .hs-boostwrap{padding:3px 8px;gap:5px}',
+      '  .hs-boostlbl{font-size:10.5px}',
+      '  .hs-boostbar{height:9px;min-width:36px}',
       '  .hs-cbtn{min-height:50px;padding:8px 11px;font-size:13.5px}',
       '  .hs-cbtn-steer{width:72px;height:52px;font-size:21px}',
       '  .hs-upgbox{grid-template-columns:minmax(0,1fr)}',
@@ -882,6 +896,29 @@
       '  body.in-game .hs-stage-wrap{max-width:min(100%, calc((100dvh - 330px) * 1.3333))}',
       '  #game-view:fullscreen .hs-stage-wrap,body.game-zoomed .hs-stage-wrap{max-width:min(100%, calc((100dvh - 280px) * 1.3333))}',
       '  .hs-hint{display:none}',
+      '}',
+      '/* ── 🖥️ 전체화면(가로): 조작 키 버튼을 캔버스 좌우 여백에, 캔버스는 가운데 ── */',
+      '@media (orientation:landscape){',
+      '  #game-view:fullscreen .hs-root,body.game-zoomed .hs-root{flex-direction:row;align-items:center;justify-content:center;gap:14px}',
+      '  #game-view:fullscreen .hs-controls,body.game-zoomed .hs-controls{display:contents}',
+      '  #game-view:fullscreen .hs-stage-wrap,body.game-zoomed .hs-stage-wrap{order:2;flex:0 1 auto;min-width:0}',
+      '  body.fs-on #game-view .game-shell > .hs-root > .hs-stage-wrap{flex-shrink:1 !important}',
+      '  #game-view:fullscreen .hs-root .hs-ctl,body.game-zoomed .hs-root .hs-ctl{display:flex;flex-direction:column;align-items:stretch;gap:10px;width:104px;flex:0 0 104px}',
+      '  #game-view:fullscreen .hs-ctl-steer,body.game-zoomed .hs-ctl-steer{order:1}',
+      '  #game-view:fullscreen .hs-ctl-act,body.game-zoomed .hs-ctl-act{order:3}',
+      '  #game-view:fullscreen .hs-root .hs-cbtn,body.game-zoomed .hs-root .hs-cbtn{width:100%;min-width:0;margin:0;padding:0 4px}',
+      '  #game-view:fullscreen .hs-cbtn-steer,body.game-zoomed .hs-cbtn-steer{height:62px;font-size:26px}',
+      '  #game-view:fullscreen .hs-cbtn-fire,body.game-zoomed .hs-cbtn-fire{min-height:60px;font-size:14.5px}',
+      '  #game-view:fullscreen .hs-cbtn-boost,body.game-zoomed .hs-cbtn-boost{min-height:60px;font-size:14.5px}',
+      '  #game-view:fullscreen .hs-stage-wrap.hs-overlay-mode ~ .hs-controls,body.game-zoomed .hs-stage-wrap.hs-overlay-mode ~ .hs-controls{display:none !important}',
+      '}',
+      '@media (orientation:landscape) and (max-width:860px){',
+      '  #game-view:fullscreen .hs-root,body.game-zoomed .hs-root{gap:10px}',
+      '  #game-view:fullscreen .hs-root .hs-ctl,body.game-zoomed .hs-root .hs-ctl{width:78px;flex:0 0 78px;gap:8px}',
+      '  #game-view:fullscreen .hs-cbtn-steer,body.game-zoomed .hs-cbtn-steer{height:58px;font-size:24px}',
+      '  #game-view:fullscreen .hs-cbtn-fire,body.game-zoomed .hs-cbtn-fire{min-height:56px;font-size:12.5px}',
+      '  #game-view:fullscreen .hs-cbtn-boost,body.game-zoomed .hs-cbtn-boost{min-height:56px;font-size:12.5px}',
+      '  #game-view:fullscreen .hs-stage-wrap,body.game-zoomed .hs-stage-wrap{max-width:min(calc(100% - 176px), calc((100dvh - 172px) * 1.3333))}',
       '}'
     ].join('\n');
     document.head.appendChild(st);
@@ -2277,6 +2314,7 @@
             '<div class="pill"><span class="lbl">속도 km/h</span><span class="val" id="hs-speed">0</span></div>' +
             '<div class="pill"><span class="lbl">체력</span><span class="val hs-hp" id="hs-hp">♥♥♥</span></div>' +
             '<div class="pill"><span class="lbl">무기</span><span class="val" id="hs-ammo">🎯</span><span class="hs-cdbar"><span class="hs-cdfill" id="hs-cdfill"></span></span></div>' +
+            '<div class="hs-boostwrap" id="hs-boostwrap"><span class="hs-boostlbl">⚡ 부스트</span><div class="hs-boostbar"><div class="hs-boostfill" id="hs-boostfill"></div></div></div>' +
             '<div class="pill hs-coinpill" id="hs-coinpill"><span class="lbl">🪙 코인</span><span class="val" id="hs-hudcoin">0</span><span class="hs-coinpop" id="hs-coinpop" aria-hidden="true"></span></div>' +
           '</div>' +
         '</div>' +
@@ -2285,15 +2323,18 @@
             '<canvas class="hs-canvas" id="hs-canvas" role="img" aria-label="하이드로 스트라이크 게임 화면"></canvas>' +
             '<div class="hs-banner" id="hs-banner" aria-live="polite"></div>' +
             '<canvas class="hs-minimap" id="hs-minimap" width="208" height="208" aria-hidden="true"></canvas>' +
-            '<div class="hs-boostwrap"><span class="hs-boostlbl">⚡ 부스트</span><div class="hs-boostbar"><div class="hs-boostfill" id="hs-boostfill"></div></div></div>' +
             '<div class="hs-overlay" id="hs-menu" role="dialog" aria-label="하이드로 스트라이크 메뉴"></div>' +
             '<div class="hs-overlay result" id="hs-result" role="dialog" aria-label="레이스 결과"><div id="hs-rbody"></div></div>' +
           '</div>' +
           '<div class="hs-controls" id="hs-controls">' +
-            '<button class="btn hs-cbtn hs-cbtn-steer" type="button" data-k="left" aria-label="왼쪽 조향">◀</button>' +
-            '<button class="btn hs-cbtn hs-cbtn-steer" type="button" data-k="right" aria-label="오른쪽 조향">▶</button>' +
-            '<button class="btn hs-cbtn hs-cbtn-fire" type="button" data-k="fire" id="hs-firebtn" aria-label="무기 발사">🎯 발사</button>' +
-            '<button class="btn hs-cbtn hs-cbtn-boost" type="button" data-k="boost" aria-label="부스트">🔥 부스트</button>' +
+            '<div class="hs-ctl hs-ctl-steer">' +
+              '<button class="btn hs-cbtn hs-cbtn-steer" type="button" data-k="left" aria-label="왼쪽 조향">◀</button>' +
+              '<button class="btn hs-cbtn hs-cbtn-steer" type="button" data-k="right" aria-label="오른쪽 조향">▶</button>' +
+            '</div>' +
+            '<div class="hs-ctl hs-ctl-act">' +
+              '<button class="btn hs-cbtn hs-cbtn-fire" type="button" data-k="fire" id="hs-firebtn" aria-label="무기 발사">🎯 발사</button>' +
+              '<button class="btn hs-cbtn hs-cbtn-boost" type="button" data-k="boost" aria-label="부스트">🔥 부스트</button>' +
+            '</div>' +
           '</div>' +
           '<aside class="hs-side" id="hs-side" aria-label="PC 조작 키 안내">' +
             '<p class="hs-sideh">🎮 PC 조작 키</p>' +
@@ -2324,6 +2365,12 @@
     var cupPill = $('hs-cuppill'), cupRoundEl = $('hs-cupround');
     var hudCoinEl = $('hs-hudcoin'), coinPopEl = $('hs-coinpop'), coinPillEl = $('hs-coinpill');
     var hsRoot = root.querySelector('.hs-root'), hsSide = $('hs-side');
+    /* 메뉴·결과 오버레이에서는 부스트 게이지를 HUD 바에서 숨긴다 */
+    function setOverlayMode(on) {
+      wrap.classList.toggle('hs-overlay-mode', !!on);
+      var bw = $('hs-boostwrap');
+      if (bw) bw.classList.toggle('hs-boost-off', !!on);
+    }
 
     /* ── 렌더러 · 씬 ───────────────────────────── */
     var renderer = K.makeRenderer(canvas, { maxDpr: 1.6 });
@@ -3796,7 +3843,7 @@
         html += '<div class="hs-btnrow"><button class="btn primary" type="button" id="hs-retry">🔄 다시 도전</button><button class="btn" type="button" id="hs-tomenu">🏁 기종·트랙 변경</button></div>';
       }
       rbody.innerHTML = html;
-      wrap.classList.add('hs-overlay-mode');
+      setOverlayMode(true);
       menuEl.classList.remove('show');
       resultEl.classList.add('show');
       G.status = 'finished';
@@ -3968,7 +4015,7 @@
       G.camAngle = 0.8;
       G.banner = null;
       bannerEl.className = 'hs-banner';
-      wrap.classList.add('hs-overlay-mode');
+      setOverlayMode(true);
       resultEl.classList.remove('show');
       renderMenu();
       menuEl.classList.add('show');
@@ -3989,7 +4036,7 @@
     function beginRace() {
       menuEl.classList.remove('show');
       resultEl.classList.remove('show');
-      wrap.classList.remove('hs-overlay-mode');
+      setOverlayMode(false);
       clearEntities();
       resetRacersForRace();
       G.status = 'countdown';
