@@ -711,15 +711,16 @@
     var sy = p.crouch ? 27 : 45;
     var sx = p.x + v.x * 16, syy = p.y - sy + v.y * 14;
     var mxx = sx + v.x * 24, myy = syy + v.y * 24;
-    /* sr8: 45° 대각선 아래 사격은 총끝(총구)에서 정확히 45°로 — drawRanger의 'ddown' 총끝 위치와 동기화 (화염·탄피도 이 총구 기준) */
-    if (p.aim === 'ddown') { mxx = p.x + v.x * 45.5; myy = p.y - 14.8; }
+    /* sr9: 45° 대각선 아래 사격은 총구를 가슴·어깨 높이(발밑 −37px, 앞 34px)로 올린다 — drawRanger 'ddown' 총끝(손 17,−54 + 총열 24×0.7071)과 동기화.
+       평지에서도 탄이 45°로 ~58px(약 2.2프레임) 또렷하게 날아가 지면에 스파크와 함께 박힌다 (sr8은 발밑 −14.8px라 1프레임도 안 돼 사라졌음) */
+    if (p.aim === 'ddown') { mxx = p.x + v.x * 48; myy = p.y - 37; }
     var n = w.pellets;
     for (var i = 0; i < n; i++) {
       var off = n === 1 ? (Math.random() - 0.5) * w.spread * 2 : ((i / (n - 1)) - 0.5) * w.spread * 2 + (Math.random() - 0.5) * 0.03;
       var ang = v.a + off;
       G.bullets.push({
         x: mxx, y: myy, vx: Math.cos(ang) * w.spd, vy: Math.sin(ang) * w.spd, dmg: w.dmg, life: w.life,
-        color: w.color, glow: w.glow, bw: w.bw, bh: w.bh, pierce: w.pierce, wi: wi, ang: ang, hits: [], age: 0
+        color: w.color, glow: w.glow, bw: w.bw, bh: w.bh, pierce: w.pierce, wi: wi, ang: ang, hits: [], age: 0, dd: p.aim === 'ddown'
       });
     }
     p.fireCd = w.cd; p.muzzleT = 0.07; p.recoil = 1; p.muzzleX = mxx; p.muzzleY = myy; p.muzzleA = v.a;
@@ -1720,12 +1721,44 @@
       }
       if (dead) G.bullets.splice(i, 1);
       else if (b.vy > 0 && b.y > groundYAt(b.x) + 4) {
-        /* 아래로 쏜 탄이 지면·경사면에 닿으면 먼지와 함께 소멸 */
         var gyB = groundYAt(b.x);
-        for (var gsp = 0; gsp < 3; gsp++) G.particles.push({ x: b.x + rand(-8, 8), y: gyB - 2, vx: rand(-95, 95), vy: rand(-170, -40), g: 700, life: rand(0.16, 0.3), r: rand(1.8, 3), col: '#ffe9b0', type: 'spark' });
+        if (b.dd) {
+          /* sr9: 45° 대각선 아래 탄이 지면·경사면에 닿으면 호박색·흰 리코셰 스파크 버스트 + 작은 먼지 퍼프 */
+          groundHitFx(b.x, gyB, b.vx, b.vy);
+        } else {
+          /* 아래로 쏜 탄이 지면·경사면에 닿으면 먼지와 함께 소멸 */
+          for (var gsp = 0; gsp < 3; gsp++) G.particles.push({ x: b.x + rand(-8, 8), y: gyB - 2, vx: rand(-95, 95), vy: rand(-170, -40), g: 700, life: rand(0.16, 0.3), r: rand(1.8, 3), col: '#ffe9b0', type: 'spark' });
+        }
         G.bullets.splice(i, 1);
       }
     }
+  }
+
+  /* sr9: 45° 대각선 아래 탄의 지면 임팩트 — 밝은 호박색·흰 리코셰 스파크 버스트 + 작은 먼지 퍼프 */
+  function groundHitFx(x, gy, bvx, bvy) {
+    var ix = x, iy = gy - 2.5;
+    /* 반사 방향: 들어온 45° 아래 각이 지면에 튕겨 위·앞으로 솟는 각 */
+    var refA = Math.atan2(-Math.abs(bvy), bvx || 1);
+    var i, sa, sv, slife;
+    /* 톡 튀는 충격 링 + 밝은 섬광 */
+    G.particles.push({ x: ix, y: iy, vx: 0, vy: 0, g: 0, life: 0.24, max: 0.24, r: 6, vr: 235, lw: 3.4, col: 'rgba(255,242,204,.96)', type: 'ring' });
+    G.particles.push({ x: ix, y: iy, vx: 0, vy: 0, g: 0, life: 0.11, r: 11, col: 'rgba(255,236,170,.95)', type: 'flash' });
+    /* 리코셰 불꽃 10줄기: 반사각 주변으로 흩어져 튀는 흰·호박색 스트리크 (rAF 한 프레임에도 길게 보임) + 둥근 잔불 4개 */
+    for (i = 0; i < 14; i++) {
+      if (i < 10) {
+        sa = i < 7 ? refA + rand(-0.95, 0.95) : rand(-Math.PI * 0.95, -Math.PI * 0.05);
+        sv = rand(270, 620); slife = rand(0.2, 0.38);
+        G.particles.push({ x: ix + rand(-5, 5), y: iy, vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv - 55, g: 900, life: slife, max: slife, r: i === 0 ? 3.4 : rand(1.9, 3),
+          col: i % 3 === 0 ? '#ffffff' : (i % 3 === 1 ? '#ffe27a' : '#ffb03d'), type: 'streak' });
+      } else {
+        sa = rand(-Math.PI * 0.9, -Math.PI * 0.1); sv = rand(120, 280);
+        G.particles.push({ x: ix + rand(-6, 6), y: iy, vx: Math.cos(sa) * sv, vy: Math.sin(sa) * sv - 40, g: 780, life: rand(0.24, 0.44), r: rand(2, 3.2),
+          col: i % 2 ? '#fff3c4' : '#ffcf6a', type: 'spark' });
+      }
+    }
+    /* 작은 먼지 퍼프 */
+    for (i = 0; i < 5; i++) G.particles.push({ x: ix + rand(-7, 7), y: gy - rand(2, 6), vx: rand(-70, 70), vy: rand(-78, -18), g: 0, life: rand(0.3, 0.54), r: rand(5, 11),
+      col: i % 2 ? 'rgba(240,226,194,.6)' : 'rgba(214,196,160,.55)', type: 'smoke' });
   }
 
   /* ═══════════════════════════════════════════════════════════════
@@ -3805,15 +3838,24 @@
     c.fillStyle = '#e0b184'; c.beginPath(); c.arc(headX - 3.5, headY + 1.5, 2.2, 0, TAU); c.fill();
 
     /* 팔과 총 (공중 ↓ 사격: 곧장 아래 / 대각선 아래로) */
-    /* sr8: 'ddown'(←/→+↓) 은 정확히 45°(Math.PI/4)로 총을 내려 잡는다 */
+    /* sr8: 'ddown'(←/→+↓) 은 정확히 45°(Math.PI/4)로 총을 내려 잡는다
+       sr9: ddown 자세는 총을 어깨·가슴 높이로 올려 든다 — 손 (17, −54) · 총끝 (33.97, −37.03) → 평지에서도 총구가 가슴 높이에서 45° 아래로 뻗는다 */
     var aimA = o.aim === 'up' ? -Math.PI / 2 : (o.aim === 'diag' ? -0.72 : (o.aim === 'down' ? Math.PI / 2 : (o.aim === 'ddown' ? Math.PI / 4 : -0.05)));
     var shx = 3 + lean * 8, shy = shY + 4;
     var rec = (o.recoil || 0) * 2.5;
     var handX = shx + Math.cos(aimA) * (13 - rec), handY = shy + Math.sin(aimA) * (13 - rec);
     if (o.aim === 'down') { handX += 6; handY += 2; }
-    else if (o.aim === 'ddown') { handX += 3; handY += 1; }
+    else if (o.aim === 'ddown') {
+      /* sr9: 어깨 위로 총을 올려 든 45° 하향 자세 — 반동은 45° 축 뒤로 밀린다 */
+      handX = shx + 14 - rec * Math.SQRT1_2;
+      handY = shY - 8 - rec * Math.SQRT1_2;
+    }
     c.strokeStyle = '#263d6a'; c.lineWidth = 6.5; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(shx - 2, shy); c.quadraticCurveTo(shx + 5, shy + 3, handX, handY); c.stroke();
+    c.beginPath(); c.moveTo(shx - 2, shy);
+    /* sr9: ddown 은 팔꿈치를 앞·아래로 굽혀 어깨 위로 들린 손까지 팔을 뻗는다 */
+    if (o.aim === 'ddown') c.quadraticCurveTo(shx + 12, shy + 6, handX, handY);
+    else c.quadraticCurveTo(shx + 5, shy + 3, handX, handY);
+    c.stroke();
     c.save(); c.translate(handX, handY); c.rotate(aimA);
     var wi = o.weapon || 0;
     c.fillStyle = '#161c28';
@@ -4300,6 +4342,18 @@
         ctx.fillStyle = q.col; ctx.beginPath(); ctx.moveTo(-q.r, 0); ctx.lineTo(0, -q.r * 0.62); ctx.lineTo(q.r, 0); ctx.lineTo(0, q.r * 0.62); ctx.closePath(); ctx.fill();
         ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.beginPath(); ctx.moveTo(-q.r * 0.55, -q.r * 0.12); ctx.lineTo(0, -q.r * 0.42); ctx.lineTo(q.r * 0.2, -q.r * 0.05); ctx.closePath(); ctx.fill();
         ctx.restore();
+      } else if (q.type === 'streak') {
+        /* sr9: 지면에 튀는 리코셰 불꽃 — 진행 방향으로 짧게 뻗는 호박색·흰 꼬리 */
+        var ska = clamp(q.life / (q.max || 0.26), 0, 1), skl = 0.036 * (1 - ska * 0.3);
+        var skx = q.x - q.vx * skl, sky = q.y - q.vy * skl;
+        ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = clamp(ska * 1.6, 0, 1);
+        ctx.strokeStyle = 'rgba(255,150,50,.5)'; ctx.lineWidth = q.r + 3.4;
+        ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(skx, sky); ctx.stroke();
+        ctx.strokeStyle = q.col; ctx.lineWidth = q.r;
+        ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(skx, sky); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, q.r * 0.42);
+        ctx.beginPath(); ctx.moveTo(q.x, q.y); ctx.lineTo(q.x - q.vx * skl * 0.55, q.y - q.vy * skl * 0.55); ctx.stroke();
+        ctx.restore();
       } else {
         ctx.save(); ctx.globalAlpha = clamp(q.life * 2.2, 0, 1); ctx.fillStyle = q.col;
         ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, TAU); ctx.fill(); ctx.restore();
@@ -4781,7 +4835,7 @@
           total: G.totalToSpawn, spawned: G.spawnedCount, remaining: Math.max(0, G.totalToSpawn - G.spawnedCount) + alive,
           kills: G.kills, powRescued: G.powRescued, cratesBroken: G.cratesBroken,
           enemies: alive, ebullets: G.ebullets.length, bullets: G.bullets.length, grenadesList: G.grenades.length,
-          bulletList: G.bullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), wi: b.wi, age: +b.age.toFixed(2) }; }), ebList: G.ebullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), spd: Math.round(b.spd || 0), r: b.r, type: b.type }; }),
+          bulletList: G.bullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), wi: b.wi, age: +b.age.toFixed(2), dd: !!b.dd }; }), ebList: G.ebullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), spd: Math.round(b.spd || 0), r: b.r, type: b.type }; }),
           blocks: { plat: G.blockPlat || 0, cover: G.blockCover || 0 }, blockLast: G.blockLog.length ? G.blockLog[G.blockLog.length - 1] : null, blockLog: G.blockLog.slice(-10),
           ebSpdMul: EB_SPD_MUL, platList: G.platforms.map(function (pl) { return { x: pl.x, y: pl.y, w: pl.w, h: platBodyH(pl), type: pl.type }; }), solidList: G.solids.map(function (s) { return { x: s.x, y: s.y, w: s.w, h: s.h, type: s.type }; }),
           particles: G.particles.length, explosions: G.explosions.length, fxList: G.particles.slice(-8).map(function (q) { return { x: Math.round(q.x), y: Math.round(q.y), type: q.type, col: q.col }; }),
