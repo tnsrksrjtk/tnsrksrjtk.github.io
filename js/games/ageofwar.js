@@ -121,13 +121,18 @@
   ];
 
   /* 2026-12-19 난이도 재조정: 고급은 골드·생산·진화·포탑·필살기를 대폭 강화, 초급·중급도 전반적으로 살짝 상향.
+     2026-12-27 동규 님 요청: "초급인데도 좀 어려워 — 초급은 상대편 포탑하고 필살기 사용을 줄이고, 지금 초급의 포탑·필살기는 고급 수준"
+     → 적 포탑·필살기만 난이도별로 다시 분리했다. 초급은 아주 약하고 드물게, 중급은 그 중간, 고급은 기존 고급의 매서운 포탑·필살기 유지.
      gold=적 골드 수입 배율 · spawn=유닛 생산 간격(작을수록 빠름) · evoMul=진화 필요 XP 배율(작을수록 빠름) · evoWait=진화 대기 초
      stat=적 유닛 능력치 배율 · baseMul=적 기지 체력 배율 · turMul=적 포탑 건설 주기 배율(작을수록 자주 지음)
-     spCd=적 필살기 쿨타임 배율 · wave=몰아치기 주기(초) · burst=몰아치기 병력 수 · turChance=포탑 건설 확률 · spMin=필살기 사용 최소 아군 수 */
+     turChance=위협 없을 때 포탑 건설 확률 · turMax=초반 동시 적 포탑 수 상한 · turMaxLate=진화 후 상한 · turGrowEra=상한이 늘어나는 적 시대
+     turMaxLv=적 포탑 최대 레벨(초반) · turMaxLvLate=상한이 늘어난 뒤 최대 레벨 · turDmg=적 포탑 피해 배율 · turCd=적 포탑 발사 간격 배율(클수록 느림)
+     spCd=적 필살기 쿨타임 배율(초기 대기 22초×배율, 사용 후 시대 쿨타임×배율) · spMin=필살기 사용 최소 아군 수 · spDmg=적 필살기 피해 배율
+     wave=몰아치기 주기(초) · burst=몰아치기 병력 수 */
   var DIFFS = {
-    easy: { label: '초급', gold: 0.86, spawn: 2.35, evoMul: 1.32, evoWait: 5.0, stat: 0.92, baseMul: 0.94, turMul: 2.1, spCd: 1.65, wave: 46, burst: 2, turChance: 0.62, spMin: 4 },
-    mid: { label: '중급', gold: 1.22, spawn: 1.55, evoMul: 0.9, evoWait: 1.6, stat: 1.08, baseMul: 1.02, turMul: 0.85, spCd: 1.18, wave: 31, burst: 3, turChance: 0.76, spMin: 2 },
-    hard: { label: '고급', gold: 1.9, spawn: 0.95, evoMul: 0.58, evoWait: 0.2, stat: 1.26, baseMul: 1.16, turMul: 0.3, spCd: 0.8, wave: 20, burst: 5, turChance: 0.9, spMin: 2 }
+    easy: { label: '초급', gold: 0.86, spawn: 2.35, evoMul: 1.32, evoWait: 5.0, stat: 0.92, baseMul: 0.94, turMul: 5.4, spCd: 4.4, wave: 46, burst: 2, turChance: 0.32, spMin: 5, turMax: 1, turMaxLate: 2, turGrowEra: 2, turMaxLv: 1, turMaxLvLate: 2, turDmg: 0.55, turCd: 1.1, spDmg: 0.45 },
+    mid: { label: '중급', gold: 1.22, spawn: 1.55, evoMul: 0.9, evoWait: 1.6, stat: 1.08, baseMul: 1.02, turMul: 1.9, spCd: 1.9, wave: 31, burst: 3, turChance: 0.62, spMin: 3, turMax: 2, turMaxLate: 3, turGrowEra: 1, turMaxLv: 3, turMaxLvLate: 3, turDmg: 0.8, turCd: 1.1, spDmg: 0.72 },
+    hard: { label: '고급', gold: 1.9, spawn: 0.95, evoMul: 0.58, evoWait: 0.2, stat: 1.26, baseMul: 1.16, turMul: 0.3, spCd: 0.8, wave: 20, burst: 5, turChance: 0.9, spMin: 2, turMax: 4, turMaxLate: 4, turGrowEra: 0, turMaxLv: 3, turMaxLvLate: 3, turDmg: 1.0, turCd: 1.0, spDmg: 1.0 }
   };
 
   var SLOT_COST = [150, 210, 280, 360];        // 층별 포탑 설치 비용 (1층→4층)
@@ -325,7 +330,7 @@
       var my = { hp: 1200, max: 1200, flash: 0 };
       var en = { hp: 1200, max: 1200, flash: 0 };
       var tur = { p: [null, null, null, null], e: [null, null, null, null] };
-      var diff = 'mid';
+      var diff = 'easy'; // 2026-12-27 수정: 화면에 초급 버튼이 켜져 있는데 실제로는 중급으로 시작되던 불일치를 바로잡음(기본 = 초급)
       var destroyed = false;
       var raf = 0, lastTs = 0, hudAcc = 0, bannerT = 0;
       var ac = new AbortController();
@@ -804,7 +809,7 @@
           }
           var hx = cnt > 0 ? sum / cnt : (isP ? BX.e - 150 : BX.p + 150);
           hx = isP ? clamp(hx, 230, BX.e - 150) : clamp(hx, BX.p + 150, W - 230);
-          strikes.push({ kind: 'blackhole', side: side, x: hx, t: 0.45, fall: 0.45, age: 0, life: 3.6, r: 300, dmg: 68, tickT: 0.1, tick: 0.2 });
+          strikes.push({ kind: 'blackhole', side: side, x: hx, t: 0.45, fall: 0.45, age: 0, life: 3.6, r: 300, dmg: 68 * (side === 'e' ? DIFFS[diff].spDmg : 1), tickT: 0.1, tick: 0.2 });
           fx.push({ kind: 'spawn', x: hx, y: GY - 70, t: 0, life: 0.5, side: side });
         }
         if (isP) { flashBanner(sp.icon + ' ' + sp.name + '!', 1.4); updateHud(); }
@@ -813,7 +818,10 @@
       }
 
       function pushStrike(x, delay, kind, dmg, r, fall, side) {
-        strikes.push({ x: clamp(x, 40, W - 40), t: delay, fall: fall || 0.4, kind: kind, dmg: dmg, r: r, side: side || 'p' });
+        // 2026-12-27: 적 기지 필살기는 난이도별 피해 배율(초급 45% · 중급 72% · 고급 100%)을 곱한다. 내 필살기는 그대로.
+        var sd = side || 'p';
+        var mul = sd === 'e' ? DIFFS[diff].spDmg : 1;
+        strikes.push({ x: clamp(x, 40, W - 40), t: delay, fall: fall || 0.4, kind: kind, dmg: dmg * mul, r: r, side: sd });
       }
 
       function updateStrikes(dt) {
@@ -938,6 +946,7 @@
       var TURRET_SPD = { bullet: 860, laser: 1100, plasma: 640, shell: 560, arrow: 720, bolt: 780, rocket: 640, grenade: 520, stone: 520, frost: 560, tesla: 900, grav: 560, pulse: 1300, turbo: 900 };
 
       function updateTurrets(dt) {
+        var dcfg = DIFFS[diff];
         for (var s = 0; s < 2; s++) {
           var side = s === 0 ? 'p' : 'e';
           var arr = tur[side];
@@ -961,7 +970,8 @@
               if (d <= range && d < bd) { bd = d; best = v; }
             }
             if (!best) continue;
-            var dmg = base.dmg * (1 + 0.6 * (t.lv - 1));
+            // 2026-12-27: 적 포탑만 난이도별 피해·발사 간격 배율 적용 (초급 DPS 50% · 중급 73% · 고급 100%)
+            var dmg = base.dmg * (1 + 0.6 * (t.lv - 1)) * (side === 'e' ? dcfg.turDmg : 1);
             var wang = Math.atan2(unitMidY(best) - ty, best.x - tx);
             var localAng = side === 'p' ? wang : Math.PI - wang;
             if (localAng > Math.PI / 2) localAng -= Math.PI * 2;
@@ -976,7 +986,7 @@
               dmg: dmg, splash: base.splash || 0, slow: base.slow || 0, side: side, kind: pkind, t: 0, life: 1.6,
               arc: (pkind === 'shell' || pkind === 'grenade' || pkind === 'stone') ? 26 : 0, base: false, size: 0.62 + 0.08 * t.lv
             });
-            t.cd = Math.max(0.1, base.cd - 0.03 * (t.lv - 1));
+            t.cd = Math.max(0.1, (base.cd - 0.03 * (t.lv - 1)) * (side === 'e' ? dcfg.turCd : 1));
           }
         }
       }
@@ -1114,17 +1124,23 @@
         }
 
         // 기지 방어: 적 AI도 골드·시간·시대에 따라 기지 층수를 올리고 포탑을 달아 아군 유닛을 요격한다
+        // 2026-12-27: 난이도별 적 포탑 상한(turMax→turMaxLate)·최대 레벨(turMaxLv→turMaxLvLate). 초급은 초반 기본 포탑 1기·Lv.1, 적 시대 2(근대)부터 2기·Lv.2까지만.
         st.aiTurT -= dt * (threat > 0 ? 2.2 : 1);
         if (st.aiTurT <= 0) {
+          var eTurN = 0;
+          for (var ec = 0; ec < MAX_FLOORS; ec++) if (tur.e[ec]) eTurN++;
+          var capNow = st.eraE >= d.turGrowEra ? d.turMaxLate : d.turMax;
+          var lvCap = Math.min(TURRET_MAX, st.eraE >= d.turGrowEra ? d.turMaxLvLate : d.turMaxLv);
           var empty = -1;
           for (var fi = 0; fi < st.floorE; fi++) if (!tur.e[fi]) { empty = fi; break; }
-          var wantExpand = empty < 0 && st.floorE < MAX_FLOORS && st.floorE <= st.eraE + 1;
-          var defCost = empty >= 0 ? SLOT_COST[empty] : (wantExpand ? FLOOR_COST[st.floorE] : 0);
+          var canNew = empty >= 0 && eTurN < capNow;
+          var wantExpand = empty < 0 && eTurN < capNow && st.floorE < MAX_FLOORS && st.floorE <= st.eraE + 1;
+          var defCost = canNew ? SLOT_COST[empty] : (wantExpand ? FLOOR_COST[st.floorE] : 0);
           if (!defCost) {
             var minLv = 99;
             for (var k0 = 0; k0 < st.floorE; k0++) {
               var tt0 = tur.e[k0];
-              if (tt0 && tt0.lv < TURRET_MAX && tt0.lv < minLv) { minLv = tt0.lv; defCost = 140 * tt0.lv + 60; }
+              if (tt0 && tt0.lv < lvCap && tt0.lv < minLv) { minLv = tt0.lv; defCost = 140 * tt0.lv + 60; }
             }
           }
           // 위협을 받으면 방어 기금이 모자라도 남은 유닛 골드에서 조금 보태 급히 지킨다
@@ -1133,7 +1149,7 @@
             var paid = Math.min(st.goldD, defCost);
             st.goldD -= paid;
             st.goldE -= (defCost - paid);
-            if (empty >= 0) {
+            if (canNew) {
               tur.e[empty] = { lv: 1, cd: 0.6, ang: 0 };
             } else if (wantExpand) {
               expandBase('e');
@@ -1141,13 +1157,13 @@
               var upI = -1, upLv = 99;
               for (var k = 0; k < st.floorE; k++) {
                 var tt = tur.e[k];
-                if (tt && tt.lv < TURRET_MAX && tt.lv < upLv) { upLv = tt.lv; upI = k; }
+                if (tt && tt.lv < lvCap && tt.lv < upLv) { upLv = tt.lv; upI = k; }
               }
               if (upI >= 0) tur.e[upI].lv++;
             }
             st.aiTurT = d.turMul * rnd(5.5, 9.5);
           } else {
-            st.aiTurT = 0.7; // 아직 모자라면 곧 다시 확인
+            st.aiTurT = defCost > 0 ? 0.7 : 2.5; // 아직 모자라면 곧 다시 확인 / 상한이면 조금 뒤 재확인
           }
         }
       }
