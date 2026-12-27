@@ -161,6 +161,7 @@
           '.fs-gauge-row b{flex:none;min-width:2.8em;text-align:right;font-family:var(--mono);font-size:1em;color:#fff}' +
           '.fs-fight-tip{margin:0;font-size:11.5px;font-weight:800;color:#ffe9a8;line-height:1.45;word-break:keep-all}' +
           '@media (min-width:860px){body.in-game .fs-root > .fs-fight{grid-column:2;grid-row:2;max-width:none;width:100%}}' +
+          '.fs-dex-pic{width:62px;height:38px;flex:0 0 auto;display:block}' +
         '</style>' +
         '<div class="game-shell">' +
           '<div class="game-head">' +
@@ -276,7 +277,7 @@
       var rippleT = 0;
       var splashes = [];     /* 2026-12-25: 릴링 중 물보라·물방울 입자 */
       var splashT = 0;
-      var shadow = { x: 0, y: 0, active: false, dir: 1, s: 1, shark: false, color: '#0c3d6e' };
+      var shadow = { x: 0, y: 0, active: false, dir: 1, s: 1, shark: false, color: '#0c3d6e', id: 'carp' };
       var diveK = 0;   // 옛 잠수함 연출 제거 — 항상 0
       var boatPop = 0;
       var clouds = [
@@ -292,15 +293,17 @@
       var bubbles = [];
       var snow = [];
       (function seedAmbient() {
-        var palette = ['#1d6fb8', '#2aa8c9', '#5a7fd6', '#e08a3a', '#b05ad6', '#4fbf8a', '#8a97a8'];
-        for (var i = 0; i < 14; i++) {
-          var shark = i === 3 || i === 11;
+        /* 2026-12-27 fs2: 배경 물고기 떼도 어종별 실제 모양으로 — 강·바다 어종이 섞여 헤엄친다 */
+        var ambIds = ['minnow', 'carp', 'mackerel', 'bass', 'trout', 'mandarin', 'seabream', 'spanish', 'salmon', 'carp', 'mackerel', 'trout'];
+        for (var i = 0; i < 15; i++) {
+          var shark = i === 4 || i === 12;
           ambient.push({
             x: rand(0, W), y: rand(250, 560),
             v: (Math.random() < 0.5 ? 1 : -1) * rand(14, 44) * (shark ? 0.7 : 1),
-            len: shark ? rand(64, 96) : rand(22, 56),
-            color: shark ? '#566b86' : palette[i % palette.length],
-            alpha: rand(0.36, 0.58), shark: shark, bob: rand(0, TAU)
+            len: shark ? rand(72, 104) : rand(30, 62),
+            id: shark ? 'blueshark' : ambIds[i % ambIds.length],
+            color: shark ? '#566b86' : '#1d6fb8',
+            alpha: rand(0.42, 0.66), shark: shark, bob: rand(0, TAU)
           });
         }
         for (var b = 0; b < 16; b++) bubbles.push({ x: rand(0, W), y: rand(WATER_Y, H), r: rand(1.5, 4), v: rand(12, 30), ph: rand(0, TAU) });
@@ -534,6 +537,7 @@
         shadow.s = shadow.baseS * 0.72;
         shadow.shark = !!fish.shark;
         shadow.color = fishColor(fish);
+        shadow.id = fish.id;      // 2026-12-27 fs2: 수중 실루엣도 어종별 실제 모양으로
         updateActionBtn();
       }
 
@@ -982,62 +986,935 @@
         ctx.restore();
       }
 
-      function drawFishShape(g, x, y, len, color, shark, facing, alpha) {
-        g.save();
-        g.translate(x, y);
-        if (facing < 0) g.scale(-1, 1);
-        g.globalAlpha = alpha;
-        g.fillStyle = color;
-        // 몸통 (밝은 테두리로 물속에서도 또렷하게)
-        g.beginPath();
-        g.ellipse(0, 0, len * 0.5, len * (shark ? 0.2 : 0.23), 0, 0, TAU);
-        g.fill();
-        g.strokeStyle = 'rgba(255,255,255,.5)';
-        g.lineWidth = Math.max(1.4, len * 0.03);
-        g.stroke();
-        // 꼬리
-        g.beginPath();
-        g.moveTo(-len * 0.42, 0);
-        g.lineTo(-len * 0.76, -len * (shark ? 0.26 : 0.22));
-        g.lineTo(-len * 0.64, 0);
-        g.lineTo(-len * 0.76, len * (shark ? 0.22 : 0.2));
-        g.closePath();
-        g.fill();
-        // 등지느러미
-        if (shark) {
-          g.beginPath();
-          g.moveTo(-len * 0.04, -len * 0.16);
-          g.lineTo(len * 0.04, -len * 0.46);
-          g.lineTo(len * 0.22, -len * 0.16);
-          g.closePath();
-          g.fill();
-          // 가슴지느러미
-          g.beginPath();
-          g.moveTo(len * 0.08, len * 0.14);
-          g.lineTo(-len * 0.1, len * 0.34);
-          g.lineTo(len * 0.02, len * 0.12);
-          g.closePath();
-          g.fill();
-        } else {
-          g.beginPath();
-          g.moveTo(-len * 0.12, -len * 0.18);
-          g.lineTo(len * 0.04, -len * 0.36);
-          g.lineTo(len * 0.2, -len * 0.14);
-          g.closePath();
-          g.fill();
-        }
-        // 배 밝은 색
-        g.fillStyle = 'rgba(255,255,255,.28)';
-        g.beginPath();
-        g.ellipse(len * 0.04, len * 0.06, len * 0.33, len * 0.1, 0, 0, TAU);
-        g.fill();
-        // 눈
-        g.fillStyle = 'rgba(255,255,255,.8)';
-        g.beginPath();
-        g.arc(len * 0.3, -len * 0.04, Math.max(1.2, len * 0.045), 0, TAU);
-        g.fill();
-        g.restore();
+      /* ── 어종별 실제 모양 물고기 렌더러 (2026-12-27 fs2) ─────────────────
+         FISH 24종 각각 고유의 몸통·지느러미·무늬·눈을 100단위(코끝 +46, 꼬리 -56) 캔버스로 그린다.
+         drawSpeciesFish(g, id, x, y, len, facing, alpha, phase) — phase로 꼬리 흔들기 */
+      var drawSpeciesFish = (function () {
+  'use strict';
+  var TAU = Math.PI * 2;
+  var FIT = {
+    ray: 0.82, octopus: 0.80, mandarin: 0.92, seabream: 0.93, carp: 0.94, goldcarp: 0.94,
+    giantcarp: 0.94, abyss: 0.9, catking: 0.92, giantsquid: 0.88, humpback: 0.97, orca: 0.97,
+    greatwhite: 0.96, blueshark: 0.97, bass: 0.96, catfish: 0.96
+  };
+
+  function lgrad(g, y0, y1, stops) {
+    var gr = g.createLinearGradient(0, y0, 0, y1);
+    for (var i = 0; i < stops.length; i++) gr.addColorStop(stops[i][0], stops[i][1]);
+    return gr;
+  }
+  /* Catmull-Rom → 부드러운 곡선 */
+  function smooth(g, pts, move) {
+    if (move !== false) g.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length - 1; i++) {
+      var p0 = pts[i - 1], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      g.bezierCurveTo(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+        p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1]);
+    }
+  }
+  function bodyPath(g, top, bot) {
+    g.beginPath();
+    smooth(g, top);
+    smooth(g, bot.slice().reverse(), false);
+    g.closePath();
+  }
+  function fillBody(g, top, bot, fill, edge, ew) {
+    bodyPath(g, top, bot);
+    g.fillStyle = fill; g.fill();
+    if (edge !== false) { g.lineWidth = ew || 0.7; g.strokeStyle = edge || 'rgba(8,20,32,.42)'; g.stroke(); }
+  }
+  function clipBody(g, top, bot, fn) {
+    g.save(); bodyPath(g, top, bot); g.clip(); fn(); g.restore();
+  }
+  /* 직선/곡선 다각형 지느러미 */
+  function fin(g, pts, fill, edge) {
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]);
+    g.closePath();
+    g.fillStyle = fill; g.fill();
+    if (edge !== false) { g.lineWidth = 0.6; g.strokeStyle = edge || 'rgba(8,20,32,.3)'; g.stroke(); }
+  }
+  function finSmooth(g, pts, fill, edge) {
+    g.beginPath(); smooth(g, pts); g.closePath();
+    g.fillStyle = fill; g.fill();
+    if (edge !== false) { g.lineWidth = 0.6; g.strokeStyle = edge || 'rgba(8,20,32,.3)'; g.stroke(); }
+  }
+  function rays(g, x0, y0, x1, y1, n, col, lw) {
+    g.save(); g.strokeStyle = col; g.lineWidth = lw || 0.5;
+    for (var i = 0; i < n; i++) {
+      var k = (i + 1) / (n + 1);
+      g.beginPath(); g.moveTo(x0, y0 + (y1 - y0) * k); g.lineTo(x0 - 1.5, y1 + (y1 - y0) * 0.9 + (y0 - y1) * k); g.stroke();
+    }
+    g.restore();
+  }
+  function dot(g, x, y, r, col) { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+  function eye(g, x, y, r, iris) {
+    dot(g, x, y, r, '#f7f7f2');
+    dot(g, x, y, r * 0.8, iris || '#ffd76a');
+    dot(g, x + r * 0.08, y, r * 0.46, '#0a0f1c');
+    dot(g, x - r * 0.28, y - r * 0.3, r * 0.22, 'rgba(255,255,255,.92)');
+  }
+  /* 꼬리 흔들기: 꼬리뿌리(x) 중심 회전 래퍼 */
+  function withTail(g, sw, pivotX, amp, fn) {
+    g.save(); g.translate(pivotX, 0); g.rotate(sw * amp); g.translate(-pivotX, 0); fn(); g.restore();
+  }
+  /* 부드러운 촉수/리본(가변 두께) — Catmull-Rom 샘플 반환 */
+  function crSample(pts, n) {
+    var out = [], m = pts.length;
+    for (var k = 0; k < n; k++) {
+      var t = k / (n - 1) * (m - 1);
+      var i = Math.min(m - 2, Math.floor(t));
+      var u = t - i, u2 = u * u, u3 = u2 * u;
+      var p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(m - 1, i + 2)];
+      var x = 0.5 * ((2 * p1[0]) + (-p0[0] + p2[0]) * u + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * u2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * u3);
+      var y = 0.5 * ((2 * p1[1]) + (-p0[1] + p2[1]) * u + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * u2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * u3);
+      out.push([x, y]);
+    }
+    return out;
+  }
+  function ribbon(g, pts, w0, w1, fill, n) {
+    var s = crSample(pts, n || 22), L = [], R = [], i;
+    for (i = 0; i < s.length; i++) {
+      var a = s[Math.max(0, i - 1)], b = s[Math.min(s.length - 1, i + 1)];
+      var dx = b[0] - a[0], dy = b[1] - a[1], dl = Math.sqrt(dx * dx + dy * dy) || 1;
+      var w = (w0 + (w1 - w0) * (i / (s.length - 1))) * 0.5;
+      L.push([s[i][0] - dy / dl * w, s[i][1] + dx / dl * w]);
+      R.push([s[i][0] + dy / dl * w, s[i][1] - dx / dl * w]);
+    }
+    g.beginPath(); g.moveTo(L[0][0], L[0][1]);
+    for (i = 1; i < L.length; i++) g.lineTo(L[i][0], L[i][1]);
+    for (i = R.length - 1; i >= 0; i--) g.lineTo(R[i][0], R[i][1]);
+    g.closePath(); g.fillStyle = fill; g.fill();
+    return s;
+  }
+  /* 비늘 아치 무늬 (몸통 클립 안에서 호출) */
+  function scaleRows(g, x0, x1, y0, y1, step, col, lw) {
+    g.save(); g.strokeStyle = col; g.lineWidth = lw || 0.6;
+    var row = 0;
+    for (var y = y0; y <= y1; y += step * 0.78, row++) {
+      for (var x = x0 + (row % 2) * step * 0.5; x <= x1; x += step) {
+        g.beginPath(); g.arc(x, y, step * 0.62, Math.PI * 0.5, Math.PI * 1.5); g.stroke();
       }
+    }
+    g.restore();
+  }
+
+  var ART = {};
+
+  /* 1. 피라미 — 가늘고 은빛, 옆줄 따라 짙은 청록 세로띠 */
+  ART.minnow = function (g, sw) {
+    var top = [[46, 0], [41, -5], [28, -9], [8, -11], [-12, -9], [-30, -4]];
+    var bot = [[46, 0], [41, 4], [28, 8], [8, 10], [-12, 8.5], [-30, 4]];
+    withTail(g, sw, -30, 0.34, function () {
+      fin(g, [[-28, -4], [-36, -5.5], [-56, -14], [-47, -1], [-56, 12], [-36, 4.5], [-28, 4]], '#8c9a6a');
+      g.save(); g.strokeStyle = 'rgba(30,40,20,.4)'; g.lineWidth = 0.5;
+      for (var i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-32, -3 + i * 1.5); g.lineTo(-52, -10 + i * 4.6); g.stroke(); }
+      g.restore();
+    });
+    fin(g, [[4, -10], [-1, -21], [-10, -21], [-13, -9]], '#7c8a5c');
+    fin(g, [[-14, 9], [-19, 17], [-26, 15], [-24, 8]], '#7c8a5c');
+    fillBody(g, top, bot, lgrad(g, -11, 10, [[0, '#485a30'], [0.36, '#8f9f80'], [0.52, '#d7e0dc'], [1, '#f6f8f4']]));
+    clipBody(g, top, bot, function () {
+      g.fillStyle = '#243340'; g.beginPath();
+      g.moveTo(34, -1.2); g.quadraticCurveTo(0, -4, -32, -2.4); g.lineTo(-32, 1.6); g.quadraticCurveTo(0, 0.6, 32, 1.6); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(70,140,190,.6)'; g.beginPath();
+      g.moveTo(32, -1); g.quadraticCurveTo(0, -3.6, -32, -2); g.lineTo(-32, -0.8); g.quadraticCurveTo(0, -2.2, 32, -0.1); g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(-30, 3, 60, 2);
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.6; g.strokeStyle = 'rgba(8,20,32,.4)'; g.stroke();
+    g.strokeStyle = 'rgba(20,30,20,.55)'; g.lineWidth = 0.7;
+    g.beginPath(); g.moveTo(29, -7); g.quadraticCurveTo(25, 0, 29, 7); g.stroke();
+    fin(g, [[25, 5], [15, 12], [9, 10], [22, 3]], 'rgba(180,195,170,.85)');
+    eye(g, 36, -3, 3.3, '#e2c24a');
+    g.strokeStyle = 'rgba(20,25,15,.8)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(46, 0.6); g.lineTo(41, 1.8); g.stroke();
+  };
+
+  /* 2. 붕어 — 둥글넓적한 몸, 황금빛 큰 비늘, 긴 rounded 등지느러미 */
+  ART.carp = function (g, sw) {
+    var top = [[46, 0], [41, -10], [30, -19], [12, -24], [-8, -22], [-24, -13], [-30, -5]];
+    var bot = [[46, 0], [42, 9], [32, 18], [14, 23], [-6, 21], [-22, 14], [-30, 5]];
+    withTail(g, sw, -30, 0.26, function () {
+      fin(g, [[-28, -5], [-38, -8], [-56, -15], [-47, -1], [-55, 13], [-38, 7], [-28, 5]], '#c09043');
+      g.save(); g.strokeStyle = 'rgba(90,55,10,.4)'; g.lineWidth = 0.5;
+      for (var i = 0; i < 6; i++) { g.beginPath(); g.moveTo(-31, -4 + i * 1.6); g.lineTo(-52, -12 + i * 4.8); g.stroke(); }
+      g.restore();
+    });
+    finSmooth(g, [[12, -20], [8, -31], [-6, -34], [-18, -28], [-19, -15]], '#c99a4c');
+    fin(g, [[-19, 17], [-25, 24], [-31, 19], [-26, 14]], '#c99a4c');
+    fin(g, [[-2, 20], [-8, 27], [-18, 22], [-8, 18]], '#bd8f45');
+    fillBody(g, top, bot, lgrad(g, -24, 23, [[0, '#6b5a30'], [0.34, '#a98f47'], [0.62, '#dcc485'], [1, '#f8eed3']]));
+    clipBody(g, top, bot, function () {
+      scaleRows(g, 34, -30, -22, 22, 6.2, 'rgba(70,45,10,.3)', 0.6);
+      g.strokeStyle = 'rgba(60,40,10,.3)'; g.lineWidth = 0.7;
+      g.beginPath(); g.moveTo(33, -1); g.quadraticCurveTo(0, 2, -30, -1); g.stroke();
+      g.fillStyle = 'rgba(255,250,225,.28)'; g.beginPath(); g.ellipse(6, 12, 26, 7, 0.05, 0, TAU); g.fill();
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(40,28,8,.45)'; g.stroke();
+    g.strokeStyle = 'rgba(50,35,10,.5)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(31, -11); g.quadraticCurveTo(25, 0, 31, 11); g.stroke();
+    fin(g, [[24, 12], [12, 21], [4, 19], [16, 9]], 'rgba(200,150,70,.9)');
+    eye(g, 37, -4, 4.0, '#e7bd45');
+    g.strokeStyle = 'rgba(40,25,10,.85)'; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(46, 1); g.quadraticCurveTo(43, 3, 40, 3.2); g.stroke();
+  };
+
+  /* 3. 메기 — 넓적한 머리, 긴 수염, 꼬리까지 이어진 뒷지느러미 */
+  ART.catfish = function (g, sw) {
+    var top = [[45, -2], [41, -9], [30, -13], [12, -13], [-8, -11], [-30, -6]];
+    var bot = [[45, 2], [41, 5], [30, 10], [12, 14], [-8, 13], [-30, 6]];
+    withTail(g, sw, -30, 0.24, function () {
+      finSmooth(g, [[-28, -6], [-40, -10], [-51, -7], [-56, 0], [-51, 8], [-40, 11], [-28, 6]], '#5b5940');
+    });
+    fin(g, [[-2, 13], [-10, 21], [-22, 22], [-31, 14], [-30, 6], [-16, 12]], '#4c4a34');
+    fin(g, [[12, -13], [8, -21], [2, -20], [0, -12]], '#4c4a34');
+    fin(g, [[-19, -10], [-23, -15], [-28, -9]], '#4c4a34');
+    fillBody(g, top, bot, lgrad(g, -13, 14, [[0, '#33301f'], [0.45, '#514b36'], [0.8, '#8c8464'], [1, '#a9a07f']]));
+    clipBody(g, top, bot, function () {
+      g.fillStyle = 'rgba(28,24,14,.45)';
+      var bl = [[28, -6, 5, 3], [14, -5, 6, 3.4], [-2, -3, 6, 3.6], [-18, -3, 5, 3], [22, 6, 4, 2.6], [4, 8, 5, 2.6], [-14, 7, 4, 2.2]];
+      for (var i = 0; i < bl.length; i++) { g.beginPath(); g.ellipse(bl[i][0], bl[i][1], bl[i][2], bl[i][3], 0.2, 0, TAU); g.fill(); }
+      g.fillStyle = 'rgba(240,236,210,.16)'; g.beginPath(); g.ellipse(10, 9, 22, 4, 0, 0, TAU); g.fill();
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(10,10,5,.45)'; g.stroke();
+    /* 수염 4가닥 */
+    ribbon(g, [[44, 3], [53, 9], [42, 18], [20, 22]], 1.7, 0.5, '#2e2a1a');
+    ribbon(g, [[44, 1], [56, 3], [60, 13]], 1.5, 0.4, '#2e2a1a');
+    ribbon(g, [[44, 4], [52, 12], [47, 19]], 1.3, 0.4, '#2e2a1a');
+    ribbon(g, [[45, -2], [54, -6], [58, -1]], 1.2, 0.4, '#2e2a1a');
+    g.strokeStyle = 'rgba(10,8,4,.8)'; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(45, -1); g.quadraticCurveTo(36, 4, 27, 4); g.stroke();
+    eye(g, 36, -5, 2.5, '#c9a23c');
+  };
+
+  /* 4. 고등어 — 청록 등에 검은 물결 줄무늬, 은빛 배, 노란 작은 지느러미(핀렛) */
+  ART.mackerel = function (g, sw) {
+    var top = [[46, 0], [41, -8], [27, -14], [6, -16], [-14, -13], [-30, -5]];
+    var bot = [[46, 0], [41, 6], [27, 11], [6, 13], [-14, 11], [-30, 5]];
+    withTail(g, sw, -30, 0.3, function () {
+      fin(g, [[-28, -4], [-36, -6], [-58, -16], [-45, 0], [-58, 15], [-36, 5], [-28, 4]], '#3a7288');
+    });
+    fin(g, [[16, -13], [12, -25], [6, -25], [2, -14]], '#2f6b84');
+    fin(g, [[-6, -13], [-8, -21], [-14, -20], [-14, -12]], '#2f6b84');
+    fin(g, [[-8, 12], [-11, 19], [-16, 18], [-15, 11]], '#2f6b84');
+    for (var fi = 0; fi < 5; fi++) {
+      var fx = -19 - fi * 2.4;
+      fin(g, [[fx, -10 - fi * 0.2], [fx - 1.2, -15 - fi * 0.3], [fx - 2.2, -9 - fi * 0.2]], '#ffdf6b');
+      fin(g, [[fx, 9 - fi * 0.1], [fx - 1.2, 13 - fi * 0.2], [fx - 2.2, 8 - fi * 0.1]], '#ffdf6b');
+    }
+    fillBody(g, top, bot, lgrad(g, -16, 13, [[0, '#17506d'], [0.34, '#2a7a93'], [0.56, '#c7d7df'], [1, '#f5f9fb']]));
+    clipBody(g, top, bot, function () {
+      g.strokeStyle = '#0d3144'; g.lineWidth = 1.7; g.lineCap = 'round';
+      for (var i = 0; i < 14; i++) {
+        var x = 30 - i * 4.3;
+        g.beginPath(); g.moveTo(x + 1.5, -15.5); g.quadraticCurveTo(x - 1.2, -7, x, -0.5); g.stroke();
+      }
+      g.lineCap = 'butt';
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 0.6;
+      g.beginPath(); g.moveTo(30, 2); g.quadraticCurveTo(0, 5, -30, 2); g.stroke();
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-28, 5, 56, 6);
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(8,25,40,.45)'; g.stroke();
+    g.strokeStyle = 'rgba(10,35,50,.55)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(30, -9); g.quadraticCurveTo(25, 0, 30, 9); g.stroke();
+    fin(g, [[23, 7], [12, 11], [6, 8], [18, 4]], 'rgba(60,130,150,.9)');
+    eye(g, 37, -3.5, 3.8, '#dfe9ec');
+    g.strokeStyle = 'rgba(8,25,40,.85)'; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(46, 0.5); g.lineTo(41, 1.6); g.stroke();
+  };
+
+  /* 5. 배스(큰입배스) — 큰 입, 올리브 몸, 옆구리 검은 톱니 띠, 이중 등지느러미 */
+  ART.bass = function (g, sw) {
+    var top = [[46, 3], [42, -5], [30, -13], [10, -17], [-12, -14], [-30, -6]];
+    var bot = [[46, 3], [43, 10], [30, 15], [10, 17], [-12, 15], [-30, 6]];
+    withTail(g, sw, -30, 0.26, function () {
+      fin(g, [[-28, -4], [-36, -7], [-55, -13], [-48, -1], [-55, 12], [-36, 6], [-28, 4]], '#5d7a3b');
+    });
+    /* 스파이니 등지느러미(5가시) + 부드러운 뒷등 */
+    fin(g, [[20, -12], [17, -25], [14, -17], [11, -27], [8, -18], [5, -28], [2, -17], [0, -25], [-3, -14]], '#4c6a2e');
+    finSmooth(g, [[-2, -14], [-5, -24], [-12, -23], [-20, -14]], '#5d7a3b');
+    fin(g, [[-13, 15], [-17, 23], [-26, 22], [-27, 14]], '#5d7a3b');
+    fillBody(g, top, bot, lgrad(g, -17, 17, [[0, '#38531f'], [0.36, '#64823c'], [0.68, '#b5c288'], [1, '#eef0d6']]));
+    clipBody(g, top, bot, function () {
+      g.fillStyle = 'rgba(26,40,16,.82)';
+      g.beginPath();
+      g.moveTo(39, -1.5);
+      for (var i = 0; i < 16; i++) {
+        var x0 = 39 - i * 4.4, x1 = x0 - 4.4;
+        g.lineTo(x0 - 2.2, -4.6 + (i % 2 ? 1.2 : 0));
+        g.lineTo(x1, -2.6 + (i % 3 ? 0.6 : 1.6));
+      }
+      g.lineTo(-31, 2.2);
+      g.lineTo(-31, 0.4);
+      for (i = 15; i >= 0; i--) { var xx0 = 39 - i * 4.4; g.lineTo(xx0 - 2.2, 1.2 + (i % 2 ? -1 : 0.6)); g.lineTo(xx0, 0.2); }
+      g.closePath(); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.22)'; g.beginPath(); g.ellipse(6, 11, 26, 5, 0, 0, TAU); g.fill();
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(15,25,8,.5)'; g.stroke();
+    /* 큰 입 */
+    g.fillStyle = '#4a1e1a'; g.beginPath(); g.moveTo(46, 3); g.lineTo(36, 0.2); g.lineTo(29, 3.6); g.lineTo(34, 7.4); g.lineTo(43, 6.4); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(15,20,8,.8)'; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(46, 3); g.lineTo(36, 0.2); g.lineTo(28, 4); g.stroke();
+    g.beginPath(); g.moveTo(30, -12); g.quadraticCurveTo(24, 0, 30, 10); g.stroke();
+    fin(g, [[22, 8], [12, 15], [6, 12], [18, 5]], 'rgba(110,140,80,.9)');
+    eye(g, 37, -4, 3.7, '#e2b94a');
+  };
+
+  /* 6. 송어 — 날렵한 송어과, 핑크빛 옆줄, 검은 점 + 붉은 점, 지방지느러미 */
+  ART.trout = function (g, sw) {
+    var top = [[46, 0], [41, -6], [27, -11], [6, -13], [-14, -11], [-30, -4]];
+    var bot = [[46, 0], [41, 5], [27, 9], [6, 11], [-14, 10], [-30, 4]];
+    withTail(g, sw, -30, 0.3, function () {
+      fin(g, [[-28, -3.5], [-36, -6], [-54, -12], [-48, -0.5], [-54, 11], [-36, 5.5], [-28, 3.5]], '#6f7a4c');
+      g.fillStyle = 'rgba(26,32,20,.55)';
+      for (var i = 0; i < 6; i++) dot(g, -34 - i * 3.4, -6 + i * 1.8 + (i % 2) * 2, 0.8, 'rgba(26,32,20,.55)');
+    });
+    fin(g, [[10, -11], [6, -22], [-2, -22], [-4, -10]], '#66713f');
+    finSmooth(g, [[-16, -10], [-20, -15], [-25, -9]], '#66713f');
+    fin(g, [[-14, 10], [-18, 17], [-24, 16], [-24, 9]], '#66713f');
+    fillBody(g, top, bot, lgrad(g, -13, 11, [[0, '#56622f'], [0.36, '#7f8e55'], [0.62, '#cfc59c'], [1, '#f5efdc']]));
+    clipBody(g, top, bot, function () {
+      g.fillStyle = 'rgba(228,118,130,.72)';
+      g.beginPath(); g.moveTo(34, -2); g.quadraticCurveTo(0, -3, -32, -2); g.lineTo(-32, 3.2); g.quadraticCurveTo(0, 4, 34, 1.6); g.closePath(); g.fill();
+      var dk = [[34, -7], [28, -9], [22, -6], [16, -10], [10, -7], [4, -11], [-2, -8], [-8, -10], [-14, -7], [-20, -9], [-26, -5], [26, -3.5], [14, -3], [2, -4], [-10, -3], [-22, -3]];
+      for (var i = 0; i < dk.length; i++) dot(g, dk[i][0], dk[i][1], 0.85, 'rgba(26,32,18,.75)');
+      var rd = [[30, -1], [21, 0.4], [12, -1.6], [3, 0.6], [-6, -1], [-16, 0.2], [-24, -1.4]];
+      for (i = 0; i < rd.length; i++) dot(g, rd[i][0], rd[i][1], 1.05, 'rgba(212,68,58,.88)');
+      g.fillStyle = 'rgba(255,255,255,.28)'; g.fillRect(-24, 5, 46, 4);
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.65; g.strokeStyle = 'rgba(15,22,10,.45)'; g.stroke();
+    g.strokeStyle = 'rgba(20,28,12,.55)'; g.lineWidth = 0.7;
+    g.beginPath(); g.moveTo(29, -8); g.quadraticCurveTo(25, 0, 29, 8); g.stroke();
+    fin(g, [[24, 5], [14, 11], [8, 9], [20, 3]], 'rgba(150,160,110,.9)');
+    eye(g, 37, -3, 3.1, '#e3c052');
+    g.strokeStyle = 'rgba(20,25,12,.85)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(46, 0.5); g.lineTo(40, 1.8); g.stroke();
+  };
+
+  /* 7. 쏘가리 — 노란 몸에 검은 호랑이 얼룩, 가시등지느러미, 큰 입 */
+  ART.mandarin = function (g, sw) {
+    var top = [[45, 2], [41, -6], [30, -15], [10, -20], [-12, -17], [-30, -7]];
+    var bot = [[45, 2], [42, 11], [32, 17], [10, 20], [-12, 17], [-30, 7]];
+    withTail(g, sw, -30, 0.24, function () {
+      finSmooth(g, [[-27, -5], [-42, -10], [-53, -1], [-53, 3], [-42, 11], [-27, 5]], '#c99a2e');
+      g.fillStyle = 'rgba(40,28,10,.6)'; g.beginPath(); g.ellipse(-40, 0, 7, 6, 0, 0, TAU); g.fill();
+    });
+    /* 가시등지느러미: 뾰족한 가시 6개 */
+    for (var sp = 0; sp < 6; sp++) {
+      var sx = 19 - sp * 4.3;
+      fin(g, [[sx + 2, -13], [sx - 1.5, -29 - (sp % 2) * 2], [sx - 3, -12]], '#b98a24');
+    }
+    finSmooth(g, [[-5, -14], [-10, -25], [-18, -23], [-22, -11]], '#c99a2e');
+    fin(g, [[-12, 16], [-18, 24], [-26, 22], [-27, 13]], '#c99a2e');
+    fillBody(g, top, bot, lgrad(g, -20, 20, [[0, '#a8761c'], [0.42, '#d9a330'], [0.8, '#f0cf78'], [1, '#f8e7b0']]));
+    clipBody(g, top, bot, function () {
+      g.fillStyle = 'rgba(38,28,12,.86)';
+      var bl = [[30, -7, 6, 4, 0.4], [17, -10, 7.5, 4.4, -0.2], [3, -3, 6.5, 8, 0.3], [-12, -8, 6.5, 5, 0.2], [26, 7, 5, 3.2, 0.2], [8, 9, 6, 3.6, -0.1], [-10, 9, 5.5, 3.4, 0.3], [20, -1, 4.4, 2.8, 0.5]];
+      for (var i = 0; i < bl.length; i++) { g.beginPath(); g.ellipse(bl[i][0], bl[i][1], bl[i][2], bl[i][3], bl[i][4], 0, TAU); g.fill(); }
+      g.fillStyle = 'rgba(255,240,180,.28)'; g.beginPath(); g.ellipse(2, 13, 22, 4, 0, 0, TAU); g.fill();
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(40,28,8,.55)'; g.stroke();
+    /* 큰 입(위로 향한) */
+    g.fillStyle = '#4a220e'; g.beginPath(); g.moveTo(45, 2); g.lineTo(34, -0.2); g.lineTo(28, 3); g.lineTo(42, 7); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(40,25,8,.9)'; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(45, 2); g.lineTo(34, -0.2); g.lineTo(27, 3.4); g.stroke();
+    g.beginPath(); g.moveTo(30, -14); g.quadraticCurveTo(25, 0, 31, 12); g.stroke();
+    fin(g, [[22, 9], [12, 18], [4, 16], [16, 6]], 'rgba(200,150,50,.92)');
+    eye(g, 35, -6, 4.5, '#f2c84a');
+  };
+
+  /* 8. 참돔 — 붉은 도미, 깊은 타원형 몸, 검은 점 + 청록 반짝이 */
+  ART.seabream = function (g, sw) {
+    var top = [[46, -1], [42, -11], [31, -20], [12, -24], [-10, -21], [-26, -11], [-30, -5]];
+    var bot = [[46, -1], [43, 9], [33, 17], [13, 21], [-8, 19], [-24, 13], [-30, 5]];
+    withTail(g, sw, -30, 0.26, function () {
+      fin(g, [[-28, -4], [-36, -7], [-55, -15], [-47, -1], [-55, 13], [-36, 6], [-28, 4]], '#d95c72');
+    });
+    for (var sp = 0; sp < 5; sp++) {
+      var sx = 16 - sp * 3.6;
+      fin(g, [[sx + 1.6, -18], [sx - 1, -30], [sx - 2.6, -17]], '#c44f66');
+    }
+    finSmooth(g, [[-2, -20], [-8, -31], [-18, -26], [-22, -12]], '#d95c72');
+    fin(g, [[-11, 17], [-15, 26], [-24, 24], [-25, 15]], '#d95c72');
+    fin(g, [[-4, 19], [-9, 26], [-18, 22], [-9, 17]], '#d95c72');
+    fillBody(g, top, bot, lgrad(g, -24, 21, [[0, '#c23a55'], [0.36, '#e5677f'], [0.64, '#f4a9b2'], [0.86, '#fbe1e1'], [1, '#fff5f4']]));
+    clipBody(g, top, bot, function () {
+      g.fillStyle = '#1c2c40'; g.beginPath(); g.ellipse(28, -3, 2.4, 4.4, 0.25, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(120,225,255,.85)';
+      var ds = [[22, 2], [16, 4.5], [10, 3], [4, 6], [-2, 4], [-8, 7], [-14, 5], [-20, 6.5], [18, 9], [8, 10.5], [-4, 11], [-16, 10.5]];
+      for (var i = 0; i < ds.length; i++) dot(g, ds[i][0], ds[i][1], 0.95, 'rgba(135,230,255,.85)');
+      g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.ellipse(4, 12, 24, 5, 0, 0, TAU); g.fill();
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(70,12,25,.5)'; g.stroke();
+    g.strokeStyle = 'rgba(90,20,35,.55)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(32, -11); g.quadraticCurveTo(26, 0, 32, 11); g.stroke();
+    fin(g, [[24, 9], [12, 17], [0, 18], [14, 8]], 'rgba(225,105,125,.92)');
+    eye(g, 36, -5, 4.1, '#f3d06a');
+    g.strokeStyle = 'rgba(70,15,25,.85)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(46, -0.5); g.lineTo(41, 1.4); g.stroke();
+  };
+
+  /* 9. 삼치 — 아주 길고 날렵한 은빛 몸, 세로 줄무늬, 날카로운 이빨, 노란 핀렛 */
+  ART.spanish = function (g, sw) {
+    var top = [[47, 0], [41, -4], [27, -8], [7, -10], [-14, -8], [-30, -4]];
+    var bot = [[47, 0], [42, 3], [27, 7], [7, 9], [-14, 8], [-30, 4]];
+    withTail(g, sw, -30, 0.32, function () {
+      fin(g, [[-28, -3], [-36, -5], [-57, -15], [-44, 0], [-57, 15], [-36, 5], [-28, 3]], '#4f7fa6');
+    });
+    fin(g, [[16, -8], [14, -18], [8, -18], [4, -9]], '#37688f');
+    fin(g, [[-4, -8], [-6, -15], [-12, -14], [-13, -8]], '#37688f');
+    fin(g, [[-6, 8], [-9, 14], [-15, 13], [-14, 8]], '#37688f');
+    for (var fi = 0; fi < 6; fi++) {
+      var fx = -18 - fi * 2.2;
+      fin(g, [[fx, -7.6 + fi * 0.3], [fx - 1, -12.4 + fi * 0.3], [fx - 2, -7 + fi * 0.3]], '#ffdf6b');
+      fin(g, [[fx, 7 - fi * 0.15], [fx - 1, 11.2 - fi * 0.15], [fx - 2, 6.4 - fi * 0.15]], '#ffdf6b');
+    }
+    fillBody(g, top, bot, lgrad(g, -10, 9, [[0, '#103a66'], [0.32, '#2a6a9e'], [0.52, '#b9cfdb'], [0.72, '#eef4f7'], [1, '#ffffff']]));
+    clipBody(g, top, bot, function () {
+      g.strokeStyle = 'rgba(12,45,80,.78)'; g.lineWidth = 0.9;
+      for (var i = 0; i < 28; i++) {
+        var x = 36 - i * 2.5;
+        g.beginPath(); g.moveTo(x, -10); g.lineTo(x - 0.4, 1.4); g.stroke();
+      }
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(-30, 3, 66, 5);
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.6; g.strokeStyle = 'rgba(8,25,45,.5)'; g.stroke();
+    /* 이빨 */
+    for (var t = 0; t < 6; t++) {
+      var tx = 43 - t * 2.4;
+      fin(g, [[tx, 0.6], [tx - 0.9, 3], [tx - 1.8, 0.9]], '#ffffff', false);
+    }
+    g.strokeStyle = 'rgba(8,25,45,.85)'; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(47, 0.4); g.lineTo(30, 1.6); g.stroke();
+    g.beginPath(); g.moveTo(30, -7); g.quadraticCurveTo(27, 0, 30, 6); g.stroke();
+    fin(g, [[24, 4], [16, 8], [10, 6], [20, 2]], 'rgba(70,125,160,.92)');
+    eye(g, 39, -2.5, 3.2, '#e4edf0');
+  };
+
+  /* 10. 민물장어 — 뱀처럼 긴 몸, 꼬리까지 이어진 지느러미 */
+  ART.eel = function (g, sw) {
+    var N = 18, tops = [], bots = [], i, t, xs = [], yc = [], hh = [];
+    for (i = 0; i < N; i++) {
+      t = i / (N - 1);
+      var x = 46 - t * 100;
+      var amp = 1.2 + 5.2 * Math.sin(Math.PI * Math.min(1, t * 1.05));
+      var y = Math.sin(t * 5.4 - sw * 1.1) * amp;
+      var h = 6.0 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.1 + t * 0.9)), 0.8) + 0.6;
+      if (t < 0.12) h = 3.4 * (t / 0.12) + h * 0.5;
+      xs.push(x); yc.push(y); hh.push(h);
+      tops.push([x, y - h]); bots.push([x, y + h]);
+    }
+    /* 꼬리까지 이어진 등·뒷지느러미 */
+    var ft = [], fb = [];
+    for (i = 6; i < N; i++) { ft.push([xs[i], yc[i] - hh[i] - 2.6]); fb.push([xs[i], yc[i] + hh[i] + 2.6]); }
+    g.beginPath(); smooth(g, ft); smooth(g, fb.slice().reverse(), false); g.closePath();
+    g.fillStyle = '#3a3a22'; g.fill();
+    bodyPath(g, tops, bots);
+    g.fillStyle = lgrad(g, -10, 10, [[0, '#30301c'], [0.42, '#4a4828'], [0.68, '#9a8c55'], [1, '#cfc08a']]);
+    g.fill();
+    clipBody(g, tops, bots, function () {
+      g.fillStyle = 'rgba(240,225,170,.3)';
+      g.beginPath(); g.moveTo(40, 2); for (i = 0; i < N; i++) g.lineTo(xs[i], yc[i] + hh[i] * 0.4); g.lineTo(xs[0], 1); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(30,28,14,.35)'; g.lineWidth = 0.55;
+      for (i = 0; i < 14; i++) {
+        var k = 0.12 + i * 0.06;
+        g.beginPath(); g.moveTo(46 - k * 100, Math.sin(k * 5.4 - sw * 1.1) * (1.2 + 5.2 * Math.sin(Math.PI * k * 1.05)) - 5);
+        g.lineTo(46 - (k + 0.02) * 100, Math.sin((k + 0.02) * 5.4 - sw * 1.1) * (1.2 + 5.2 * Math.sin(Math.PI * k * 1.05)) + 5); g.stroke();
+      }
+    });
+    bodyPath(g, tops, bots); g.lineWidth = 0.6; g.strokeStyle = 'rgba(12,12,5,.55)'; g.stroke();
+    /* 가슴지느러미 */
+    g.save(); g.translate(33, yc[2] + 1); g.rotate(0.4);
+    g.fillStyle = '#57522f'; g.beginPath(); g.ellipse(0, 0, 4.4, 2.6, 0, 0, TAU); g.fill(); g.restore();
+    eye(g, 40, yc[1] - 1, 2.1, '#d8be58');
+    g.strokeStyle = 'rgba(12,12,5,.8)'; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(46, yc[0] + 0.5); g.lineTo(41, yc[1] + 1); g.stroke();
+  };
+
+  /* 11. 연어 — 푸른빛 은회색 송어과, 핑크 옆띠, 검은 점, 지방지느러미, 살짝 갈고리 턱 */
+  ART.salmon = function (g, sw) {
+    var top = [[46, 0], [41, -7], [27, -13], [6, -15], [-14, -12], [-30, -5]];
+    var bot = [[46, 0], [42, 6], [28, 11], [6, 13], [-14, 11], [-30, 5]];
+    withTail(g, sw, -30, 0.3, function () {
+      fin(g, [[-28, -4], [-36, -6], [-55, -14], [-48, -1], [-55, 12], [-36, 6], [-28, 4]], '#4a7590');
+      for (var i = 0; i < 7; i++) dot(g, -35 - i * 2.8, -7 + i * 1.4 + (i % 2) * 2.5, 0.9, 'rgba(18,28,38,.7)');
+    });
+    fin(g, [[10, -12], [6, -24], [-2, -24], [-4, -11]], '#3f6c86');
+    finSmooth(g, [[-16, -10], [-20, -15], [-25, -9]], '#3f6c86');
+    fin(g, [[-14, 11], [-18, 18], [-24, 17], [-24, 10]], '#3f6c86');
+    fillBody(g, top, bot, lgrad(g, -15, 13, [[0, '#2c5774'], [0.34, '#4f82a0'], [0.58, '#c3ccd0'], [0.8, '#eef2ef'], [1, '#ffffff']]));
+    clipBody(g, top, bot, function () {
+      g.fillStyle = 'rgba(235,140,155,.68)';
+      g.beginPath(); g.moveTo(34, -1.4); g.quadraticCurveTo(0, -2.6, -32, -1.6); g.lineTo(-32, 3.6); g.quadraticCurveTo(0, 4.4, 34, 2.2); g.closePath(); g.fill();
+      var dk = [[36, -6], [30, -8], [24, -5], [18, -9], [12, -6], [6, -10], [0, -7], [-6, -9], [-12, -6], [-18, -8], [-24, -4], [28, -2.6], [16, -2.4], [4, -3.2], [-8, -2.6], [-20, -2.4], [22, 3], [8, 4], [-8, 3.4], [-22, 2.8]];
+      for (var i = 0; i < dk.length; i++) dot(g, dk[i][0], dk[i][1], 0.85, 'rgba(18,28,38,.72)');
+      g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(-26, 6, 52, 4);
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.65; g.strokeStyle = 'rgba(10,25,38,.5)'; g.stroke();
+    /* 갈고리 턱 */
+    g.fillStyle = '#2c5774'; g.beginPath(); g.moveTo(45, 2.6); g.quadraticCurveTo(44, 5.4, 41, 4.4); g.lineTo(42, 2.4); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(10,25,38,.6)'; g.lineWidth = 0.7;
+    g.beginPath(); g.moveTo(29, -10); g.quadraticCurveTo(25, 0, 29, 10); g.stroke();
+    fin(g, [[24, 6], [12, 12], [6, 10], [20, 4]], 'rgba(90,130,150,.9)');
+    eye(g, 37, -3, 3.2, '#e7cf6a');
+    g.strokeStyle = 'rgba(10,25,38,.85)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(46, 0.6); g.lineTo(40, 2); g.stroke();
+  };
+
+  /* 12. 철갑상어 — 뾰족한 주둥이, 5줄 골판(비늘), 상어식 꼬리, 4가닥 수염 */
+  ART.sturgeon = function (g, sw) {
+    var top = [[47, -3], [40, -7], [26, -10], [6, -11], [-14, -9], [-30, -4]];
+    var bot = [[47, -1], [40, 1], [26, 6], [6, 9], [-14, 8], [-30, 4]];
+    withTail(g, sw, -30, 0.24, function () {
+      fin(g, [[-28, -4], [-42, -8], [-61, -21], [-51, -7], [-45, 3], [-50, 10], [-41, 7], [-28, 4]], '#5b6a6a');
+    });
+    fin(g, [[-14, -8], [-18, -17], [-24, -16], [-24, -7]], '#5b6a6a');
+    fin(g, [[-16, 8], [-20, 14], [-26, 13], [-26, 7]], '#5b6a6a');
+    fillBody(g, top, bot, lgrad(g, -11, 9, [[0, '#3f4d4d'], [0.45, '#6d7d7b'], [0.8, '#b8c2bb'], [1, '#dfe5dd']]));
+    clipBody(g, top, bot, function () {
+      g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(-26, 3, 50, 5);
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(14,22,22,.55)'; g.stroke();
+    /* 골판(비늘) — 등 1줄, 옆 2줄, 배 1줄 */
+    g.fillStyle = '#eae4c8'; g.strokeStyle = 'rgba(50,62,62,.75)'; g.lineWidth = 0.45;
+    var sx, i;
+    for (i = 0; i < 5; i++) { sx = 20 - i * 9.5; g.beginPath(); g.moveTo(sx + 2.6, -9.4 + i * 0.5); g.lineTo(sx, -12.6 + i * 0.5); g.lineTo(sx - 2.6, -9.4 + i * 0.5); g.lineTo(sx, -7.4 + i * 0.5); g.closePath(); g.fill(); g.stroke(); }
+    for (i = 0; i < 9; i++) { sx = 30 - i * 6.4; g.beginPath(); g.moveTo(sx + 2, -1.4); g.lineTo(sx, -3.2); g.lineTo(sx - 2, -1.4); g.lineTo(sx, 0.4); g.closePath(); g.fill(); g.stroke();
+      g.beginPath(); g.moveTo(sx + 2, 3.6); g.lineTo(sx, 1.8); g.lineTo(sx - 2, 3.6); g.lineTo(sx, 5.4); g.closePath(); g.fill(); g.stroke(); }
+    for (i = 0; i < 7; i++) { sx = 26 - i * 7; g.beginPath(); g.ellipse(sx, 7.8 - i * 0.4, 1.5, 0.8, 0, 0, TAU); g.fill(); g.stroke(); }
+    /* 4가닥 수염 */
+    g.strokeStyle = '#3a4444'; g.lineWidth = 0.7;
+    g.beginPath(); g.moveTo(43, 1.2); g.quadraticCurveTo(41, 4.4, 39, 5); g.stroke();
+    g.beginPath(); g.moveTo(41, 1.6); g.quadraticCurveTo(39, 4.6, 37, 5.2); g.stroke();
+    g.beginPath(); g.moveTo(43, 0.8); g.quadraticCurveTo(45, 3.4, 44, 4.6); g.stroke();
+    g.beginPath(); g.moveTo(41, 0.8); g.quadraticCurveTo(42, 3.2, 41, 4.4); g.stroke();
+    fin(g, [[22, 7], [12, 13], [6, 11], [18, 5]], 'rgba(110,128,126,.92)');
+    eye(g, 39, -4, 1.9, '#cfd8d2');
+    g.strokeStyle = 'rgba(14,22,22,.8)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(46.5, -1.4); g.lineTo(42, -0.4); g.stroke();
+  };
+
+  /* 13. 가오리 — 마름모 날개판, 채찍 꼬리 */
+  ART.ray = function (g, sw) {
+    var disc = [[34, 0], [22, -14], [2, -26], [-12, -20], [-24, -3], [-24, 0], [-24, 3], [-12, 20], [2, 26], [22, 14]];
+    /* 꼬리 */
+    g.save(); g.translate(-24, 0); g.rotate(sw * 0.16); g.translate(24, 0);
+    ribbon(g, [[-23, 0], [-36, 1], [-48, 3], [-58, -1]], 3.4, 0.7, '#5d5748');
+    fin(g, [[-27, -0.8], [-30, -4.6], [-33, -0.8]], '#4a4438');
+    g.restore();
+    g.beginPath(); smooth(g, disc); g.closePath();
+    g.fillStyle = lgrad(g, -26, 26, [[0, '#5c5544'], [0.5, '#8e8570'], [1, '#c8bfa6']]);
+    g.fill();
+    g.save(); g.clip();
+    g.fillStyle = 'rgba(236,228,204,.72)';
+    var sp = [[20, -6, 1.5], [20, 6, 1.5], [13, -11, 1.9], [13, 11, 1.9], [4, -14, 2.1], [4, 14, 2.1], [-5, -11, 1.8], [-5, 11, 1.8], [14, -2, 1.2], [-10, -4, 1.3], [-10, 4, 1.3], [24, -1.5, 1], [24, 1.5, 1]];
+    for (var i = 0; i < sp.length; i++) { g.beginPath(); g.ellipse(sp[i][0], sp[i][1], sp[i][2] * 1.3, sp[i][2], 0, 0, TAU); g.fill(); }
+    g.fillStyle = 'rgba(40,36,26,.35)';
+    for (i = 0; i < sp.length; i++) { g.beginPath(); g.ellipse(sp[i][0] + 2.4, sp[i][1] - 1.6, 1.2, 0.8, 0, 0, TAU); g.fill(); }
+    g.fillStyle = 'rgba(255,250,235,.25)'; g.beginPath(); g.ellipse(0, 0, 16, 5, 0, 0, TAU); g.fill();
+    g.restore();
+    g.lineWidth = 0.7; g.strokeStyle = 'rgba(18,16,10,.55)';
+    g.beginPath(); smooth(g, disc); g.closePath(); g.stroke();
+    /* 눈 2개(위쪽) */
+    dot(g, 22, -4.4, 2.3, '#d9d2bc'); dot(g, 22, -4.4, 1.3, '#15130d');
+    dot(g, 22, 4.4, 2.3, '#d9d2bc'); dot(g, 22, 4.4, 1.3, '#15130d');
+    g.strokeStyle = 'rgba(18,16,10,.6)'; g.lineWidth = 0.6;
+    g.beginPath(); g.moveTo(29, -2); g.quadraticCurveTo(31, 0, 29, 2); g.stroke();
+  };
+
+  /* 14. 대왕 문어 — 둥근 머리주머니 + 8개 빨판 촉수 */
+  ART.octopus = function (g, sw) {
+    var arms = [
+      [[14, 12], [0, 26], [-16, 32], [-32, 26]],
+      [[12, 10], [-4, 18], [-18, 16], [-28, 8]],
+      [[20, 12], [18, 28], [4, 38], [-10, 40]],
+      [[26, 10], [36, 22], [46, 28], [56, 26]],
+      [[28, 4], [42, 10], [54, 12], [62, 6]],
+      [[10, 14], [-2, 28], [-20, 38], [-34, 34]],
+      [[24, 12], [30, 26], [42, 36], [54, 36]],
+      [[30, 0], [44, 2], [56, 0], [64, -4]]
+    ];
+    for (var i = 0; i < arms.length; i++) {
+      var s = ribbon(g, arms[i], 7.2, 1.1, i % 2 ? '#8a4030' : '#a84e3a', 24);
+      for (var k = 4; k < s.length - 2; k += 3) dot(g, s[k][0], s[k][1], 1.15, 'rgba(244,205,180,.9)');
+    }
+    /* 머리주머니(외투막) */
+    g.save(); g.translate(20, -12); g.rotate(-0.32);
+    g.beginPath(); g.ellipse(0, 0, 17, 13.5, 0, 0, TAU);
+    g.fillStyle = lgrad(g, -14, 14, [[0, '#8f3e2e'], [0.45, '#b5563f'], [0.8, '#d0805f'], [1, '#e3a485']]);
+    g.fill(); g.lineWidth = 0.7; g.strokeStyle = 'rgba(50,16,10,.55)'; g.stroke();
+    g.fillStyle = 'rgba(70,24,14,.45)';
+    g.beginPath(); g.ellipse(5, -4, 4, 2.4, 0.3, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(-4, 3, 5, 2.6, -0.2, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(-8, -5, 2.5, 1.6, 0.4, 0, TAU); g.fill();
+    g.restore();
+    /* 머리 연결부 */
+    g.beginPath(); g.ellipse(21, 1, 10, 8, 0, 0, TAU); g.fillStyle = '#b5563f'; g.fill();
+    g.lineWidth = 0.6; g.strokeStyle = 'rgba(50,16,10,.5)'; g.stroke();
+    /* 눈 — 가로 슬릿 동공 */
+    dot(g, 29, -3, 4.4, '#f6e4b4'); dot(g, 29, -3, 3.2, '#f0c04a');
+    g.fillStyle = '#0c0a08'; g.beginPath(); g.ellipse(29.6, -3, 2.6, 1.1, 0, 0, TAU); g.fill();
+    dot(g, 28, -4.6, 0.9, 'rgba(255,255,255,.9)');
+  };
+
+  /* 15. 참치 — 유선형 몸, 짙은 남색 등 + 은빛 배, 노란 핀렛 줄, 초승달 꼬리 */
+  ART.tuna = function (g, sw) {
+    var top = [[46, 0], [41, -9], [28, -15], [8, -17], [-12, -14], [-30, -5]];
+    var bot = [[46, 0], [42, 7], [28, 12], [8, 14], [-12, 12], [-30, 5]];
+    withTail(g, sw, -30, 0.3, function () {
+      fin(g, [[-28, -4], [-36, -7], [-58, -17], [-45, 0], [-58, 15], [-36, 6], [-28, 4]], '#1c4670');
+    });
+    fin(g, [[14, -15], [10, -28], [2, -27], [-2, -15]], '#163a61');
+    fin(g, [[-8, -14], [-10, -22], [-16, -21], [-16, -13]], '#1c4670');
+    fin(g, [[-8, 12], [-10, 19], [-16, 18], [-16, 11]], '#1c4670');
+    for (var fi = 0; fi < 7; fi++) {
+      var fx = -19 - fi * 1.7;
+      fin(g, [[fx, -12 + fi * 0.9], [fx - 0.8, -17.4 + fi * 1.0], [fx - 1.8, -11.4 + fi * 0.9]], '#ffd23d');
+      fin(g, [[fx, 10.6 - fi * 0.7], [fx - 0.8, 15.4 - fi * 0.8], [fx - 1.8, 10 - fi * 0.6]], '#ffd23d');
+    }
+    fillBody(g, top, bot, lgrad(g, -17, 14, [[0, '#0f2b4c'], [0.34, '#1d4e7c'], [0.6, '#7ea3bd'], [0.78, '#dfe8ee'], [1, '#ffffff']]));
+    clipBody(g, top, bot, function () {
+      g.strokeStyle = 'rgba(200,220,232,.55)'; g.lineWidth = 0.55;
+      for (var r = 0; r < 3; r++) for (var i = 0; i < 20; i++) {
+        var x = 30 - i * 3, y = 5 + r * 2.6;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x - 0.8, y + 1.3); g.stroke();
+      }
+      g.fillStyle = 'rgba(255,214,90,.28)'; g.fillRect(-30, -1, 62, 2.2);
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(6,18,32,.55)'; g.stroke();
+    g.strokeStyle = 'rgba(8,24,42,.6)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(30, -12); g.quadraticCurveTo(26, 0, 30, 11); g.stroke();
+    fin(g, [[24, 7], [12, 14], [4, 13], [18, 5]], 'rgba(30,80,125,.92)');
+    eye(g, 37, -4, 3.4, '#dfe9ee');
+    g.strokeStyle = 'rgba(8,22,38,.85)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(46, 0.6); g.lineTo(41, 1.7); g.stroke();
+  };
+
+  /* 16. 청상아리 — 날렵한 청회색 상어, 뾰족한 주둥이, 초승달 꼬리 */
+  ART.blueshark = function (g, sw) {
+    var top = [[48, -1], [43, -8], [29, -15], [6, -18], [-14, -15], [-30, -5]];
+    var bot = [[48, 0], [43, 4], [28, 8], [6, 11], [-14, 10], [-30, 4]];
+    withTail(g, sw, -30, 0.22, function () {
+      fin(g, [[-28, -4], [-38, -8], [-60, -24], [-45, 0], [-52, 12], [-38, 6], [-28, 4]], '#2a5089');
+    });
+    fin(g, [[4, -17], [-1, -34], [-8, -32], [-10, -16]], '#26497e');
+    fin(g, [[-22, -13], [-26, -19], [-29, -12]], '#2a5089');
+    fin(g, [[-16, 10], [-20, 15], [-25, 13], [-23, 9]], '#2a5089');
+    fillBody(g, top, bot, lgrad(g, -18, 11, [[0, '#1b3760'], [0.34, '#2f5b97'], [0.55, '#8fb0d2'], [0.68, '#eef3f8'], [1, '#ffffff']]));
+    clipBody(g, top, bot, function () {
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(4, 9, 26, 3.6, 0, 0, TAU); g.fill();
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.65; g.strokeStyle = 'rgba(8,20,40,.55)'; g.stroke();
+    /* 아가미 주름 5줄 */
+    g.strokeStyle = 'rgba(8,20,40,.6)'; g.lineWidth = 0.7;
+    for (var gl = 0; gl < 5; gl++) { g.beginPath(); g.moveTo(23 - gl * 1.8, -3 + gl * 0.4); g.lineTo(21.6 - gl * 1.8, 6 + gl * 0.3); g.stroke(); }
+    /* 눈 */
+    dot(g, 40, -4, 2.5, '#e9eef2'); dot(g, 40, -4, 1.5, '#0a0f18');
+    /* 입 + 이빨 */
+    g.strokeStyle = 'rgba(8,20,40,.85)'; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(47.6, 0.6); g.quadraticCurveTo(38, 4.6, 29, 4.4); g.stroke();
+    for (var t = 0; t < 6; t++) { var tx = 42 - t * 2.2; fin(g, [[tx, 2.2 + t * 0.3], [tx - 0.9, 4.8 + t * 0.2], [tx - 1.8, 2.6 + t * 0.3]], '#ffffff', false); }
+    fin(g, [[18, 8], [4, 17], [-6, 22], [2, 10]], '#2f5b97');
+  };
+
+  /* 17·18. 잉어(월척 잉어 / 황금 잉어) — 긴 몸, 큰 비늘, 수염 2쌍, 붉은 지느러미 */
+  function carpBig(g, sw, pal) {
+    var top = [[46, 0], [40, -10], [26, -17], [4, -20], [-16, -16], [-30, -6]];
+    var bot = [[46, 0], [41, 9], [28, 16], [6, 19], [-14, 16], [-30, 6]];
+    var finCol = pal.fin, finDark = pal.finDark;
+    withTail(g, sw, -30, 0.26, function () {
+      fin(g, [[-28, -5], [-36, -8], [-56, -16], [-47, -1], [-56, 14], [-36, 7], [-28, 5]], finCol);
+      g.save(); g.strokeStyle = finDark; g.lineWidth = 0.55;
+      for (var i = 0; i < 7; i++) { g.beginPath(); g.moveTo(-31, -4.6 + i * 1.6); g.lineTo(-52, -13 + i * 4.6); g.stroke(); }
+      g.restore();
+    });
+    finSmooth(g, [[16, -17], [12, -29], [-2, -32], [-14, -26], [-18, -14]], finCol);
+    g.save(); g.strokeStyle = finDark; g.lineWidth = 0.55;
+    for (var r = 0; r < 6; r++) { g.beginPath(); g.moveTo(12 - r * 5.4, -18); g.lineTo(8 - r * 5.2, -29); g.stroke(); }
+    g.restore();
+    fin(g, [[-18, 16], [-24, 24], [-30, 17], [-25, 13]], finCol);
+    fin(g, [[-2, 18], [-8, 26], [-18, 21], [-8, 16]], finCol);
+    fillBody(g, top, bot, lgrad(g, -20, 19, pal.body));
+    clipBody(g, top, bot, function () {
+      if (pal.patches) {
+        g.fillStyle = pal.patches[0]; g.beginPath(); g.ellipse(18, -11, 9, 5.5, 0.3, 0, TAU); g.fill();
+        g.beginPath(); g.ellipse(-8, 8, 7.5, 5, -0.2, 0, TAU); g.fill();
+        g.fillStyle = pal.patches[1]; g.beginPath(); g.ellipse(-18, -6, 6.5, 4.6, 0.2, 0, TAU); g.fill();
+        g.beginPath(); g.ellipse(2, 2, 5, 3.6, 0.1, 0, TAU); g.fill();
+      }
+      /* 큰 비늘 아치 */
+      scaleRows(g, 34, -30, -18, 18, 7.2, pal.scale, 0.75);
+      /* 옆줄 */
+      g.strokeStyle = pal.line; g.lineWidth = 0.8;
+      for (var i = 0; i < 10; i++) {
+        var x = 30 - i * 6.2;
+        g.beginPath(); g.moveTo(x, 0); g.quadraticCurveTo(x - 3, 1.3, x - 6.2, 0); g.stroke();
+      }
+      g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.ellipse(4, 13, 26, 4.6, 0, 0, TAU); g.fill();
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(45,28,8,.5)'; g.stroke();
+    /* 수염 2쌍 */
+    g.strokeStyle = pal.barbel; g.lineWidth = 1.1;
+    g.beginPath(); g.moveTo(44.5, 2.6); g.quadraticCurveTo(51, 5, 55, 9); g.stroke();
+    g.beginPath(); g.moveTo(44.5, 2); g.quadraticCurveTo(49, 9, 50, 13.5); g.stroke();
+    g.strokeStyle = 'rgba(45,28,8,.6)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(31, -11); g.quadraticCurveTo(26, 0, 31, 11); g.stroke();
+    fin(g, [[20, 10], [10, 19], [2, 17], [14, 8]], pal.pect);
+    eye(g, 37, -4, 3.6, pal.iris);
+    g.strokeStyle = 'rgba(40,25,8,.85)'; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(46, 1); g.quadraticCurveTo(43, 3.2, 40, 3.2); g.stroke();
+  }
+  ART.giantcarp = function (g, sw) {
+    carpBig(g, sw, {
+      fin: '#c9572a', finDark: 'rgba(120,40,10,.55)',
+      body: [[0, '#5a4720'], [0.32, '#94722c'], [0.58, '#cfa748'], [0.82, '#f0dfa8'], [1, '#fcf6dc']],
+      scale: 'rgba(70,42,8,.38)', line: 'rgba(60,36,8,.5)', barbel: '#4a3212', pect: 'rgba(205,95,45,.92)', iris: '#e6bd45'
+    });
+  };
+  ART.goldcarp = function (g, sw) {
+    /* 금빛 후광 */
+    var rg = g.createRadialGradient(6, 2, 4, 6, 2, 46);
+    rg.addColorStop(0, 'rgba(255,222,110,.5)'); rg.addColorStop(1, 'rgba(255,222,110,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(6, 2, 46, 0, TAU); g.fill();
+    carpBig(g, sw, {
+      fin: '#ffb347', finDark: 'rgba(200,110,10,.55)',
+      body: [[0, '#e8951a'], [0.34, '#ffc933'], [0.64, '#ffe27a'], [0.86, '#fff3b6'], [1, '#fffbe6']],
+      scale: 'rgba(170,100,0,.38)', line: 'rgba(160,95,0,.5)', barbel: '#a36b1a', pect: 'rgba(255,185,85,.95)', iris: '#f6d25a',
+      patches: ['rgba(255,251,232,.92)', 'rgba(255,150,40,.85)']
+    });
+  };
+
+  /* 19. 메기 대왕 — 거대한 머리와 입, 긴 수염, 짙은 얼룩 */
+  ART.catking = function (g, sw) {
+    var top = [[47, -3], [42, -12], [30, -16], [10, -15], [-10, -13], [-30, -7]];
+    var bot = [[47, 3], [43, 8], [30, 14], [10, 18], [-10, 16], [-30, 7]];
+    withTail(g, sw, -30, 0.22, function () {
+      finSmooth(g, [[-28, -7], [-42, -12], [-54, -4], [-54, 3], [-42, 12], [-28, 7]], '#3b4433');
+    });
+    fin(g, [[-4, 17], [-12, 25], [-26, 24], [-34, 16], [-30, 7], [-14, 15]], '#343c2c');
+    fin(g, [[14, -15], [10, -25], [2, -24], [0, -14]], '#343c2c');
+    fin(g, [[-18, -12], [-23, -17], [-27, -10]], '#343c2c');
+    fillBody(g, top, bot, lgrad(g, -16, 18, [[0, '#262c1e'], [0.42, '#3d4632'], [0.72, '#687358'], [1, '#9aa486']]));
+    clipBody(g, top, bot, function () {
+      g.fillStyle = 'rgba(18,22,12,.5)';
+      var bl = [[30, -8, 6, 3.6], [16, -7, 7, 4], [0, -4, 7, 4.4], [-16, -4, 6, 3.6], [24, 7, 5, 3], [6, 10, 6, 3], [-12, 9, 5, 2.6]];
+      for (var i = 0; i < bl.length; i++) { g.beginPath(); g.ellipse(bl[i][0], bl[i][1], bl[i][2], bl[i][3], 0.2, 0, TAU); g.fill(); }
+      g.fillStyle = 'rgba(235,235,205,.16)'; g.beginPath(); g.ellipse(10, 12, 24, 4.4, 0, 0, TAU); g.fill();
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(8,10,5,.55)'; g.stroke();
+    /* 거대한 수염 */
+    ribbon(g, [[45, 4], [58, 10], [44, 24], [12, 30]], 2.2, 0.6, '#1c1e12');
+    ribbon(g, [[45, 2], [63, 0], [68, 14]], 1.9, 0.5, '#1c1e12');
+    ribbon(g, [[45, 5], [55, 17], [48, 26]], 1.6, 0.4, '#1c1e12');
+    ribbon(g, [[46, -2.6], [56, -8], [61, -2]], 1.5, 0.4, '#1c1e12');
+    /* 큰 입 */
+    g.fillStyle = '#301612'; g.beginPath(); g.moveTo(47, 0); g.quadraticCurveTo(36, 6.4, 24, 5.4); g.lineTo(26, 2.4); g.quadraticCurveTo(36, 2.4, 46, -1.6); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(8,10,5,.85)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(47, 0); g.quadraticCurveTo(36, 6.4, 24, 5.4); g.stroke();
+    eye(g, 37, -6, 3.0, '#c9b04a');
+  };
+
+  /* 20. 백상아리 — 육중한 몸, 뾰족한 회색 등 / 흰 배, 큰 삼각 등지느러미, 톱니 이빨 */
+  ART.greatwhite = function (g, sw) {
+    var top = [[48, -2], [43, -10], [30, -19], [6, -23], [-16, -18], [-30, -6]];
+    var bot = [[48, 1], [43, 7], [28, 13], [6, 17], [-16, 14], [-30, 6]];
+    withTail(g, sw, -30, 0.2, function () {
+      fin(g, [[-28, -5], [-36, -9], [-60, -27], [-44, 0], [-50, 14], [-36, 7], [-28, 6]], '#4a5c6b');
+    });
+    fin(g, [[8, -22], [2, -41], [-8, -39], [-12, -20]], '#43545f');
+    fin(g, [[-22, -15], [-26, -22], [-30, -15]], '#4a5c6b');
+    fin(g, [[-14, 14], [-18, 20], [-24, 18], [-20, 12]], '#4a5c6b');
+    fin(g, [[-22, 13], [-26, 18], [-30, 12]], '#4a5c6b');
+    fillBody(g, top, bot, lgrad(g, -23, 17, [[0, '#38485a'], [0.36, '#5a6e80'], [0.5, '#8999a8'], [0.56, '#e9eff4'], [0.66, '#f8fbfd'], [1, '#ffffff']]));
+    clipBody(g, top, bot, function () {
+      g.fillStyle = 'rgba(255,255,255,.4)'; g.beginPath(); g.ellipse(6, 14, 26, 4, 0, 0, TAU); g.fill();
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(8,16,26,.55)'; g.stroke();
+    /* 아가미 주름 */
+    g.strokeStyle = 'rgba(8,16,26,.6)'; g.lineWidth = 0.75;
+    for (var gl = 0; gl < 5; gl++) { g.beginPath(); g.moveTo(24 - gl * 1.9, -5 + gl * 0.6); g.lineTo(22.6 - gl * 1.9, 8 + gl * 0.2); g.stroke(); }
+    /* 입 + 이빨 */
+    g.strokeStyle = 'rgba(8,16,26,.85)'; g.lineWidth = 1.1;
+    g.beginPath(); g.moveTo(47.4, 2.4); g.quadraticCurveTo(38, 9, 27, 10); g.stroke();
+    for (var t = 0; t < 7; t++) { var tx = 43 - t * 2.3; fin(g, [[tx, 4.2 + t * 0.55], [tx - 1, 7.6 + t * 0.45], [tx - 2, 4.6 + t * 0.55]], '#ffffff', false); }
+    fin(g, [[20, 11], [6, 22], [-8, 30], [0, 14]], '#4a5c6b');
+    dot(g, 40, -4, 2.2, '#e9eef2'); dot(g, 40, -4, 1.3, '#080c12');
+  };
+
+  /* 21. 대왕 오징어 — 긴 외투막 + 삼각 날개, 큰 눈, 8짧은 팔 + 2긴 촉수 */
+  ART.giantsquid = function (g, sw) {
+    /* 날개(뒤쪽 삼각) */
+    finSmooth(g, [[-22, -10], [-34, -21], [-47, -15], [-48, 0], [-47, 14], [-34, 20], [-22, 10]], '#d68693');
+    /* 외투막 */
+    var mtop = [[22, -10], [8, -12], [-8, -11], [-24, -8], [-38, -4], [-46, 0]];
+    var mbot = [[22, 10], [8, 12], [-8, 11], [-24, 8], [-38, 4], [-46, 0]];
+    fillBody(g, mtop, mbot, lgrad(g, -12, 12, [[0, '#7e3248'], [0.4, '#b55d70'], [0.72, '#dc8e9c'], [1, '#f3cfd4']]));
+    clipBody(g, mtop, mbot, function () {
+      g.fillStyle = 'rgba(110,40,60,.4)';
+      var sp = [[12, -4, 2.6, 1.6], [2, 4, 2.8, 1.6], [-8, -5, 2.4, 1.4], [-18, 3, 2.6, 1.4], [-28, -2, 2, 1.2]];
+      for (var i = 0; i < sp.length; i++) { g.beginPath(); g.ellipse(sp[i][0], sp[i][1], sp[i][2], sp[i][3], 0.2, 0, TAU); g.fill(); }
+    });
+    bodyPath(g, mtop, mbot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(60,18,30,.55)'; g.stroke();
+    /* 머리 */
+    g.beginPath(); g.ellipse(23, 0, 8, 9.4, 0, 0, TAU); g.fillStyle = '#c26c7e'; g.fill();
+    g.lineWidth = 0.6; g.strokeStyle = 'rgba(60,18,30,.5)'; g.stroke();
+    /* 팔 8 + 긴 촉수 2 */
+    var arms = [
+      [[28, 4], [38, 11], [49, 14], [56, 9]],
+      [[28, 6], [37, 17], [46, 22], [54, 24]],
+      [[29, 2], [41, 4], [52, 3], [59, -2]],
+      [[28, -3], [40, -5], [51, -4], [57, 2]],
+      [[26, 7], [30, 19], [39, 27], [47, 28]],
+      [[26, -6], [30, -17], [39, -23], [47, -22]],
+      [[28, 8], [34, 20], [30, 28], [24, 32]]
+    ];
+    for (var i = 0; i < arms.length; i++) {
+      var s = ribbon(g, arms[i], 4.2, 0.9, i % 2 ? '#b55d70' : '#d17f8f', 18);
+      for (var k = 3; k < s.length - 1; k += 3) dot(g, s[k][0], s[k][1], 0.75, 'rgba(250,222,210,.85)');
+    }
+    /* 긴 촉수 */
+    var t1 = ribbon(g, [[29, 5], [46, 15], [62, 24], [74, 21]], 3.0, 0.7, '#c26c7e', 22);
+    dot(g, 72, 21.4, 2.2, '#e6a4ae'); dot(g, 68, 23, 1.8, '#e6a4ae');
+    var t2 = ribbon(g, [[29, -3], [47, -9], [64, -15], [76, -10]], 3.0, 0.7, '#c26c7e', 22);
+    dot(g, 74, -10.6, 2.2, '#e6a4ae'); dot(g, 70, -13, 1.8, '#e6a4ae');
+    /* 큰 눈 */
+    dot(g, 25, -0.5, 5.0, '#f4eedc'); dot(g, 25, -0.5, 3.4, '#d8c060');
+    dot(g, 25.6, -0.5, 2.3, '#0c0a0a'); dot(g, 24.2, -2, 1.0, 'rgba(255,255,255,.9)');
+  };
+
+  /* 22. 전설의 심해어 — 아귀형 심해 몬스터, 거대한 이빨턱, 빛나는 미끼 */
+  ART.abyss = function (g, sw) {
+    var top = [[44, -6], [38, -16], [22, -23], [0, -24], [-20, -18], [-32, -8]];
+    var bot = [[44, -6], [40, 8], [30, 18], [10, 24], [-12, 20], [-28, 10], [-32, 2]];
+    withTail(g, sw, -30, 0.24, function () {
+      finSmooth(g, [[-28, -6], [-40, -13], [-52, -3], [-52, 3], [-40, 13], [-28, 7]], '#123144');
+    });
+    /* 등 가시줄 */
+    for (var i = 0; i < 5; i++) {
+      var sx = 10 - i * 5.6;
+      fin(g, [[sx + 2, -19 + i * 0.6], [sx - 4, -33 + i * 1.2], [sx - 2.4, -17 + i * 0.6]], '#10364a');
+    }
+    finSmooth(g, [[18, 10], [8, 19], [0, 17], [10, 8]], '#14455a');
+    fillBody(g, top, bot, lgrad(g, -24, 24, [[0, '#0b1f2e'], [0.35, '#11374b'], [0.62, '#18506a'], [0.85, '#0d2839'], [1, '#081826']]));
+    clipBody(g, top, bot, function () {
+      /* 발광 점 */
+      var gs = [[26, -2, 1.6], [16, 2, 1.8], [4, 0, 1.8], [-8, 4, 1.7], [-20, 2, 1.5], [10, 10, 1.5], [-4, 12, 1.5], [-18, 10, 1.4], [22, -10, 1.3], [2, -12, 1.3], [-14, -8, 1.2]];
+      for (var i = 0; i < gs.length; i++) {
+        dot(g, gs[i][0], gs[i][1], gs[i][2] * 2.4, 'rgba(90,235,255,.22)');
+        dot(g, gs[i][0], gs[i][1], gs[i][2], '#9ff6ff');
+      }
+      g.fillStyle = 'rgba(120,230,255,.14)'; g.beginPath(); g.ellipse(0, 4, 30, 9, 0, 0, TAU); g.fill();
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.8; g.strokeStyle = 'rgba(2,10,18,.7)'; g.stroke();
+    /* 벌린 큰 입 */
+    g.fillStyle = '#2a0a18'; g.beginPath(); g.moveTo(44, -5); g.lineTo(18, 3); g.lineTo(16, 12); g.lineTo(40, 10); g.closePath(); g.fill();
+    /* 위·아래 송곳니 */
+    for (var t = 0; t < 5; t++) {
+      var tx = 40 - t * 4.6;
+      fin(g, [[tx, 0 + t * 0.8], [tx - 2.2, 6 + t * 0.3], [tx - 4, 1 + t * 0.7]], '#e9f6ff', false);
+    }
+    for (t = 0; t < 4; t++) {
+      var bx = 36 - t * 5.2;
+      fin(g, [[bx, 10 - t * 0.2], [bx - 2.2, 4.6 - t * 0.2], [bx - 4.4, 10.4 - t * 0.2]], '#d9eefc', false);
+    }
+    g.strokeStyle = 'rgba(2,10,18,.85)'; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(44, -5); g.lineTo(18, 3); g.stroke();
+    /* 눈 */
+    dot(g, 34, -9, 4.4, '#f6e9a8'); dot(g, 34.6, -9, 2.0, '#0a0a10'); dot(g, 33, -10.6, 1.2, 'rgba(255,255,255,.9)');
+    /* 미끼(발광 루어) */
+    g.strokeStyle = '#2d7a8c'; g.lineWidth = 1.4;
+    g.beginPath(); g.moveTo(33, -20); g.quadraticCurveTo(48, -36, 60, -30); g.stroke();
+    var rg = g.createRadialGradient(60, -30, 1, 60, -30, 16);
+    rg.addColorStop(0, 'rgba(190,255,240,.95)'); rg.addColorStop(0.35, 'rgba(110,240,220,.5)'); rg.addColorStop(1, 'rgba(110,240,220,0)');
+    g.fillStyle = rg; g.beginPath(); g.arc(60, -30, 16, 0, TAU); g.fill();
+    dot(g, 60, -30, 3.6, '#eafff8'); dot(g, 60, -30, 2.2, '#7ff6ff');
+  };
+
+  /* 23. 범고래 — 검은 몸, 흰 배·흰 눈점, 등지느러미, 흰 안장무늬 */
+  ART.orca = function (g, sw) {
+    var top = [[46, -2], [42, -12], [30, -18], [6, -20], [-16, -16], [-30, -5]];
+    var bot = [[46, 2], [42, 10], [28, 16], [6, 18], [-16, 15], [-30, 5]];
+    withTail(g, sw, -30, 0.2, function () {
+      finSmooth(g, [[-28, -4], [-40, -12], [-56, -16], [-50, -2], [-50, 3], [-56, 14], [-40, 12], [-28, 4]], '#12161f');
+    });
+    fin(g, [[1, -19], [-4, -38], [-13, -36], [-13, -17]], '#12161f');
+    fillBody(g, top, bot, lgrad(g, -20, 18, [[0, '#1c2638'], [0.42, '#141a25'], [1, '#0b0f16']]), 'rgba(0,0,0,.5)');
+    clipBody(g, top, bot, function () {
+      /* 흰 배 */
+      g.fillStyle = '#f2f6fa';
+      g.beginPath(); g.moveTo(45, 5); g.quadraticCurveTo(34, 15, 14, 17); g.quadraticCurveTo(-6, 17, -22, 10); g.lineTo(-26, 7); g.quadraticCurveTo(-4, 12, 14, 12); g.quadraticCurveTo(32, 11, 43, 3); g.closePath(); g.fill();
+      /* 흰 눈점 */
+      g.fillStyle = '#f2f6fa'; g.beginPath(); g.ellipse(31, -8, 6.2, 2.7, -0.28, 0, TAU); g.fill();
+      /* 회색 안장무늬 */
+      g.fillStyle = 'rgba(96,110,130,.8)'; g.beginPath(); g.ellipse(-15, -12.4, 6.5, 2.4, 0.1, 0, TAU); g.fill();
+      g.fillStyle = 'rgba(255,255,255,.1)'; g.beginPath(); g.ellipse(8, -15, 26, 3.4, 0, 0, TAU); g.fill();
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(0,0,0,.6)'; g.stroke();
+    /* 가슴 지느러미 */
+    finSmooth(g, [[20, 10], [12, 20], [0, 24], [-4, 18], [8, 10]], '#12161f');
+    dot(g, 37, -3, 2.2, '#f2f6fa'); dot(g, 37.3, -3, 1.3, '#0a0c10');
+    g.strokeStyle = 'rgba(240,246,250,.5)'; g.lineWidth = 0.8;
+    g.beginPath(); g.moveTo(46, 1); g.quadraticCurveTo(38, 5.4, 31, 5); g.stroke();
+  };
+
+  /* 24. 혹등고래 — 긴 가슴지느러미, 배 주름, 넓은 꼬리, 머리 혹 */
+  ART.humpback = function (g, sw) {
+    var top = [[46, -4], [42, -16], [28, -24], [4, -26], [-18, -20], [-30, -6]];
+    var bot = [[46, 4], [44, 14], [30, 22], [6, 25], [-16, 20], [-30, 7]];
+    withTail(g, sw, -30, 0.18, function () {
+      finSmooth(g, [[-28, -5], [-40, -14], [-56, -18], [-48, -2], [-48, 2], [-56, 16], [-40, 12], [-28, 5]], '#2c4560');
+    });
+    fin(g, [[-12, -19], [-16, -27], [-22, -24], [-24, -18]], '#2a425c');
+    fillBody(g, top, bot, lgrad(g, -26, 25, [[0, '#22364c'], [0.34, '#34506c'], [0.56, '#5d7b98'], [0.76, '#bfcedd'], [0.9, '#e8eff5'], [1, '#f6f9fb']]));
+    clipBody(g, top, bot, function () {
+      /* 배 주름(목주름) */
+      g.strokeStyle = 'rgba(40,70,100,.4)'; g.lineWidth = 0.8;
+      for (var i = 0; i < 6; i++) {
+        g.beginPath(); g.moveTo(43 - i * 0.4, 9 + i * 2.4); g.quadraticCurveTo(24, 17 + i * 1.5, 0, 21 + i * 0.8); g.stroke();
+      }
+      /* 머리 혹(결절) */
+      var kn = [[41, -13, 1.6], [37, -18, 1.5], [33, -21.4, 1.4], [28, -23.4, 1.3], [43, -8, 1.4], [23, -24.6, 1.2]];
+      for (i = 0; i < kn.length; i++) { dot(g, kn[i][0], kn[i][1], kn[i][2], '#3e5a78'); dot(g, kn[i][0] - 0.4, kn[i][1] - 0.4, kn[i][2] * 0.5, 'rgba(180,205,228,.55)'); }
+      g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(8, -19, 28, 4, 0, 0, TAU); g.fill();
+    });
+    bodyPath(g, top, bot); g.lineWidth = 0.7; g.strokeStyle = 'rgba(8,20,36,.55)'; g.stroke();
+    /* 긴 가슴지느러미(흰색) */
+    g.beginPath();
+    g.moveTo(20, 11); g.quadraticCurveTo(10, 22, -8, 30); g.quadraticCurveTo(-24, 35, -27, 30);
+    g.quadraticCurveTo(-20, 30, -8, 25); g.quadraticCurveTo(6, 19, 14, 9); g.closePath();
+    g.fillStyle = '#eef3f8'; g.fill(); g.lineWidth = 0.7; g.strokeStyle = 'rgba(40,60,86,.55)'; g.stroke();
+    /* 지느러미 앞가장자리 혹 */
+    dot(g, 16, 15, 1.2, '#eef3f8'); dot(g, 11, 20, 1.2, '#eef3f8'); dot(g, 5, 24, 1.1, '#eef3f8');
+    dot(g, 38, -6, 1.6, '#0d1520'); dot(g, 37.4, -6.4, 0.6, 'rgba(255,255,255,.85)');
+    g.strokeStyle = 'rgba(8,20,36,.7)'; g.lineWidth = 0.9;
+    g.beginPath(); g.moveTo(46, 0); g.quadraticCurveTo(36, 4.4, 29, 2.4); g.stroke();
+  };
+
+  function drawFallback(g, sw) {
+    g.beginPath(); g.ellipse(0, 0, 40, 14, 0, 0, TAU); g.fillStyle = '#3a6a8e'; g.fill();
+    withTail(g, sw, -34, 0.3, function () {
+      fin(g, [[-32, -4], [-36, -14], [-56, -10], [-50, 0], [-56, 10], [-36, 12], [-32, 4]], '#3a6a8e');
+    });
+    dot(g, 28, -3, 3.2, '#fff');
+  }
+
+
+  function drawSpeciesFish(g, id, x, y, len, facing, alpha, phase) {
+    var fn = ART[id] || drawFallback;
+    var s = len * (FIT[id] || 1) / 100;
+    g.save();
+    g.translate(x, y);
+    g.scale(facing * s, s);
+    if (alpha !== undefined && alpha !== null) g.globalAlpha *= alpha;
+    var sw = Math.sin(phase || 0);
+    g.lineJoin = 'round'; g.lineCap = 'round';
+    fn(g, sw);
+    g.restore();
+  }
+  return drawSpeciesFish;
+})();
+
 
       /* ── 탈것 · 선박 그리기 (0 갯바위 → 5 군함, 단계마다 확실히 커진다) ── */
       function drawWakeFoam(x0, x1, y, t, alpha) {
@@ -2177,12 +3054,12 @@
           var am = ambient[i];
           var gy = am.y + Math.sin(time * 1.1 + am.bob) * 6;
           var facing = am.v >= 0 ? 1 : -1;
-          drawFishShape(ctx, am.x, gy, am.len, si === 3 ? '#4f7aa8' : am.color, am.shark, facing, am.alpha);
+          drawSpeciesFish(ctx, am.id || 'minnow', am.x, gy, am.len, facing, si === 3 ? am.alpha * 0.72 : am.alpha, time * 1.6 + am.bob);
         }
         // 심해 · 빙하 스테이지: 먼 곳의 거대 고래 그림자
         if (si === 3) {
           var wx = ((time * 16) % (W + 400)) - 200;
-          drawFishShape(ctx, wx, 300 + Math.sin(time * 0.6) * 14, 150, '#123a5e', true, 1, 0.34);
+          drawSpeciesFish(ctx, 'humpback', wx, 300 + Math.sin(time * 0.6) * 14, 150, 1, 0.36, time * 2.2);
           ctx.fillStyle = 'rgba(180,230,255,.18)';
           ctx.beginPath(); ctx.moveTo(wx - 34, 268); ctx.lineTo(wx - 24, 244); ctx.lineTo(wx - 14, 268); ctx.closePath(); ctx.fill();
         }
@@ -2212,7 +3089,7 @@
           ctx.stroke();
           ctx.setLineDash([]);
           ctx.restore();
-          drawFishShape(ctx, shadow.x, sy, sl, shadow.color, shadow.shark, shadow.dir >= 0 ? -1 : 1, 0.9);
+          drawSpeciesFish(ctx, shadow.id || 'carp', shadow.x, sy, sl, shadow.dir >= 0 ? -1 : 1, 0.95, time * 5.5);
         }
 
         // 수면 반짝임
@@ -2299,7 +3176,7 @@
             ctx.quadraticCurveTo((bobber.x + fx) / 2, (bobber.y + fy) / 2 + (pul ? 5 : 10 + f.dist * 26), fx - 10, fy - 4);
             ctx.stroke();
           }
-          drawFishShape(ctx, fx, fy, flen, fishColor(fish), !!(fish.shark || fish.whale), -1, state === 'fight' ? (0.66 + 0.26 * visD.progE) : 0.74);
+          drawSpeciesFish(ctx, fish.id, fx, fy, flen, -1, state === 'fight' ? (0.7 + 0.26 * visD.progE) : 0.8, time * (pul ? 17 : 8));
           if (fish.whale) {
             // 고래 물보라
             ctx.fillStyle = 'rgba(235,250,255,.8)';
@@ -2392,9 +3269,14 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(rar.label, px + pw / 2, py + 1);
 
-        var emojiSize = compact ? 76 : 104;
-        ctx.font = '700 ' + emojiSize + 'px ' + SANS;
-        ctx.fillText(r.fish.emoji, px + pw / 2, py + (compact ? 84 : 112));
+        /* 2026-12-27 fs2: 이모지 대신 어종별 실제 모양 그림 (물빛 타원 위에) */
+        var fishCx = px + pw / 2, fishCy = py + (compact ? 90 : 104);
+        ctx.save();
+        ctx.fillStyle = 'rgba(96,170,220,.20)';
+        ctx.beginPath(); ctx.ellipse(fishCx, fishCy, compact ? 158 : 208, compact ? 54 : 68, 0, 0, TAU); ctx.fill();
+        ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(60,130,190,.32)'; ctx.stroke();
+        ctx.restore();
+        drawSpeciesFish(ctx, r.fish.id, fishCx, fishCy, r.whale ? (compact ? 190 : 214) : (compact ? 232 : 286), 1, 1, 0.7);
         if (r.newDex) {
           ctx.save();
           ctx.translate(px + pw / 2 + (compact ? 86 : 120), py + (compact ? 34 : 44));
@@ -2409,8 +3291,16 @@
         }
         if (r.whale) {
           ctx.fillStyle = '#2563eb';
-          ctx.font = '900 ' + (compact ? 17 : 21) + 'px ' + SANS;
-          ctx.fillText('🐋 대왕 고래 포획!', px + pw / 2, py + (compact ? 140 : 40));
+          ctx.font = '900 ' + (compact ? 17 : 19) + 'px ' + SANS;
+          if (compact) {
+            ctx.fillText('🐋 대왕 고래 포획!', px + pw / 2, py + 142);
+          } else {
+            /* 2026-12-27 fs2: 큰 카드에선 고래 그림과 겹치지 않게 왼쪽 위 모서리에 */
+            ctx.save();
+            ctx.textAlign = 'left';
+            ctx.fillText('🐋 대왕 고래 포획!', px + 22, py + 42);
+            ctx.restore();
+          }
         }
 
         ctx.fillStyle = '#1c2258';
@@ -2509,7 +3399,7 @@
           var stageTxt = 'ST' + f.depth + ' ' + STAGES[f.depth - 1].name;
           if (e) {
             html += '<div class="fs-dex-card found" style="border-left-color:' + rar.color + '">' +
-              '<span class="fs-dex-emoji" aria-hidden="true">' + f.emoji + '</span>' +
+              '<canvas class="fs-dex-pic" width="124" height="76" data-fish="' + f.id + '" aria-hidden="true"></canvas>' +
               '<div class="fs-dex-info"><b>' + f.name + '</b>' +
               '<small><span style="color:' + rar.ink + ';font-weight:900">' + rar.label + '</span> · ' + stageTxt + ' · 최대 ' + e.m + 'cm · ' + e.c + '회</small></div>' +
               '</div>';
@@ -2522,6 +3412,14 @@
           }
         }
         dexGridEl.innerHTML = html;
+        /* 2026-12-27 fs2: 도감 카드도 어종별 실제 모양 그림으로 */
+        var pics = dexGridEl.querySelectorAll('canvas.fs-dex-pic');
+        for (var p = 0; p < pics.length; p++) {
+          var cv = pics[p], pc = cv.getContext('2d');
+          pc.setTransform(2, 0, 0, 2, 0, 0);
+          pc.clearRect(0, 0, 62, 38);
+          drawSpeciesFish(pc, cv.getAttribute('data-fish'), 31, 20, 58, 1, 1, 0.6);
+        }
       }
 
       function openShop() {
