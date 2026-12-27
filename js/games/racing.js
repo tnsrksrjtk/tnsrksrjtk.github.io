@@ -10,9 +10,23 @@
 
   var W = 480, H = 600;
   var BEST_KEY = 'best_racing';
-  var ROAD_W = 14;
-  var LANES = 4;
+  /* 2026-12-27 rc5: 차선 4 → 5 (차선 폭 3.5m 유지, 도로 14 → 17.5m) */
+  var ROAD_W = 17.5;
+  var LANES = 5;
   var TAU = Math.PI * 2;
+  var CENT_BASE = 0.0315;   // rc4 0.052, 속도 1.15배(제곱 1.32배) 보상 → rc4 대비 약 22% 완화한 기본 원심력 계수 (난이도 centMul 곱)
+  var RC_SPD = 1.15;        // 2026-12-27 rc5: 최고 속도 15% 상향 ("스피드도 올리자고") · 넓은 5차선·완만한 코너에 맞춤
+  var DIFF_KEY = 'racing_diff';
+  /* ── 2026-12-27 rc5: 난이도 프리셋 (기본 = 초급) ──
+     centMul: 원심력 배율 · spdMul: 기본 속도 배율 · timeAdd: 시작 시간 보너스(초) · fuelMul: 연료 소모 배율
+     trafficMul: 트래픽 수 배율 · trafficSpd: 트래픽 속도 배율
+     grazeV: 이보다 약하게 벽을 스치면 하트를 잃지 않는 '스침'(m/s) · wallPad: 스테이지당 하트 없이 버텨 주는 가드레일 충돌 횟수
+     grace: 충돌 직후 추가 벽 피해를 막아주는 보호 시간(초) · crashMul: 충돌 시간 감점 배율 */
+  var RC_DIFFS = {
+    easy:   { key: 'easy',   name: '초급', icon: '🌱', desc: '아주 쉬움 · 벽 보호 2회', centMul: 0.60, spdMul: 0.95, timeAdd: 9, trafficMul: 0.68, trafficSpd: 0.86, fuelMul: 0.80, grazeV: 7.5, wallPad: 2, grace: 1.8, crashMul: 0.70 },
+    normal: { key: 'normal', name: '중급', icon: '⚔️', desc: '보통 · 벽 보호 1회',    centMul: 0.82, spdMul: 1.00, timeAdd: 5, trafficMul: 0.88, trafficSpd: 0.94, fuelMul: 0.93, grazeV: 5.5, wallPad: 1, grace: 1.5, crashMul: 0.85 },
+    hard:   { key: 'hard',   name: '고급', icon: '🔥', desc: '빠름 · 벽 보호 없음',   centMul: 0.95, spdMul: 1.05, timeAdd: 2, trafficMul: 1.00, trafficSpd: 1.00, fuelMul: 1.00, grazeV: 4.5, wallPad: 0, grace: 1.4, crashMul: 0.90 }
+  };
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
   function rand(a, b) { return a + Math.random() * (b - a); }
@@ -610,9 +624,9 @@
       g.fillStyle = (Math.random() > 0.5 ? 'rgba(255,255,255,' : 'rgba(0,0,0,') + (0.025 + Math.random() * 0.05).toFixed(3) + ')';
       g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2.5, 1 + Math.random() * 8);
     }
-    // 차로 중앙 타이어 흔적(살짝 어둡게)
-    for (i = 0; i < 4; i++) {
-      var lx = 256 * (i + 0.5) / 4;
+    // 차로 중앙 타이어 흔적(살짝 어둡게) — 차선 수(LANES)에 맞춰 그린다
+    for (i = 0; i < LANES; i++) {
+      var lx = 256 * (i + 0.5) / LANES;
       var gr = g.createLinearGradient(lx - 24, 0, lx + 24, 0);
       gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.15)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = gr; g.fillRect(lx - 24, 0, 48, 256);
@@ -620,9 +634,9 @@
     // 가장자리 흰 숄더 라인
     g.fillStyle = rcHexCss(th.dash);
     g.fillRect(0, 0, 9, 256); g.fillRect(247, 0, 9, 256);
-    // 차선 점선 3개 (점선 3m · 8m 주기: 텍스처 256px = 8m)
-    for (i = 1; i < 4; i++) {
-      var dx = Math.round(256 * i / 4);
+    // 차선 점선 (LANES-1개: 5차선이면 4개 · 점선 3m · 8m 주기: 텍스처 256px = 8m)
+    for (i = 1; i < LANES; i++) {
+      var dx = Math.round(256 * i / LANES);
       g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(dx - 4, 0, 8, 100);
       g.fillStyle = rcHexCss(th.dash); g.fillRect(dx - 3.5, 0, 7, 96);
     }
@@ -770,7 +784,7 @@
     emoji: '🏎️',
     theme: 'racing',
     tags: ['레이싱', '스테이지'],
-    desc: '곡선·시케인·U턴 헤어핀 서킷을 질주하는 입체 레이싱! 좌우 조향과 드리프트, 부스트로 트래픽을 뚫고 체크포인트를 통과하세요.',
+    desc: '5차선 곡선·시케인·U턴 헤어핀 서킷을 질주하는 입체 레이싱! 초급·중급·고급 난이도와 드리프트 미니 터보로 트래픽을 뚫고 체크포인트를 통과하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
     controls: '←→ 조향(코너 안쪽으로 꺾으면 드리프트→미니 터보) · ↑/Space 부스트 · ↓ 브레이크 (모바일: 버튼 또는 드래그)',
@@ -800,12 +814,19 @@
           '.rc-drift .rc-drift-bar{display:block;width:56px;height:8px;border-radius:999px;background:rgba(8,14,44,.9);overflow:hidden}' +
           '.rc-drift .rc-drift-bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#22e3ff,#ffe14a);border-radius:999px}' +
           '.rc-banner.drift{color:#bff4ff;font-size:clamp(15px,2.7vw,23px)}' +
+          '.rc-diffrow{width:100%;max-width:680px;display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap}' +
+          '.rc-difflbl{font-family:var(--mono);font-weight:900;font-size:12px;color:#c7d3ff;margin-right:2px}' +
+          '.rc-diffbtn{font:inherit;font-weight:900;font-size:12.5px;padding:6px 13px;border-radius:999px;border:2px solid rgba(150,190,255,.45);background:rgba(255,255,255,.08);color:#e8f2ff;cursor:pointer;white-space:nowrap;min-height:36px;line-height:1.1;touch-action:manipulation}' +
+          '.rc-diffbtn:hover{background:rgba(255,255,255,.16)}' +
+          '.rc-diffbtn.sel{border-color:#ffe27a;background:linear-gradient(180deg,rgba(255,226,122,.4),rgba(255,180,40,.14));color:#fff;box-shadow:0 0 0 2px rgba(255,226,122,.28)}' +
+          'body.in-game .rc-diffrow{max-width:none;width:100%;background:rgba(9,15,45,.55);border:2px solid rgba(140,170,255,.3);border-radius:14px;padding:8px 10px;box-shadow:inset 0 1px 0 rgba(160,200,255,.16)}' +
+          'body.in-game .rc-diffbtn{flex:1 1 0;min-width:0;padding:6px 4px;font-size:12px}' +
         '</style>' +
         '<div class="game-shell">' +
           '<div class="game-head">' +
             '<div>' +
               '<h1>🏎️ 동구 스피드</h1>' +
-              '<p class="sub">곡선·시케인·U턴 헤어핀 서킷을 질주! 코너 드리프트로 미니 터보를 터뜨려라</p>' +
+              '<p class="sub">5차선 곡선·시케인·U턴 헤어핀 서킷을 질주! 코너 드리프트로 미니 터보를 터뜨려라</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="rc-score">0</span></div>' +
@@ -833,6 +854,12 @@
                 '<div class="big" id="rc-ovscore">0</div>' +
                 '<div class="ov-actions"><button class="btn primary" type="button" id="rc-retry">다시 도전</button></div>' +
               '</div>' +
+            '</div>' +
+            '<div class="rc-diffrow" id="rc-diffrow" role="group" aria-label="난이도">' +
+              '<span class="rc-difflbl">난이도</span>' +
+              '<button class="rc-diffbtn" type="button" data-diff="easy" aria-pressed="false">🌱 초급</button>' +
+              '<button class="rc-diffbtn" type="button" data-diff="normal" aria-pressed="false">⚔️ 중급</button>' +
+              '<button class="rc-diffbtn" type="button" data-diff="hard" aria-pressed="false">🔥 고급</button>' +
             '</div>' +
             '<div class="rc-meter-row">' +
               '<div class="rc-meter"><span class="rc-mlbl">⛽ 연료</span><div class="rc-gauge"><div class="rc-gauge-fill" id="rc-fuel" style="width:100%"></div></div></div>' +
@@ -878,6 +905,14 @@
       var driftEl = $('rc-drift');
       var driftFill = $('rc-drift-fill');
       var driftTxt = $('rc-drift-txt');
+      var diffBtns = root.querySelectorAll('.rc-diffbtn');
+      function refreshDiffBtns() {
+        diffBtns.forEach(function (b) {
+          var on = b.getAttribute('data-diff') === diffKey;
+          b.classList.toggle('sel', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+      }
 
       /* ── 씬 ───────────────────────────────────── */
       var renderer = K.makeRenderer(canvas, { maxDpr: 1.6 });
@@ -1235,16 +1270,19 @@
       function makeGate() {
         var g = new THREE.Group();
         var matG = K.mat(0x22e3ff, { basic: true });
-        var arc = new THREE.Mesh(K.geo('gateArc', function () { return new THREE.TorusGeometry(6.4, 0.22, 6, 24, Math.PI); }), matG);
+        // 도로 폭에 맞춰 게이트 크기 조절 (rc4 14m → 아치 반경 6.4 · rc5 17.5m → 8.0)
+        var gr = +(ROAD_W * 0.457).toFixed(2);
+        var gw = +(gr * 1.94).toFixed(2), gh = +(gr * 0.875).toFixed(2);
+        var arc = new THREE.Mesh(K.geo('gateArc', function () { return new THREE.TorusGeometry(gr, 0.22, 6, 24, Math.PI); }), matG);
         arc.rotation.z = 0; arc.rotation.x = 0;
         arc.position.y = 0.2;
         g.add(arc);
         var postL = new THREE.Mesh(K.cylGeo(0.24, 0.24, 3.2, 8), K.mat(0x8af0ff, { basic: true }));
-        postL.position.set(-6.4, 1.6, 0); g.add(postL);
-        var postR = postL.clone(); postR.position.x = 6.4; g.add(postR);
-        var glow = new THREE.Mesh(K.geo('gateGlow', function () { return new THREE.PlaneGeometry(12.4, 5.6); }),
+        postL.position.set(-gr, 1.6, 0); g.add(postL);
+        var postR = postL.clone(); postR.position.x = gr; g.add(postR);
+        var glow = new THREE.Mesh(K.geo('gateGlow', function () { return new THREE.PlaneGeometry(gw, gh); }),
           new THREE.MeshBasicMaterial({ color: 0x22e3ff, transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }));
-        glow.position.set(0, 2.8, 0);
+        glow.position.set(0, gh / 2, 0);
         g.add(glow);
         g.userData.glow = glow;
         return g;
@@ -1314,7 +1352,8 @@
       /* ── 곡률 배열로 코너(헤어핀·급커브·S자·시케인) 찾기 ── */
       function findCorners(tr) {
         var N = tr.N, k = tr.k, DS = tr.DS, L = tr.L;
-        var TH = 0.0082;
+        // rc5: 스테이지마다 곡률 반경이 rs배 커지므로 판정 문턱도 같은 비율로 낮춰 S자·시케인을 계속 잡는다
+        var TH = 0.0082 / (tr.rs || 1);
         var flags = new Uint8Array(N);
         var i;
         for (i = 0; i < N; i++) flags[i] = Math.abs(k[i]) > TH ? 1 : 0;
@@ -1377,28 +1416,29 @@
         var rs = 1 + 0.06 * (stage - 1);
         function RS(r) { return r * rs; }
         var prims = [
-          { t: 'free', dir: 'E', min: 36 },                                                                  // 헤어핀2 출구 → S자 1
-          { t: 'arc', a: -14, r: RS(80) }, { t: 'arc', a: 28, r: RS(80) }, { t: 'arc', a: -14, r: RS(80) },  // S자 1 (완만한 스위핑 S · 제자리 복귀)
-          { t: 'line', d: 16 },
-          { t: 'arc', a: 24, r: RS(38) }, { t: 'line', d: 8 }, { t: 'arc', a: -48, r: RS(38) }, { t: 'line', d: 8 }, { t: 'arc', a: 24, r: RS(38) },  // 시케인 1 (지그재그)
-          { t: 'line', d: 14 },
-          { t: 'arc', a: 12, r: RS(85) }, { t: 'arc', a: -24, r: RS(85) }, { t: 'arc', a: 12, r: RS(85) },  // S자 2
-          { t: 'line', d: 16 },
+          /* 2026-12-27 rc5: 코너를 25~30% 완만하게 — 헤어핀 r20→28, 90° r24→33, 시케인 r38→52, S자 r78~85→104~112 */
+          { t: 'free', dir: 'E', min: 20 },                                                                  // 헤어핀2 출구 → S자 1
+          { t: 'arc', a: -14, r: RS(108) }, { t: 'arc', a: 28, r: RS(108) }, { t: 'arc', a: -14, r: RS(108) },  // S자 1 (완만한 스위핑 S · 제자리 복귀)
+          { t: 'line', d: 12 },
+          { t: 'arc', a: 24, r: RS(52) }, { t: 'line', d: 8 }, { t: 'arc', a: -48, r: RS(52) }, { t: 'line', d: 8 }, { t: 'arc', a: 24, r: RS(52) },  // 시케인 1 (지그재그)
+          { t: 'line', d: 12 },
+          { t: 'arc', a: 12, r: RS(112) }, { t: 'arc', a: -24, r: RS(112) }, { t: 'arc', a: 12, r: RS(112) },  // S자 2
+          { t: 'line', d: 12 },
           { t: 'free', dir: 'E', min: 86, start: true },                                                     // START / FINISH 직선
-          { t: 'arc', a: -90, r: RS(24) },                                                                   // 급 우회전 90°
-          { t: 'free', dir: 'S', min: 24 },
-          { t: 'arc', a: 180, r: RS(20), hairpin: true },                                                    // 헤어핀 U-턴 1 (↺)
-          { t: 'free', dir: 'N', min: 24 },
-          { t: 'arc', a: 90, r: RS(24) },                                                                    // 급 좌회전 90°
-          { t: 'free', dir: 'W', min: 60 },
-          { t: 'arc', a: -22, r: RS(38) }, { t: 'line', d: 8 }, { t: 'arc', a: 44, r: RS(38) }, { t: 'line', d: 8 }, { t: 'arc', a: -22, r: RS(38) },  // 시케인 2 (반대 방향 지그재그)
-          { t: 'line', d: 16 },
-          { t: 'arc', a: 16, r: RS(78) }, { t: 'arc', a: -32, r: RS(78) }, { t: 'arc', a: 16, r: RS(78) },  // S자 3
-          { t: 'line', d: 18 },
-          { t: 'free', dir: 'W', min: 60 },
-          { t: 'arc', a: -16, r: RS(82) }, { t: 'arc', a: 32, r: RS(82) }, { t: 'arc', a: -16, r: RS(82) },  // S자 4
-          { t: 'line', d: 18 },
-          { t: 'arc', a: 180, r: RS(20), hairpin: true }                                                     // 헤어핀 U-턴 2 (↺)
+          { t: 'arc', a: -90, r: RS(33) },                                                                   // 급 우회전 90°
+          { t: 'free', dir: 'S', min: 16 },
+          { t: 'arc', a: 180, r: RS(28), hairpin: true },                                                    // 헤어핀 U-턴 1 (↺)
+          { t: 'free', dir: 'N', min: 12 },
+          { t: 'arc', a: 90, r: RS(33) },                                                                    // 급 좌회전 90°
+          { t: 'free', dir: 'W', min: 10 },
+          { t: 'arc', a: -22, r: RS(52) }, { t: 'line', d: 8 }, { t: 'arc', a: 44, r: RS(52) }, { t: 'line', d: 8 }, { t: 'arc', a: -22, r: RS(52) },  // 시케인 2 (반대 방향 지그재그)
+          { t: 'line', d: 12 },
+          { t: 'arc', a: 16, r: RS(104) }, { t: 'arc', a: -32, r: RS(104) }, { t: 'arc', a: 16, r: RS(104) },  // S자 3
+          { t: 'line', d: 14 },
+          { t: 'free', dir: 'W', min: 10 },
+          { t: 'arc', a: -16, r: RS(108) }, { t: 'arc', a: 32, r: RS(108) }, { t: 'arc', a: -16, r: RS(108) },  // S자 4
+          { t: 'line', d: 14 },
+          { t: 'arc', a: 180, r: RS(28), hairpin: true }                                                     // 헤어핀 U-턴 2 (↺)
         ];
         var i, h = 0, x0 = 0, y0 = 0;
         var free = [], dirN = {};
@@ -1504,8 +1544,16 @@
         var ktmp = new Float32Array(N);
         for (i = 0; i < N; i++) ktmp[i] = (k[(i - 1 + N) % N] + k[i] * 2 + k[(i + 1) % N]) / 4;
         k = ktmp;
+        // 2026-12-27 rc5: 코너 진입·탈출 곡률을 완만하게 — ±2m 박스 필터로 곡률 전환을 뭉갠다(전체 합은 그대로 보존)
+        var kwin = Math.max(1, Math.round(2.0 / DS)), ksm = new Float32Array(N), kq, ksSum = 0;
+        for (kq = -kwin; kq <= kwin; kq++) ksSum += k[((kq % N) + N) % N];
+        for (kq = 0; kq < N; kq++) {
+          ksm[kq] = ksSum / (2 * kwin + 1);
+          ksSum += k[(kq + kwin + 1) % N] - k[((kq - kwin) % N + N) % N];
+        }
+        k = ksm;
         // 고저차: 완만한 언덕 + 급커브·헤어핀에서 살짝 내려앉는 사발 모양
-        var kRef = 1 / (20 * rs);
+        var kRef = 1 / (26 * rs);
         var mask = new Float32Array(N), mt = new Float32Array(N);
         for (i = 0; i < N; i++) mask[i] = Math.min(1, Math.abs(k[i]) / kRef);
         var win = Math.max(1, Math.round(16 / DS));
@@ -1526,7 +1574,7 @@
         for (i = 0; i < N; i++) if (elev[i] < minE) minE = elev[i];
         for (i = 0; i < N; i++) { py[i] = elev[i] - minE; if (py[i] > maxE) maxE = py[i]; }
         for (i = 0; i < N; i++) { rx[i] = Math.cos(hd[i]); rz[i] = -Math.sin(hd[i]); }
-        var tr = { N: N, DS: DS, L: Ltot, px: px, py: py, pz: pz, hd: hd, k: k, rx: rx, rz: rz, maxY: maxE, maxK: 0 };
+        var tr = { N: N, DS: DS, L: Ltot, px: px, py: py, pz: pz, hd: hd, k: k, rx: rx, rz: rz, maxY: maxE, maxK: 0, rs: rs };
         for (i = 0; i < N; i++) if (Math.abs(k[i]) > tr.maxK) tr.maxK = Math.abs(k[i]);
         tr.corners = findCorners(tr);
         return tr;
@@ -1559,8 +1607,8 @@
         // 좌우 가드레일 벽
         courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: -wallLat, latB: -wallLat, yA: 0.02, yB: wallH, uScale: 1 / 4, swapUV: true, step: 2 }), M.barrier));
         courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: wallLat, latB: wallLat, yA: 0.02, yB: wallH, uScale: 1 / 4, swapUV: true, step: 2 }), M.barrier));
-        // 커브 바깥쪽 가드레일에 노란 화살표(셰브런) — 급커브·헤어핀에서만
-        var kTh = 0.019;
+        // 커브 바깥쪽 가드레일에 노란 화살표(셰브런) — 급커브·헤어핀에서만 (rc5: 스테이지 곡률 배율 보정)
+        var kTh = 0.019 / (tr.rs || 1);
         courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: wallLat - 0.18, latB: wallLat - 0.18, yA: 0.03, yB: wallH, uScale: 1 / 5, swapUV: true, step: 2, filter: function (ii) { return tr.k[ii] > kTh; } }), M.chevron));
         courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: -(wallLat - 0.18), latB: -(wallLat - 0.18), yA: 0.03, yB: wallH, uScale: 1 / 5, swapUV: true, step: 2, filter: function (ii) { return tr.k[ii] < -kTh; } }), M.chevron));
         // 좌우 잔디 제방(도로를 따라 흐르는 지형 · 바깥 가장자리는 지면 높이로 내려간다)
@@ -1662,9 +1710,18 @@
         var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
         for (var i = 0; i < tr.N; i += step) {
           var x = tr.px[i], z = tr.pz[i];
-          pts.push({ x: x, z: z, c: Math.abs(tr.k[i]) });
+          pts.push({ x: x, z: z, c: Math.abs(tr.k[i]), hp: 0 });
           if (x < minX) minX = x; if (x > maxX) maxX = x;
           if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        }
+        // 헤어핀 구간 표시(미니맵 빨간 강조)
+        var hcs = tr.corners || [];
+        for (var hci = 0; hci < hcs.length; hci++) {
+          if (!hcs[hci].hairpin) continue;
+          for (var hpi = 0; hpi < pts.length; hpi++) {
+            var hps = hpi * step * tr.DS;
+            if (hps >= hcs[hci].s0 && hps <= hcs[hci].s0 + hcs[hci].len) pts[hpi].hp = 1;
+          }
         }
         var MW = mmCv.width, MH = mmCv.height, pad = 20;
         var w = Math.max(1, maxX - minX), h = Math.max(1, maxZ - minZ);
@@ -1687,12 +1744,12 @@
         g.strokeStyle = 'rgba(6,10,30,.92)'; g.lineWidth = 19; g.stroke();
         g.strokeStyle = '#cfe0ff'; g.lineWidth = 10; g.stroke();
         // 급커브·헤어핀 구간 색 강조
-        var kTh = 0.019;
+        var kTh = 0.019 / (track.rs || 1);
         for (i = 0; i < n; i++) {
           var a = pts[i], b = pts[(i + 1) % n];
           if (a.c > kTh || b.c > kTh) {
             g.beginPath(); g.moveTo(mx(a.x), mz(a.z)); g.lineTo(mx(b.x), mz(b.z));
-            g.strokeStyle = (a.c > 0.045 || b.c > 0.045) ? '#ff3b5c' : '#ffa53d';
+            g.strokeStyle = (a.hp || b.hp) ? '#ff3b5c' : '#ffa53d';
             g.lineWidth = 11; g.stroke();
           }
         }
@@ -1739,6 +1796,9 @@
 
       /* ── 상태 ─────────────────────────────────── */
       var storedBest = Number(Arcade.storage.get(BEST_KEY, 0)) || 0;
+      var storedDiff = String(Arcade.storage.get(DIFF_KEY, 'easy') || 'easy');
+      if (!RC_DIFFS[storedDiff]) storedDiff = 'easy';
+      var diffKey = storedDiff;
       var state = null;
       var keys = {};
       var ac = new AbortController();
@@ -1757,6 +1817,7 @@
       scene.add(car);
 
       function newState() {
+        var D0 = RC_DIFFS[diffKey] || RC_DIFFS.easy;
         return {
           status: 'playing', time: 0,
           score: 0, best: storedBest, bonus: 0,
@@ -1767,7 +1828,8 @@
           gate: null, gateSpawned: false, gatePassed: false, gateS: 0,
           driftT: 0, driftVis: 0, driftSide: 1, driftOk: true, driftCount: 0, driftCool: 0,
           turboT: 0, smokeT: 0, wallSparkT: 0,
-          kNow: 0, hNow: 0, drifting: false
+          kNow: 0, hNow: 0, drifting: false,
+          diff: diffKey, wallPad: D0.wallPad, wallGrace: 0, grazeMsgT: 0, wallCount: 0, crashCount: 0
         };
       }
 
@@ -1807,13 +1869,14 @@
 
       function spawnTrafficAt(s) {
         var L = track.L;
+        var Dt = RC_DIFFS[state.diff] || RC_DIFFS.easy;
         var lane = Math.floor(rand(0, LANES));
         var isTruck = Math.random() < 0.24;
         var colors = [0x3f8cff, 0xffb020, 0x34d399, 0xa78bfa, 0xff6a3d, 0xe6e9f2];
         var m = isTruck ? makeTruck(colors[Math.floor(rand(0, colors.length))]) : makeTrafficCar(colors[Math.floor(rand(0, colors.length))]);
         m.rotation.order = 'YXZ';
         scene.add(m);
-        var tr = { mesh: m, lane: lane, x: laneX(lane), s: ((s % L) + L) % L, speed: rand(16, 26), truck: isTruck, w: isTruck ? 1.2 : 0.95 };
+        var tr = { mesh: m, lane: lane, x: laneX(lane), s: ((s % L) + L) % L, speed: rand(16, 26) * 1.12 * Dt.trafficSpd, truck: isTruck, w: isTruck ? 1.2 : 0.95 };
         traffic.push(tr);
         return tr;
       }
@@ -1843,39 +1906,46 @@
       }
 
       function resetStage(n) {
+        var D = RC_DIFFS[state.diff] || RC_DIFFS.easy;
         state.stage = n;
-        state.goal = 700 + (n - 1) * 320;
+        var wantGoal = 700 + (n - 1) * 320;
+        state.goal = wantGoal;
         state.dist = 0;
         state.s = 0;
-        state.timeLeft = 30 + Math.min(12, n * 1.5);
+        state.timeLeft = 30 + Math.min(12, n * 1.5);   // buildCourse 뒤 실제 트랙 길이에 맞춰 다시 계산
         state.fuel = 100;
         state.boost = 45;
         state.hearts = 3;
         state.carX = 0;
         state.bonus = 0;
-        state.speed = state.targetSpeed = 40 + n * 3;
+        state.speed = state.targetSpeed = (40 + n * 3) * RC_SPD * D.spdMul;
         state.status = 'playing';
         state.clearT = 0;
         state.crashCd = 0;
+        state.wallPad = D.wallPad; state.wallGrace = 0; state.grazeMsgT = 0;
         state.driftT = 0; state.driftVis = 0; state.driftCount = 0; state.driftOk = true; state.driftCool = 0;
         state.turboT = 0; state.drifting = false; state.driftSide = 1;
         state.gateSpawned = false; state.gatePassed = false; state.gateS = 0;
         sfxBoostOn = false;
         RCBOOST.stop();
         applyTheme(n - 1);
-        buildCourse(n, state.goal);
+        buildCourse(n, wantGoal);
+        // 2026-12-27 rc5: 완만해진 곡선은 최소 길이가 조금 길어짐 → 실제 한 바퀴 길이에 맞춰 목표 거리·제한 시간 보정
+        state.goal = Math.round(track.L * 0.6);
+        state.timeLeft = Math.round((30 + Math.min(12, n * 1.5)) * Math.max(1, state.goal / wantGoal) + D.timeAdd);
         prepMinimap(track);
         if (gateMesh) { scene.remove(gateMesh); gateMesh = null; }
-        // 트래픽 초기화
+        // 트래픽 초기화 (난이도 trafficMul: 초급은 듬성듬성)
         for (var i = 0; i < traffic.length; i++) scene.remove(traffic[i].mesh);
         traffic.length = 0;
-        var count = Math.min(14, 5 + n * 2);
+        var count = Math.max(4, Math.round(Math.min(14, 5 + n * 2) * D.trafficMul));
         for (var t = 0; t < count; t++) spawnTrafficAt(46 + t * rand(24, 42));
         for (var j = 0; j < pickups.length; j++) scene.remove(pickups[j].mesh);
         pickups.length = 0;
-        for (var p = 0; p < 3; p++) spawnPickupAt(84 + p * 62);
+        var pcount = D.key === 'easy' ? 4 : 3;
+        for (var p = 0; p < pcount; p++) spawnPickupAt(84 + p * 62);
         lastTurnKey = '';
-        banner('STAGE ' + n + ' · ' + (THEMES[(n - 1) % 3].name === 'day' ? '낮' : THEMES[(n - 1) % 3].name === 'sunset' ? '석양' : '밤 네온'), 'stage', 2.0);
+        banner('STAGE ' + n + ' · ' + (THEMES[(n - 1) % 3].name === 'day' ? '낮' : (THEMES[(n - 1) % 3].name === 'sunset' ? '석양' : '밤 네온')), 'stage', 2.0);
       }
 
       function gameOver(reason) {
@@ -1905,29 +1975,60 @@
 
       function crash() {
         if (state.crashCd > 0) return;
+        var D = RC_DIFFS[state.diff] || RC_DIFFS.easy;
         SND.play('crash');
-        state.crashCd = 1.0;
+        state.crashCd = 0.9;
         state.hearts--;
-        state.timeLeft = Math.max(0.2, state.timeLeft - 2);
-        state.speed = Math.max(18, state.speed * 0.55);
+        var pen = 1.5 * D.crashMul;                      // rc4 −2초 → 난이도별 완화
+        state.timeLeft = Math.max(0.2, state.timeLeft - pen);
+        state.speed = Math.max(18, state.speed * 0.68);   // rc4 0.55 → 0.68
         state.driftT = 0; state.driftCool = 0.5;
+        state.wallGrace = Math.max(state.wallGrace, D.grace);   // 충돌 직후 벽으로 밀려도 바로 또 다치지 않게
+        state.crashCount++;
         var f = trackFrame(track, state.s, TF0);
         fx.burst(f.x + f.rx * state.carX, f.y + 1.2, f.z + f.rz * state.carX, 0xff8a4d, 8, 7, { gravity: 6, spreadZ: 1 });
         fx.burst(f.x + f.rx * state.carX, f.y + 1.0, f.z + f.rz * state.carX, 0xffe27a, 8, 7, { gravity: 6, spreadZ: 1 });
-        banner('충돌! −2초', 'warn', 0.9);
+        banner('충돌! −' + (Math.round(pen * 10) / 10) + '초', 'warn', 0.9);
         if (state.hearts <= 0) gameOver('충돌이 너무 많았습니다');
       }
 
-      function wallHit(side) {
-        if (state.crashCd > 0) return;
+      /* 가드레일 접촉. rc5: 약하게 스치면(grazeV 이하) 하트 손실 없이 스파크·약감속만,
+         세게 박았을 때만 보호 횟수(wallPad) → 없으면 하트 −1. 충돌 후 grace 동안은 추가 피해 면제. */
+      function wallHit(side, pushV) {
+        var st = state, D = RC_DIFFS[st.diff] || RC_DIFFS.easy;
+        var heavy = pushV > D.grazeV;
+        if (!heavy) {
+          // 스침: 하트·보호 횟수 손실 없이 스파크·약감속만 (배너는 1.2초에 한 번)
+          if (st.grazeMsgT <= 0) {
+            st.grazeMsgT = 1.2;
+            banner('💨 가드레일 스침!', 'warn', 0.6);
+          }
+          return;
+        }
+        if (st.crashCd > 0 || st.wallGrace > 0) return;
+        var baseNow = (40 + st.stage * 3.2) * RC_SPD * D.spdMul;
+        if (st.wallPad > 0) {
+          // 보호 횟수 소진: 하트는 지키고 속도만 조금 잃는다
+          st.wallPad--;
+          st.crashCd = 0.7;
+          st.wallGrace = D.grace;
+          st.speed = Math.max(baseNow * 0.72, st.speed * 0.86);
+          st.driftT = 0; st.driftCool = 0.35;
+          st.wallCount++;
+          SND.play('crash');
+          banner('🛡 가드레일 보호! (버팀 ' + st.wallPad + '회 남음)', 'warn', 1.0);
+          return;
+        }
         SND.play('crash');
-        state.crashCd = 1.1;
-        state.hearts--;
-        state.timeLeft = Math.max(0.2, state.timeLeft - 1.5);
-        state.speed = Math.max(16, state.speed * 0.62);
-        state.driftT = 0; state.driftCool = 0.5;
-        banner('⚠️ 가드레일 충돌! −1.5초', 'warn', 0.9);
-        if (state.hearts <= 0) gameOver('가드레일 충돌이 너무 많았습니다');
+        st.crashCd = 1.0;
+        st.hearts--;
+        st.timeLeft = Math.max(0.2, st.timeLeft - 1.0);   // rc4 −1.5초 → −1.0초
+        st.speed = Math.max(baseNow * 0.68, st.speed * 0.78);   // rc4 ×0.62 → ×0.78
+        st.driftT = 0; st.driftCool = 0.5;
+        st.wallGrace = D.grace;
+        st.wallCount++;
+        banner('⚠️ 가드레일 충돌! −1초', 'warn', 0.9);
+        if (st.hearts <= 0) gameOver('가드레일 충돌이 너무 많았습니다');
       }
 
       /* ── 입력 ─────────────────────────────────── */
@@ -1978,6 +2079,19 @@
       canvas.addEventListener('pointerup', endDrag, { signal: ac.signal });
       canvas.addEventListener('pointercancel', endDrag, { signal: ac.signal });
       retryBtn.addEventListener('click', function () { restart(); retryBtn.blur(); }, { signal: ac.signal });
+      // rc5: 난이도 버튼 — 누르면 그 난이도로 스테이지 1부터 새로 출발 (선택은 저장)
+      diffBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          var kd = b.getAttribute('data-diff');
+          if (!RC_DIFFS[kd] || kd === diffKey) { b.blur(); return; }
+          diffKey = kd;
+          try { Arcade.storage.set(DIFF_KEY, kd); } catch (e) {}
+          refreshDiffBtns();
+          restart();
+          b.blur();
+        }, { signal: ac.signal });
+      });
+      refreshDiffBtns();
 
       /* ── 업데이트 ─────────────────────────────── */
       function update(dt) {
@@ -1989,15 +2103,17 @@
         // 조향
         var steerIn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
         st.steer = K.lerp(st.steer, steerIn, 1 - Math.pow(0.0005, dt));
-        var lateral = 9.5 * (st.speed / 42);
-        // 원심력: 좌회전(k>0)이면 바깥(오른쪽, +carX)으로 밀린다
-        var cent = k * st.speed * st.speed * 0.052;
-        var base = 40 + st.stage * 3.2;
+        var D = RC_DIFFS[st.diff] || RC_DIFFS.easy;
+        var rsNow = trk.rs || 1;
+        var lateral = 9.5 * (ROAD_W / 14) * (st.speed / 42);   // rc5: 넓어진 5차선에 맞춰 횡이동 거리도 비례
+        // 원심력: 좌회전(k>0)이면 바깥(오른쪽, +carX)으로 밀린다 (rc5: 기본 계수↓ + 난이도 배율)
+        var cent = k * st.speed * st.speed * CENT_BASE * D.centMul;
+        var base = (40 + st.stage * 3.2) * RC_SPD * D.spdMul;
         var speedRatio = st.speed / base;
 
         // 드리프트: 급커브·헤어핀에서 속도를 유지한 채 코너 안쪽으로 꺾으면 슬라이드
         var cornerSteer = k > 0 ? -1 : 1;
-        var inCorner = Math.abs(k) > 0.024 && speedRatio > 0.68;
+        var inCorner = Math.abs(k) > (0.018 / rsNow) && speedRatio > 0.66;
         var steeringIn = inCorner && (st.steer * cornerSteer > 0.3);
         if (st.driftCool > 0) st.driftCool -= dt;
         var drifting = steeringIn && st.driftCool <= 0;
@@ -2056,7 +2172,7 @@
         else if (st.boosting) st.targetSpeed = base * 1.55;
         else if (st.turboT > 0) st.targetSpeed = base * 1.34;
         else st.targetSpeed = base;
-        st.speed = K.lerp(st.speed, st.targetSpeed, 1 - Math.pow(0.08, dt));
+        st.speed = K.lerp(st.speed, st.targetSpeed, 1 - Math.pow(0.045, dt));   // rc5: 가속 응답 0.08 → 0.045 (더 빠릿하게)
         if (drifting) st.speed = Math.max(base * 0.7, st.speed - 4.5 * dt);
         if (st.turboT > 0) st.turboT -= dt;
 
@@ -2073,24 +2189,25 @@
         st.dist = Math.min(st.goal, st.s * 0.6);
         st.carX += vx * dt;
         var lim = ROAD_W / 2 - 1.25;
-        var atWall = 0;
-        if (st.carX > lim) { st.carX = lim; if (vx > 0.6) atWall = 1; }
-        else if (st.carX < -lim) { st.carX = -lim; if (vx < -0.6) atWall = -1; }
+        var atWall = 0, pushV = 0;
+        if (st.carX > lim) { st.carX = lim; if (vx > 0.6) { atWall = 1; pushV = vx; } }
+        else if (st.carX < -lim) { st.carX = -lim; if (vx < -0.6) { atWall = -1; pushV = -vx; } }
         if (atWall) {
-          st.speed = Math.max(base * 0.5, st.speed - 22 * dt);
+          // rc5: 벽에 쓸릴 때 감속·하트 피해 완화 (rc4 −22/초·바닥 0.5 → −11/초·바닥 0.66)
+          st.speed = Math.max(base * 0.66, st.speed - 11 * dt);
           st.wallSparkT -= dt;
           if (st.wallSparkT <= 0) {
             st.wallSparkT = 0.03;
             var wxs = f.x + f.rx * (st.carX + atWall * 1.05), wzs = f.z + f.rz * (st.carX + atWall * 1.05);
             fx.burst(wxs, f.y + 0.45, wzs, Math.random() < 0.5 ? 0xffd21f : 0xff8a3d, 2, 5, { gravity: 8, min: 0.1, max: 0.24, life: 0.35, spreadZ: 0.8 });
           }
-          wallHit(atWall);
+          wallHit(atWall, pushV);
           if (st.status === 'over') return;
         }
         st.score = Math.floor(st.dist) * 10 + Math.floor(st.boost) + st.hearts * 50 + (st.stage - 1) * 500 + Math.floor(st.bonus);
 
-        // 연료 · 시간
-        st.fuel = Math.max(0, st.fuel - (st.boosting ? 7.5 : 5.2) * dt);
+        // 연료 · 시간 (rc5: 난이도 fuelMul만큼 연료 소모 완화)
+        st.fuel = Math.max(0, st.fuel - (st.boosting ? 7.5 : 5.2) * D.fuelMul * dt);
         st.timeLeft -= dt;
         if (st.fuel <= 0) {
           st.speed = K.lerp(st.speed, 12, 1 - Math.pow(0.2, dt));
@@ -2098,6 +2215,8 @@
         } else if (st.fuel > 5) st.fuelWarned = false;
         if (st.timeLeft <= 0) { gameOver('제한 시간 초과'); return; }
         if (st.crashCd > 0) st.crashCd -= dt;
+        if (st.wallGrace > 0) st.wallGrace -= dt;
+        if (st.grazeMsgT > 0) st.grazeMsgT -= dt;
 
         // 트래픽 (트랙을 따라 달리는 라이벌)
         for (var i = 0; i < traffic.length; i++) {
@@ -2108,13 +2227,13 @@
             var ns = st.s + rand(150, 250);
             for (var tries = 0; tries < 4; tries++) {
               var nf = trackFrame(trk, ns, TF1);
-              if (Math.abs(nf.k) < 0.03) break;
+              if (Math.abs(nf.k) < 0.03 / rsNow) break;
               ns += 30;
             }
             tc.s = ((ns % L) + L) % L;
             tc.lane = Math.floor(rand(0, LANES));
             tc.x = laneX(tc.lane);
-            tc.speed = rand(16, 28);
+            tc.speed = rand(16, 28) * 1.12 * D.trafficSpd;
             ds = wrapD(tc.s - st.s, L);
           }
           var tf = trackFrame(trk, tc.s, TF1);
@@ -2231,6 +2350,12 @@
         var nfx = ddx / dl, nfz = ddz / dl;
         var roll = clamp(f.k * st.speed * 0.035 + st.driftVis * st.driftSide * 0.055 + st.steer * 0.018, -0.085, 0.085);
         var sr = Math.sin(roll), cr = Math.cos(roll);
+        // rc5: 속도감 — 부스트·미니 터보·고속에서 시야각이 살짝 넒어졌다 돌아온다
+        var fovT = 63 + (st.boosting ? 6 : st.turboT > 0 ? 5 : (st.speed > 52 ? 2.5 : 0));
+        if (Math.abs(camera.fov - fovT) > 0.05) {
+          camera.fov = K.lerp(camera.fov, fovT, 0.12);
+          camera.updateProjectionMatrix();
+        }
         camera.position.set(camX, camY, camZ);
         camera.up.set(-nfz * sr, cr, nfx * sr);
         camera.lookAt(lookX, lookY, lookZ);
@@ -2263,15 +2388,16 @@
         return null;
       }
       var turnInfoCache = {};
-      function turnDisplay(kind, flips, maxK) {
-        var key = kind + '|' + (flips >= 2 ? 1 : 0) + '|' + (maxK > 0.019 ? 1 : 0);
+      function turnDisplay(kind, flips, maxK, rs) {
+        var ksc = maxK * (rs || 1);
+        var key = kind + '|' + (flips >= 2 ? 1 : 0) + '|' + (ksc > 0.018 ? 1 : 0);
         if (turnInfoCache[key]) return turnInfoCache[key];
         var ico, lbl;
         if (kind === 'hairpinL') { ico = '↺'; lbl = '좌 U-TURN'; }
         else if (kind === 'hairpinR') { ico = '↻'; lbl = '우 U-TURN'; }
         else if (kind === 'cornerL') { ico = '◀'; lbl = '급좌커브'; }
         else if (kind === 'cornerR') { ico = '▶'; lbl = '급우커브'; }
-        else { ico = 'S'; lbl = (flips >= 2 && maxK > 0.019) ? '시케인' : 'S자 커브'; }
+        else { ico = 'S'; lbl = (flips >= 2 && ksc > 0.018) ? '시케인' : 'S자 커브'; }
         turnInfoCache[key] = { ico: ico, lbl: lbl };
         return turnInfoCache[key];
       }
@@ -2295,7 +2421,7 @@
         var ci = cornerInfo();
         if (ci) {
           var c2 = ci.c;
-          var td = turnDisplay(c2.kind, c2.flips, c2.maxK);
+          var td = turnDisplay(c2.kind, c2.flips, c2.maxK, track.rs);
           var dM = Math.round(ci.dist * 0.6);
           var distTxt = ci.inside ? '지금!' : dM + 'm';
           var hot = ci.inside || dM <= 55;
@@ -2345,7 +2471,7 @@
         updateHud();
         if (ts - mmLast > 66) { mmLast = ts; drawMinimap(); }
         /* BGM: 게임오버가 아니면 연주 유지 · 부스터/고속 주행 시 에너지 상승 */
-        var baseSpd = 40 + state.stage * 3.2;
+        var baseSpd = (40 + state.stage * 3.2) * RC_SPD * ((RC_DIFFS[state.diff] || RC_DIFFS.easy).spdMul);
         RCBGM.update(state.status !== 'over', state.boosting ? 1 : clamp((state.speed - baseSpd) / 30, 0, 0.7));
         RCBOOST.setActive(state.status === 'playing' && state.boosting && state.boost > 5);
         rafId = window.requestAnimationFrame(frame);
@@ -2402,6 +2528,14 @@
             signs: track ? (track.signCount || 0) : 0,
             traffic: traffic.length, pickups: pickups.length,
             frames: frameCount, fps: +fpsAcc.toFixed(1),
+            /* 2026-12-27 rc5 추가 진단값 */
+            diff: state.diff, wallPad: state.wallPad, wallGrace: +(state.wallGrace || 0).toFixed(2),
+            wallCount: state.wallCount, crashCount: state.crashCount,
+            lanes: LANES, roadW: ROAD_W,
+            baseSpd: +((40 + state.stage * 3.2) * RC_SPD * ((RC_DIFFS[state.diff] || RC_DIFFS.easy).spdMul)).toFixed(2),
+            centBase: +((RC_DIFFS[state.diff] || RC_DIFFS.easy).centMul * CENT_BASE).toFixed(4),
+            trackRs: track ? +(track.rs || 1).toFixed(2) : 1,
+            diffBtnSel: (function () { var s = null; diffBtns.forEach(function (b) { if (b.classList.contains('sel')) s = b.getAttribute('data-diff'); }); return s; })(),
             bgm: RCBGM.state(), boostSfx: RCBOOST.state(),
             dgsound: (window.DGSound && window.DGSound.getSettings) ? window.DGSound.getSettings() : null
           };
@@ -2434,7 +2568,20 @@
           }
           return out;
         },
-        perf: function () { return { frames: frameCount, t: (window.performance && performance.now) ? performance.now() : Date.now(), fps: +fpsAcc.toFixed(1) }; }
+        perf: function () { return { frames: frameCount, t: (window.performance && performance.now) ? performance.now() : Date.now(), fps: +fpsAcc.toFixed(1) }; },
+        /* rc5 테스트용: 코스 형상 이격·배치 확인 */
+        geom: function () {
+          if (!track) return null;
+          var trk = track, step = 2, best = 1e9, bi = 0, bj = 0;
+          for (var i = 0; i < trk.N; i += step) for (var j = i + 1; j < trk.N; j += step) {
+            var dl = Math.min(j - i, trk.N - (j - i)) * trk.DS; if (dl < 30) continue;
+            var dd = Math.hypot(trk.px[j] - trk.px[i], trk.pz[j] - trk.pz[i]);
+            if (dd < best) { best = dd; bi = i; bj = j; }
+          }
+          var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+          for (var q = 0; q < trk.N; q++) { if (trk.px[q] < minX) minX = trk.px[q]; if (trk.px[q] > maxX) maxX = trk.px[q]; if (trk.pz[q] < minZ) minZ = trk.pz[q]; if (trk.pz[q] > maxZ) maxZ = trk.pz[q]; }
+          return { sep: +best.toFixed(1), sepA: +(bi * trk.DS).toFixed(0), sepB: +(bj * trk.DS).toFixed(0), w: +(maxX - minX).toFixed(0), h: +(maxZ - minZ).toFixed(0), L: +trk.L.toFixed(1), N: trk.N, rs: trk.rs };
+        }
       };
 
       return {
