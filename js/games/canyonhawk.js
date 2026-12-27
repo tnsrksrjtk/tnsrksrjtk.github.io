@@ -20,11 +20,14 @@
      · ENEMY_SCALE : 적 기체 외형·피광 판정 0.80× (더 날렵하게, 회피 여유)
      · EB_SCALE    : 적탄·적 유도미사일 0.78× (선명한 크림슨/마젠타 + 어두운 외곽선 유지)
      · SPAWN_MUL   : 스테이지별 적 수 +25%
+     · STAGE_LEN_MUL : ch11 스테이지 길이·웨이브 +40% (스크롤 거리 연장)
      · BOSS_DYING_MO / BOSS_DYING_SEC : 보스 격파 슬로모션(0.42× · 실제 3.0초)
      ═══════════════════════════════════════════════════════════════ */
   var ENEMY_SCALE = 0.80;
   var EB_SCALE = 0.78;
   var SPAWN_MUL = 1.25;
+  /* ch11: 스테이지 스크롤 거리 +40% 연장에 맞춰 적 수도 같은 배율(+40%) 추가 — 여유 웨이브·경험 밀도 유지 */
+  var STAGE_LEN_MUL = 1.4;
   var BOSS_DYING_MO = 0.42;
   var BOSS_DYING_SEC = 3.0;
 
@@ -290,53 +293,56 @@
           · 마지막 동굴은 보스 아레나 시작(stageLen - 1280) - 150px 이전에 끝난다
           · 길이: 수직 동굴(up/down) ≥ CAVE_RAMP*2+1400(2800px) / 수평(flat) ≥ 1480px
           · up/down 은 world 좌표로 ±0.88H/0.86H 실제 상승·하강 + 세로 카메라 camY
+     ※ 2026-12-27 ch11: 전 스테이지 길이 +40% 연장 (보스 아레나 전 스크롤 거리 (length-1126) 기준 ≈ ×1.40)
+        · 동굴 길이는 종전 그대로 유지하고 시작점만 약 ×1.4 뒤로 이동 → 동굴 앞뒤 개활 협곡 구간이 길어져 추가 웨이브가 들어간다
+        · 불변식(동굴 간 ≥750px · 보스 아레나 150px 전 종료 · 최소 길이)은 sanitizeCaves 가 그대로 강제한다
      ═══════════════════════════════════════════════════════════════ */
   var STAGES = [
-    { n: 1,  biome: 'canyon',  pal: 'canyon:dawn',     variant: '아침 햇살',  title: '붉은 협곡의 경계',   seed: 101, length: 5000, amp: 0.9, scroll: 92, boss: 0,
+    { n: 1,  biome: 'canyon',  pal: 'canyon:dawn',     variant: '아침 햇살',  title: '붉은 협곡의 경계',   seed: 101, length: 6500, amp: 0.9, scroll: 92, boss: 0,
       mix: { turret: 3, tank: 2, truck: 1, drone: 2, mech: 2, hoverbot: 2 }, goal: '국경 초소 격파' ,
-      caves: [[760, 3560, 'down']] },
-    { n: 2,  biome: 'canyon',  pal: 'canyon:noon',     variant: '한낮',      title: '메사 고원 돌파',     seed: 102, length: 5200, amp: 1.0, scroll: 94, boss: 1,
+      caves: [[1060, 3860, 'down']] },
+    { n: 2,  biome: 'canyon',  pal: 'canyon:noon',     variant: '한낮',      title: '메사 고원 돌파',     seed: 102, length: 6800, amp: 1.0, scroll: 94, boss: 1,
       mix: { turret: 3, tank: 2, truck: 2, heli: 1, drone: 2, mech: 2, hoverbot: 2 }, goal: '장갑 호위대 격파' ,
-      caves: [[820, 3620, 'up']] },
-    { n: 3,  biome: 'canyon',  pal: 'canyon:sunset',   variant: '노을',      title: '핏빛 협곡',         seed: 103, length: 5400, amp: 1.15, scroll: 96, boss: 2,
+      caves: [[1150, 3950, 'up']] },
+    { n: 3,  biome: 'canyon',  pal: 'canyon:sunset',   variant: '노을',      title: '핏빛 협곡',         seed: 103, length: 7100, amp: 1.15, scroll: 96, boss: 2,
       mix: { turret: 2, tank: 2, truck: 2, heli: 2, drone: 1, mech: 2, hoverbot: 2 }, goal: '습격 헬기 편대 격파' ,
-      caves: [[880, 3680, 'down']] },
-    { n: 4,  biome: 'canyon',  pal: 'canyon:dusk',     variant: '황혼',      title: '그림자 계곡',       seed: 104, length: 5600, amp: 1.2, scroll: 98, boss: 3,
+      caves: [[1230, 4030, 'down']] },
+    { n: 4,  biome: 'canyon',  pal: 'canyon:dusk',     variant: '황혼',      title: '그림자 계곡',       seed: 104, length: 7400, amp: 1.2, scroll: 98, boss: 3,
       mix: { turret: 3, tank: 1, truck: 2, radar: 1, heli: 1, drone: 2, mech: 2, hoverbot: 2 }, goal: '레이더 기지 무력화' ,
-      caves: [[820, 2300, 'flat']] },
-    { n: 5,  biome: 'canyon',  pal: 'canyon:storm',    variant: '모래폭풍',  title: '모래폭풍의 요새',   seed: 105, length: 5800, amp: 1.1, scroll: 100, boss: 4,
+      caves: [[1150, 2630, 'flat']] },
+    { n: 5,  biome: 'canyon',  pal: 'canyon:storm',    variant: '모래폭풍',  title: '모래폭풍의 요새',   seed: 105, length: 7700, amp: 1.1, scroll: 100, boss: 4,
       mix: { turret: 3, tank: 3, truck: 2, radar: 1, heli: 1, drone: 2, mech: 2, hoverbot: 2, walker: 1 }, goal: '사막 요새 돌파' ,
-      caves: [[820, 3620, 'down']] },
-    { n: 6,  biome: 'alpine',  pal: 'alpine:morning',  variant: '맑은 아침', title: '눈빛 피오르드',     seed: 201, length: 5600, amp: 1.1, scroll: 96, boss: 5,
+      caves: [[1150, 3950, 'down']] },
+    { n: 6,  biome: 'alpine',  pal: 'alpine:morning',  variant: '맑은 아침', title: '눈빛 피오르드',     seed: 201, length: 7400, amp: 1.1, scroll: 96, boss: 5,
       mix: { turret: 2, truck: 2, radar: 1, heli: 2, drone: 3, mech: 2, hoverbot: 3 }, goal: '빙하 감시망 돌파' ,
-      caves: [[780, 3580, 'up']] },
-    { n: 7,  biome: 'alpine',  pal: 'alpine:noon',     variant: '한낮',      title: '에메랄드 빙하',     seed: 202, length: 5800, amp: 1.2, scroll: 98, boss: 6,
+      caves: [[1090, 3890, 'up']] },
+    { n: 7,  biome: 'alpine',  pal: 'alpine:noon',     variant: '한낮',      title: '에메랄드 빙하',     seed: 202, length: 7700, amp: 1.2, scroll: 98, boss: 6,
       mix: { turret: 2, truck: 3, radar: 1, heli: 2, drone: 2, bunker: 1, mech: 2, hoverbot: 2, walker: 1 }, goal: '발사 진지 제거' ,
-      caves: [[860, 2340, 'flat']] },
-    { n: 8,  biome: 'alpine',  pal: 'alpine:sunset',   variant: '노을',      title: '설원의 잔광',       seed: 203, length: 6000, amp: 1.25, scroll: 100, boss: 7,
+      caves: [[1200, 2680, 'flat']] },
+    { n: 8,  biome: 'alpine',  pal: 'alpine:sunset',   variant: '노을',      title: '설원의 잔광',       seed: 203, length: 8000, amp: 1.25, scroll: 100, boss: 7,
       mix: { turret: 2, tank: 2, truck: 2, heli: 3, drone: 2, mech: 2, hoverbot: 2, walker: 1 }, goal: '고산 포격대 격파' ,
-      caves: [[820, 3620, 'down']] },
-    { n: 9,  biome: 'alpine',  pal: 'alpine:aurora',   variant: '극광 황혼', title: '오로라 협곡',       seed: 204, length: 6200, amp: 1.15, scroll: 102, boss: 8,
+      caves: [[1150, 3950, 'down']] },
+    { n: 9,  biome: 'alpine',  pal: 'alpine:aurora',   variant: '극광 황혼', title: '오로라 협곡',       seed: 204, length: 8200, amp: 1.15, scroll: 102, boss: 8,
       mix: { turret: 2, radar: 2, heli: 2, drone: 4, truck: 1, mech: 2, hoverbot: 3 }, goal: '전자전 기지 격파' ,
-      caves: [[760, 3560, 'up']] },
-    { n: 10, biome: 'alpine',  pal: 'alpine:blizzard', variant: '눈보라',    title: '백색 지옥',         seed: 205, length: 6400, amp: 1.3, scroll: 104, boss: 9,
+      caves: [[1060, 3860, 'up']] },
+    { n: 10, biome: 'alpine',  pal: 'alpine:blizzard', variant: '눈보라',    title: '백색 지옥',         seed: 205, length: 8500, amp: 1.3, scroll: 104, boss: 9,
       mix: { turret: 3, tank: 2, bunker: 2, truck: 2, heli: 2, drone: 2, mech: 3, hoverbot: 2, walker: 2 }, goal: '폭풍 속 요새 돌파' ,
-      caves: [[840, 3640, 'down']] },
-    { n: 11, biome: 'volcano', pal: 'volcano:ash',     variant: '재의 안개', title: '재의 해협',         seed: 301, length: 6000, amp: 1.1, scroll: 100, boss: 10,
+      caves: [[1180, 3980, 'down']] },
+    { n: 11, biome: 'volcano', pal: 'volcano:ash',     variant: '재의 안개', title: '재의 해협',         seed: 301, length: 8000, amp: 1.1, scroll: 100, boss: 10,
       mix: { turret: 3, bunker: 2, truck: 2, tank: 2, heli: 1, drone: 2, mech: 2, hoverbot: 2, walker: 1 }, goal: '재의 초소 격파' ,
-      caves: [[800, 2280, 'flat']] },
-    { n: 12, biome: 'volcano', pal: 'volcano:sunset',  variant: '노을',      title: '용암 노을',         seed: 302, length: 6200, amp: 1.2, scroll: 102, boss: 11,
+      caves: [[1120, 2600, 'flat']] },
+    { n: 12, biome: 'volcano', pal: 'volcano:sunset',  variant: '노을',      title: '용암 노을',         seed: 302, length: 8200, amp: 1.2, scroll: 102, boss: 11,
       mix: { turret: 2, bunker: 2, truck: 3, tank: 2, heli: 2, drone: 2, mech: 2, hoverbot: 2, walker: 1 }, goal: '용암 포대 침묵' ,
-      caves: [[820, 3620, 'up']] },
-    { n: 13, biome: 'volcano', pal: 'volcano:storm',   variant: '폭풍',      title: '번개 해협',         seed: 303, length: 6400, amp: 1.25, scroll: 104, boss: 12,
+      caves: [[1150, 3950, 'up']] },
+    { n: 13, biome: 'volcano', pal: 'volcano:storm',   variant: '폭풍',      title: '번개 해협',         seed: 303, length: 8500, amp: 1.25, scroll: 104, boss: 12,
       mix: { turret: 3, tank: 2, truck: 2, radar: 1, heli: 3, drone: 3, mech: 2, hoverbot: 3, walker: 1 }, goal: '폭풍 진지 격파' ,
-      caves: [[780, 3580, 'down']] },
-    { n: 14, biome: 'volcano', pal: 'volcano:midnight',variant: '자정',      title: '흑요석 심연',       seed: 304, length: 6600, amp: 1.3, scroll: 106, boss: 13,
+      caves: [[1090, 3890, 'down']] },
+    { n: 14, biome: 'volcano', pal: 'volcano:midnight',variant: '자정',      title: '흑요석 심연',       seed: 304, length: 8800, amp: 1.3, scroll: 106, boss: 13,
       mix: { turret: 3, bunker: 3, tank: 2, truck: 3, heli: 2, drone: 3, mech: 3, hoverbot: 3, walker: 2 }, goal: '심연 수비대 격파' ,
-      caves: [[820, 3620, 'up']] },
-    { n: 15, biome: 'volcano', pal: 'volcano:final',   variant: '최후의 불꽃', title: '최후의 항공요새', seed: 305, length: 7000, amp: 1.35, scroll: 108, boss: 14,
+      caves: [[1150, 3950, 'up']] },
+    { n: 15, biome: 'volcano', pal: 'volcano:final',   variant: '최후의 불꽃', title: '최후의 항공요새', seed: 305, length: 9400, amp: 1.35, scroll: 108, boss: 14,
       mix: { turret: 3, bunker: 2, tank: 2, truck: 3, radar: 1, heli: 3, drone: 4, mech: 3, hoverbot: 3, walker: 2 }, goal: '최종 요새 격파' ,
-      caves: [[860, 3660, 'down']] }
+      caves: [[1200, 4000, 'down']] }
   ];
   function stageDef(n) { return STAGES[clamp(n | 0, 1, 15) - 1]; }
   function stagePal(st) { return PALETTES[st.pal]; }
@@ -3715,7 +3721,8 @@
     var caveAdd = 0;
     (st.caves || []).forEach(function (sg) { caveAdd += 2; });          /* 동굴 맞춤 웨이브 = 2마리 */
     var baseN = SPAWN_BASE[clamp(st.n - 1, 0, 14)];
-    var targetPool = Math.max(1, Math.round((baseN + caveAdd) * SPAWN_MUL) - caveAdd);
+    /* ch11: 스테이지 길이 +40% — 적 수도 같은 배율(STAGE_LEN_MUL)로 늘려 추가 웨이브가 더 길어진 협곡을 채운다 */
+    var targetPool = Math.max(1, Math.round((baseN + caveAdd) * SPAWN_MUL * STAGE_LEN_MUL) - caveAdd);
     var scale = targetPool / Math.max(1, mixSum);
     var alloc = keys.map(function (kk) { return Math.floor(mix[kk] * scale); });
     var used = 0; alloc.forEach(function (v) { used += v; });
@@ -3736,7 +3743,8 @@
     var idx = 0;
     /* ch8: 풀이 남지 않도록 idx 가 pool 을 다 쓸 때까지 웨이브 생성 (기존 nW 컷오버로 적이 버려지던 것 수정) */
     for (var w = 0; idx < pool.length; w++) {
-      var size = 1 + Math.floor(rnd() * 2.4);
+      /* ch11: 한 웨이브 1~2마리로 나눠 — 늘어난 적 수(+40%)가 더 잦은 추가 웨이브로 들어오게 한다 */
+      var size = 1 + Math.floor(rnd() * 2.0);
       var group = [];
       for (var g = 0; g < size && idx < pool.length; g++) group.push(pool[idx++]);
       /* 같은 웨이브에 지상+공중 섞기 */
@@ -3815,6 +3823,46 @@
     syncHud(true);
   }
 
+  /* ═══════════════════════════════════════════════════════════════
+     ch11: 적 공기 통로 구속 — 비행 적이 지면·강·동굴 바닥·천장 바위 속으로 파고들지 않는다
+     (5판 하강 램프 앞에서 호버봇이 강/지면 아래로 내려가던 버그 수정)
+     · 바닥 enemyFloorAt(wx): 그 월드 x 에서 '화면에 실제로 보이는' 바닥면 (world y)
+       - 개활 협곡: 지상 지면선 groundY(wx)
+       - down 동굴 진입/출구 페이드 구간(CAVE_BLEND 260px): 구덩이가 드러나는 만큼만 지면→동굴 바닥으로 선형 블렌드
+         (램프가 카메라보다 깊은 쪽이라도 화면에 아직 드러나지 않은 구덩이 속으로 적이 내려가지 않는다)
+       - 그 외 동굴 내부: 동굴 바닥 cg.bot (밀폐 통로·상승 램프·수평 터널 포함)
+     · 천장 enemyCeilAt(wx): ceil 통로 안이면 cg.top(하늘 한계선보다 위로는 못 올라감), 개활이면 하늘 한계선
+     · 구속 규칙: y ≤ 바닥 - r - 12 / ceil 통로 안에서는 y ≥ 천장 + r + 10
+     ═══════════════════════════════════════════════════════════════ */
+  function enemyFloorAt(wx) {
+    var cg = caveGeomAt(wx);
+    if (!cg.on) return groundY(wx);
+    if (cg.kind === 'down' && cg.seg) {
+      var s = cg.seg, gy = groundY(wx);
+      var f = Math.min(clamp((wx - s[0]) / CAVE_BLEND, 0, 1), clamp((s[1] - wx) / CAVE_BLEND, 0, 1));
+      if (f < 1) return lerp(gy, cg.bot, f);
+    }
+    return cg.bot;
+  }
+  function enemyCeilAt(wx) {
+    var cg = caveGeomAt(wx);
+    /* 그 위치의 세계 깊이(shift) 기준 하늘 한계선 — 플레이어의 화면 고정 skyTop 을 그대로 쓰면
+       카메라 깊이와 다른 x(깊은 동굴 속에서 본 바깥 등)에서 천장<바닥 모순이 생긴다 */
+    var skyTop = VIEW.H * CAVE_OPEN_TOP + 26 * VIEW.k + caveShiftAt(wx);
+    if (cg.on && cg.ceil) return Math.max(cg.top, skyTop);
+    return skyTop;
+  }
+  /* 비행 적 1기 — 매 프레임 보이는 공기 통로 안으로 구속 (바닥 -r-12 / 천장 +r+10) */
+  function containAir(e) {
+    var lo = enemyCeilAt(e.wx) + e.r + 10;
+    var hi = enemyFloorAt(e.wx) - e.r - 12;
+    if (hi < lo) { lo = hi = (lo + hi) * 0.5; }
+    if (e.cy < lo) e.cy = lo; else if (e.cy > hi) e.cy = hi;
+  }
+
+  /* ═══════════════════════════════════════════════════════════════
+     적 소환
+     ═══════════════════════════════════════════════════════════════ */
   function spawnGround(type, wx) {
     var def = ENEMY_DEFS[type], df = diff(), st = G.stage;
     var hp = Math.round(def.hp * df.hpMul * (1 + (st.n - 1) * 0.03));
@@ -3823,7 +3871,8 @@
       t: Math.random() * 5, fireT: rand(0.7, 1.9) * df.atkInt, burst: 0, burstT: 0, flash: 0, phase: Math.random() * 6.28,
       add: false, dead: false, deadT: 0, aim: Math.PI, facing: -1, cannonT: rand(1.6, 3.0)
     };
-    e.cy = floorYAt(wx) - def.off * ENEMY_SCALE;
+    /* ch11: 지상 유닛은 보이는 바닥면(enemyFloorAt) 위에 나란히 선다 — 지면·램프 속에 묻히지 않는다 */
+    e.cy = enemyFloorAt(wx) - def.off * ENEMY_SCALE;
     G.enemies.push(e);
     return e;
   }
@@ -3832,20 +3881,13 @@
     var hp = Math.round(def.hp * df.hpMul * (1 + (st.n - 1) * 0.03));
     var H = VIEW.H;
     var e = {
-      id: G.enemySeq++, type: type, air: true, wx: wx, cy: clamp(altY || H * 0.3, H * 0.12, floorYAt(wx) - 120), baseY: 0, r: def.r * ENEMY_SCALE, hp: hp, maxHp: hp, alive: true,
+      id: G.enemySeq++, type: type, air: true, wx: wx, cy: (altY || H * 0.3), baseY: 0, r: def.r * ENEMY_SCALE, hp: hp, maxHp: hp, alive: true,
       t: 0, fireT: rand(0.9, 2.0) * df.atkInt, burst: 0, burstT: 0, flash: 0, phase: Math.random() * 6.28,
       add: !!isAdd, dead: false, deadT: 0, rotor: Math.random() * 6, tilt: 0, gunGlow: 0, spawnX: wx, aim: Math.PI, facing: -1, seed1: Math.random() * 6.28
     };
+    /* ch11: 소환 즉시 보이는 공기 통로 안으로 보정 (지면·강·천장 바위 밖에서 등장) */
+    containAir(e);
     e.baseY = e.cy;
-    /* 동굴 안이면 천장과 바닥 사이로 들어오도록 보정 */
-    var cg = caveGeomAt(wx);
-    if (cg.on && cg.d > 0.25) {
-      var cLo = cg.top + e.r + 26 * VIEW.k;
-      var cHi = cg.bot - e.r - 18 * VIEW.k;
-      if (cHi > cLo) { if (e.cy < cLo) e.cy = cLo; if (e.cy > cHi) e.cy = cHi; }
-      else e.cy = (cg.top + cg.bot) / 2;
-      e.baseY = e.cy;
-    }
     G.enemies.push(e);
     return e;
   }
@@ -3923,8 +3965,10 @@
     if (p.missileCd > 0) p.missileCd -= dt;
     if (G.empT > 0) G.empT -= dt;
 
-    /* 기본 무기(기관포)는 항상 자동 발사 — 바라보는 방향으로 */
-    if (p.fireCd <= 0) shootGun();
+    /* 기본 무기(기관포)는 항상 자동 발사 — 바라보는 방향으로.
+       ch11: 보스 격파 순간(슬로모션 dying)부터 승리 활주(clearPhase)까지는 자동 사격 중지 —
+       승리 세리머니 화면에 시안 탄이 줄줄이 남지 않도록 */
+    if (p.fireCd <= 0 && !victoryCeaseFire()) shootGun();
 
     /* 엔진 연기 미세 효과 */
     p.trailT -= dt;
@@ -3973,9 +4017,15 @@
   }
   function lockReady() { return G.lock.target && G.lock.t >= 0.45; }
 
+  /* ch11: 보스 격파 직후(슬로모션 dying ~ clearPhase 승리 활주)에는 자동 사격·미사일을 멈춘다 */
+  function victoryCeaseFire() {
+    return !!(G.bossDefeated || G.clearPhase || (G.boss && G.boss.state === 'dying'));
+  }
+
   function tryMissile() {
     var p = G.player, f = p.facing || 1;
     if (G.status !== 'playing') return false;
+    if (victoryCeaseFire()) return false;   /* ch11: 보스 격파 후에는 미사일도 나가지 않는다 */
     if (p.missileCd > 0) return false;
     if (G.empT > 0) { sfx('click'); addFloat(p.wx + 20, p.wy - 30, 'EMP!', '#8ad0ff'); return false; }
     if (p.missiles <= 0) { sfx('click'); addFloat(p.wx + 20, p.wy - 30, '미사일 없음', '#ff9a9a'); return false; }
@@ -4039,9 +4089,9 @@
       var def = ENEMY_DEFS[e.type];
       e.t += dt; if (e.flash > 0) e.flash -= dt * 5; if (e.gunGlow > 0) e.gunGlow -= dt * 8;
       var onScreen = e.wx > G.camX - 60 && e.wx < G.camX + W + 60;
-      var cg = caveGeomAt(e.wx);
       if (!e.air) {
-        e.cy = floorYAt(e.wx) - def.off * ENEMY_SCALE;
+        /* ch11: 지상 유닛은 보이는 바닥면(enemyFloorAt) 위에 선다 */
+        e.cy = enemyFloorAt(e.wx) - def.off * ENEMY_SCALE;
         var ax = e.wx + 24, ay = e.cy - 16;
         e.aim = Math.atan2(p.wy - ay, p.wx - ax);
         if (e.type === 'turret' || e.type === 'bunker') {
@@ -4091,7 +4141,7 @@
           /* 보행 메카 로봇: 플레이어 쪽으로 걸어오며 쌍열 숄더 캐논 + 팔 캐논 포격 */
           e.facing = p.wx < e.wx ? -1 : 1;
           e.wx += e.facing * (30 + G.stage.n * 0.7) * dt;
-          e.cy = floorYAt(e.wx) - def.off * ENEMY_SCALE;
+          e.cy = enemyFloorAt(e.wx) - def.off * ENEMY_SCALE;
           ax = e.wx + e.facing * 30; ay = e.cy - 40;
           e.aim = Math.atan2(p.wy - ay, p.wx - ax);
           if (onScreen) {
@@ -4118,7 +4168,7 @@
           /* 4족 시즈 워커: 느리게 진격하며 쌍열 캐논 부채꼴 포격 */
           e.facing = p.wx < e.wx ? -1 : 1;
           e.wx -= (11 + G.stage.n * 0.4) * dt;
-          e.cy = floorYAt(e.wx) - def.off * ENEMY_SCALE;
+          e.cy = enemyFloorAt(e.wx) - def.off * ENEMY_SCALE;
           e.aim = Math.atan2(p.wy - (e.cy - 26), p.wx - e.wx);
           if (onScreen) {
             e.fireT -= dt;
@@ -4137,8 +4187,12 @@
         }
       } else if (e.type === 'drone') {
         e.wx -= (150 + G.stage.n * 3.5) * dt;
-        e.cy = e.baseY + Math.sin(e.t * 3.1 + e.phase) * 34 * VIEW.k;
-        if (cg.on) { var dcl = cg.top + 18, dch = cg.bot - 18; if (dch > dcl) { if (e.cy < dcl) e.cy = dcl; if (e.cy > dch) e.cy = dch; } else e.cy = (cg.top + cg.bot) / 2; }
+        /* ch11: 매 프레임 보이는 공기 통로 안으로 — baseY 도 통로 안으로 보정하고 진폭도 틈에 맞춤 */
+        var dLo = enemyCeilAt(e.wx) + e.r + 10, dHi = enemyFloorAt(e.wx) - e.r - 12;
+        if (dHi < dLo) dLo = dHi = (dLo + dHi) * 0.5;
+        e.baseY = clamp(e.baseY, dLo, dHi);
+        e.cy = e.baseY + Math.sin(e.t * 3.1 + e.phase) * Math.min(34 * VIEW.k, (dHi - dLo) * 0.5);
+        containAir(e);
         e.rotor = (e.rotor || 0) + dt * 30;
         if (onScreen) {
           e.fireT -= dt;
@@ -4148,12 +4202,13 @@
       } else if (e.type === 'heli') {
         var tgtX = G.camX + W * 0.64 + Math.sin(e.t * 0.7 + e.phase) * 130;
         var tgtY = p.wy + Math.sin(e.t * 1.4 + e.phase) * 76 * VIEW.k;
-        var hLo = H * 0.12, hHi = floorYAt(e.wx) - 90 * VIEW.k;
-        if (cg.on) { hLo = cg.top + 52 * VIEW.k; hHi = cg.bot - 46 * VIEW.k; }
-        if (hHi < hLo) hHi = hLo;
+        /* ch11: 목표 고도도 보이는 공기 통로(천장+r+10 ~ 바닥-r-12) 안으로 구속 */
+        var hLo = enemyCeilAt(e.wx) + e.r + 10, hHi = enemyFloorAt(e.wx) - e.r - 12;
+        if (hHi < hLo) hLo = hHi = (hLo + hHi) * 0.5;
         var dxh = tgtX - e.wx, dyh = clamp(tgtY, hLo, hHi) - e.cy;
         e.wx += clamp(dxh * 1.3, -150, 150) * dt;
         e.cy += clamp(dyh * 1.5, -140, 140) * dt;
+        containAir(e);   /* ch11: 이동 후에도 지면·강·바위 밖으로 못 나감 */
         e.tilt = lerp(e.tilt, clamp(dyh * 0.004, -0.22, 0.22), Math.min(1, dt * 5));
         e.rotor += dt * 26;
         if (onScreen) {
@@ -4174,13 +4229,14 @@
         var side = e.spawnX >= p.wx ? 1 : -1;
         var tgtX2 = p.wx + side * 250 + Math.sin(e.t * 0.9 + e.phase) * 70;
         var tgtY2 = p.wy + Math.sin(e.t * 1.6 + e.phase) * 46 * VIEW.k - 14;
-        var bLo = H * 0.10, bHi = floorYAt(e.wx) - 70 * VIEW.k;
-        if (cg.on) { bLo = cg.top + 40 * VIEW.k; bHi = cg.bot - 40 * VIEW.k; }
-        if (bHi < bLo) bHi = bLo;
+        /* ch11: 목표 고도도 보이는 공기 통로 안으로 구속 — 하강 램프 앞에서 강/지면 아래로 내려가지 않는다 */
+        var bLo = enemyCeilAt(e.wx) + e.r + 10, bHi = enemyFloorAt(e.wx) - e.r - 12;
+        if (bHi < bLo) bLo = bHi = (bLo + bHi) * 0.5;
         var dxb = tgtX2 - e.wx, dyb = clamp(tgtY2, bLo, bHi) - e.cy;
         e.wx += clamp(dxb * 1.7, -210, 210) * dt;
         e.cy += clamp(dyb * 2.3, -200, 200) * dt;
         e.wx = clamp(e.wx, 40, maxWx());
+        containAir(e);   /* ch11: 이동 후에도 지면·강·바위 밖으로 못 나감 */
         e.rotor = (e.rotor || 0) + dt * 26;
         if (onScreen) {
           e.fireT -= dt;
@@ -4650,6 +4706,17 @@
     G.kills++;
     /* 승리의 활주로: 남은 적탄·기뢰 제거, 남은 적 정리 */
     G.ebullets.length = 0; G.mines.length = 0;
+    /* ch11: 남아 있던 플레이어 탄·미사일도 즉시 깨끗이 정리 (승리 활주 중 멈춘 청록 탄·잔상이 화면에 남지 않게) */
+    for (var bci = 0; bci < G.bullets.length; bci++) {
+      var pbC = G.bullets[bci];
+      addPart({ k: 'spark', x: pbC.x, y: pbC.y, vx: rand(-70, 70), vy: rand(-70, 70), life: 0.18, max: 0.18, size: 2.2, col: '#8ff6ff' });
+    }
+    G.bullets.length = 0;
+    for (var mci = 0; mci < G.missiles.length; mci++) {
+      var pmC = G.missiles[mci];
+      addPart({ k: 'fire', x: pmC.x, y: pmC.y, vx: 0, vy: 0, life: 0.2, max: 0.2, size: 10, col: '#4fd8ff' });
+    }
+    G.missiles.length = 0;
     for (var i = 0; i < G.enemies.length; i++) { var e = G.enemies[i]; if (e.alive) boom(e.wx, e.cy, 40); }
     G.enemies.length = 0;
     /* 스테이지 클리어 세리머니 진입 — 결과 창은 비행기가 화면 밖으로 나간 뒤에 */
@@ -5172,7 +5239,7 @@
       var sx = e.wx - cx;
       if (sx < -170 || sx > W + 170) continue;
       var edef = ENEMY_DEFS[e.type] || {};
-      var egy = floorYAt(e.wx);
+      var egy = enemyFloorAt(e.wx);   /* ch11: 그리기 바닥도 보이는 바닥면과 일치 — 지면·램프 속에 묻히지 않는다 */
       if (!e.air) {
         drawGroundUnit(ctx, e.type, sx, egy, 1.08 * ENEMY_SCALE, e.aim, e.t, e.flash > 0 ? e.flash : 0, false, e.facing || 1);
       } else if (e.type === 'drone') {
@@ -5257,7 +5324,7 @@
     for (i = 0; i < G.bullets.length; i++) {
       var pb0 = G.bullets[i], bx0 = pb0.x - cx;
       if (bx0 < -60 || bx0 > W + 60) continue;
-      if (pb0.kind === 'plasma') { glow(ctx, bx0, pb0.y, 38, '#0099ff', 0.60); glow(ctx, bx0, pb0.y, 20, '#7ff4ff', 0.62); }
+      if (pb0.kind === 'plasma') { glow(ctx, bx0, pb0.y, 21, '#00c8ff', 0.34); }   /* ch11: 38→21, 후광 최소화 — 뭉개진 잔상 제거 */
       else { var ga0 = Math.atan2(pb0.vy, pb0.vx); glow(ctx, bx0 - Math.cos(ga0) * 10, pb0.y - Math.sin(ga0) * 10, 17, '#00b4ff', 0.50); }
     }
     for (i = 0; i < G.missiles.length; i++) {
@@ -5274,18 +5341,19 @@
       if (bx2 < -60 || bx2 > W + 60) continue;
       var gang = Math.atan2(pb.vy, pb.vx);
       if (pb.kind === 'plasma') {
-        /* 파워(플라즈마) 탄: 전기 시안 불꽃 구체 + 꼬리 */
+        /* ch11: 파워(플라즈마) 탄 — 번진 후광·긴 페이드 꼬리(잔상)를 없애고 또렷한 시안 구체 + #071120 외곽선만.
+           노을·흰 구름·어두운 동굴 어디서나 선명하게 읽힌다. */
         ctx.save(); ctx.translate(bx2, pb.y); ctx.rotate(gang);
-        var ptl = ctx.createLinearGradient(-40, 0, -6, 0);
-        ptl.addColorStop(0, 'rgba(0,153,255,0)'); ptl.addColorStop(0.55, '#0099FF'); ptl.addColorStop(1, '#00E5FF');
-        ctx.fillStyle = ptl;
-        ctx.beginPath(); ctx.moveTo(-42, 0); ctx.lineTo(-10, -9); ctx.lineTo(-10, 9); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#0099FF'; ctx.strokeStyle = P_OUT; ctx.lineWidth = 2.8;
-        ctx.beginPath(); ctx.arc(0, 0, 15, 0, TAU); ctx.fill(); ctx.stroke();
-        var pcore = ctx.createRadialGradient(-3.5, -4, 1, 0, 0, 12);
-        pcore.addColorStop(0, '#F2FFFF'); pcore.addColorStop(0.45, '#00E5FF'); pcore.addColorStop(1, '#0072D6');
-        ctx.fillStyle = pcore; ctx.beginPath(); ctx.arc(0, 0, 10.4, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#E0FFFF'; ctx.beginPath(); ctx.arc(-2.5, -2.8, 3.6, 0, TAU); ctx.fill();
+        /* 짧고 또렷한 꼬리 핀 (외곽선 있는 16px 꼬리 — 긴 잔상 아님) */
+        ctx.fillStyle = '#00BFFA'; ctx.strokeStyle = P_OUT; ctx.lineJoin = 'round';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(-27, 0); ctx.lineTo(-9, -7.5); ctx.lineTo(-9, 7.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+        /* 본체 — 선명한 시안(#00E5FF) + 칠흑 남색 외곽선(#071120) */
+        ctx.fillStyle = '#00E5FF'; ctx.strokeStyle = P_OUT; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 14, 0, TAU); ctx.fill(); ctx.stroke();
+        /* 또렷한 밝은 코어 + 하이라이트 (그라데이션 없이 깔끔한 2단계) */
+        ctx.fillStyle = '#8FF6FF'; ctx.beginPath(); ctx.arc(0, 0, 8.2, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#F2FFFF'; ctx.beginPath(); ctx.arc(-2.6, -3, 3.4, 0, TAU); ctx.fill();
         ctx.restore();
       } else {
         /* 기관포(단발 vulcan · 3점사 triple): 굵은 전기 시안 알약 + 칠흑 남색 외곽선 */
@@ -6208,7 +6276,7 @@
           bulletList: G.bullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), kind: b.kind }; }),
           missileList: G.missiles.map(function (m) { return { x: Math.round(m.x), y: Math.round(m.y) }; }),
           cpList: G.clearPhase ? { t: +G.clearPhase.t.toFixed(2), phase: G.clearPhase.phase, spd: +(G.clearPhase.exitSpd || 0).toFixed(1), done: !!G.clearPhase.done, wx: Math.round(G.player ? G.player.wx : 0), camX: Math.round(G.camX), W: W, exitX: Math.round(G.camX + W + 100) } : null,
-          enemyList: G.enemies.map(function (e) { return { type: e.type, x: Math.round(e.wx), y: Math.round(e.cy), air: e.air, alive: e.alive, r: +e.r.toFixed(1) }; }),
+          enemyList: G.enemies.map(function (e) { var dfn = ENEMY_DEFS[e.type] || {}; return { type: e.type, x: Math.round(e.wx), y: Math.round(e.cy), air: e.air, alive: e.alive, r: +e.r.toFixed(1), off: dfn.off || 0, floorY: Math.round(enemyFloorAt(e.wx)), ceilY: Math.round(enemyCeilAt(e.wx)) }; }),
           spawnDebug: G.debugSpawn
         };
       },
@@ -6299,6 +6367,11 @@
           screenTop: Math.round(g.top + (G.camY || 0)), screenBot: Math.round(g.bot + (G.camY || 0)) }; },
       caveSigns: function () { return caveSignsOf(G.stage && G.stage.caves).map(function (o) { return { seg: o.seg, kind: o.kind, guideX: o.guideX, ramp: o.ramp, entryX: o.entryX, exitX: o.exitX, entryLabel: o.entryLabel, exitLabel: o.exitLabel, guideLabel: o.guideLabel, lift: Math.round(o.lift), hb: Math.round(hudBottomY()) }; }); },
       caveShiftAt: function (wx) { return Math.round(caveShiftAt(wx == null ? (G.player ? G.player.wx : G.camX) : wx)); },
+      /* ch11: 비행 적 공기 통로 경계(월드 y·화면 y) — 검증용 */
+      airBounds: function (wx) {
+        var f = enemyFloorAt(wx), c = enemyCeilAt(wx), cy = G.camY || 0;
+        return { wx: Math.round(wx), floor: Math.round(f), ceil: Math.round(c), floorScr: Math.round(f + cy), ceilScr: Math.round(c + cy) };
+      },
       killBoss: function () { if (G.boss) { hitBoss(G.boss, 9999999, G.boss.x, G.boss.y, false); return true; } return false; },
       setAutoFire: function () { G.autoFire = true; G.save.autoFire = true; return true; },
       freeze: function (on) { G.debugFreeze = on !== false; return G.debugFreeze; },
