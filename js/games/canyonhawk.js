@@ -30,6 +30,8 @@
   var STAGE_LEN_MUL = 1.4;
   var BOSS_DYING_MO = 0.42;
   var BOSS_DYING_SEC = 3.0;
+  /* ch12: 전 15종 외계 전함 보스 외형·피격 판정 0.72× (28% 축소 — 너무 커서 피하기 힘들다는 피드백, 회피 공간 확보) */
+  var BOSS_SIZE_MUL = 0.72;
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -1441,7 +1443,8 @@
   };
   function bossArtScale(kind, def) {
     /* ch7: 외계 전함 실루엣 — 종류별 로컬 도면 크기에 난이도·스테이지 scale 만 곱한다 */
-    return def.scale * 1.06;
+    /* ch12: 보스 외형 0.72× 축소 (히트박스도 같은 BOSS_SIZE_MUL 적용) */
+    return def.scale * 1.06 * BOSS_SIZE_MUL;
   }
 
   /* ── ch7 외계 드레드노트 전함 공용 헬퍼 ── */
@@ -4370,7 +4373,7 @@
       x: G.camX + W + 300, y: H * 0.44, homeX: G.camX + W * (def.kind === 'fortress' ? 0.66 : 0.70), homeY: H * 0.44,
       hp: hp, maxHp: hp, shield: shMax, shieldMax: shMax, shieldRegenT: 0,
       phase: 1, t: 0, state: 'enter', hitFlash: 0, rotor: 0, gunGlow: 0,
-      hitRx: hr[0] * sc, hitRy: hr[1] * sc,
+      hitRx: hr[0] * sc * BOSS_SIZE_MUL, hitRy: hr[1] * sc * BOSS_SIZE_MUL,
       next: [], burst: null, mqueue: null, bqueue: null, laser: null, emp: null, spiral: null, spiralDir: 1,
       charge: null, deadT: 0, dyingT: 0, boomT: 0, phaseShown: false,
       enraged: false, escortT: 2.2, fanT: 2.8, smokeT: 0, corePulse: 0
@@ -6244,10 +6247,10 @@
           enemies: G.enemies.length, ebullets: G.ebullets.length, bullets: G.bullets.length, missilesFlying: G.missiles.length,
           pickups: G.pickups.length, mines: G.mines.length, empT: +G.empT.toFixed(2),
           lock: G.lock.target ? { t: +G.lock.t.toFixed(2), ready: G.lock.t >= 0.45, boss: G.lock.target === b } : null,
-          boss: b ? { name: b.name, kind: b.kind, hp: Math.round(b.hp), maxHp: b.maxHp, shield: Math.round(b.shield), shieldMax: b.shieldMax, phase: b.phase, state: b.state, dyingT: b.dyingT == null ? null : +b.dyingT.toFixed(2), chain: b.chain || 0, x: Math.round(b.x), y: Math.round(b.y), hitFlash: +(b.hitFlash || 0).toFixed(2), laser: b.laser ? b.laser.phase : null, laserN: b.laser && b.laser.ys ? b.laser.ys.length : 0, laserYs: b.laser && b.laser.ys ? b.laser.ys.map(function (v) { return Math.round(v); }) : [], enraged: !!b.enraged, escortT: +(b.escortT || 0).toFixed(1), patterns: b.def.patterns.map(function (x) { return x.t; }) } : null,
+          boss: b ? { name: b.name, kind: b.kind, hp: Math.round(b.hp), maxHp: b.maxHp, shield: Math.round(b.shield), shieldMax: b.shieldMax, phase: b.phase, state: b.state, dyingT: b.dyingT == null ? null : +b.dyingT.toFixed(2), chain: b.chain || 0, x: Math.round(b.x), y: Math.round(b.y), hitRx: +b.hitRx.toFixed(1), hitRy: +b.hitRy.toFixed(1), artScale: +bossArtScale(b.kind, b.def).toFixed(3), sizeMul: BOSS_SIZE_MUL, hitFlash: +(b.hitFlash || 0).toFixed(2), laser: b.laser ? b.laser.phase : null, laserN: b.laser && b.laser.ys ? b.laser.ys.length : 0, laserYs: b.laser && b.laser.ys ? b.laser.ys.map(function (v) { return Math.round(v); }) : [], enraged: !!b.enraged, escortT: +(b.escortT || 0).toFixed(1), patterns: b.def.patterns.map(function (x) { return x.t; }) } : null,
           flashA: +G.flashA.toFixed(2), hurtFlash: +G.hurtFlash.toFixed(2),
           slowT: +(G.slowT || 0).toFixed(2), slowScale: G.slowScale || 1,
-          tuning: { enemyScale: ENEMY_SCALE, ebScale: EB_SCALE, spawnMul: SPAWN_MUL, bossMo: BOSS_DYING_MO, bossDyingSec: BOSS_DYING_SEC, flatCeil: CAVE_FLAT_CEIL },
+          tuning: { enemyScale: ENEMY_SCALE, ebScale: EB_SCALE, spawnMul: SPAWN_MUL, bossMo: BOSS_DYING_MO, bossDyingSec: BOSS_DYING_SEC, bossSizeMul: BOSS_SIZE_MUL, flatCeil: CAVE_FLAT_CEIL },
           bossActive: G.bossActive, bossDefeated: G.bossDefeated, bossWarn: +G.bossWarn.toFixed(2),
           time: +G.time.toFixed(2), result: G.result, resultShown: G.resultShown,
           viewH: VIEW.H, viewK: +VIEW.k.toFixed(3),
