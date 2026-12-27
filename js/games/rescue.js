@@ -1,4 +1,9 @@
-/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-26 pr9 4종 재미·2026-12-26 pr10 고디테일 로얄풍 비주얼 리뉴얼)
+/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-26 pr9 4종 재미·2026-12-26 pr10 고디테일 로얄풍 비주얼 리뉴얼·2026-12-27 pr11 한 스테이지 = 위협 하나)
+   [pr11] '벽이든 슬라임이든 뱀이든 한 개만 오게' — 스테이지마다 위협을 딱 하나만 그린다.
+          foe: 'snake' = 터널에서 수문·공주 방 쪽으로 기어 내려오는 거대 뱀 하나(위협 게이지 = 기어 내려온 길이),
+               'wall'  = 오른쪽에서 밀려오는 강철 가시 피스톤 벽 하나(뱀·돌연체 없음),
+               'boss'  = 수로 굴에 도사리는 미니 보스 하나(3·6·9·10단계, 뱀·가시 벽 없음).
+          나머지 위협은 스테이지 캔버스에서 아예 그리지 않는다. 게임 규칙·밸런스(위협 속도·콤보 역전·보스 공격)는 pr10 그대로.
    [pr10] 고디테일 3D 음영 비주얼 전면 리뉴얼 — 황금 벽돌 성벽, 비늘 갑옷 뱀(용)이 감긴 S자 자갈 수로,
           컷아웃 공주 방 + 위협(%)만큼 밀려오는 강철 가시 피스톤 벽, 광택 세라믹 타일(왕관·루비·사파이어·클로버·자수정 별),
           자갈 스프라이트 8종, 금장 액자·아치 탈출문·횃불 화로. 모든 그림은 오프스크린 캔버스에 1회 캐시해 60fps 유지.
@@ -136,47 +141,61 @@
      timeLimit: 모래시계 스테이지(5)는 남은 시간 자체가 제한 시간
      obst(pr9 방해 블록): ice(1겹 얼음) / ice2(2겹 얼음) / lock(자물쇠) / stone(돌) — 1단계 온보딩은 얼음 2칸만
      boss(pr9 미니 보스전): 3·6·9·10단계 — name·hp·atkEvery(초)·pattern(ice|lockstone|mixed|dragon)·kind(초상화) */
+  /* pr11: 스테이지마다 위협은 딱 하나만 온다 — foe: 'snake'(뱀) | 'wall'(강철 가시 벽) | 'boss'(미니 보스).
+     뱀 = 터널에서 수문·공주 방 쪽으로 기어 내려오는 거대 뱀 하나, 벽 = 오른쪽에서 밀려오는 강철 가시 벽 하나,
+     보스 = 수로 굴에 도사리는 미니 보스 하나(3·6·9·10단계). 나머지 위협은 그리지 않는다.
+     (chaser 는 호환용으로 foe 와 같은 값을 둔다 · gulp = 게이지 100% 경보 문구 · caught = 실패 문구) */
   var STAGES = [
-    { name: '슬라임의 수로', hint: '거대 슬라임을 피해 탈출!', chaser: 'slime', chaserName: '거대 슬라임',
+    { name: '뱀의 수로', hint: '거대 뱀을 피해 탈출하라!', foe: 'snake', chaser: 'snake', chaserName: '거대 뱀',
+      gulp: '으악! 거대 뱀이 다 왔다!', caught: '거대 뱀에게 공주가 잡혔어요!',
       track: [[56, 130], [326, 132]],
       cols: 7, rows: 7, cell: 43, colors: 5, moves: 11, timeToReach: 72, seed: 1101,
       obst: { ice: 2, ice2: 0, lock: 0, stone: 0 } },
-    { name: '바위의 수로', hint: '데굴데굴 바위를 피해 탈출!', chaser: 'boulder', chaserName: '거대 바위',
+    { name: '가시 벽의 방', hint: '강철 가시 벽을 피해 탈출하라!', foe: 'wall', chaser: 'wall', chaserName: '강철 가시 벽',
+      gulp: '으악! 강철 가시 벽이 다 밀려왔다!', caught: '강철 가시 벽에 공주가 깔렸어요!',
       track: [[56, 129], [140, 131], [230, 128], [326, 132]],
       cols: 8, rows: 8, cell: 38, colors: 5, moves: 12, timeToReach: 82, seed: 1202,
       obst: { ice: 3, ice2: 1, lock: 2, stone: 0 } },
-    { name: '파도의 수로', hint: '얼음 슬라임 보스를 물리쳐라!', chaser: 'wave', chaserName: '푸른 파도',
+    { name: '얼음 슬라임의 방', hint: '얼음 슬라임 보스를 물리쳐라!', foe: 'boss', chaser: 'boss', chaserName: '얼음 슬라임',
+      gulp: '으악! 얼음 슬라임이 다 왔다!', caught: '얼음 슬라임에게 공주가 잡혔어요!',
       track: [[56, 131], [130, 128], [210, 132], [290, 129], [326, 132]],
       cols: 8, rows: 8, cell: 38, colors: 5, moves: 13, timeToReach: 88, seed: 1303,
       obst: { ice: 1, ice2: 4, lock: 1, stone: 0 },
       boss: { name: '얼음 슬라임', kind: 'ice', hp: 44, atkEvery: 10, pattern: 'ice' } },
-    { name: '유령의 수로', hint: '꼬마 유령 떼를 피해 탈출!', chaser: 'ghosts', chaserName: '꼬마 유령 떼',
+    { name: '뱀의 회랑', hint: '거대 뱀을 피해 탈출하라!', foe: 'snake', chaser: 'snake', chaserName: '거대 뱀',
+      gulp: '으악! 거대 뱀이 다 왔다!', caught: '거대 뱀에게 공주가 잡혔어요!',
       track: [[56, 129], [150, 131], [250, 129], [326, 132]],
       cols: 8, rows: 8, cell: 38, colors: 5, moves: 12, timeToReach: 84, seed: 1404,
       obst: { ice: 4, ice2: 1, lock: 3, stone: 2 } },
-    { name: '모래시계의 수로', hint: '꼬마 용을 피해 탈출!', chaser: 'dragon', chaserName: '심술쟁이 꼬마 용',
+    { name: '모래시계의 방', hint: '가시 벽을 피해 제한 시간 안에 탈출하라!', foe: 'wall', chaser: 'wall', chaserName: '강철 가시 벽',
+      gulp: '으악! 강철 가시 벽이 다 밀려왔다!', caught: '강철 가시 벽에 공주가 깔렸어요!',
       track: [[56, 130], [140, 128], [230, 132], [310, 129], [326, 132]],
       cols: 8, rows: 8, cell: 38, colors: 5, moves: 0, timeLimit: 74, seed: 1505,
       obst: { ice: 3, ice2: 1, lock: 2, stone: 2 } },
-    { name: '벌떼의 수로', hint: '철갑 고블린 보스를 물리쳐라!', chaser: 'bees', chaserName: '꿀벌 떼',
+    { name: '철갑 고블린의 방', hint: '철갑 고블린 보스를 물리쳐라!', foe: 'boss', chaser: 'boss', chaserName: '철갑 고블린',
+      gulp: '으악! 철갑 고블린이 다 왔다!', caught: '철갑 고블린에게 공주가 잡혔어요!',
       track: [[56, 129], [140, 131], [230, 128], [300, 131], [326, 132]],
       cols: 8, rows: 8, cell: 38, colors: 5, moves: 14, timeToReach: 86, seed: 1606,
       obst: { ice: 2, ice2: 1, lock: 4, stone: 3 },
       boss: { name: '철갑 고블린', kind: 'goblin', hp: 48, atkEvery: 9.5, pattern: 'lockstone' } },
-    { name: '눈덩이의 성탑', hint: '거대 눈덩이를 피해 탈출!', chaser: 'snowball', chaserName: '거대 눈덩이',
+    { name: '뱀의 성탑', hint: '거대 뱀을 피해 탈출하라!', foe: 'snake', chaser: 'snake', chaserName: '거대 뱀',
+      gulp: '으악! 거대 뱀이 다 왔다!', caught: '거대 뱀에게 공주가 잡혔어요!',
       track: [[56, 131], [140, 128], [240, 132], [326, 132]],
       cols: 9, rows: 8, cell: 38, colors: 5, moves: 14, timeToReach: 88, seed: 1707,
       obst: { ice: 4, ice2: 2, lock: 4, stone: 3 } },
-    { name: '모래 폭풍의 수로', hint: '모래 폭풍을 피해 탈출!', chaser: 'sandstorm', chaserName: '모래 폭풍',
+    { name: '가시 벽의 성탑', hint: '강철 가시 벽을 피해 탈출하라!', foe: 'wall', chaser: 'wall', chaserName: '강철 가시 벽',
+      gulp: '으악! 강철 가시 벽이 다 밀려왔다!', caught: '강철 가시 벽에 공주가 깔렸어요!',
       track: [[56, 129], [150, 131], [260, 128], [326, 132]],
       cols: 9, rows: 9, cell: 34, colors: 5, moves: 18, timeToReach: 106, seed: 1808,
       obst: { ice: 4, ice2: 2, lock: 5, stone: 4 } },
-    { name: '톱니바퀴의 수로', hint: '어둠 기사 보스를 물리쳐라!', chaser: 'gearcart', chaserName: '톱니바퀴 수레',
+    { name: '어둠 기사의 방', hint: '어둠 기사 보스를 물리쳐라!', foe: 'boss', chaser: 'boss', chaserName: '어둠 기사',
+      gulp: '으악! 어둠 기사가 다 왔다!', caught: '어둠 기사에게 공주가 잡혔어요!',
       track: [[56, 131], [130, 128], [220, 132], [300, 129], [326, 132]],
       cols: 9, rows: 8, cell: 38, colors: 5, moves: 15, timeToReach: 84, seed: 1909,
       obst: { ice: 3, ice2: 1, lock: 5, stone: 4 },
       boss: { name: '어둠 기사', kind: 'knight', hp: 52, atkEvery: 9, pattern: 'mixed' } },
-    { name: '마왕의 수로', hint: '드래곤 마왕을 물리쳐라!', chaser: 'combo', chaserName: '슬라임 파도',
+    { name: '마왕의 방', hint: '드래곤 마왕을 물리쳐라!', foe: 'boss', chaser: 'boss', chaserName: '드래곤 마왕',
+      gulp: '으악! 드래곤 마왕이 다 왔다!', caught: '드래곤 마왕에게 공주가 잡혔어요!',
       track: [[56, 129], [140, 131], [230, 128], [320, 130], [326, 132]],
       cols: 9, rows: 9, cell: 34, colors: 5, moves: 19, timeToReach: 110, seed: 2010,
       obst: { ice: 3, ice2: 2, lock: 5, stone: 5 },
@@ -1534,7 +1553,11 @@
 
   /* ── 비늘 뱀(공주를 노리는 수로의 주인) ───────────────────── */
   var DRAGON_SPINE = [[-8, 112], [24, 92], [60, 76], [100, 68], [140, 70], [176, 80], [204, 90], [214, 98]];
+  /* pr11: 뱀의 이동 길 — 터널 천장을 타고 S자 수로 오른쪽 끝에서 수문으로 내려가 공주 방 안까지 기어 들어온다.
+     위협 게이지(0~100%)만큼 이 길의 앞(꼬리)부터 몸이 드러나고, 머리는 드러난 끝에서 진행 방향 10px 앞에 놓인다. */
+  var DRAGON_PATH = DRAGON_SPINE.concat([[224, 108], [234, 120], [243, 134], [250, 150], [255, 168], [258, 188], [259, 206], [268, 204], [279, 197], [290, 188]]);
   var DRAGON_HEAD = { x: 222, y: 104, rot: 0.55 };
+  var DRAGON_GROW0 = 0.13;                      // 위협 0%일 때 왼쪽 벽에서 살짝 보이는 꼬리 길이 비율
   function resampleSpine(spine, ds) {
     var out = [], n = spine.length, target = 0, i = 0, total = spine[n - 1].s;
     while (target <= total) {
@@ -1550,7 +1573,7 @@
   }
   function dragonSamples() {
     if (SPR.dstamps) return SPR.dstamps;
-    var pts = sampleSmooth(DRAGON_SPINE, 8), out = [], acc = 0;
+    var pts = sampleSmooth(DRAGON_PATH, 8), out = [], acc = 0;
     for (var i = 0; i < pts.length; i++) {
       if (i > 0) acc += Math.sqrt(Math.pow(pts[i][0] - pts[i - 1][0], 2) + Math.pow(pts[i][1] - pts[i - 1][1], 2));
       out.push({ x: pts[i][0], y: pts[i][1], s: acc });
@@ -1563,36 +1586,58 @@
     SPR.dstamps = resampleSpine(out, 7.4);
     return SPR.dstamps;
   }
-  function dragonRadius(s, L) {
-    var t = s / L;
-    var r = 11.5 + 10.5 * Math.min(1, t / 0.34);
-    if (t > 0.72) r -= 3 * ((t - 0.72) / 0.28);
+  function dragonRadius(s) {
+    /* 길이가 길어진 pr11 경로에서도 굵기 프로필은 pr10과 같은 실제 거리(px) 기준을 쓴다 */
+    var r = 11.5 + 10.5 * Math.min(1, s / 81);
+    if (s > 171) r -= 3 * Math.min(1, (s - 171) / 67);
     return r;
   }
+  /* ── pr11: 뱀 단계의 유일한 위협 — 거대 뱀이 터널에서 수문·공주 방 쪽으로 기어 들어온다 ── */
   function drawDragon(state, T) {
     var st = dragonSamples(), L = SPR.dspineLen;
     var head = dragonHeadSprite();
     var n = st.length, i;
+    /* 위협 게이지가 오를수록 몸이 길게 드러난다 (꼬리 → 머리 순으로 기어 들어옴) */
+    var p = clamp(state.chaserShown == null ? 0 : state.chaserShown, 0, 1);
+    if (state.status === 'clear') p = 0;
+    else if (state.status === 'win') p *= Math.max(0, 1 - state.winT * 1.2);
+    var grow = DRAGON_GROW0 + (1 - DRAGON_GROW0) * p;
+    var lunge = state.status === 'caught' ? easeOut(clamp(state.caughtT / 0.3, 0, 1)) : 0;
+    var vis = clamp(grow * L, 0, L);
+    var trem = (p > 0.7 && state.status === 'playing') ? clamp((p - 0.7) / 0.3, 0, 1) : 0;
+    var tjx = trem ? Math.sin(T * 43) * 1.4 * trem : 0;
+
+    ctx.save();
+    if (lunge > 0) ctx.translate(lunge * 18, 0);
+    ctx.translate(tjx, 0);
+
     function slither(s) { return Math.sin(T * 2.3 - s * 0.05) * 2.2 * Math.min(1, s / 36 + 0.15); }
     function breathe(s) { return 1 + 0.035 * Math.sin(T * 2.0 - s * 0.02); }
 
-    /* 터널 벽에 드리우는 그림자 */
+    /* 터널 벽에 드리우는 그림자 (드러난 몸통 구간만) */
     ctx.save();
     ctx.lineCap = 'round';
     ctx.beginPath();
+    var drew = false;
     for (i = 0; i < n; i++) {
-      var q = st[i], nx = -Math.sin(q.ang), ny = Math.cos(q.ang);
+      var q = st[i];
+      if (q.s > vis) break;
+      var nx = -Math.sin(q.ang), ny = Math.cos(q.ang);
       var x = q.x + nx * slither(q.s), y = q.y + ny * slither(q.s);
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      if (!drew) { ctx.moveTo(x, y); drew = true; } else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = 'rgba(0,0,0,0.30)'; ctx.lineWidth = 40;
-    ctx.save(); ctx.translate(0, 14); ctx.stroke(); ctx.restore();
-    ctx.lineWidth = 58; ctx.strokeStyle = 'rgba(0,0,0,0.16)'; ctx.stroke();
+    if (drew) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.30)'; ctx.lineWidth = 40;
+      ctx.save(); ctx.translate(0, 14); ctx.stroke(); ctx.restore();
+      ctx.lineWidth = 58; ctx.strokeStyle = 'rgba(0,0,0,0.16)'; ctx.stroke();
+    }
     ctx.restore();
 
     /* 밑칠 (어두운 올리브 몸통) */
     for (i = 0; i < n; i++) {
-      var q2 = st[i], r2 = dragonRadius(q2.s, L) * breathe(q2.s);
+      var q2 = st[i];
+      if (q2.s > vis) break;
+      var r2 = dragonRadius(q2.s) * breathe(q2.s);
       var nx2 = -Math.sin(q2.ang), ny2 = Math.cos(q2.ang);
       var sl2 = slither(q2.s);
       ctx.beginPath();
@@ -1601,7 +1646,9 @@
     }
     /* 비늘 갑옷판 — 꼬리→머리 순서로 두 줄 엇갈려 겹친다 */
     for (i = 0; i < n; i++) {
-      var q3 = st[i], r3 = dragonRadius(q3.s, L) * breathe(q3.s);
+      var q3 = st[i];
+      if (q3.s > vis) break;
+      var r3 = dragonRadius(q3.s) * breathe(q3.s);
       var nx3 = -Math.sin(q3.ang), ny3 = Math.cos(q3.ang);
       var sl3 = slither(q3.s);
       var lane = (i % 2 ? 1 : -1) * r3 * 0.26;
@@ -1615,18 +1662,24 @@
       ctx.restore();
     }
 
-    /* 머리 (살짝 숨쉬듯 까딱) */
+    /* 머리 — 드러난 몸통 끝에서 진행 방향으로 10px 앞 (pr10 머리 위치와 같은 방식) */
+    var lastI = 0;
+    for (i = 0; i < n; i++) { if (st[i].s <= vis) lastI = i; else break; }
+    var hs = Math.min(L, vis + 10);
+    var ha = st[lastI], hb = st[Math.min(n - 1, lastI + 1)];
+    var hk = (hb.s > ha.s) ? clamp((hs - ha.s) / (hb.s - ha.s), 0, 1) : 0;
+    var hx = lerp(ha.x, hb.x, hk), hy = lerp(ha.y, hb.y, hk);
     var bobY = Math.sin(T * 1.8) * 1.6;
-    var rot = DRAGON_HEAD.rot + Math.sin(T * 1.3) * 0.035;
+    var rot = ha.ang - 0.125 + Math.sin(T * 1.3) * 0.035;
     ctx.save();
-    ctx.translate(DRAGON_HEAD.x, DRAGON_HEAD.y + bobY);
+    ctx.translate(hx, hy + bobY);
     ctx.rotate(rot);
     ctx.drawImage(head, -32, -22.5, 64, 45);
     ctx.restore();
     /* 눈 반짝 (호박빛 맥동) */
     var lx = SPR.dheadLX, ly = SPR.dheadLY;
-    var ex = DRAGON_HEAD.x + Math.cos(rot) * lx - Math.sin(rot) * ly;
-    var ey = DRAGON_HEAD.y + bobY + Math.sin(rot) * lx + Math.cos(rot) * ly;
+    var ex = hx + Math.cos(rot) * lx - Math.sin(rot) * ly;
+    var ey = hy + bobY + Math.sin(rot) * lx + Math.cos(rot) * ly;
     var gl = 0.55 + 0.45 * Math.sin(T * 3.2);
     var eg = ctx.createRadialGradient(ex, ey, 0.4, ex, ey, 10);
     eg.addColorStop(0, 'rgba(255,238,150,' + (0.85 * gl).toFixed(2) + ')');
@@ -1637,13 +1690,50 @@
     ctx.beginPath(); ctx.arc(ex, ey, 1.1, 0, TAU); ctx.fill();
     /* 콧김 한 모금 */
     var nlx = 31, nly = 1.4;
-    var nx4 = DRAGON_HEAD.x + Math.cos(rot) * nlx - Math.sin(rot) * nly;
-    var ny4 = DRAGON_HEAD.y + bobY + Math.sin(rot) * nlx + Math.cos(rot) * nly;
-    for (var p = 0; p < 2; p++) {
-      var ph = ((T * 0.55 + p * 0.5) % 1);
+    var nx4 = hx + Math.cos(rot) * nlx - Math.sin(rot) * nly;
+    var ny4 = hy + bobY + Math.sin(rot) * nlx + Math.cos(rot) * nly;
+    for (var p2 = 0; p2 < 2; p2++) {
+      var ph = ((T * 0.55 + p2 * 0.5) % 1);
       ctx.fillStyle = 'rgba(230,240,200,' + (0.24 * (1 - ph)).toFixed(3) + ')';
-      ctx.beginPath(); ctx.arc(nx4 + ph * 12, ny4 - ph * 7 + Math.sin(T * 4 + p) * 1.2, 2 + ph * 4.5, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(nx4 + ph * 12, ny4 - ph * 7 + Math.sin(T * 4 + p2) * 1.2, 2 + ph * 4.5, 0, TAU); ctx.fill();
     }
+    ctx.restore();
+  }
+
+  /* ── pr11: 보스 단계의 유일한 위협 — 수로 굴에 도사리는 미니 보스 ──
+     위협 게이지가 오를수록 몸집이 커지고 붉게 달아오르며, 잡히는 순간 공주 방 쪽으로 덮친다. */
+  function drawStageBoss(state, T) {
+    var b = state.boss;
+    if (!b) return;
+    var p = clamp(state.chaserShown == null ? 0 : state.chaserShown, 0, 1);
+    if (state.status === 'clear') p = 0;
+    else if (state.status === 'win') p *= Math.max(0, 1 - state.winT * 1.2);
+    var lunge = state.status === 'caught' ? easeOut(clamp(state.caughtT / 0.3, 0, 1)) : 0;
+    var cx = 122 + lunge * 30, cy = 99 + Math.sin(T * 1.6) * 2.4;
+    var r = 41 * (1 + 0.12 * p + 0.10 * lunge);
+    var pulse = 0.5 + 0.5 * Math.sin(T * (2.4 + p * 4.2));
+    /* 위협 오라 — 게이지가 오를수록 붉게 번진다 */
+    if (!b.ko) {
+      var aura = ctx.createRadialGradient(cx, cy, r * 0.35, cx, cy, r * (1.6 + 0.35 * p));
+      aura.addColorStop(0, 'rgba(255,72,54,' + (0.10 + 0.34 * p + 0.12 * pulse * p).toFixed(3) + ')');
+      aura.addColorStop(1, 'rgba(255,72,54,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(cx, cy, r * 2.1, 0, TAU); ctx.fill();
+      /* 이글거리는 위협 링 */
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,128,92,' + (0.22 + 0.5 * p * (0.55 + 0.45 * pulse)).toFixed(3) + ')';
+      ctx.lineWidth = 2.4 + 2.2 * p;
+      ctx.setLineDash([7, 6]);
+      ctx.lineDashOffset = -T * 22;
+      ctx.beginPath(); ctx.arc(cx, cy, r + 8 + p * 5, 0, TAU); ctx.stroke();
+      ctx.restore();
+    } else {
+      /* 격파 후엔 잿빛 잔불만 남는다 */
+      var dead = ctx.createRadialGradient(cx, cy, r * 0.3, cx, cy, r * 1.6);
+      dead.addColorStop(0, 'rgba(150,160,180,0.22)'); dead.addColorStop(1, 'rgba(150,160,180,0)');
+      ctx.fillStyle = dead; ctx.beginPath(); ctx.arc(cx, cy, r * 1.8, 0, TAU); ctx.fill();
+    }
+    drawBossPortrait(cx, cy, r, b.kind, T, b.ko, b.anim);
   }
 
   /* ── 강철 가시 피스톤 벽 (위협 % 만큼 왼쪽으로 밀려온다) ──── */
@@ -3690,10 +3780,10 @@
     emoji: '👸',
     theme: 'puzzle',
     tags: ['퍼즐', '매치3', '구출'],
-    desc: '황금 성벽의 S자 자갈 수로와 가시 방에 갇힌 공주를 구하는 매치-3 퍼즐! 인접한 두 블록을 맞바꿔 가로·세로 3개 이상 맞추면 블록은 다시 채워지지 않고, 사라진 자리로 돌무더기 윗면에서 자갈이 흘러내린다. 빠져나간 만큼 자갈 수로의 윗면이 통째로 고르게 내려오고 공주도 그 위에서 조금씩 함께 내려와 멈춘다. 위협 게이지가 오를수록 오른쪽 강철 가시 벽이 밀려온다. 자갈이 모두 빠져나가면 공주가 맨 아래 출구로 탈출! 4매치 로켓, L/T 폭탄, 5매치 무지개 구슬, 얼음·자물쇠·돌 방해 블록, 3콤보 위협 역전, 그리고 3·6·9·10단계 미니 보스전까지! 10단계.',
+    desc: '황금 성벽의 S자 자갈 수로와 가시 방에 갇힌 공주를 구하는 매치-3 퍼즐! 인접한 두 블록을 맞바꿔 가로·세로 3개 이상 맞추면 블록은 다시 채워지지 않고, 사라진 자리로 돌무더기 윗면에서 자갈이 흘러내린다. 빠져나간 만큼 자갈 수로의 윗면이 통째로 고르게 내려오고 공주도 그 위에서 조금씩 함께 내려와 멈춘다. 스테이지마다 위협은 딱 하나 — 거대 뱀이 수문으로 기어 내려오거나, 강철 가시 벽이 밀려오거나, 미니 보스(얼음 슬라임·철갑 고블린·어둠 기사·드래곤 마왕)가 도사린다. 자갈이 모두 빠져나가면 공주가 맨 아래 출구로 탈출! 4매치 로켓, L/T 폭탄, 5매치 무지개 구슬, 얼음·자물쇠·돌 방해 블록, 3콤보 위협 역전까지! 10단계.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return v + '단계'; },
-    controls: '인접한 두 블록을 클릭·드래그로 바꿔 가로·세로 3개 이상 맞추기 · 4개 🚀 로켓 · L/T 💣 폭탄 · 5개 🌈 무지개 구슬(클릭하면 바로 발동!) · 🧊 얼음·🔒 자물쇠·🪨 돌 방해 블록 · 3콤보마다 위협 게이지 역전! · 3·6·9·10단계는 보스전!',
+    controls: '인접한 두 블록을 클릭·드래그로 바꿔 가로·세로 3개 이상 맞추기 · 4개 🚀 로켓 · L/T 💣 폭탄 · 5개 🌈 무지개 구슬(클릭하면 바로 발동!) · 🧊 얼음·🔒 자물쇠·🪨 돌 방해 블록 · 3콤보마다 위협 게이지 역전! · 위협은 스테이지마다 딱 하나 — 뱀 / 가시 벽 / 보스!',
 
     mount: function (root) {
       ensureStyle();
@@ -3804,7 +3894,7 @@
           btnSecondary.hidden = false;
         } else {
           ovTitle.textContent = 'GAME OVER';
-          ovSub.textContent = state.st.chaserName + '에게 공주가 잡혔어요! · 남은 자갈 ' + Math.max(0, state.goal - state.drained) + '개';
+          ovSub.textContent = (state.st.caught || (state.st.chaserName + '에게 공주가 잡혔어요!')) + ' · 남은 자갈 ' + Math.max(0, state.goal - state.drained) + '개';
           ovBig.textContent = '도전 ' + (state.stageIdx + 1) + '단계';
           btnPrimary.textContent = '다시 도전';
           btnSecondary.textContent = '1단계부터';
@@ -4907,7 +4997,7 @@
         s.status = 'caught'; s.caughtT = 0; s.surge = true;
         s.anim = null; s.phase = 'idle'; s.sel = null; s.drag = null;
         SND.play('lose');
-        showBanner(s.st.chaserName + '에게 잡혔다!', 1.4, 'bad');
+        showBanner(s.st.caught || (s.st.chaserName + '에게 잡혔다!'), 1.4, 'bad');
       }
 
       function pointFromEvent(ev) {
@@ -4997,14 +5087,16 @@
         drawBackground(T);
         if (state) {
           drawPile(state, T);
-          drawChaser(state, T);
           drawRims(state, T);
-          drawDragon(state, T);
+          /* pr11: 스테이지마다 위협은 딱 하나 — 뱀(snake) / 가시 벽(wall) / 보스(boss)만 그린다 */
+          var foe = state.st.foe;
+          if (foe === 'snake') drawDragon(state, T);
+          else if (foe === 'boss') drawStageBoss(state, T);
           drawBoard(state, T);
           drawPourPebbles(state);
           drawBottom(state, T);
           drawPrincessState(state, T);
-          drawSpikes(state, T);
+          if (foe === 'wall') drawSpikes(state, T);
           drawTopHud(state, T);
           drawFx(state);
           /* pr9: 위협 게이지가 높으면 화면 가장자리가 붉게 맥동(위험 펄스), 콤보 역전 피버는 금빛 테두리 */
@@ -5135,7 +5227,7 @@
               s.threat = Math.min(1, s.threat + dt * threatRate(s) / s.timeToReach);
               if (s.threat >= 1) {
                 s.surge = true; s.surgeT = 0;
-                showBanner('으악! ' + st.chaserName + '가 다 왔다!', 1.4, 'bad');
+                showBanner(st.gulp || ('으악! ' + st.chaserName + '가 다 왔다!'), 1.4, 'bad');
                 SND.play('alert');
               }
             }
@@ -5266,7 +5358,7 @@
           }
           return {
             stage: state.stageIdx, stageNo: state.stageIdx + 1, stageName: st.name, hint: st.hint,
-            shape: st.shape, chaser: st.chaser, chaserName: st.chaserName, colors: st.colors,
+            shape: st.shape, foe: st.foe, chaser: st.chaser, chaserName: st.chaserName, colors: st.colors,
             status: state.status, phase: state.phase, animKind: state.anim ? state.anim.kind : null, animKeyCount: state.anim && state.anim.keys ? state.anim.keys.length : 0,
             sel: state.sel ? state.sel.slice() : null,
             chain: state.chain, shuffleCount: state.shuffleCount, badSwaps: state.badSwaps,
