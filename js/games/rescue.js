@@ -1,4 +1,8 @@
-/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-26 pr9 4종 재미·2026-12-26 pr10 고디테일 로얄풍 비주얼 리뉴얼·2026-12-27 pr11 한 스테이지 = 위협 하나·2026-12-27 pr12 가시 벽 단계는 기둥 없는 열린 방)
+/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-26 pr9 4종 재미·2026-12-26 pr10 고디테일 로얄풍 비주얼 리뉴얼·2026-12-27 pr11 한 스테이지 = 위협 하나·2026-12-27 pr12 가시 벽 단계는 기둥 없는 열린 방·2026-12-27 pr13 전 단계 기둥 제거 + 우측 설명 패널 줄바꿈 보강)
+   [pr13] '아직 벽 있는데?' → 1~10 전 단계(뱀·가시 벽·보스)에서 공주 방 왼쪽 나무·금장 기둥과 수문 아치를 모두 없애,
+          pr12 의 열린 한 방 경로(open=true)를 전 스테이지에 그대로 적용한다. S자 자갈 수로가 한 방으로 이어지고,
+          뱀은 터널에서 열린 방 안으로 그대로 기어 들어오고 보스는 수로 굴에 그대로 도사린다.
+          우측 설명 패널(.rs-hint · #game-guide)은 overflow-wrap:break-word + min-width:0 + max-width:100% 로 어느 폭에서도 잘리지 않는다.
    [pr12] '공주 가운데 나무벽이 의미가 있나?' — 가시 벽(foe 'wall', 2·5·8단계)에서는 공주 방 왼쪽의 나무·금장 기둥과 수문 아치를 아예 그리지 않는다.
           S자 자갈 수로가 그대로 열린 넓은 공주 방으로 이어져 강철 가시 피스톤 벽을 정면으로 맞닥뜨린 한 방이 되고,
           자갈도 기둥이 있던 자리까지 빈틈·이음선 없이 이어서 채워진다. 뱀(1·4·7)·보스(3·6·9·10) 단계는 기존 기둥·수문 그대로.
@@ -207,7 +211,8 @@
 
   /* ── 모듈 자체 스타일 (밝고 따뜻한 카툰 톤) ───────────────── */
   var CSS = [
-    '.rs-root{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:8px}',
+    '.rs-root{position:relative;width:100%;max-width:100%;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:8px}',
+    '.rs-root>*{min-width:0;max-width:100%;box-sizing:border-box}',
     '.rs-stage-wrap{position:relative;width:100%;max-width:430px;margin:0 auto;border-radius:18px;overflow:hidden;',
     'background:#ffe9c9;border:2px solid #9c6a39;box-shadow:0 0 0 1px rgba(255,214,140,.35),0 16px 34px rgba(0,0,0,.5)}',
     '.rs-canvas{display:block;width:100%;height:auto;border-radius:16px;touch-action:none;',
@@ -223,13 +228,13 @@
     '.rs-stage-wrap .result-overlay h3{font-size:clamp(20px,5.4vw,26px)}',
     '.rs-stage-wrap .result-overlay .big{font-size:clamp(22px,6vw,30px);margin-bottom:10px}',
     '.rs-stage-wrap .result-overlay p{margin:0 0 10px;font-size:13px}',
-    '.rs-hint{margin:0;font-size:12.5px;line-height:1.65;color:#ffe6c2;text-align:center;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;word-break:keep-all;white-space:normal}',
+    '.rs-hint{margin:0;font-size:12.5px;line-height:1.65;color:#ffe6c2;text-align:center;max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:break-word;word-break:keep-all;white-space:normal;padding:0 2px}',
     '.rs-hint b{color:#ffd95c}',
     /* pr8 패널 잘림 방어: 우측 힌트·게임방법 상자는 열 폭 안에서만 줄바꿈되고 절대 밖으로 넘치지 않는다 */
     '@media (min-width:860px){',
-    'body.in-game #game-view .rs-root{grid-template-columns:minmax(0,1fr) minmax(0,var(--aside-w,248px)) !important;min-width:0}',
-    'body.in-game #game-view .rs-root > .rs-hint{grid-column:2;width:100%;max-width:100%;min-width:0;justify-self:stretch;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;word-break:keep-all}',
-    'body.in-game #game-view .rs-root > #game-guide{grid-column:2;width:100%;max-width:100%;min-width:0;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;word-break:keep-all}',
+    'body.in-game #game-view .rs-root{grid-template-columns:minmax(0,1fr) minmax(0,var(--aside-w,248px)) !important;min-width:0;max-width:100%;overflow-x:clip}',
+    'body.in-game #game-view .rs-root > .rs-hint{grid-column:2;width:100%;max-width:100%;min-width:0;justify-self:stretch;box-sizing:border-box;white-space:normal;overflow-wrap:break-word;word-break:keep-all}',
+    'body.in-game #game-view .rs-root > #game-guide{grid-column:2;width:100%;max-width:100%;min-width:0;box-sizing:border-box;white-space:normal;overflow-wrap:break-word;word-break:keep-all}',
     '}',
     /* 상단 HUD(한 줄 바): 글자가 커지거나 창이 좁아도 줄바꿈으로만 줄고 절대 잘리지 않게.
        rescue 화면(.rs-root 가 있는 .game-shell)에만 적용되어 다른 게임 HUD 는 건드리지 않는다. */
@@ -1019,7 +1024,7 @@
   }
 
   function drawRims(state, T) {
-    var open = !!(state && state.st && state.st.foe === 'wall');     // pr12: 가시 벽 단계는 기둥 없는 열린 방 레이어
+    var open = true;                                                 // pr13: 전 단계(뱀·가시 벽·보스) 기둥 없는 열린 한 방 레이어
     var k = open ? 'rimOpen' : 'rim';
     if (!SPR[k]) SPR[k] = buildRimLayer(open);
     ctx.drawImage(SPR[k], 0, 0, W, H);
@@ -1493,7 +1498,7 @@
     var top = state.pileTopShown;
     if (top >= BY - 1) return;
     var r = pl.r, sx = pl.sx, sy = pl.sy, n = pl.n;
-    var open = state.st.foe === 'wall';               // pr12: 가시 벽 단계 — 기둥 자리까지 자갈을 빈틈없이 이어서 채운다
+    var open = true;                                  // pr13: 전 단계 — 기둥 자리까지 자갈을 빈틈없이 이어서 채운다
     ctx.save();
     pebRegionPath(open);
     ctx.clip();
@@ -5105,7 +5110,8 @@
           var sh = state.shake * 5;
           ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh);
         }
-        drawBackground(T, !!(state && state.st.foe === 'wall'));
+        drawBackground(T, true);                                       // pr13: 전 단계 기둥 없는 열린 한 방 배경
+
         if (state) {
           drawPile(state, T);
           drawRims(state, T);
