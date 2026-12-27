@@ -21,6 +21,8 @@
   /* 근접 자동 칼 베기 · 방패 내구도 */
   var MELEE_RANGE = 78, MELEE_CD = 0.34, MELEE_T = 0.2, MELEE_DMG = 86;
   var SHIELD_HITS = 4;
+  /* sr7: 적 직사 탄속 완화 배율 (아주 조금만 느리게 — 18% 감속) */
+  var EB_SPD_MUL = 0.82;
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -411,6 +413,7 @@
     t: 0, time: 0, score: 0, kills: 0, powRescued: 0, cratesBroken: 0,
     camX: 0, camY: 0, stageLen: 4000, groundY: 600, stage: null, pal: null, stageName: '',
     slopes: [], slashes: [], slashSeq: 0,
+    blockPlat: 0, blockCover: 0, blockLog: [],
     player: null, enemies: [], ebullets: [], bullets: [], grenades: [], explosions: [], pickups: [], crates: [],
     platforms: [], solids: [], particles: [], texts: [], freed: [], waves: [], waveIdx: 0, pendingSpawns: [], zones: [],
     boss: null, bossActive: false, bossDefeated: false, bossWarn: 0, arenaLock: false, arenaTrigger: 0,
@@ -491,9 +494,12 @@
   }
   function ebullet(x, y, vx, vy, o) {
     o = o || {};
+    var etype = o.type || 'orb';
+    /* sr7: 적 직사 탄(보병·드론·지프·터렛·전차 버스트·헬기·바주카·보스 보통탄·로켓·미사일)을 일괄 18% 감속. (방패병은 sr6부터 총알 없이 근접 공격만 한다) / 포탄(shell)·폭탄(bomb)·지뢰(mine)는 포물선·고정 이동이라 그대로 */
+    var sm = (etype === 'shell' || etype === 'bomb' || etype === 'mine') ? 1 : EB_SPD_MUL;
     G.ebullets.push({
-      x: x, y: y, vx: vx, vy: vy, r: o.r || 7, dmg: o.dmg || 9, type: o.type || 'orb', life: o.life || 4.5,
-      grav: o.grav || 0, homing: o.homing || 0, spd: o.spd || 0, explode: o.explode || 0, col: o.col || '#ff7a3d',
+      x: x, y: y, vx: vx * sm, vy: vy * sm, r: o.r || 7, dmg: o.dmg || 9, type: etype, life: o.life || 4.5,
+      grav: o.grav || 0, homing: o.homing || 0, spd: (o.spd || 0) * sm, explode: o.explode || 0, col: o.col || '#ff7a3d',
       fuse: o.fuse || 0, armed: o.armed || 0, spin: 0, dead: false
     });
     return G.ebullets[G.ebullets.length - 1];
@@ -643,6 +649,7 @@
     G.freed.length = 0; G.pendingSpawns.length = 0;
     G.boss = null; G.bossActive = false; G.bossDefeated = false; G.bossWarn = 0; G.arenaLock = false;
     G.enemySeq = 0; G.crateSeq = 0; G.pickSeq = 0;
+    G.blockPlat = 0; G.blockCover = 0; G.blockLog.length = 0;
     G.time = 0; G.kills = 0; G.powRescued = 0; G.cratesBroken = 0;
     if (!keepScore) G.score = 0;
     G.camX = 0; G.shake = 0; G.hurtFlash = 0; G.flashA = 0.6; G.zoneCur = '';
@@ -927,9 +934,9 @@
     }
     if (hitAny) G.shake = Math.max(G.shake, 4);
   }
-  /* 근접 사거리 안에 적·상자가 있으면 자동으로 칼을 휘두른다 */
+  /* 근접 사거리 안에 적·상자가 있으면 자동으로 칼을 휘두른다 (앉아 숨을 때는 휘두르지 않음 — 엄폐 유지) */
   function updateMelee(p) {
-    if (p.meleeCd > 0 || p.rollT > 0 || p.hurtT > 0 || G.status !== 'playing') return;
+    if (p.crouch || p.meleeCd > 0 || p.rollT > 0 || p.hurtT > 0 || G.status !== 'playing') return;
     var dir = p.facing, bestD = 1e9, found = false, i;
     for (i = 0; i < G.enemies.length; i++) {
       var e = G.enemies[i]; if (!e.alive) continue;
@@ -1668,6 +1675,54 @@
     }
   }
 
+  /* ═══════════════════════════════════════════════════════════════
+     엄폐·발판 막기 (sr7) — 적 탄이 나무판·강철 캣워크·모래주머니·콘크리트 블록·나무 상자에 막힌다
+     ═══════════════════════════════════════════════════════════════ */
+  function platBodyH(pl) { return pl.type === 'ledge' ? 26 : (pl.type === 'bridge' ? 16 : 20); }
+  function coverBlockAt(o) {
+    var i;
+    /* ① 발판(나무판·다리·강철 캣워크) 몸체 — 위에 서 있는 플레이어 밑으로 올라오는 적 탄을 막는다 */
+    for (i = 0; i < G.platforms.length; i++) {
+      var pl = G.platforms[i];
+      if (o.x < pl.x - 16 || o.x > pl.x + pl.w + 16) continue;
+      if (rectHitCircle(pl.x, pl.y, pl.w, platBodyH(pl), o.x, o.y, o.r)) return { kind: 'plat', mat: pl.type === 'metal' ? 'metal' : 'wood' };
+    }
+    /* ② 지면 엄폐물 (모래주머니 · 콘크리트 블록) */
+    for (i = 0; i < G.solids.length; i++) {
+      var s = G.solids[i];
+      if (o.x < s.x - 20 || o.x > s.x + s.w + 20) continue;
+      if (rectHitCircle(s.x, s.y, s.w, s.h, o.x, o.y, o.r)) return { kind: 'cover', mat: s.type === 'block' ? 'concrete' : 'sand' };
+    }
+    /* ③ 나무 상자 */
+    for (i = 0; i < G.crates.length; i++) {
+      var c = G.crates[i]; if (c.broken) continue;
+      if (o.x < c.x - 60 || o.x > c.x + 60) continue;
+      if (rectHitCircle(c.x - c.w / 2, c.y - c.h, c.w, c.h, o.x, o.y, o.r)) return { kind: 'cover', mat: 'crate' };
+    }
+    return null;
+  }
+  /* 막힌 탄의 피드백: 재질별 스파크·나무 조각 · 미세 먼지 · 톡 튀는 링/섬광 (+ 작은 막힘 소리) */
+  function blockFx(x, y, mat, bvx, bvy) {
+    var sp = Math.hypot(bvx, bvy) || 1, nx = -bvx / sp, ny = -bvy / sp, ba = Math.atan2(ny, nx);
+    var wood = mat === 'wood' || mat === 'crate', metal = mat === 'metal';
+    var cols = wood ? ['#ffe2b0', '#e0a65a', '#b9783c', '#fff6df']
+      : metal ? ['#f4fbff', '#9fe0ff', '#ffd45a', '#d6ecff']
+      : mat === 'sand' ? ['#f6e2b0', '#d2b070', '#a98a50', '#fff3d0']
+      : ['#eef2f8', '#a6b2c6', '#ffd45a', '#d7dee8'];
+    var i, a, v;
+    /* 톡 튀는 충격 링 + 밝은 섬광 */
+    G.particles.push({ x: x, y: y, vx: 0, vy: 0, g: 0, life: 0.22, max: 0.22, r: 6, vr: 190, lw: 3, col: wood ? 'rgba(255,236,186,.95)' : (metal ? 'rgba(206,244,255,.95)' : 'rgba(250,240,210,.95)'), type: 'ring' });
+    G.particles.push({ x: x, y: y, vx: 0, vy: 0, g: 0, life: 0.12, r: 13, col: wood ? 'rgba(255,236,190,.9)' : (metal ? 'rgba(210,244,255,.95)' : 'rgba(240,236,220,.9)'), type: 'flash' });
+    for (i = 0; i < 8; i++) {
+      a = ba + rand(-1.05, 1.05); v = rand(130, 360);
+      if (wood && i < 4) G.particles.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60, g: 700, life: rand(0.22, 0.4), r: rand(2.4, 4.2), col: cols[i], type: 'chip' });
+      else G.particles.push({ x: x, y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 50, g: 620, life: rand(0.16, 0.3), r: rand(2, 3.6), col: cols[i % 4], type: 'spark' });
+    }
+    for (i = 0; i < 4; i++) G.particles.push({ x: x + rand(-5, 5), y: y + rand(-3, 3), vx: nx * 46 + rand(-30, 30), vy: rand(-52, 4), g: 0, life: rand(0.26, 0.48), r: rand(6, 11),
+      col: wood ? 'rgba(236,212,170,.55)' : (mat === 'sand' ? 'rgba(240,226,190,.55)' : 'rgba(220,228,240,.55)'), type: 'smoke' });
+  }
+  function blockSfx(mat) { sfx(mat === 'metal' || mat === 'concrete' ? 'shield' : mat === 'sand' ? 'rock' : 'brick'); }
+
   function updateEBullets(dt) {
     var p = G.player;
     for (var i = G.ebullets.length - 1; i >= 0; i--) {
@@ -1699,6 +1754,17 @@
         explode(o.x, groundYAt(o.x) - 14, o.explode || 60, o.dmg, false); G.ebullets.splice(i, 1); continue;
       }
       if (o.life <= 0 || o.x < G.camX - 300 || o.x > G.camX + W + 300 || o.y > groundYAt(o.x) + 40 || o.y < -500) { G.ebullets.splice(i, 1); continue; }
+      // sr7: 발판·엄폐물 막기 — 플레이어 피격 판정보다 먼저 검사해, 숨어 있는 플레이어를 지킨다
+      var blk = coverBlockAt(o);
+      if (blk) {
+        blockFx(o.x, o.y, blk.mat, o.vx, o.vy);
+        if (blk.kind === 'plat') G.blockPlat++; else G.blockCover++;
+        if (G.blockLog.length >= 30) G.blockLog.shift();
+        G.blockLog.push({ x: Math.round(o.x), y: Math.round(o.y), kind: blk.kind, mat: blk.mat, type: o.type, t: +G.time.toFixed(2) });
+        blockSfx(blk.mat);
+        if (o.explode) explode(o.x, o.y, o.explode, o.dmg, false);
+        G.ebullets.splice(i, 1); continue;
+      }
       // 플레이어 충돌
       if (p) {
         var pcy = p.y - playerH(p) * 0.5;
@@ -1779,6 +1845,7 @@
       q.life -= dt;
       if (q.type === 'flame') { q.x += q.vx * dt; q.y += q.vy * dt; q.r += dt * 16; }
       else if (q.type === 'flash') { q.r += dt * 70; }
+      else if (q.type === 'ring') { q.r += (q.vr || 150) * dt; }
       else { if (q.g) q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt; if (q.type === 'shard') q.rot = (q.rot || 0) + (q.vr || 0) * dt; }
       if (q.life <= 0) G.particles.splice(i, 1);
     }
@@ -4077,6 +4144,11 @@
         var fla = clamp(q.life / 0.15, 0, 1);
         glow(ctx, q.x, q.y, q.r * 2.4, q.col, fla * 0.95);
         ctx.save(); ctx.globalAlpha = fla; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(q.x, q.y, q.r * 0.5, 0, TAU); ctx.fill(); ctx.restore();
+      } else if (q.type === 'ring') {
+        /* 막힌 탄이 톡 튀는 충격 링 (sr7) */
+        ctx.save(); ctx.globalAlpha = clamp(q.life / (q.max || 0.2), 0, 1) * 0.95;
+        ctx.strokeStyle = q.col; ctx.lineWidth = q.lw || 2.6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(q.x, q.y, q.r, 0, TAU); ctx.stroke(); ctx.restore();
       } else if (q.type === 'shard') {
         ctx.save(); ctx.globalAlpha = clamp(q.life * 2.4, 0, 1);
         ctx.translate(q.x, q.y); ctx.rotate(q.rot || 0);
@@ -4563,7 +4635,10 @@
           total: G.totalToSpawn, spawned: G.spawnedCount, remaining: Math.max(0, G.totalToSpawn - G.spawnedCount) + alive,
           kills: G.kills, powRescued: G.powRescued, cratesBroken: G.cratesBroken,
           enemies: alive, ebullets: G.ebullets.length, bullets: G.bullets.length, grenadesList: G.grenades.length,
-          bulletList: G.bullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), wi: b.wi, age: +b.age.toFixed(2) }; }), ebList: G.ebullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), type: b.type }; }),
+          bulletList: G.bullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), wi: b.wi, age: +b.age.toFixed(2) }; }), ebList: G.ebullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), spd: Math.round(b.spd || 0), r: b.r, type: b.type }; }),
+          blocks: { plat: G.blockPlat || 0, cover: G.blockCover || 0 }, blockLast: G.blockLog.length ? G.blockLog[G.blockLog.length - 1] : null, blockLog: G.blockLog.slice(-10),
+          ebSpdMul: EB_SPD_MUL, platList: G.platforms.map(function (pl) { return { x: pl.x, y: pl.y, w: pl.w, h: platBodyH(pl), type: pl.type }; }), solidList: G.solids.map(function (s) { return { x: s.x, y: s.y, w: s.w, h: s.h, type: s.type }; }),
+          particles: G.particles.length, explosions: G.explosions.length, fxList: G.particles.slice(-8).map(function (q) { return { x: Math.round(q.x), y: Math.round(q.y), type: q.type, col: q.col }; }),
           pickups: G.pickups.length, cratesAlive: G.crates.filter(function (c) { return !c.broken; }).length,
           platforms: G.platforms.length, solids: G.solids.length, waves: G.waves.length, waveIdx: G.waveIdx, freed: G.freed.length,
           boss: b ? { name: b.name, kind: b.kind, state: b.state, hp: Math.round(b.hp), maxHp: b.maxHp, phase: b.phase, x: Math.round(b.x), y: Math.round(b.y), w: b.w, h: b.h, hitFlash: +b.hitFlash.toFixed(2), laser: b.laser ? b.laser.phase : null, patterns: b.def.patterns.map(function (x) { return x.t; }), pats: b.pats.map(function (x) { return x.t; }) } : null,
@@ -4602,6 +4677,7 @@
       grenade: function () { return tryGrenade(); },
       roll: function () { return tryRoll(); },
       hurt: function (d) { hurtPlayer(d || 10); return G.player ? G.player.hp : 0; },
+      spawnEBullet: function (x, y, vx, vy, o) { var b = ebullet(x, y, vx, vy, o || {}); return { x: b.x, y: b.y, vx: b.vx, vy: b.vy, spd: b.spd, type: b.type }; },
       clearInvuln: function () { if (G.player) { G.player.invulnT = 0; G.player.rollT = 0; G.player.hurtT = 0; } return true; },
       freezeWaves: function (on) { G.freezeWaves = !!on; return G.freezeWaves; },
       clearEnemies: function () { G.enemies.length = 0; G.ebullets.length = 0; return true; },
