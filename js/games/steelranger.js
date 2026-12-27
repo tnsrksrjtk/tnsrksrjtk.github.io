@@ -358,6 +358,19 @@
       '.sr-krow .kbd{font-size:11px;padding:1px 5px}',
       '.sr-krow em{font-style:normal;color:#fff;font-weight:900;margin-left:2px}',
       '.sr-sidenote{margin:2px 0 0;padding-top:6px;border-top:1px dashed rgba(255,200,150,.35);font-size:10.5px;line-height:1.5;color:#f0d6b8}',
+      /* ── sr10: 콤팩트 1줄 조작 키 알약 — 우측 PC 패널(.sr-side)이 숨겨질 때만. 터치 전용 모바일은 숨김. 캔버스 크기·위치는 0px도 바꾸지 않는다 ── */
+      '.sr-keypill{display:none;position:absolute;left:9px;top:56px;z-index:5;padding:3px 11px;border-radius:999px;background:rgba(24,12,6,.62);border:1px solid rgba(255,200,120,.42);box-shadow:0 2px 10px rgba(0,0,0,.32);color:#fff2e2;font-size:11px;font-weight:800;line-height:1.35;letter-spacing:.01em;white-space:nowrap;pointer-events:none;max-width:calc(100% - 18px);overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px rgba(0,0,0,.8);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}',
+      '.sr-keypill b{color:#ffe27a;font-weight:900;letter-spacing:.02em}',
+      '.sr-keypill i{font-style:normal;color:rgba(255,215,170,.55);margin:0 1px}',
+      'body:not(.fs-on):not(.game-zoomed) .sr-root:not(.sr-wide) .sr-stage-wrap:not(.sr-menu-mode):not(:has(.sr-overlay.show)) .sr-keypill{display:inline-block}',
+      'body.game-paused .sr-keypill{display:none !important}',
+      '@media (hover:none) and (pointer:coarse){.sr-keypill{display:none !important}}',
+      /* 큰 화면(전체화면·줌): 캔버스 바깥 아래 한 줄을 알약으로 (줄 높이·상단 여백·글자 크기는 종전 그대로 → 캔버스 크기 변화 없음) */
+      '#game-view:fullscreen:has(.sr-root) #game-guide.one-line,body.fs-on:has(.sr-root) #game-view:fullscreen #game-guide.one-line,body.game-zoomed:has(.sr-root:not(.sr-wide)) #game-view #game-guide.one-line{display:flex !important;width:fit-content !important;max-width:calc(100% - 12px) !important;margin-left:auto !important;margin-right:auto !important;padding-left:14px !important;padding-right:14px !important;border-style:solid !important;border-radius:999px !important;background:rgba(24,12,6,.62) !important;box-shadow:0 2px 10px rgba(0,0,0,.32) !important;color:#fff2e2 !important}',
+      '#game-view:fullscreen:has(.sr-root) #game-guide.one-line .guide-line,body.fs-on:has(.sr-root) #game-view:fullscreen #game-guide.one-line .guide-line,body.game-zoomed:has(.sr-root:not(.sr-wide)) #game-view #game-guide.one-line .guide-line{display:inline-block !important;max-width:100% !important;min-width:0 !important;white-space:nowrap !important;overflow:hidden !important;text-overflow:ellipsis !important}',
+      '#game-view:fullscreen:has(.sr-root) #game-guide.one-line b,body.fs-on:has(.sr-root) #game-view:fullscreen #game-guide.one-line b,body.game-zoomed:has(.sr-root:not(.sr-wide)) #game-view #game-guide.one-line b{color:#ffe27a !important;font-weight:900 !important}',
+      /* 터치 전용 모바일: 알약 숨김 (큰 화면에서는 줄 자리 높이는 그대로 두고 투명 처리 → 캔버스 크기 변화 없음) */
+      '@media (hover:none) and (pointer:coarse){#game-view:fullscreen:has(.sr-root) #game-guide.one-line,body.fs-on:has(.sr-root) #game-view:fullscreen #game-guide.one-line,body.game-zoomed:has(.sr-root:not(.sr-wide)) #game-view #game-guide.one-line{visibility:hidden !important;background:none !important;border-color:transparent !important;box-shadow:none !important}}',
       /* ── 화면 크기 대응 ── */
       'body.in-game .sr-stage-wrap{max-width:100%}',
       '#game-view:fullscreen .sr-root.sr-wide .sr-stage-wrap:not(.sr-menu-mode),body.game-zoomed .sr-root.sr-wide .sr-stage-wrap:not(.sr-menu-mode){width:100%;height:clamp(360px,calc(100dvh - 148px),900px);max-width:100%}',
@@ -4584,6 +4597,8 @@
       '<div class="sr-root" id="sr-root">' +
         '<div class="sr-stage-wrap sr-menu-mode" id="sr-wrap">' +
           '<canvas class="sr-canvas" id="sr-canvas" role="img" aria-label="스틸 레인저 게임 화면"></canvas>' +
+          /* sr10: 콤팩트 1줄 조작 키 알약 — 우측 PC 패널(.sr-side)이 숨겨진 좁은 창(960×540 등)에서만 캔버스 모서리 안쪽에 반투명 표시 (오버레이 · 캔버스 크기 0px 변화 · 터치 전용 모바일은 CSS로 숨김) */
+          '<div class="sr-keypill" id="sr-keypill" role="note" aria-label="PC 조작 키"><b>←→</b> 이동<i> · </i><b>↑</b> 점프<i> · </i><b>↓</b> 앉기<i> · </i><b>←→+↓</b> 45°<i> · </i><b>좌클릭</b> 총<i> · </i><b>E</b> 수류탄<i> · </i><b>F</b> 구르기<i> · </i><b>Esc</b></div>' +
           '<div class="sr-touch" id="sr-touch">' +
             '<div class="sr-pad">' +
               '<button class="sr-dbtn pn-down" type="button" data-act="down" aria-label="앉기"><b>▼</b><i>앉기</i></button>' +
@@ -4980,7 +4995,7 @@
     desc: '옛날 오락실 코만도·메탈슬러그 감성의 횡스크롤 런앤건! 밀림·사막 항구·설산 화산 15개 전선을 왼쪽에서 오른쪽으로 돌파. 기본 소총·헤비 머신건·샷건·플라즈마 4종 무기, 수류탄·2단 점프·구르기 회피, 15인 고유 보스, 난이도 3단계, 자동 저장과 스테이지 선택까지.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    controls: '←→ 이동 · ↑ 점프 · ↓ 앉기 · ←/→+↓ 45° 대각선 아래 사격(공중 ↓ 단독은 수직 아래) · 가까운 적은 자동 칼베기 · 좌클릭(꾹) 총 발사 · E 수류탄 · F 구르기 · Esc 일시정지 (모바일: 방향패드 + FIRE/BOMB/ROLL)',
+    controls: '<b>←→</b> 이동 · <b>↑</b> 점프 · <b>↓</b> 앉기 · <b>←→+↓</b> 45° · <b>좌클릭</b> 총 · <b>E</b> 수류탄 · <b>F</b> 구르기 · <b>Esc</b>',   /* sr10: 큰 화면(전체화면·줌)에서는 캔버스 밖 아래 알약으로 표시 */
     mount: function (root) {
       injectStyle();
       return mountGame(root);
