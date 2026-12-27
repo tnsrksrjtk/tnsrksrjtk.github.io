@@ -1,7 +1,11 @@
 /* 동구 아케이드 — 게임 10: 왕좌 러너 (탑 로드 스타일 군단 러너)
    · 2026-12-19 개편: 둥글고 부드러운 3D 디자인 · 스테이지별 보스 리디자인 + 보스 직접 공격 · 속도 소폭 감속 + 난이도 상향 · 신규 기믹(회전 해머·불꽃·낙하 바위·가속/감속 구간·방패/자석 버프)
    · 2026-12-19 2차 확장: 보스까지 거리 800m(+140m/스테이지) · 적 체력·공격 빈도·함정 피해·나쁜 문 상향 · 보스 체력/공격 템포 상향 ·
-     신규 기믹(좌우 왕복 가시 벽 · 교차 회전 톱날 2연속 · 돌격 기병 · 3중 선택 게이트 · 움직이는/돌격 폭발 배럴 · 낙뢰 · 지뢰 · 복합 패턴) 추가 */
+     신규 기믹(좌우 왕복 가시 벽 · 교차 회전 톱날 2연속 · 돌격 기병 · 3중 선택 게이트 · 움직이는/돌격 폭발 배럴 · 낙뢰 · 지뢰 · 복합 패턴) 추가
+   · 2026-12-27 대개편: 길이 더 이상 곧은 직선이 아니다 — 스테이지마다 다른 S자 커브 · 오르막/내리막/언덕(다리 난간) ·
+     좁은 관문(움직이는 틈) · 갈림길(위험한 길: 함정+큰 보상 게이트 vs 안전한 길: 소소한 보상) · 무너지는 바닥 타일,
+     좌우로 엇갈려 흔들리는 배수 게이트(×/+ vs −/÷) · 진자 해머 · 회전 톱날 바 · 강철 엘리트 병사 · 스테이지별 바이옴(하늘·지형·조명)·
+     단계별 난이도 램프 · 최종 결전 보스 강화 */
 (function () {
   'use strict';
 
@@ -23,6 +27,8 @@
   var SPEED_STAGE = 1.35;  // 기존 1.6
   var GOAL_BASE = 800;     // 보스까지 거리 (스테이지 1 · 기존 440m)
   var GOAL_STEP = 140;     // 스테이지마다 늘어나는 거리 (기존 95m)
+  var GROUND_Y = -3.4;     // 길 지형 밑바닥 높이 (오르막·내리막·언덕 리본 표현용)
+  var TRACK_STEP = 2;      // 트랙 곡선·높이 샘플 간격(m)
   var MELEE_Z = -1.25;     // 적 보병이 군단 앞에서 멈춰 싸우는 위치
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -363,7 +369,7 @@
     emoji: '👑',
     theme: 'crowd',
     tags: ['군단', '러너'],
-    desc: '중세 초원길을 군단과 함께 질주! 둥글고 부드러워진 3D 군단 러너 — 움직이는 문·3중 선택 게이트·회전 해머·불꽃·낙하 바위·왕복 가시 벽·교차 톱날·돌격 기병·낙뢰·지뢰·폭발 배럴·가속/감속 구간·방패/자석 버프를 활용해 직접 공격해 오는 스테이지별 보스를 돌파하고 업그레이드 카드를 고르세요.',
+    desc: '구불구불한 S자 커브와 오르막·내리막 길을 군단과 함께 질주! 갈림길(위험한 길엔 함정+큰 보상 문 vs 안전한 길) · 좁은 관문 · 무너지는 바닥 · 엇갈려 흔들리는 배수 게이트 · 진자 해머 · 회전 톱날 바 · 3중 선택 게이트 · 돌격 기병 · 강철 엘리트병 · 낙뢰 · 지뢰 · 폭발 배럴 · 방패/자석 버프로 스테이지마다 분위기가 바뀌는 길을 돌파하고, 점점 강해지는 최종 보스를 꺾으세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '명'; },
     controls: '←→/AD 이동 · 화면 드래그 (모바일: 좌우 버튼/드래그)',
@@ -378,7 +384,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>👑 왕좌 러너</h1>' +
-              '<p class="sub">군단을 불리고 적을 돌파해 왕좌로! 부드러운 3D 군단 러너</p>' +
+              '<p class="sub">군단을 불리고 적을 돌파해 왕좌로! 구불구불한 S자 커브·언덕·갈림길이 있는 3D 군단 러너</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">병력</span><span class="val" id="cw-count">12</span></div>' +
@@ -421,7 +427,7 @@
               '<span class="cw-gate-hint"><span class="pos">파란 문 = 병력 증가</span><span class="neg">빨간 문 = 병력 감소</span></span>' +
               '<button class="btn cw-move" type="button" data-k="right" aria-label="오른쪽">▶</button>' +
             '</div>' +
-            '<p class="cw-hint">PC: <span class="kbd">←</span><span class="kbd">→</span> / <span class="kbd">A</span><span class="kbd">D</span> 이동 · 모바일: 버튼 또는 화면 드래그 · 보스 공격은 붉은 경고를 보고 옆으로 피하세요!</p>' +
+            '<p class="cw-hint">PC: <span class="kbd">←</span><span class="kbd">→</span> / <span class="kbd">A</span><span class="kbd">D</span> 이동 · 모바일: 버튼 또는 화면 드래그 · 갈림길은 <b>위험한 길(함정+큰 보상)</b>과 <b>안전한 길</b> 중 선택 · 보스 공격은 붉은 경고를 보고 옆으로 피하세요!</p>' +
           '</div>' +
         '</div>';
 
@@ -456,33 +462,83 @@
       var bossfill = $('cw-bossfill');
       var upgradeEl = $('cw-upgrade');
 
+      /* ── 바이옴 (스테이지마다 하늘·지형·성벽·조명 분위기가 달라진다) ── */
+      var BIOMES = [
+        { name: '초원의 길', sky: [[0, '#3f86dc'], [0.42, '#93cdf0'], [0.76, '#e8f3f8'], [1, '#fff3d9']], bg: 0xa8d6f0, fog: 0xd2e9f5,
+          sun: 0xfff4d6, sunI: 1.12, hemiSky: 0xe4f3ff, hemiGnd: 0x5a7a4a, hemiI: 0.95, sunDisc: 0xfff6c8,
+          grass: 0x5aa04a, verge: 0x58a04c, road: 0xffffff, curb: 0xe0d9c4,
+          wall: 0xa7a090, wall2: 0xb8b1a0, tower: 0xa39b8a, roof: 0x2f5cb8, banner: 0x2a5fc0,
+          trunk: 0x6a4a2c, leaf: [0x3f8a4a, 0x4a9a54, 0x357a44], bush: [0x4f9a50, 0x5aa85a, 0x479048, 0x63b364],
+          rock: [0xa8aaa0, 0x98a092], hill: [0x5f8a78, 0x527b6a, 0x6a9a84], castle: [0x9db3cc, 0xa7bcd6, 0x7189c8] },
+        { name: '단풍 숲길', sky: [[0, '#2f6fb8'], [0.38, '#f0b46a'], [0.72, '#ffd9a0'], [1, '#fff0c8']], bg: 0xf2c27e, fog: 0xf6dcb4,
+          sun: 0xffe0a8, sunI: 1.16, hemiSky: 0xfff0dd, hemiGnd: 0x6a5a34, hemiI: 0.92, sunDisc: 0xfff0b0,
+          grass: 0x9a7a3a, verge: 0x8f7a3c, road: 0xfff0dc, curb: 0xd8c8a8,
+          wall: 0xa8967a, wall2: 0xbca88a, tower: 0xa08c6e, roof: 0xa8402a, banner: 0xb8442a,
+          trunk: 0x5a3a22, leaf: [0xd86a2a, 0xe89a32, 0xb84a24], bush: [0xc8742c, 0xd8903a, 0xa85c28, 0xe0a848],
+          rock: [0xb0a08a, 0x9a8c78], hill: [0x8a6a5a, 0x7a5c50, 0x96745c], castle: [0xb8a8b8, 0xc4b4c4, 0x8a5a7a] },
+        { name: '황혼의 성채', sky: [[0, '#2a2358'], [0.4, '#8a4a8e'], [0.72, '#f08a5a'], [1, '#ffd28a']], bg: 0x8a5a8a, fog: 0xc98a8a,
+          sun: 0xffb07a, sunI: 1.05, hemiSky: 0xe0c0e8, hemiGnd: 0x4a3a5a, hemiI: 0.86, sunDisc: 0xffd090,
+          grass: 0x5a5a6a, verge: 0x585a6a, road: 0xe8dce0, curb: 0xc0b4c0,
+          wall: 0x8a8298, wall2: 0xa09ab0, tower: 0x847c94, roof: 0x6a3a8a, banner: 0x9a3a7a,
+          trunk: 0x4a3a4a, leaf: [0x5a4a8a, 0x6a5a9a, 0x4a3a78], bush: [0x5a4a7a, 0x6a5a88, 0x4a3e6a, 0x7a6a98],
+          rock: [0x8880a0, 0x7a7490], hill: [0x5a4a78, 0x4e4068, 0x665680], castle: [0x8a7aa8, 0x9a8ab8, 0x5a3a7a] },
+        { name: '서리 설원', sky: [[0, '#5a8ac8'], [0.42, '#a8ccec'], [0.76, '#e8f4ff'], [1, '#ffffff']], bg: 0xc8dcee, fog: 0xdfeefa,
+          sun: 0xf0f6ff, sunI: 1.08, hemiSky: 0xf0f8ff, hemiGnd: 0x8a9ab0, hemiI: 0.98, sunDisc: 0xffffff,
+          grass: 0xc8d8e8, verge: 0xd0e0ee, road: 0xe8f0f8, curb: 0xf4f8fc,
+          wall: 0x9aa8bc, wall2: 0xb4c2d4, tower: 0x94a2b6, roof: 0x3a5aa8, banner: 0x2a5fc0,
+          trunk: 0x5a5a66, leaf: [0x6a8a9a, 0x7a9aaa, 0x5a7a8a], bush: [0x7a96a6, 0x8aa6b6, 0x6a8696, 0x9ab6c6],
+          rock: [0xc8d4e0, 0xb0c0d0], hill: [0x8a9cb8, 0x7a8ca8, 0x9aacc8], castle: [0xb0c0d8, 0xc0d0e8, 0x6a8ac8] },
+        { name: '화산 황무지', sky: [[0, '#2a1418'], [0.4, '#7a2a22'], [0.74, '#d85a2a'], [1, '#ffb060']], bg: 0x6a2a22, fog: 0xb85a40,
+          sun: 0xffb070, sunI: 1.12, hemiSky: 0xffc8a8, hemiGnd: 0x4a2c22, hemiI: 0.96, sunDisc: 0xffc070,
+          grass: 0x5a463e, verge: 0x5e463a, road: 0xf2e0d2, curb: 0xc0a894,
+          wall: 0x5a4a46, wall2: 0x6e5a54, tower: 0x564642, roof: 0x8a2a1a, banner: 0xc03a1a,
+          trunk: 0x3a2820, leaf: [0x7a3a22, 0x8a4a26, 0x5a2e1e], bush: [0x6a3a26, 0x7a4a2c, 0x5a3020, 0x8a5a34],
+          rock: [0x6a5a54, 0x584844], hill: [0x5a3a34, 0x4a302c, 0x6a443c], castle: [0x7a5a52, 0x8a6a60, 0x6a2a22] },
+        { name: '별빛 밤길', sky: [[0, '#0a1440'], [0.45, '#1a2e7a'], [0.78, '#3a58b0'], [1, '#8aa8e0']], bg: 0x14245a, fog: 0x2a4288,
+          sun: 0xc0d4ff, sunI: 1.08, hemiSky: 0xb0c4ff, hemiGnd: 0x3a4268, hemiI: 1.06, sunDisc: 0xe8f0ff,
+          grass: 0x3a5c56, verge: 0x385a52, road: 0xdce6fa, curb: 0x9aa8cc,
+          wall: 0x6a7898, wall2: 0x808eb0, tower: 0x627090, roof: 0x3a3a9a, banner: 0x3a5ad0,
+          trunk: 0x3a3044, leaf: [0x2e5a6a, 0x3a6a7a, 0x28506a], bush: [0x34606a, 0x40707a, 0x2c5460, 0x4a808a],
+          rock: [0x6a7490, 0x5a6480], hill: [0x2e3a68, 0x283260, 0x364478], castle: [0x5a6aa0, 0x6a7ab0, 0x3a3a8a] }
+      ];
+      function biomeOf(stage) { return BIOMES[(Math.max(1, stage) - 1) % BIOMES.length]; }
+      function dm(color, opts) {
+        opts = opts || {};
+        return new THREE.MeshStandardMaterial({
+          color: color, roughness: opts.rough === undefined ? 0.9 : opts.rough, metalness: opts.metal || 0,
+          side: opts.side || THREE.FrontSide, emissive: opts.emissive || 0x000000, emissiveIntensity: opts.emi === undefined ? 1 : opts.emi
+        });
+      }
+
       /* ── 씬 ─────────────────────────────────── */
       var renderer = K.makeRenderer(canvas, { maxDpr: 1.6 });
       renderer.setSize(W, H, false);
 
+      var biome = BIOMES[0];
       var scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xa8d6f0);
-      scene.fog = new THREE.Fog(0xd2e9f5, 85, 215);
+      scene.background = new THREE.Color(biome.bg);
+      scene.fog = new THREE.Fog(biome.fog, 85, 215);
 
       var camera = new THREE.PerspectiveCamera(58, W / H, 0.3, 900);
       camera.position.set(0, 5.6, 9.4);
       camera.lookAt(0, 1.2, -17);
 
-      var hemi = new THREE.HemisphereLight(0xe4f3ff, 0x5a7a4a, 0.95);
+      var hemi = new THREE.HemisphereLight(biome.hemiSky, biome.hemiGnd, biome.hemiI);
       scene.add(hemi);
-      var sun = new THREE.DirectionalLight(0xfff4d6, 1.12);
+      var sun = new THREE.DirectionalLight(biome.sun, biome.sunI);
       sun.position.set(-35, 55, -45);
       scene.add(sun);
 
       /* 하늘 · 구름 · 원경 산 · 먼 성 */
       var skyGroup = new THREE.Group();
       scene.add(skyGroup);
-      var skyMat = new THREE.MeshBasicMaterial({ map: K.skyTexture([[0, '#4f94dc'], [0.42, '#9fd2f2'], [0.76, '#e4f1f8'], [1, '#fff3d9']]), fog: false, depthWrite: false });
+      var skyMat = new THREE.MeshBasicMaterial({ map: K.skyTexture(biome.sky), fog: false, depthWrite: false });
       var skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(1100, 520), skyMat);
       skyPlane.position.set(0, 150, -470);
       skyGroup.add(skyPlane);
 
-      var sunDisc = new THREE.Mesh(K.sphereGeo(18, 18), K.mat(0xfff6c8, { basic: true }));
+      var sunDiscMat = new THREE.MeshBasicMaterial({ color: biome.sunDisc });
+      var sunDisc = new THREE.Mesh(K.sphereGeo(18, 18), sunDiscMat);
       sunDisc.position.set(-120, 130, -430);
       skyGroup.add(sunDisc);
 
@@ -500,23 +556,25 @@
       var mountains = new THREE.Group();
       scene.add(mountains);
       var hillGeo = K.geo('cwHill', function () { return new THREE.SphereGeometry(1, 12, 7, 0, TAU, 0, Math.PI * 0.53); });
+      var hillMats = [dm(biome.hill[0], { rough: 1 }), dm(biome.hill[1], { rough: 1 }), dm(biome.hill[2], { rough: 1 })];
       for (var mi = 0; mi < 24; mi++) {
         var mh = rand(26, 58), mr = rand(36, 68);
-        var mt = new THREE.Mesh(hillGeo, K.mat(mi % 3 === 0 ? 0x5f8a78 : mi % 3 === 1 ? 0x527b6a : 0x6a9a84, { rough: 1 }));
+        var mt = new THREE.Mesh(hillGeo, hillMats[mi % 3]);
         mt.scale.set(mr, mh, mr * 0.7);
         mt.position.set(rand(-330, 330), -6, rand(-380, -250));
         mt.rotation.y = rand(0, TAU);
         mountains.add(mt);
       }
 
+      var castleMats = [dm(biome.castle[0], { rough: 1 }), dm(biome.castle[1], { rough: 1 }), dm(biome.castle[2], { rough: 0.85 })];
       function makeFarCastle(x, z, s) {
         var g = new THREE.Group();
-        var base = new THREE.Mesh(K.cylGeo(16, 19, 20, 16), K.mat(0x9db3cc, { rough: 1 }));
+        var base = new THREE.Mesh(K.cylGeo(16, 19, 20, 16), castleMats[0]);
         base.position.y = 10; g.add(base);
         for (var i = 0; i < 3; i++) {
-          var tw = new THREE.Mesh(K.cylGeo(4.4, 5.4, 28 + i * 6, 14), K.mat(0xa7bcd6, { rough: 1 }));
+          var tw = new THREE.Mesh(K.cylGeo(4.4, 5.4, 28 + i * 6, 14), castleMats[1]);
           tw.position.set(-14 + i * 14, 14 + i * 3, 0); g.add(tw);
-          var rf = new THREE.Mesh(K.coneGeo(6.4, 13 + i * 2, 14), K.mat(0x7189c8, { rough: 0.85 }));
+          var rf = new THREE.Mesh(K.coneGeo(6.4, 13 + i * 2, 14), castleMats[2]);
           rf.position.set(tw.position.x, 28 + i * 6 + 6 + i, 0); g.add(rf);
         }
         g.position.set(x, 0, z); g.scale.setScalar(s);
@@ -525,60 +583,137 @@
       makeFarCastle(-165, -305, 2.2);
       makeFarCastle(175, -335, 2.6);
 
-      /* 땅 · 돌길 · 둥근 연석 */
-      var ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 1100), K.mat(0x5aa04a, { rough: 1 }));
+      /* 땅 · 구불구불한 돌길 · 연석 · 길가 풀밭 (트랙 곡선·높이를 따라 휘어진다) */
+      var groundMat = dm(biome.grass, { rough: 1 });
+      var ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1300), groundMat);
       ground.rotation.x = -Math.PI / 2;
-      ground.position.set(0, -0.08, -300);
+      ground.position.set(0, GROUND_Y - 0.06, -330);
       scene.add(ground);
 
       var roadTex = stoneTexture();
       try { roadTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); } catch (e) {}
-      var road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, 620), new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.95, metalness: 0 }));
-      road.rotation.x = -Math.PI / 2;
-      road.position.set(0, 0, -290);
-      scene.add(road);
+      var roadMat = new THREE.MeshStandardMaterial({ map: roadTex, roughness: 0.95, metalness: 0, color: biome.road, side: THREE.DoubleSide });
+      var curbMat = dm(biome.curb, { rough: 0.9, side: THREE.DoubleSide });
+      var vergeMat = dm(biome.verge, { rough: 1, side: THREE.DoubleSide });
 
-      var curbGeo = K.geo('cwCurb', function () { var c = new THREE.CylinderGeometry(0.3, 0.3, 620, 8); c.rotateX(Math.PI / 2); return c; });
-      var curbMat = K.mat(0xe0d9c4, { rough: 0.9 });
-      var edgeL = new THREE.Mesh(curbGeo, curbMat);
-      edgeL.position.set(-ROAD_W / 2 + 0.1, 0.16, -290);
-      scene.add(edgeL);
-      var edgeR = edgeL.clone(); edgeR.position.x = ROAD_W / 2 - 0.1; scene.add(edgeR);
+      /* 리본(곡선·언덕을 따라 휘어지는 길) — 매 프레임 정점을 트랙 곡선·높이에 맞춰 갱신 */
+      var RIB_ROWS = 100;
+      var RIB_Z0 = 16, RIB_Z1 = -(FAR + 12);
+      function makeRibbon(cols, mat, withUV) {
+        var geo = new THREE.BufferGeometry();
+        var cnt = RIB_ROWS * cols.length;
+        var pos = new Float32Array(cnt * 3);
+        var nor = new Float32Array(cnt * 3);
+        var uv = withUV ? new Float32Array(cnt * 2) : null;
+        for (var ni = 0; ni < cnt; ni++) { nor[ni * 3 + 1] = 1; }
+        var idx = [];
+        for (var r0 = 0; r0 < RIB_ROWS - 1; r0++) {
+          for (var c0 = 0; c0 < cols.length - 1; c0++) {
+            var a = r0 * cols.length + c0, b = a + 1, d = a + cols.length, e = d + 1;
+            idx.push(a, d, b, b, d, e);
+          }
+        }
+        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+        geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+        if (withUV) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2).setUsage(THREE.DynamicDrawUsage));
+        geo.setIndex(idx);
+        var m = new THREE.Mesh(geo, mat);
+        m.frustumCulled = false;
+        scene.add(m);
+        return { mesh: m, geo: geo, cols: cols, pos: pos, uv: uv };
+      }
+      var VERGE_F = [1.0, 0.66, 0.24, 0.0, 0.0, 0.24, 0.66, 1.0];
+      var ribbonRoad = makeRibbon([-ROAD_W / 2, ROAD_W / 2], roadMat, true);
+      var ribbonVerge = makeRibbon([-56, -32, -18, -(ROAD_W / 2 + 0.68), ROAD_W / 2 + 0.68, 18, 32, 56], vergeMat, false);
+      var ribbonCurbL = makeRibbon([-(ROAD_W / 2 + 0.68), -(ROAD_W / 2 - 0.02)], curbMat, false);
+      var ribbonCurbR = makeRibbon([ROAD_W / 2 - 0.02, ROAD_W / 2 + 0.68], curbMat, false);
+      function updateRibbons() {
+        var tr = state ? state.traveled : 0;
+        var c0 = curveAt(tr), e0 = elevAt(tr);
+        var span = RIB_Z1 - RIB_Z0;
+        var p = ribbonRoad.pos, u = ribbonRoad.uv;
+        for (var r = 0; r < RIB_ROWS; r++) {
+          var z = RIB_Z0 + span * (r / (RIB_ROWS - 1)), dd = tr - z;
+          var co = curveAt(dd) - c0, eo = elevAt(dd) - e0;
+          var i0 = r * 6;
+          p[i0] = co - ROAD_W / 2; p[i0 + 1] = eo; p[i0 + 2] = z;
+          p[i0 + 3] = co + ROAD_W / 2; p[i0 + 4] = eo; p[i0 + 5] = z;
+          var j0 = r * 4;
+          u[j0] = 0; u[j0 + 1] = dd / 620;
+          u[j0 + 2] = 1; u[j0 + 3] = dd / 620;
+        }
+        ribbonRoad.geo.attributes.position.needsUpdate = true;
+        ribbonRoad.geo.attributes.uv.needsUpdate = true;
+        var pv = ribbonVerge.pos, nv = ribbonVerge.cols.length, vc = ribbonVerge.cols;
+        for (var r2 = 0; r2 < RIB_ROWS; r2++) {
+          var z2 = RIB_Z0 + span * (r2 / (RIB_ROWS - 1)), dd2 = tr - z2;
+          var co2 = curveAt(dd2) - c0, eo2 = elevAt(dd2) - e0;
+          for (var c = 0; c < nv; c++) {
+            var k = (r2 * nv + c) * 3;
+            var f = VERGE_F[c];
+            pv[k] = co2 + vc[c];
+            pv[k + 1] = eo2 * (1 - f) + GROUND_Y * f - 0.04;
+            pv[k + 2] = z2;
+          }
+        }
+        ribbonVerge.geo.attributes.position.needsUpdate = true;
+        for (var cb = 0; cb < 2; cb++) {
+          var rb = cb ? ribbonCurbR : ribbonCurbL;
+          var pc = rb.pos, rc = rb.cols;
+          for (var r3 = 0; r3 < RIB_ROWS; r3++) {
+            var z3 = RIB_Z0 + span * (r3 / (RIB_ROWS - 1)), dd3 = tr - z3;
+            var co3 = curveAt(dd3) - c0, eo3 = elevAt(dd3) - e0 + 0.16;
+            var k3 = r3 * 6;
+            pc[k3] = co3 + rc[0]; pc[k3 + 1] = eo3; pc[k3 + 2] = z3;
+            pc[k3 + 3] = co3 + rc[1]; pc[k3 + 4] = eo3; pc[k3 + 5] = z3;
+          }
+          rb.geo.attributes.position.needsUpdate = true;
+        }
+      }
 
       /* 성벽 · 탑 (부드러운 원형 실루엣) */
+      var wallBannerMat = dm(biome.banner, { side: THREE.DoubleSide, rough: 0.85 });
+      var wallTrimMat = dm(0xffc83d, { side: THREE.DoubleSide, rough: 0.5, metal: 0.4 });
+      var wallMat = dm(biome.wall, { rough: 0.95 });
+      var wall2Mat = dm(biome.wall2, { rough: 0.92 });
       function makeWallSeg(side) {
         var g = new THREE.Group();
-        var banner = new THREE.Mesh(K.planeGeo(1.7, 2.5), K.mat(0x2a5fc0, { side: THREE.DoubleSide, rough: 0.85 }));
+        var banner = new THREE.Mesh(K.planeGeo(1.7, 2.5), wallBannerMat);
         banner.position.set(-0.9 * side, 1.9, 0);
         banner.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
         g.add(banner);
-        var trim = new THREE.Mesh(K.planeGeo(1.8, 0.3), K.mat(0xffc83d, { side: THREE.DoubleSide, rough: 0.5, metal: 0.4 }));
+        var trim = new THREE.Mesh(K.planeGeo(1.8, 0.3), wallTrimMat);
         trim.position.set(-0.92 * side, 3.05, 0);
         trim.rotation.y = side > 0 ? -Math.PI / 2 : Math.PI / 2;
         g.add(trim);
         var wallGeo = K.geo('cwWallG', function () { var c = new THREE.CylinderGeometry(1.35, 1.55, 12, 10, 1); c.rotateX(Math.PI / 2); return c; });
-        var base = new THREE.Mesh(wallGeo, K.mat(0xa7a090, { rough: 0.95 }));
+        var base = new THREE.Mesh(wallGeo, wallMat);
         base.position.y = 1.35; g.add(base);
         for (var i = 0; i < 2; i++) {
-          var c2 = new THREE.Mesh(K.sphereGeo(0.8, 8), K.mat(0xb8b1a0, { rough: 0.92 }));
+          var c2 = new THREE.Mesh(K.sphereGeo(0.8, 8), wall2Mat);
           c2.position.set(0, 2.95, -3.0 + i * 6.0); g.add(c2);
         }
         return g;
       }
 
+      var towerMat = dm(biome.tower, { rough: 0.95 });
+      var towerTrimMat = dm(biome.wall2, { rough: 0.95 });
+      var roofMat = dm(biome.roof, { rough: 0.7 });
+      var goldTrimMat = dm(0xffc83d, { metal: 0.6, rough: 0.3 });
+      var flagMat = new THREE.MeshBasicMaterial({ color: biome.banner, side: THREE.DoubleSide });
       function makeTower() {
         var g = new THREE.Group();
-        var body = new THREE.Mesh(K.cylGeo(1.7, 1.9, 7.4, 14), K.mat(0xa39b8a, { rough: 0.95 }));
+        var body = new THREE.Mesh(K.cylGeo(1.7, 1.9, 7.4, 14), towerMat);
         body.position.y = 3.7; g.add(body);
-        var ring = new THREE.Mesh(K.cylGeo(2.0, 2.0, 0.45, 14), K.mat(0x8b8474, { rough: 0.95 }));
+        var ring = new THREE.Mesh(K.cylGeo(2.0, 2.0, 0.45, 14), towerTrimMat);
         ring.position.y = 7.5; g.add(ring);
-        var roof = new THREE.Mesh(K.coneGeo(2.35, 2.9, 14), K.mat(0x2f5cb8, { rough: 0.7 }));
+        var roof = new THREE.Mesh(K.coneGeo(2.35, 2.9, 14), roofMat);
         roof.position.y = 9.15; g.add(roof);
-        var finial = new THREE.Mesh(K.sphereGeo(0.3, 10), K.mat(0xffc83d, { metal: 0.6, rough: 0.3 }));
+        var finial = new THREE.Mesh(K.sphereGeo(0.3, 10), goldTrimMat);
         finial.position.y = 10.7; g.add(finial);
         var pole = new THREE.Mesh(K.cylGeo(0.07, 0.07, 2.2, 5), K.mat(0x6a5a44, { rough: 0.9 }));
         pole.position.y = 11.2; g.add(pole);
-        var flag = new THREE.Mesh(K.planeGeo(1.6, 0.9), K.mat(0x2f6fe0, { basic: true, side: THREE.DoubleSide }));
+        var flag = new THREE.Mesh(K.planeGeo(1.6, 0.9), flagMat);
         flag.position.set(0.8, 11.9, 0); g.add(flag);
         return g;
       }
@@ -587,7 +722,9 @@
       for (var wi = 0; wi < 2; wi++) {
         for (var wj = 0; wj < 12; wj++) {
           var wseg = makeWallSeg(wi ? 1 : -1);
-          wseg.position.set((wi ? 1 : -1) * (ROAD_W / 2 + 2.6), 0, -wj * 12 + 6);
+          var wlx = (wi ? 1 : -1) * (ROAD_W / 2 + 2.6);
+          wseg.userData.lx = wlx;
+          wseg.position.set(wlx, 0, -wj * 12 + 6);
           scene.add(wseg);
           walls.push(wseg);
         }
@@ -596,22 +733,25 @@
       for (var ti = 0; ti < 2; ti++) {
         for (var tj = 0; tj < 4; tj++) {
           var tw = makeTower();
-          tw.position.set((ti ? 1 : -1) * (ROAD_W / 2 + 2.6), 0, -tj * 36 + 6);
+          var tlx = (ti ? 1 : -1) * (ROAD_W / 2 + 2.6);
+          tw.userData.lx = tlx;
+          tw.position.set(tlx, 0, -tj * 36 + 6);
           scene.add(tw);
           towers.push(tw);
         }
       }
 
       /* 나무 · 바위 · 덤불 · 꽃 */
+      var trunkMat = dm(biome.trunk, { rough: 0.95 });
+      var leafMats = [dm(biome.leaf[0], { rough: 0.9 }), dm(biome.leaf[1], { rough: 0.9 }), dm(biome.leaf[2], { rough: 0.9 })];
       function makeTree(scale) {
         var g = new THREE.Group();
-        var trunk = new THREE.Mesh(K.cylGeo(0.2 * scale, 0.34 * scale, 2.4 * scale, 10), K.mat(0x6a4a2c, { rough: 0.95 }));
+        var trunk = new THREE.Mesh(K.cylGeo(0.2 * scale, 0.34 * scale, 2.4 * scale, 10), trunkMat);
         trunk.position.y = 1.2 * scale; g.add(trunk);
-        var leafCols = [0x3f8a4a, 0x4a9a54, 0x357a44];
         var blobs = [[0, 3.4, 0, 1.6], [-0.8, 2.95, 0.25, 1.1], [0.75, 3.05, -0.2, 1.05]];
         for (var i = 0; i < blobs.length; i++) {
           var b = blobs[i];
-          var leaf = new THREE.Mesh(K.sphereGeo(1, 9), K.mat(leafCols[i % 3], { rough: 0.9 }));
+          var leaf = new THREE.Mesh(K.sphereGeo(1, 9), leafMats[i % 3]);
           leaf.scale.setScalar(b[3] * scale);
           leaf.position.set(b[0] * scale, b[1] * scale, b[2] * scale);
           g.add(leaf);
@@ -621,26 +761,31 @@
       var trees = [];
       for (var tri = 0; tri < 18; tri++) {
         var tr = makeTree(rand(0.9, 1.5));
-        tr.position.set((tri % 2 ? 1 : -1) * rand(ROAD_W / 2 + 5.2, ROAD_W / 2 + 14), 0, -tri * 21 - rand(0, 9));
+        var trlx = (tri % 2 ? 1 : -1) * rand(ROAD_W / 2 + 5.2, ROAD_W / 2 + 14);
+        tr.userData.lx = trlx;
+        tr.position.set(trlx, 0, -tri * 21 - rand(0, 9));
         scene.add(tr);
         trees.push(tr);
       }
+      var rockMats = [dm(biome.rock[0], { rough: 0.95 }), dm(biome.rock[1], { rough: 0.95 })];
       var rocks = [];
       for (var ri = 0; ri < 14; ri++) {
-        var rk = new THREE.Mesh(K.sphereGeo(1, 8), K.mat(ri % 3 ? 0xa8aaa0 : 0x98a092, { rough: 0.95 }));
+        var rk = new THREE.Mesh(K.sphereGeo(1, 8), rockMats[ri % 3 ? 0 : 1]);
         rk.scale.set(rand(0.5, 1.2), rand(0.35, 0.7), rand(0.5, 1.1));
-        rk.position.set((ri % 2 ? 1 : -1) * rand(ROAD_W / 2 + 1.2, ROAD_W / 2 + 4.4), 0.2, -ri * 27 - rand(0, 12));
+        var rklx = (ri % 2 ? 1 : -1) * rand(ROAD_W / 2 + 1.2, ROAD_W / 2 + 4.4);
+        rk.userData.lx = rklx;
+        rk.position.set(rklx, 0.2, -ri * 27 - rand(0, 12));
         rk.rotation.y = rand(0, TAU);
         scene.add(rk);
         rocks.push(rk);
       }
       var bushes = [];
-      var bushCols = [0x4f9a50, 0x5aa85a, 0x479048, 0x63b364];
+      var bushMats = [dm(biome.bush[0], { rough: 0.92 }), dm(biome.bush[1], { rough: 0.92 }), dm(biome.bush[2], { rough: 0.92 }), dm(biome.bush[3], { rough: 0.92 })];
       for (var bi0 = 0; bi0 < 20; bi0++) {
         var bs = new THREE.Group();
         var bn = 1 + Math.floor(rand(0, 1.8));
         for (var bj = 0; bj < bn; bj++) {
-          var bb = new THREE.Mesh(K.sphereGeo(1, 8), K.mat(bushCols[(bi0 + bj) % bushCols.length], { rough: 0.92 }));
+          var bb = new THREE.Mesh(K.sphereGeo(1, 8), bushMats[(bi0 + bj) % bushMats.length]);
           var bsc = rand(0.35, 0.62);
           bb.scale.set(bsc * 1.25, bsc, bsc * 1.15);
           bb.position.set(rand(-0.4, 0.4), bsc * 0.72, rand(-0.3, 0.3));
@@ -651,9 +796,51 @@
             bs.add(fl);
           }
         }
-        bs.position.set((bi0 % 2 ? 1 : -1) * rand(ROAD_W / 2 + 0.6, ROAD_W / 2 + 9), 0, -bi0 * 19 - rand(0, 8));
+        var bslx = (bi0 % 2 ? 1 : -1) * rand(ROAD_W / 2 + 0.6, ROAD_W / 2 + 9);
+        bs.userData.lx = bslx;
+        bs.position.set(bslx, 0, -bi0 * 19 - rand(0, 8));
         scene.add(bs);
         bushes.push(bs);
+      }
+
+      /* 길가 풀밭 높이(리본과 같은 둔덕 곡선) — 나무·바위·덤불·성벽이 지형을 따라간다 */
+      function vergeRel(eo, ax) {
+        var a = Math.abs(ax);
+        if (a <= ROAD_W / 2 + 0.68) return eo;
+        var xs = [ROAD_W / 2 + 0.68, 18, 32, 56];
+        var fs = [0, 0.24, 0.66, 1.0];
+        if (a >= 56) return eo * (1 - 1.0) + GROUND_Y;
+        for (var i = 0; i < 3; i++) {
+          if (a <= xs[i + 1]) {
+            var t = (a - xs[i]) / (xs[i + 1] - xs[i]);
+            var f = fs[i] + (fs[i + 1] - fs[i]) * t;
+            return eo * (1 - f) + GROUND_Y * f;
+          }
+        }
+        return GROUND_Y;
+      }
+
+      /* 스테이지 바이옴 적용 — 하늘·안개·조명·지형·성벽·나무 색을 한 번에 바꾼다 */
+      function applyBiome(stage) {
+        var b = biomeOf(stage);
+        biome = b;
+        scene.background.setHex(b.bg);
+        scene.fog.color.setHex(b.fog);
+        if (!b._skyTex) b._skyTex = K.skyTexture(b.sky);
+        skyMat.map = b._skyTex; skyMat.needsUpdate = true;
+        sunDiscMat.color.setHex(b.sunDisc);
+        hemi.color.setHex(b.hemiSky); hemi.groundColor.setHex(b.hemiGnd); hemi.intensity = b.hemiI;
+        sun.color.setHex(b.sun); sun.intensity = b.sunI;
+        groundMat.color.setHex(b.grass); vergeMat.color.setHex(b.verge); roadMat.color.setHex(b.road);
+        curbMat.color.setHex(b.curb);
+        wallMat.color.setHex(b.wall); wall2Mat.color.setHex(b.wall2); wallBannerMat.color.setHex(b.banner);
+        towerMat.color.setHex(b.tower); towerTrimMat.color.setHex(b.wall2); roofMat.color.setHex(b.roof); flagMat.color.setHex(b.banner);
+        trunkMat.color.setHex(b.trunk);
+        for (var i = 0; i < 3; i++) {
+          leafMats[i].color.setHex(b.leaf[i]); hillMats[i].color.setHex(b.hill[i]); castleMats[i].color.setHex(b.castle[i]);
+        }
+        for (var j = 0; j < 4; j++) bushMats[j].color.setHex(b.bush[j]);
+        for (var k = 0; k < 2; k++) rockMats[k].color.setHex(b.rock[k]);
       }
 
       /* ── 아군 군단 (인스턴싱 · 둥근 실루엣) ──── */
@@ -863,6 +1050,80 @@
       var zones = [];        // 가속/감속 구간
       var targetList = [];
 
+      /* ── 트랙 프로필 (스테이지마다 다른 S자 커브 · 오르막/내리막 · 능선) ── */
+      var track = { stage: 1, curve: [0, 0], elev: [0, 0], bends: [], hills: [], len: 0, step: TRACK_STEP, shownBend: 0 };
+      function prepareTrack(stage, goal) {
+        var len = goal + 300;
+        var rnd = K.mulberry(20261227 + stage * 911);
+        var n = Math.ceil(len / TRACK_STEP) + 2;
+        // 곡선 제어점 — 좌우로 번갈아 휘어지는 S자 커브
+        var cps = [{ d: 0, x: 0 }];
+        var bends = [];
+        var d = 52 + rnd() * 22;
+        var x = 0, dir = rnd() < 0.5 ? -1 : 1;
+        var A0 = 9 + Math.min(5, stage * 0.8);
+        while (d < len - 60) {
+          var amp = A0 + rnd() * 6;
+          var nx = x + dir * amp;
+          if (nx > 24) { nx = x - Math.abs(amp); dir = -1; }
+          if (nx < -24) { nx = x + Math.abs(amp); dir = 1; }
+          cps.push({ d: d, x: nx });
+          bends.push({ d0: cps[cps.length - 2].d, d1: d, dir: nx > x ? 1 : -1 });
+          x = nx;
+          d += 56 + rnd() * 30 - Math.min(10, stage * 1.3);
+          dir = rnd() < 0.8 ? -dir : dir;
+        }
+        cps.push({ d: len, x: x });
+        // 높이 제어점 — 오르막·내리막·언덕(능선)
+        var eps = [{ d: 0, y: 0 }];
+        var hills = [];
+        var d2 = 42 + rnd() * 20;
+        var y = 0, up = rnd() < 0.5 ? 1 : -1;
+        while (d2 < len - 40) {
+          var hy = up * (1.5 + rnd() * 1.5 + Math.min(0.7, stage * 0.1));
+          eps.push({ d: d2, y: hy });
+          hills.push({ d0: eps[eps.length - 2].d, d1: d2, up: hy > y });
+          y = hy;
+          d2 += 36 + rnd() * 22;
+          up = rnd() < 0.72 ? -up : up;
+        }
+        eps.push({ d: len, y: 0 });
+        var curve = new Float32Array(n), elev = new Float32Array(n);
+        function sample(list, key, arr) {
+          var ci = 0;
+          for (var i = 0; i < n; i++) {
+            var dd = i * TRACK_STEP;
+            while (ci < list.length - 2 && dd >= list[ci + 1].d) ci++;
+            var a = list[ci], b = list[ci + 1];
+            var t = clamp((dd - a.d) / Math.max(0.001, b.d - a.d), 0, 1);
+            var s = t * t * (3 - 2 * t);
+            arr[i] = a[key] + (b[key] - a[key]) * s;
+          }
+        }
+        sample(cps, 'x', curve);
+        sample(eps, 'y', elev);
+        track = { stage: stage, curve: curve, elev: elev, bends: bends, hills: hills, len: len, step: TRACK_STEP, shownBend: 0 };
+      }
+      function curveAt(dd) {
+        var t = dd / track.step, nn = track.curve.length;
+        if (t <= 0) return track.curve[0];
+        if (t >= nn - 1) return track.curve[nn - 1];
+        var i = Math.floor(t), f = t - i;
+        return track.curve[i] * (1 - f) + track.curve[i + 1] * f;
+      }
+      function elevAt(dd) {
+        var t = dd / track.step, nn = track.elev.length;
+        if (t <= 0) return track.elev[0];
+        if (t >= nn - 1) return track.elev[nn - 1];
+        var i = Math.floor(t), f = t - i;
+        return track.elev[i] * (1 - f) + track.elev[i + 1] * f;
+      }
+      // 트랙 거리 d 지점의 화면 z에 대해, 지금 플레이어 위치 대비 좌우 이동량/높이차
+      function tdx(z) { var t = state ? state.traveled : 0; return curveAt(t - z) - curveAt(t); }
+      function tdy(z) { var t = state ? state.traveled : 0; return elevAt(t - z) - elevAt(t); }
+      // 트랙 위 오브젝트 배치 (lx·y는 길 기준 좌표, z는 화면 z)
+      function placeOn(mesh, lx, y, z) { mesh.position.set(lx + tdx(z), y + tdy(z), z); }
+
       function newState() {
         return {
           status: 'playing', stage: 1, time: 0,
@@ -954,7 +1215,7 @@
         var gate = {
           mesh: g, x: x, z: z0, prevZ: z0, op: op, v: v, positive: positive, label: label, glow: glow, disc: disc, discMat: discMat,
           applied: false, t: opts.t0 === undefined ? rand(0, 6) : opts.t0, halfW: opts.halfW || 2.45, zOff: opts.zOff || 0,
-          moving: !!opts.moving, baseX: x, amp: opts.amp || 2.0, spd: opts.spd || rand(0.9, 1.4), phase: opts.phase || rand(0, TAU)
+          moving: !!opts.moving, baseX: x, amp: opts.amp || 2.0, spd: opts.spd || rand(0.9, 1.4), phase: opts.phase === undefined ? rand(0, TAU) : opts.phase
         };
         gates.push(gate);
         return gate;
@@ -991,11 +1252,10 @@
           gt.prevZ = gt.z;
           gt.z += scroll;
           gt.t += dt;
-          gt.mesh.position.z = gt.z;
           if (gt.moving) {
             gt.x = clamp(gt.baseX + Math.sin(gt.t * gt.spd + gt.phase) * gt.amp, -4.0, 4.0);
-            gt.mesh.position.x = gt.x;
           }
+          placeOn(gt.mesh, gt.x, 0, gt.z);
           gt.glow.material.opacity = 0.12 + 0.07 * Math.sin(gt.t * 4);
           gt.discMat.opacity = 0.4 + 0.14 * Math.sin(gt.t * 3.4);
           gt.label.position.y = 2.14 + Math.sin(gt.t * 2.4) * 0.06;
@@ -1131,7 +1391,7 @@
           var b = barrels[i];
           if (b.fuse >= 0) {
             b.fuse -= dt;
-            b.mesh.position.z = b.z;
+            placeOn(b.mesh, b.x, 0, b.z);
             if (b.fuse <= 0) { explodeTNT(b); continue; }
             continue;
           }
@@ -1154,8 +1414,7 @@
             b.x = lerp(b.x, state.crowdX, Math.min(1, dt * 4.5));
             if (Math.abs(b.x - state.crowdX) < 0.9 && b.z > -0.5 && b.z < 3.6) { damageBarrel(b, 999); continue; }
           }
-          b.mesh.position.x = b.x;
-          b.mesh.position.z = b.z;
+          placeOn(b.mesh, b.x, 0, b.z);
           if (!b.roll) b.mesh.rotation.y += dt * 0.4;
           if (b.mesh.userData.spark) b.mesh.userData.spark.scale.setScalar(1 + 0.35 * Math.sin(b.t * 16));
           if (b.ring) b.ring.material.opacity = 0.34 + 0.3 * Math.sin(b.t * (b.roll ? 16 : 8));
@@ -1237,10 +1496,9 @@
           b.t += dt;
           if (state.magnetT > 0 && b.z > -16 && b.z < 7) {
             b.x = lerp(b.x, state.crowdX, Math.min(1, dt * 4.5));
-            b.mesh.position.x = b.x;
             if (Math.abs(b.x - state.crowdX) < 0.9 && b.z > -0.5 && b.z < 3.6) { applyBuff(b); continue; }
           }
-          b.mesh.position.z = b.z;
+          placeOn(b.mesh, b.x, 0, b.z);
           if (b.orb) b.orb.position.y = 1.15 + Math.sin(b.t * 3) * 0.12;
           if (b.ring) { b.ring.rotation.z = b.t * 2.2; b.ring.scale.setScalar(1 + 0.08 * Math.sin(b.t * 4)); }
           if (b.label) b.label.position.y = 2.5 + Math.sin(b.t * 3 + 1) * 0.08;
@@ -1272,7 +1530,7 @@
           z.prevZ = z.z;
           z.z += scroll;
           z.t += dt;
-          z.mesh.position.z = z.z;
+          placeOn(z.mesh, z.x, 0.05, z.z);
           z.mat.opacity = 0.78 + 0.16 * Math.sin(z.t * 4);
           if (!z.applied && z.prevZ < 0.6 && z.z >= 0.6) {
             if (Math.abs(state.x - z.x) < 2.05) {
@@ -1432,6 +1690,127 @@
           var bCore = new THREE.Mesh(K.geo('cwBoltCore', function () { return new THREE.CylinderGeometry(0.2, 0.12, 7.2, 8); }), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
           bCore.position.y = 3.5; g.add(bCore);
           g.userData.warn = bRing; g.userData.mark = bMark; g.userData.pillar = bCol; g.userData.core = bCore;
+        } else if (kind === 'wallgap') {
+          // 좀은 관문 — 양쪽 돌벽 사이 틈(gap)으로만 통과할 수 있다 (틈은 움직일 수 있다)
+          var gBoxG = K.geo('cwGapWall', function () { return new THREE.BoxGeometry(1, 1, 1); });
+          var wallL = new THREE.Mesh(gBoxG, wallMat);
+          var wallR = new THREE.Mesh(gBoxG, wallMat);
+          wallL.position.y = 0.98; wallR.position.y = 0.98; g.add(wallL); g.add(wallR);
+          var capL = new THREE.Mesh(gBoxG, wallTrimMat);
+          var capR = new THREE.Mesh(gBoxG, wallTrimMat);
+          capL.position.y = 2.02; capR.position.y = 2.02; g.add(capL); g.add(capR);
+          // 틈 양옆의 발광 기둥 — 어디가 통로인지 멀리서도 분명하게
+          var postGeoG = capsuleGeo('cwGapPost', 0.16, 1.12, 8);
+          var postMatG = new THREE.MeshBasicMaterial({ color: 0x6dffa8 });
+          var postL = new THREE.Mesh(postGeoG, postMatG); postL.position.y = 1.55; g.add(postL);
+          var postR = new THREE.Mesh(postGeoG, postMatG); postR.position.y = 1.55; g.add(postR);
+          var gapGlow = groundPlane(3.0, 3.6, glowDiscTex(), 0.55);
+          gapGlow.material.color.set(0x6dffa8); gapGlow.position.y = 0.06; g.add(gapGlow);
+          if (opts.moving) {
+            var gArrow = makeTextSprite('◀ ▶', 'rgba(16,74,44,.92)', '#8dffb8', 1.9);
+            gArrow.position.set(0, 3.6, 0); g.add(gArrow);
+            g.userData.gArrow = gArrow;
+          }
+          g.userData.wl = wallL; g.userData.wr = wallR; g.userData.cl = capL; g.userData.cr = capR;
+          g.userData.pl = postL; g.userData.pr = postR; g.userData.gg = gapGlow;
+        } else if (kind === 'divider') {
+          // 갈림길 중앙 분리벽 — 위험한 길과 안전한 길을 갈라놓는다
+          var dlen = opts.len || 44;
+          var gBoxD = K.geo('cwDivBox', function () { return new THREE.BoxGeometry(1, 1, 1); });
+          var dBody = new THREE.Mesh(gBoxD, wallMat);
+          dBody.scale.set(1.7, 1.15, dlen); dBody.position.y = 0.58; g.add(dBody);
+          var dCap = new THREE.Mesh(gBoxD, wallTrimMat);
+          dCap.scale.set(1.9, 0.16, dlen); dCap.position.y = 1.2; g.add(dCap);
+          for (var de = 0; de < 2; de++) {
+            var dz = de ? dlen / 2 - 0.5 : -dlen / 2 + 0.5;
+            var dpole = new THREE.Mesh(K.cylGeo(0.07, 0.07, 3.0, 6), K.mat(0x5a4a34, { rough: 0.9 }));
+            dpole.position.set(0, 1.5, dz); g.add(dpole);
+            var dflag = new THREE.Mesh(K.planeGeo(1.1, 0.6), flagMat);
+            dflag.position.set(0.55, 2.7, dz); g.add(dflag);
+          }
+          for (var dh = -dlen / 2 + 5; dh < dlen / 2 - 3; dh += 7) {
+            var dknob = new THREE.Mesh(K.sphereGeo(0.17, 8), K.mat(0xffc83d, { metal: 0.6, rough: 0.3 }));
+            dknob.position.set(0, 1.42, dh); g.add(dknob);
+          }
+        } else if (kind === 'sign') {
+          // 표지판 — 충돌 없음, 갈림길 안내만 띄운다
+          var sPole = new THREE.Mesh(K.cylGeo(0.09, 0.11, 2.6, 8), K.mat(0x6a5a44, { rough: 0.9 }));
+          sPole.position.y = 1.3; g.add(sPole);
+          var sLab = makeTextSprite(opts.label || '', opts.bg || 'rgba(28,34,88,.94)', opts.border || '#ffe27a', opts.w || 3.0);
+          sLab.position.y = 3.3; g.add(sLab);
+        } else if (kind === 'pit') {
+          // 무너지는 바닥 타일 — 안정 → 균열 → 열림(구덩이) 순환
+          var pitW = halfW * 2, pitD = 2.5;
+          var pPlate = new THREE.Mesh(K.geo('cwPitPlate', function () { return new THREE.BoxGeometry(1, 1, 1); }), curbMat);
+          pPlate.scale.set(pitW, 0.16, pitD); pPlate.position.y = 0.09; g.add(pPlate);
+          // 금 가는 표시(균열 단계에서만 보인다)
+          var pCracks = new THREE.Group(); pCracks.visible = false; g.add(pCracks);
+          var crackMat = new THREE.MeshBasicMaterial({ color: 0x2a1c14 });
+          var crackG = K.geo('cwPitCrack', function () { return new THREE.BoxGeometry(1, 1, 1); });
+          for (var ck = -1; ck <= 1; ck++) {
+            var crack = new THREE.Mesh(crackG, crackMat);
+            crack.scale.set(0.09, 0.02, pitD * 0.8);
+            crack.position.set(ck * pitW * 0.26, 0.185, 0);
+            crack.rotation.y = ck * 0.55;
+            pCracks.add(crack);
+          }
+          var pHole = new THREE.Mesh(K.geo('cwPitHole', function () { return new THREE.PlaneGeometry(1, 1); }), new THREE.MeshBasicMaterial({ color: 0x0a0508 }));
+          pHole.rotation.x = -Math.PI / 2; pHole.scale.set(pitW, pitD, 1); pHole.position.y = 0.035; pHole.visible = false; g.add(pHole);
+          var pRim = groundPlane(pitW + 1.0, pitD + 1.0, warnRingTex('pit', 'rgba(255,90,40,.95)', 'rgba(255,120,60,.25)'), 0.35);
+          pRim.position.y = 0.055; g.add(pRim);
+          var pGlowMat = new THREE.MeshBasicMaterial({ color: 0xff5a2a, transparent: true, opacity: 0, depthWrite: false });
+          var pGlow = new THREE.Mesh(K.geo('cwPitGlow', function () { return new THREE.PlaneGeometry(1, 1); }), pGlowMat);
+          pGlow.rotation.x = -Math.PI / 2; pGlow.scale.set(pitW, pitD, 1); pGlow.position.y = 0.075; g.add(pGlow);
+          g.userData.plate = pPlate; g.userData.hole = pHole; g.userData.rim = pRim; g.userData.gm = pGlowMat; g.userData.cracks = pCracks;
+        } else if (kind === 'pendulum') {
+          // 진자 해머 — 위 가로대에 매달린 큰 해머가 시계추처럼 좌우로 흔들린다
+          var pvTop = new THREE.Mesh(K.geo('cwPendTop', function () { var c = new THREE.CylinderGeometry(0.16, 0.16, 3.2, 10); c.rotateZ(Math.PI / 2); return c; }), K.mat(0x4a4a58, { metal: 0.6, rough: 0.4 }));
+          pvTop.position.y = 5.6; g.add(pvTop);
+          var pvArm = new THREE.Group(); pvArm.position.set(0, 5.6, 0); g.add(pvArm);
+          var pvRod = new THREE.Mesh(K.cylGeo(0.09, 0.09, 3.5, 8), K.mat(0x5a5a66, { metal: 0.6, rough: 0.4 }));
+          pvRod.position.y = -1.75; pvArm.add(pvRod);
+          var pvHead = new THREE.Mesh(K.geo('cwHammerHeadG', function () { var c = new THREE.CylinderGeometry(0.62, 0.62, 1.55, 18); c.rotateZ(Math.PI / 2); return c; }), K.mat(0xa2adc0, { metal: 0.75, rough: 0.28 }));
+          pvHead.position.y = -3.5; pvHead.scale.setScalar(1.12); pvArm.add(pvHead);
+          var pvBandG = K.geo('cwHammerBandG', function () { var t = new THREE.TorusGeometry(0.64, 0.085, 8, 18); t.rotateY(Math.PI / 2); return t; });
+          var pvBand = new THREE.Mesh(pvBandG, K.mat(0xffc83d, { metal: 0.7, rough: 0.3 }));
+          pvBand.position.set(0.48, -3.5, 0); pvBand.scale.setScalar(1.12); pvArm.add(pvBand);
+          var pvBand2 = pvBand.clone(); pvBand2.position.x = -0.48; pvArm.add(pvBand2);
+          var pvCap = new THREE.Mesh(ovalGeo('cwHammerCapG', 0.6, 0.42, 1.0, 1.0, 12), K.mat(0x808a9c, { metal: 0.7, rough: 0.3 }));
+          pvCap.position.set(0.88, -3.5, 0); pvCap.scale.setScalar(1.12); pvArm.add(pvCap);
+          var pvCap2 = pvCap.clone(); pvCap2.position.x = -0.88; pvArm.add(pvCap2);
+          var pvWarn = groundPlane(3.0, 3.0, warnRingTex('hm', 'rgba(255,140,70,.95)', 'rgba(255,150,70,.25)'), 0.75);
+          pvWarn.position.y = 0.05; g.add(pvWarn);
+          g.userData.swing = pvArm; g.userData.warn = pvWarn;
+        } else if (kind === 'sawspin') {
+          // 회전 톱날 바 — 중앙 기둥을 축으로 양끝 톱날이 바닥을 쓸며 돈다
+          var ssR = opts.radius || 3.6;
+          var ssPost = new THREE.Mesh(K.cylGeo(0.24, 0.34, 2.0, 12), K.mat(0x5a4a3a, { metal: 0.4, rough: 0.6 }));
+          ssPost.position.y = 1.0; g.add(ssPost);
+          var ssCap = new THREE.Mesh(K.sphereGeo(0.32, 10), K.mat(0xffc83d, { metal: 0.6, rough: 0.35 }));
+          ssCap.position.y = 2.05; g.add(ssCap);
+          var rotor = new THREE.Group(); g.add(rotor);
+          var bar = new THREE.Mesh(K.geo('cwSawBar', function () { var c = new THREE.CylinderGeometry(0.12, 0.12, 1, 8); c.rotateZ(Math.PI / 2); return c; }), K.mat(0x4a4a58, { metal: 0.6, rough: 0.4 }));
+          bar.scale.x = ssR * 2; bar.position.y = 1.05; rotor.add(bar);
+          var ssBlades = [];
+          for (var sb = 0; sb < 2; sb++) {
+            var sideB = sb ? 1 : -1;
+            var bl = new THREE.Mesh(K.geo('cwSawDisc', function () { var c = new THREE.CylinderGeometry(0.95, 0.95, 0.16, 22); c.rotateX(Math.PI / 2); return c; }), K.mat(0x8a96ac, { metal: 0.55, rough: 0.3 }));
+            bl.position.set(sideB * ssR, 1.05, 0); bl.scale.setScalar(0.92); rotor.add(bl);
+            var bh = new THREE.Mesh(K.geo('cwSawHub', function () { return new THREE.TorusGeometry(0.32, 0.08, 6, 18); }), K.mat(0xffc83d, { metal: 0.45, rough: 0.4 }));
+            bh.position.set(sideB * ssR, 1.05, 0.09); rotor.add(bh);
+            var tthGeo = K.geo('cwSawTooth', function () { return new THREE.ConeGeometry(0.2, 0.46, 8); });
+            for (var tt2 = 0; tt2 < 10; tt2++) {
+              var tooth2 = new THREE.Mesh(tthGeo, K.mat(0xe8eef6, { metal: 0.4, rough: 0.35 }));
+              var ta2 = tt2 / 10 * TAU;
+              tooth2.position.set(Math.cos(ta2) * 1.08, Math.sin(ta2) * 1.08, 0);
+              tooth2.rotation.z = ta2 - Math.PI / 2;
+              bl.add(tooth2);
+            }
+            ssBlades.push(bl);
+            var sw2 = groundPlane(2.5, 2.5, warnRingTex('sp', 'rgba(255,64,52,1)', 'rgba(255,120,90,.34)'), 0.7);
+            sw2.position.set(sideB * ssR, 0.05, 0); rotor.add(sw2);
+          }
+          g.userData.rotor = rotor; g.userData.blades = ssBlades;
         } else {
           var logGeo = K.geo('cwLogG', function () { var c = new THREE.CylinderGeometry(0.2, 0.2, 1, 12); c.rotateZ(Math.PI / 2); return c; });
           for (var s2 = 0; s2 < 3; s2++) {
@@ -1448,14 +1827,17 @@
         }
         g.position.set(x, 0, -FAR - (opts.zOff || 0));
         scene.add(g);
-        var o = { mesh: g, kind: kind, x: x, z: -FAR - (opts.zOff || 0), halfW: halfW, hit: false, t: rand(0, 6), spin: spinGrp, zOff: opts.zOff || 0,
-          moving: !!opts.moving, baseX: x, amp: opts.amp || 1.8, spd: opts.spd || rand(1.0, 1.7), phase: opts.phase || rand(0, TAU),
-          burn: false, impactT: -1, armT: 0, struck: false };
+        var o = { mesh: g, kind: kind, x: x, z: -FAR - (opts.zOff || 0), prevZ: -FAR - (opts.zOff || 0), halfW: halfW, hit: false, t: rand(0, 6), spin: spinGrp, zOff: opts.zOff || 0,
+          moving: !!opts.moving, baseX: x, amp: opts.amp || 1.8, spd: opts.spd || rand(1.0, 1.7), phase: opts.phase === undefined ? rand(0, TAU) : opts.phase,
+          burn: false, impactT: -1, armT: 0, struck: false, len: opts.len || 0, armLen: opts.armLen || 3.5,
+          baseGapX: opts.gapX || 0, gapX: opts.gapX || 0, gapHalf: opts.gapHalf || 1.6,
+          radius: opts.radius || 3.6, rotAng: opts.rotAng === undefined ? rand(0, TAU) : opts.rotAng, bladeCd: 0 };
         obstacles.push(o);
         return o;
       }
 
-      var LOSS = { spike: 8, saw: 11, barricade: 7, hammer: 11, flame: 10, boulder: 13, spikewall: 13, sawpair: 12, mine: 12, bolt: 11, barrel: 9, knight: 10 };
+      var LOSS = { spike: 8, saw: 11, barricade: 7, hammer: 11, flame: 10, boulder: 13, spikewall: 13, sawpair: 12, mine: 12, bolt: 11, barrel: 9, knight: 10,
+        choke: 10, divider: 9, pendulum: 12, sawspin: 13, pit: 12 };
 
       function updateObstacles(dt, scroll) {
         for (var i = obstacles.length - 1; i >= 0; i--) {
@@ -1463,7 +1845,7 @@
           o.t += dt;
           if (o.kind === 'bolt') {
             o.z += scroll;
-            o.mesh.position.z = o.z;
+            placeOn(o.mesh, o.x, 0, o.z);
             var bmd = o.mesh.userData;
             if (!o.struck) {
               var prog = clamp((o.z + 60) / 60.8, 0, 1);
@@ -1499,13 +1881,142 @@
             if (o.impactT <= 0) { scene.remove(o.mesh); obstacles.splice(i, 1); }
             continue;
           }
+          var pz = o.z;
           o.z += scroll;
-          o.mesh.position.z = o.z;
+          o.prevZ = pz;
           if (o.moving) {
             o.x = clamp(o.baseX + Math.sin(o.t * o.spd + o.phase) * o.amp, -4.7, 4.7);
-            o.mesh.position.x = o.x;
           }
           if (o.spin) o.spin.rotation.z -= dt * 9;
+
+          if (o.kind === 'sign') {
+            placeOn(o.mesh, o.x, 0, o.z);
+            if (o.z > 24) { scene.remove(o.mesh); obstacles.splice(i, 1); }
+            continue;
+          }
+          if (o.kind === 'divider') {
+            placeOn(o.mesh, o.x, 0, o.z);
+            var dz0 = o.z - o.len / 2, dz1 = o.z + o.len / 2;
+            if (!o.hit && dz0 < 0.5 && dz1 > -0.5 && Math.abs(state.x - o.x) < o.halfW + 0.42) {
+              o.hit = true;
+              var dl = Math.min(state.count, soften(Math.round(LOSS.divider * (1 + 0.1 * (state.stage - 1)))));
+              setCount(state.count - dl);
+              applyShake(0.2); SND.play('wrong');
+              for (var dp = 0; dp < 8; dp++) fx.burst(state.x, rand(0.4, 1.6), 0, 0xffb45a, 8, 8, { gravity: 6 });
+              banner('분리벽에 부딪힘! −' + dl + '명', 'lose', 1.0);
+              updateHud();
+              if (state.count <= 0) { gameOver('갈림길 분리벽에 군단이 걸렸습니다'); return; }
+            }
+            if (dz0 > 24) { scene.remove(o.mesh); obstacles.splice(i, 1); }
+            continue;
+          }
+          if (o.kind === 'wallgap') {
+            var gx = o.baseGapX;
+            if (o.moving) gx = clamp(o.baseGapX + Math.sin(o.t * o.spd + o.phase) * o.amp, -6.4 + o.gapHalf, 6.4 - o.gapHalf);
+            o.gapX = gx;
+            var ud = o.mesh.userData;
+            var lEnd = gx - o.gapHalf, rStart = gx + o.gapHalf;
+            var lLen = lEnd + 8.6, rLen = 8.6 - rStart;
+            ud.wl.scale.x = Math.max(0.2, lLen); ud.wl.position.x = (-8.6 + lEnd) / 2; ud.wl.scale.y = 1.9;
+            ud.wr.scale.x = Math.max(0.2, rLen); ud.wr.position.x = (rStart + 8.6) / 2; ud.wr.scale.y = 1.9;
+            ud.cl.scale.x = ud.wl.scale.x; ud.cl.position.x = ud.wl.position.x;
+            ud.cr.scale.x = ud.wr.scale.x; ud.cr.position.x = ud.wr.position.x;
+            ud.pl.position.x = lEnd; ud.pr.position.x = rStart;
+            ud.gg.position.x = gx; ud.gg.scale.x = clamp(o.gapHalf * 1.4, 1.2, 3.4);
+            if (ud.gArrow) ud.gArrow.position.x = gx;
+            if (!o.hit && pz < 0.4 && o.z >= 0.4) {
+              o.hit = true;
+              if (Math.abs(state.x - gx) > o.gapHalf - 0.1) {
+                applyShake(0.24); SND.play('wrong');
+                hurtCrowd(LOSS.choke + Math.floor(state.stage * 1.6), '좁은 관문에 걸림!');
+                if (state.status !== 'playing') return;
+              } else {
+                SND.play('whoosh');
+              }
+            }
+            placeOn(o.mesh, o.x, 0, o.z);
+            if (o.z > 24) { scene.remove(o.mesh); obstacles.splice(i, 1); }
+            continue;
+          }
+          if (o.kind === 'pendulum') {
+            var ang = Math.sin(o.t * o.spd + o.phase) * o.amp;
+            var headX = Math.sin(ang) * o.armLen;
+            o.hazX = o.x + headX;
+            if (o.mesh.userData.swing) o.mesh.userData.swing.rotation.z = ang;
+            if (o.mesh.userData.warn) {
+              o.mesh.userData.warn.position.x = headX;
+              o.mesh.userData.warn.material.opacity = 0.4 + 0.35 * Math.abs(Math.sin(o.t * o.spd + o.phase));
+            }
+            if (!o.hit && Math.abs(o.z) < 1.2 && Math.abs(state.x - (o.x + headX)) < 1.35) {
+              o.hit = true;
+              var hlose = Math.min(state.count, soften(Math.round(LOSS.pendulum * (1 + 0.1 * (state.stage - 1)))));
+              setCount(state.count - hlose);
+              applyShake(0.3);
+              for (var hp2 = 0; hp2 < 8; hp2++) fx.burst(o.x + headX, rand(0.4, 1.8), 0, 0xffc27a, 8, 8, { gravity: 6 });
+              banner('진자 해머! −' + hlose + '명', 'lose', 1.0);
+              updateHud();
+              scene.remove(o.mesh); obstacles.splice(i, 1);
+              if (state.count <= 0) { gameOver('진자 해머에 군단이 맞았습니다'); return; }
+              continue;
+            }
+            placeOn(o.mesh, o.x, 0, o.z);
+            if (o.z > 24) { scene.remove(o.mesh); obstacles.splice(i, 1); }
+            continue;
+          }
+          if (o.kind === 'sawspin') {
+            o.rotAng += dt * o.spd;
+            if (o.mesh.userData.rotor) o.mesh.userData.rotor.rotation.y = o.rotAng;
+            if (o.mesh.userData.blades) for (var sbi = 0; sbi < o.mesh.userData.blades.length; sbi++) o.mesh.userData.blades[sbi].rotation.z -= dt * 11;
+            if (o.bladeCd > 0) o.bladeCd -= dt;
+            var cs = Math.cos(o.rotAng), sn = Math.sin(o.rotAng);
+            var bx1 = o.x + cs * o.radius, bz1 = o.z - sn * o.radius;
+            var bx2 = o.x - cs * o.radius, bz2 = o.z + sn * o.radius;
+            o.bx1 = bx1; o.bz1 = bz1; o.bx2 = bx2; o.bz2 = bz2;
+            if (o.bladeCd <= 0 && state.status === 'playing' &&
+                ((Math.abs(bz1) < 1.0 && Math.abs(state.x - bx1) < 1.3) || (Math.abs(bz2) < 1.0 && Math.abs(state.x - bx2) < 1.3))) {
+              o.bladeCd = 0.9;
+              var slose = Math.min(state.count, soften(Math.round(LOSS.sawspin * (1 + 0.1 * (state.stage - 1)))));
+              setCount(state.count - slose);
+              applyShake(0.26);
+              for (var sp2 = 0; sp2 < 10; sp2++) fx.burst(state.x + rand(-1, 1), rand(0.4, 1.6), 0, 0xff8a6a, 8, 8, { gravity: 6 });
+              banner('회전 톱날! −' + slose + '명', 'lose', 1.0);
+              updateHud();
+              if (state.count <= 0) { gameOver('회전 톱날에 군단이 베였습니다'); return; }
+            }
+            placeOn(o.mesh, o.x, 0, o.z);
+            if (o.z > 24) { scene.remove(o.mesh); obstacles.splice(i, 1); }
+            continue;
+          }
+          if (o.kind === 'pit') {
+            var udp = o.mesh.userData;
+            var pcyc = (o.t + o.phase) % 3.4;
+            var pOpen = pcyc >= 2.0;
+            var pCrack = pcyc >= 1.45 && pcyc < 2.0;
+            o.open = pOpen; o.cyc = pcyc;
+            if (udp.plate) {
+              udp.plate.visible = !pOpen;
+              udp.plate.position.x = pCrack ? Math.sin(o.t * 70) * 0.06 : 0;
+              udp.plate.rotation.z = pCrack ? Math.sin(o.t * 55) * 0.025 : 0;
+              udp.plate.position.y = 0.09 - (pCrack ? 0.03 * (pcyc - 1.45) / 0.55 : 0);
+            }
+            if (udp.cracks) udp.cracks.visible = pCrack;
+            if (udp.hole) udp.hole.visible = pOpen;
+            if (udp.rim) udp.rim.material.opacity = pOpen ? 0.85 : pCrack ? (0.55 + 0.35 * Math.sin(o.t * 26)) : 0.16;
+            if (udp.gm) udp.gm.opacity = pOpen ? 0.3 : pCrack ? 0.28 + 0.22 * Math.abs(Math.sin(o.t * 22)) : 0;
+            if (!o.hit && pz < 0.3 && o.z >= 0.3) {
+              o.hit = true;
+              if (pOpen && Math.abs(state.x - o.x) < o.halfW - 0.1) {
+                applyShake(0.26); SND.play('wrong');
+                hurtCrowd(LOSS.pit + Math.floor(state.stage * 1.8), '무너진 바닥!');
+                if (state.status !== 'playing') return;
+              }
+            }
+            placeOn(o.mesh, o.x, 0, o.z);
+            if (o.z > 24) { scene.remove(o.mesh); obstacles.splice(i, 1); }
+            continue;
+          }
+
+          placeOn(o.mesh, o.x, 0, o.z);
 
           if (o.kind === 'mine') {
             var mn = o.mesh.userData;
@@ -1588,8 +2099,9 @@
       function makeEnemy(x, z, opts) {
         opts = opts || {};
         var knight = !!opts.knight;
+        var elite = !knight && !!opts.elite;
         var g = new THREE.Group();
-        var scl = knight ? 0.95 : 0.68;
+        var scl = knight ? 0.95 : elite ? 0.92 : 0.68;
         if (knight) {
           // 말 몸통·다리·목·머리
           var hb = new THREE.Mesh(ovalGeo('cwHorseBody', 1, 0.95, 0.78, 1.65, 12), K.mat(0x6b4130, { rough: 0.7 }));
@@ -1633,36 +2145,54 @@
           g.userData.warn = dWarn;
           g.userData.flag = flag;
         } else {
-          var body = new THREE.Mesh(capsuleGeo('cwEnemyBody', 0.2, 0.17, 10), K.mat(0xb03a44, { rough: 0.55, metal: 0.2 }));
+          var body = new THREE.Mesh(capsuleGeo('cwEnemyBody', 0.2, 0.17, 10), K.mat(elite ? 0x48556c : 0xb03a44, { rough: elite ? 0.4 : 0.55, metal: elite ? 0.6 : 0.2 }));
           body.position.y = 0.85; g.add(body);
-          var sh = new THREE.Mesh(ovalGeo('cwEnemySh', 0.16, 1, 0.8, 1, 8), K.mat(0x7a2630, { metal: 0.3, rough: 0.5 }));
+          var sh = new THREE.Mesh(ovalGeo('cwEnemySh', 0.16, 1, 0.8, 1, 8), K.mat(elite ? 0x33405a : 0x7a2630, { metal: elite ? 0.6 : 0.3, rough: 0.5 }));
           sh.position.set(-0.22, 1.06, 0); g.add(sh);
+          if (elite) sh.scale.set(1.35, 1.3, 1.3);
           var sh2 = sh.clone(); sh2.position.x = 0.22; g.add(sh2);
           var head = new THREE.Mesh(K.sphereGeo(0.15, 10), K.mat(0xe8b892, { rough: 0.7 }));
           head.position.y = 1.24; g.add(head);
-          var helm = new THREE.Mesh(domeGeo('cwEnemyHelm', 0.18, 10), K.mat(0x626a7a, { metal: 0.65, rough: 0.3 }));
+          var helm = new THREE.Mesh(domeGeo('cwEnemyHelm', 0.18, 10), K.mat(elite ? 0xaebad0 : 0x626a7a, { metal: 0.7, rough: 0.26 }));
           helm.position.y = 1.28; g.add(helm);
-          var horn = new THREE.Mesh(K.coneGeo(0.05, 0.2, 8), K.mat(0xd8d0b8, { rough: 0.6 }));
+          var horn = new THREE.Mesh(K.coneGeo(0.05, 0.2, 8), K.mat(elite ? 0xffc83d : 0xd8d0b8, { metal: elite ? 0.7 : 0.2, rough: 0.6 }));
           horn.position.y = 1.5; g.add(horn);
-          var legL = new THREE.Mesh(capsuleGeo('cwEnemyLeg', 0.07, 0.1, 8), K.mat(0x3a2028, { rough: 0.8 }));
+          if (elite) {
+            // 강철 엘리트 병사 — 큼직한 금장 방패 · 뚜렷한 금색 투구 깃으로 멀리서도 알아보게
+            var crest = new THREE.Mesh(K.geo('cwEliteCrest', function () { return new THREE.ConeGeometry(0.07, 0.34, 8); }), K.mat(0xffc83d, { metal: 0.7, rough: 0.3, emissive: 0x3a2800, emi: 0.4 }));
+            crest.position.y = 1.74; g.add(crest);
+            var belt = new THREE.Mesh(K.geo('cwEliteBelt', function () { var t = new THREE.TorusGeometry(0.2, 0.045, 6, 14); t.rotateX(Math.PI / 2); return t; }), K.mat(0xffc83d, { metal: 0.7, rough: 0.3 }));
+            belt.position.y = 0.78; g.add(belt);
+            var bigShield = new THREE.Mesh(ovalGeo('cwEliteShield', 1, 0.3, 0.44, 0.08, 12), K.mat(0x2a3a60, { metal: 0.5, rough: 0.35 }));
+            bigShield.position.set(-0.34, 0.92, 0.16); g.add(bigShield);
+            var bigShieldRim = new THREE.Mesh(K.geo('cwEliteShieldRim', function () { return new THREE.TorusGeometry(0.3, 0.04, 6, 18); }), K.mat(0xffc83d, { metal: 0.7, rough: 0.3 }));
+            bigShieldRim.scale.set(1, 1.42, 1); bigShieldRim.position.set(-0.34, 0.92, 0.2); g.add(bigShieldRim);
+            var mace = new THREE.Mesh(K.geo('cwEliteMace', function () { return new THREE.SphereGeometry(0.14, 8); }), K.mat(0x9aa6ba, { metal: 0.8, rough: 0.25 }));
+            mace.position.set(0.34, 1.16, -0.05); g.add(mace);
+            var ring = groundPlane(1.9, 1.9, warnRingTex('el', 'rgba(255,200,70,.95)', 'rgba(255,210,90,.25)'), 0.5);
+            ring.position.y = 0.05; g.add(ring);
+            g.userData.warn = ring;
+          }
+          var legL = new THREE.Mesh(capsuleGeo('cwEnemyLeg', 0.07, 0.1, 8), K.mat(elite ? 0x2a3348 : 0x3a2028, { rough: 0.8 }));
           legL.position.set(-0.1, 0.42, 0); g.add(legL);
           var legR = legL.clone(); legR.position.x = 0.1; g.add(legR);
           var spear = new THREE.Mesh(spearGeo('cwUSpear'), K.mat(0x9a9aa6, { metal: 0.6, rough: 0.4 }));
-          spear.scale.setScalar(1.15);
+          spear.scale.setScalar(elite ? 1.45 : 1.15);
           spear.position.set(0.27, 0.95, -0.1); spear.rotation.z = -0.3; g.add(spear);
         }
         g.scale.setScalar(scl);
         g.position.set(x, 0, z);
         scene.add(g);
-        var hp = knight ? Math.round(16 + state.stage * 2.2) : Math.round(7 + state.stage * 1.6);
-        var e = { mesh: g, x: x, z: z, hp: hp, maxHp: hp, t: rand(0, 6), dead: false, knight: knight,
-          fighting: false, clashCd: 0.35, baseX: x, chargeSpd: knight ? 16 : 0 };
+        var hp = knight ? Math.round(16 + state.stage * 2.2) : elite ? Math.round((7 + state.stage * 1.6) * 2.0) : Math.round(7 + state.stage * 1.6);
+        var e = { mesh: g, x: x, z: z, hp: hp, maxHp: hp, t: rand(0, 6), dead: false, knight: knight, elite: elite,
+          fighting: false, clashCd: 0.35, baseX: x, chargeSpd: knight ? 16 + Math.min(8, state.stage * 1.4) : 0 };
         enemies.push(e);
         return e;
       }
 
       function damageEnemy(e, dmg) {
         if (e.dead) return;
+        if (e.elite && dmg < 4) dmg *= 0.62;   // 강철 갑옷: 보통 화살 피해 감소(불화살은 그대로)
         e.hp -= dmg;
         if (e.hp <= 0) {
           e.dead = true;
@@ -1683,8 +2213,7 @@
             var charging = e.z > -55;
             e.z += scroll + (charging ? e.chargeSpd : 0) * dt;
             if (e.z < -26) e.x = lerp(e.x, state.x, Math.min(1, dt * 0.9));
-            e.mesh.position.x = e.x;
-            e.mesh.position.y = Math.abs(Math.sin(e.t * 13)) * 0.18;
+            placeOn(e.mesh, e.x, Math.abs(Math.sin(e.t * 13)) * 0.18, e.z);
             if (e.mesh.userData.warn) e.mesh.userData.warn.material.opacity = 0.32 + 0.5 * Math.abs(Math.sin(e.t * 13));
             if (e.z > MELEE_Z - 1.4 && state.status === 'playing') {
               var dodged = Math.abs(state.x - e.x) > 2.2;
@@ -1706,7 +2235,7 @@
               e.mesh.position.y = 0;
               if (e.mesh.userData.warn) e.mesh.userData.warn.material.opacity = 0;
             }
-            e.mesh.position.z = e.z;
+            placeOn(e.mesh, e.x, e.fighting ? 0 : Math.abs(Math.sin(e.t * 13)) * 0.18, e.z);
             e.mesh.rotation.y = Math.PI;
             if (e.z > 24) { scene.remove(e.mesh); enemies.splice(i, 1); }
             continue;
@@ -1715,7 +2244,6 @@
             e.z += scroll;
             if (e.z > -14 && e.z < 2 && state.status === 'playing') {
               e.x = lerp(e.x, state.x, Math.min(1, dt * 0.55));
-              e.mesh.position.x = e.x;
             }
             // 군단 앞에 닿으면 대열을 물고 늘어지며 교전한다
             if (e.z >= MELEE_Z) { e.fighting = true; e.z = MELEE_Z; }
@@ -1723,22 +2251,20 @@
             // 교전 중 — 군단과 맞붙어 조금씩 병력을 깎고, 아군 반격에 쓰러진다
             e.z = lerp(e.z, MELEE_Z, Math.min(1, dt * 3));
             e.x = lerp(e.x, state.x + Math.sin(e.t * 1.7) * 1.5, Math.min(1, dt * 1.2));
-            e.mesh.position.x = e.x;
             e.clashCd -= dt;
             if (e.clashCd <= 0 && state.status === 'playing') {
-              e.clashCd = e.knight ? 1.0 : 1.1;
-              var lose = Math.min(state.count, soften(Math.max(1, Math.round((e.knight ? 2.4 : 1.3) * (1 + 0.14 * (state.stage - 1))))));
+              e.clashCd = e.knight ? 1.0 : e.elite ? 1.05 : 1.1;
+              var lose = Math.min(state.count, soften(Math.max(1, Math.round((e.knight ? 2.4 : e.elite ? 1.7 : 1.3) * (1 + 0.14 * (state.stage - 1))))));
               setCount(state.count - lose);
               for (var p = 0; p < 5; p++) fx.burst(e.x, rand(0.4, 1.6), e.z, 0xff8a5a, 7, 7, { gravity: 6 });
               damageEnemy(e, 1.6 + e.maxHp * 0.1 + state.stage * 0.3);
-              banner('적과 교전! −' + lose + '명', 'lose', 0.85);
+              banner((e.elite ? '강철 엘리트와 ' : '적과 ') + '교전! −' + lose + '명', 'lose', 0.85);
               updateHud();
               if (state.count <= 0) { gameOver('적 군단에 밀렸습니다'); return; }
               if (e.dead) continue;
             }
           }
-          e.mesh.position.z = e.z;
-          e.mesh.position.y = Math.abs(Math.sin(e.t * (e.knight ? 13 : 6))) * (e.knight ? 0.14 : 0.07);
+          placeOn(e.mesh, e.x, Math.abs(Math.sin(e.t * (e.knight ? 13 : 6))) * (e.knight ? 0.14 : 0.07), e.z);
           e.mesh.rotation.y = Math.PI + Math.sin(e.t * 3) * 0.15;
           if (e.knight && e.mesh.userData.warn) e.mesh.userData.warn.material.opacity = Math.max(0, e.mesh.userData.warn.material.opacity - dt * 2);
           if (e.z > 24) {
@@ -1869,7 +2395,7 @@
           a.glow.material = fire ? cwArrowMat.fireGlow : cwArrowMat.glow;
           a.glow.scale.set(fire ? 1.95 : 1.05, fire ? 1.95 : 1.05, 1);
           a.mesh.scale.setScalar(fire ? 1.5 : 1);
-          a.mesh.position.set(a.x, a.y, a.z);
+          a.mesh.position.set(a.x + tdx(a.z), a.y + tdy(a.z), a.z);
           a.mesh.rotation.set(0, Math.atan2(a.vx, a.vz), 0);   // 비행 방향(+Z)으로 눕힘 (기존 rotation.x가 화살을 세워 보이지 않던 문제 수정)
           a.trailT = 0;
         }
@@ -1881,7 +2407,7 @@
           if (!a.active) continue;
           a.x += a.vx * dt;
           a.z += a.vz * dt;
-          a.mesh.position.set(a.x, a.y, a.z);
+          a.mesh.position.set(a.x + tdx(a.z), a.y + tdy(a.z), a.z);
           // 발광 꼬리·불꽃 궤적 (시각 효과)
           a.trailT += dt;
           if (a.fire) {
@@ -2226,13 +2752,16 @@
       }
 
       function bossAtkSummon(b) {
-        var n = Math.min(6, 3 + Math.floor(state.stage / 2));
+        var n = Math.min(8, 3 + Math.floor(state.stage / 1.5));
         for (var i = 0; i < n; i++) {
           var ex = clamp(-4.2 + i * (8.4 / Math.max(1, n - 1)) + rand(-0.4, 0.4), -4.8, 4.8);
           var ez = b.z - 4 - (i % 2) * 2.6;
           if (i === 0) {
             var ke = makeEnemy(ex, ez - 6, { knight: true });
             ke.z = ez - 6; ke.mesh.position.z = ez - 6;
+          } else if (state.stage >= 2 && i === n - 1) {
+            var ee = makeEnemy(ex, ez, { elite: true });
+            ee.z = ez; ee.mesh.position.z = ez;
           } else {
             var e = makeEnemy(ex, ez);
             e.z = ez; e.mesh.position.z = ez;
@@ -2384,7 +2913,7 @@
         mesh.scale.setScalar(baseScale);
         mesh.position.set(0, 0, -FAR);
         scene.add(mesh);
-        var maxHp = Math.round(420 + state.stage * 140 + state.count * 3.5);
+        var maxHp = Math.round(470 + state.stage * 150 + state.count * 4.0 + state.up.power * 60);
         boss = {
           mesh: mesh, x: 0, z: -FAR, hp: maxHp, maxHp: maxHp, active: true, engaged: false, t: 0, hitT: 0,
           clashT: 0.9, variant: variant, def: def, baseScale: baseScale,
@@ -2394,12 +2923,18 @@
         if (bossLbl) bossLbl.textContent = 'BOSS · ' + def.name;
         SND.play('alert');
         banner(def.name + ' 등장!', 'boss', 1.7);
-        // 보스 호위병 (보병 + 기병 혼성)
-        for (var i = 0; i < 5; i++) {
-          var ez = -FAR - 4 - i * 2.2;
-          if (i >= 4) {
+        // 보스 호위병 (보병 + 엘리트 + 기병 혼성) — 스테이지가 오를수록 늘어난다
+        var escortN = 4 + Math.min(5, Math.ceil(state.stage / 2));
+        var escortElite = state.stage >= 2 ? Math.min(3, Math.floor(state.stage / 2)) : 0;
+        var escortKnight = state.stage >= 4 ? 2 : 1;
+        for (var i = 0; i < escortN; i++) {
+          var ez = -FAR - 4 - i * 2.1;
+          if (i >= escortN - escortKnight) {
             var ke = makeEnemy((i % 2 ? 1 : -1) * rand(2.4, 4.2), ez - 8, { knight: true });
             ke.z = ez - 8; ke.mesh.position.z = ez - 8;
+          } else if (i < escortElite) {
+            var ee = makeEnemy((i % 2 ? 1 : -1) * rand(2.2, 3.6), ez, { elite: true });
+            ee.z = ez; ee.mesh.position.z = ez;
           } else {
             var e = makeEnemy((i % 2 ? 1 : -1) * rand(2.8, 4.6), ez);
             e.z = ez; e.mesh.position.z = ez;
@@ -2455,7 +2990,7 @@
         var bob = Math.abs(Math.sin(b.t * 2.2)) * 0.14;
         var cast = b.castT > 0 ? Math.sin(clamp(1 - b.castT / b.castDur, 0, 1) * Math.PI * 0.5) : 0;
         if (b.castT > 0) b.castT = Math.max(0, b.castT - dt);
-        b.mesh.position.set(b.x, bob + cast * 0.35, b.z);
+        b.mesh.position.set(b.x + tdx(b.z), bob + cast * 0.35 + tdy(b.z), b.z);
         b.mesh.rotation.y = Math.sin(b.t * 0.7) * 0.12;
         b.mesh.rotation.z = b.dashT > 0 ? Math.sin(b.t * 40) * 0.03 : 0;
         ud.armL.rotation.x = -cast * 1.9 + Math.sin(b.t * 2.4) * 0.12;
@@ -2500,11 +3035,11 @@
         // 패시브 근접 교전 (기존 자동 교전, 비중 축소)
         b.clashT -= dt;
         if (b.clashT <= 0) {
-          b.clashT = 0.8;
-          var rawDmg = Math.min(Math.round(state.count * 0.32), 58);
+          b.clashT = b.enraged ? 0.64 : 0.75;
+          var rawDmg = Math.min(Math.round(state.count * 0.3), 54 + state.stage * 5);
           var dmg = Math.max(2, Math.round(rawDmg * (1 + 0.3 * state.up.power)));
           b.hp -= dmg;
-          var loss = soften(Math.max(1, Math.floor(state.count * 0.023)));
+          var loss = soften(Math.max(1, Math.floor(state.count * (b.enraged ? 0.027 : 0.023)) + Math.floor(state.stage * 0.3)));
           setCount(state.count - loss);
           bossfill.style.width = clamp(b.hp / b.maxHp * 100, 0, 100) + '%';
           for (var i = 0; i < 5; i++) fx.burst(b.x + rand(-1.6, 1.6), rand(0.8, 3.2), b.z + 1, i % 2 ? 0xffc83d : 0xffffff, 6, 9, { gravity: 5 });
@@ -2540,11 +3075,61 @@
         var idx = 0;
         var rnd = K.mulberry(1000 + stage * 137);
         var buffKinds = ['fire', 'rapid', 'giant', 'shield', 'magnet'];
-        // 문·나무통/TNT·버프·함정·움직이는 문·바위·구간 + 신규(3중 문·가시 벽·교차 톱날·돌격 기병·지뢰·폭발 배럴·낙뢰)를 고루 섞는다
-        var SEQ = [0, 12, 1, 14, 2, 15, 3, 13, 4, 11, 5, 16, 9, 17, 10, 6, 8, 7, 3, 12, 1, 4, 14, 5, 15, 2, 13, 16, 3, 11, 9, 10, 17, 6, 8, 7];
+        // 기본 기믹 + 스테이지별 신규 기믹(엇갈리는 배수 게이트·갈림길·좁은 관문·진자 해머·회전 톱날 바·무너지는 바닥)을 섞은 덱
+        var base = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+        if (stage >= 2) base = base.concat([5, 8, 11, 14, 15, 16]);
+        if (stage >= 4) base = base.concat([11, 12, 13, 14, 15, 16, 17]);
+        var extra;
+        if (stage === 1) extra = [18, 19, 20, 21, 18, 19, 20, 21];
+        else if (stage === 2) extra = [18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23];
+        else extra = [18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 15, 16];
+        function shuffleArr(a) {
+          for (var q = a.length - 1; q > 0; q--) { var w = Math.floor(rnd() * (q + 1)); var tv = a[q]; a[q] = a[w]; a[w] = tv; }
+          return a;
+        }
+        // 앞부분에 모든 핵심 기믹이 한 번씩 나오도록 '필수 목록'을 먼저 깔고, 그 뒤는 섞은 덱을 반복한다
+        // → 어떤 스테이지에도 빠지는 기믹(기병·분대·신규 함정)이 없다
+        var need;
+        if (stage === 1) {
+          // 스테이지 1은 문 선택 → 문 선택 → 분대 → 관문 → 갈림길 → 엇갈리는 문 → 진자 → 기병 순으로 부드럽게
+          need = [0, 1, 20, 19, 18, 21, 4, 14];
+        } else {
+          need = [0, 1, 4, 14, 18, 19, 20, 21];
+          if (stage >= 2) need = need.concat([22, 23, 13, 15]);
+          if (stage >= 3) need = need.concat([16, 11, 20, 19]);
+          if (stage >= 4) need = need.concat([22, 23, 21, 18]);
+          shuffleArr(need);
+          var z0i = need.indexOf(0);
+          if (z0i > 0) { need.splice(z0i, 1); need.unshift(0); }
+        }
+        var deck = need.concat(shuffleArr(base.concat(extra)), shuffleArr(base.concat(extra)));
         var gx = 2.7, ghw = 2.45;
-        while (d < goal - 110) {
-          var kind = SEQ[idx % SEQ.length];
+        var lastKind = -1;
+        function nextKind() {
+          for (var guard = 0; guard < 6; guard++) {
+            if (idx >= deck.length) { deck = shuffleArr(base.concat(extra)); idx = 0; }
+            var k = deck[idx++ % deck.length];
+            if (k !== lastKind) { lastKind = k; return k; }
+          }
+          return deck[idx++ % deck.length];
+        }
+        function slideOps() {
+          // 좌우로 엇갈려 흔들리는 배수 게이트 — 좋은 문(×/+)과 함정 문(−/÷)이 반대 위상으로 스윕
+          var sGood = rnd() < 0.5 ? 'x' : '+';
+          var sGoodV = sGood === 'x' ? (stage >= 4 && rnd() < 0.4 ? 3 : 2) : 10 + stage * 4;
+          var sBad = rnd() < 0.5 ? '-' : '/';
+          var sBadV = sBad === '-' ? 16 + stage * 5 : (stage >= 3 && rnd() < 0.4 ? 3 : 2);
+          var sAmp = stage >= 3 ? 3.4 : 2.7;
+          var sSpd = 1.0 + rnd() * 0.3 + Math.min(0.55, stage * 0.09);
+          var sT0 = rnd() * 6;
+          var sOff = rnd() < 0.5 ? -0.5 : 0.5;
+          return [
+            { x: sOff, op: sGood, v: sGoodV, moving: true, amp: sAmp, spd: sSpd, phase: 0, t0: sT0, halfW: 2.05 },
+            { x: sOff, op: sBad, v: sBadV, moving: true, amp: sAmp, spd: sSpd, phase: Math.PI, t0: sT0, halfW: 2.05, zOff: 3.2 }
+          ];
+        }
+        while (d < goal - 250) {
+          var kind = nextKind();
           if (kind === 0) {
             var plusV = 5 + Math.floor(rnd() * 3) * 5 + stage * 2;
             var ops = rnd() < 0.5
@@ -2590,7 +3175,7 @@
               list.push({ type: 'obstacle', d: d, kind: kk, x: rand(-3.4, 3.4), moving: moving, amp: 1.5 + rnd() * 1.5 });
             }
           } else if (kind === 4) {
-            list.push({ type: 'squad', d: d, n: 5 + Math.floor(rnd() * 4) + Math.floor(stage * 1.6) });
+            list.push({ type: 'squad', d: d, n: 5 + Math.floor(rnd() * 3) + Math.floor(stage * 1.9), elite: stage >= 2 ? Math.min(4, Math.floor((stage + 1) / 2)) : 0 });
           } else if (kind === 5) {
             // 좌우로 함께 미끄러지는 문 쌍 (간격이 유지되어 틈으로 통과 가능)
             var plusV2 = 5 + Math.floor(rnd() * 3) * 5 + stage * 2;
@@ -2653,7 +3238,7 @@
             list.push({ type: 'obstacle', d: d + 16, kind: 'sawpair', x: rand(-1.2, 1.2), moving: true, amp: 3.2, spd: 1.15 + rnd() * 0.35, phase: pairPhase + Math.PI });
           } else if (kind === 14) {
             // 플레이어 쪽으로 돌진해 오는 적 기병
-            list.push({ type: 'knight', d: d, n: 1 + Math.min(3, Math.floor(stage / 1.5)) });
+            list.push({ type: 'knight', d: d, n: 1 + Math.min(4, Math.floor(stage / 1.3)) });
           } else if (kind === 15) {
             // 지뢰밭 — 가운데 통로(|x|<1.3)나 가장자리 중 한 곳은 반드시 비워 둔다
             var mineXs = rnd() < 0.5 ? [-2.9, 2.9] : [-4.2, 4.2];
@@ -2662,6 +3247,37 @@
           } else if (kind === 16) {
             // 움직이는/돌격 폭발 배럴 — 쏘거나 피해서 처리
             list.push({ type: 'tntroll', d: d, n: 1 + (rnd() < 0.5 ? 1 : 0) });
+          } else if (kind === 18) {
+            list.push({ type: 'gates', d: d, moving: true, ops: slideOps() });
+            list.push({ type: 'cue', d: d - 26, text: '🔀 좌우로 엇갈리는 배수 게이트! 타이밍을 노려 통과!', kind: 'stage' });
+          } else if (kind === 19) {
+            // 갈림길 — 위험한 길(함정 + 큰 보상 게이트) vs 안전한 길(소소한 보상)
+            var riskSide = rnd() < 0.5 ? -1 : 1;
+            var bigOpF = stage >= 3 ? 'x' : (rnd() < 0.5 ? 'x' : '+');
+            var bigVF = bigOpF === 'x' ? (stage >= 4 ? 3 : 2) : 30 + stage * 6;
+            list.push({ type: 'fork', d: d, riskSide: riskSide, len: 44 + Math.floor(rnd() * 10), bigOp: bigOpF, bigV: bigVF, safeV: 7 + stage * 3, traps: stage >= 3 ? 2 : 1, trapKind: rnd() < 0.5 ? 'spike' : 'saw' });
+            list.push({ type: 'cue', d: d - 24, text: '🔀 갈림길! 위험한 길엔 함정+큰 보상, 안전한 길엔 소소한 보상', kind: 'boss' });
+          } else if (kind === 20) {
+            // 좁은 관문 — 양쪽 돌벽 사이 틈으로 통과 (스테이지가 오를수록 좁아지고 움직인다)
+            var gHalf = stage >= 5 ? 1.25 : stage >= 3 ? 1.5 : 1.85;
+            var gMoving = stage >= 2 && rnd() < 0.7;
+            list.push({ type: 'choke', d: d, gapX: gMoving ? 0 : clamp((rnd() * 2 - 1) * 2.4, -2.6, 2.6), gapHalf: gHalf, moving: gMoving, amp: 2.0 + Math.min(0.8, stage * 0.1), spd: 1.3 + rnd() * 0.3 + Math.min(0.5, stage * 0.08), phase: rnd() * TAU });
+          } else if (kind === 21) {
+            // 진자 해머 — 시계추처럼 좌우로 크게 흔들린다
+            list.push({ type: 'obstacle', d: d, kind: 'pendulum', x: clamp((rnd() * 2 - 1) * 1.8, -2.0, 2.0), amp: 0.66 + rnd() * 0.2, spd: (1.55 + rnd() * 0.35) * (1 + Math.min(0.5, stage * 0.07)), phase: rnd() * TAU, armLen: 3.5, halfW: 1.35 });
+          } else if (kind === 22) {
+            // 회전 톱날 바 — 중앙 기둥 주위를 양쪽 톱날이 쓸고 돈다
+            list.push({ type: 'obstacle', d: d, kind: 'sawspin', x: clamp((rnd() * 2 - 1) * 1.0, -1.2, 1.2), radius: 3.3 + rnd() * 0.6, spd: (1.45 + rnd() * 0.35) * (1 + Math.min(0.45, stage * 0.06)), rotAng: rnd() * TAU, phase: rnd() * TAU, halfW: 1.0 });
+          } else if (kind === 23) {
+            // 무너지는 바닥 타일 — 언제 열릴지 읽고 안전한 타일로
+            var pitXs = [rand(-4.4, 4.4)];
+            if (stage >= 2) {
+              var p2 = rand(-4.4, 4.4);
+              if (Math.abs(p2 - pitXs[0]) < 2.9) p2 = pitXs[0] > 0 ? pitXs[0] - 3.1 : pitXs[0] + 3.1;
+              pitXs.push(clamp(p2, -4.6, 4.6));
+            }
+            list.push({ type: 'pits', d: d, xs: pitXs });
+            list.push({ type: 'cue', d: d - 28, text: '🕳️ 무너지는 바닥! 빨갛게 균열 가는 타일을 피하세요', kind: 'stage' });
           } else {
             // 낙뢰 — 3개 레인 중 한 곳을 비워 두고 순서대로 내리친다
             var lanes5 = [-4.4, -2.2, 0, 2.2, 4.4];
@@ -2670,11 +3286,21 @@
             var boltXs = [lanes5[order5[0]], lanes5[order5[1]], lanes5[order5[2]]];
             list.push({ type: 'bolts', d: d, xs: boltXs });
           }
-          idx++;
-          d += 37 + Math.max(0, 9 - stage * 1.3) + rnd() * 6;
+          d += 43 - Math.min(12, stage * 1.7) + rnd() * 7;
         }
-        list.push({ type: 'barrels', d: goal - 90, xs: [rand(-4.4, -1), rand(1, 4.4)], tnt: [rand(-3.6, 3.6)] });
-        list.push({ type: 'bolts', d: goal - 46, xs: [rand(-4.2, 4.2)] });
+        // ── 왕좌 앞 최종 관문 (보스 직전) — 작은 군단으로는 버티기 어렵게 ──
+        list.push({ type: 'cue', d: goal - 232, text: '⚠️ 왕좌 앞 — 강철 엘리트 부대가 길을 막는다!', kind: 'boss' });
+        list.push({ type: 'squad', d: goal - 210, n: 6 + Math.floor(stage * 1.8), elite: 1 + Math.floor(stage / 2) });
+        list.push({ type: 'gates', d: goal - 165, moving: true, ops: slideOps() });
+        list.push({ type: 'barrels', d: goal - 122, xs: [rand(-4.4, -1), rand(1, 4.4)], tnt: [rand(-3.6, 3.6)] });
+        // 마지막 선택 — 위험한 큰 보상(×3) 앞에 함정, 안전한 길엔 확실한 지원
+        var riskX = rnd() < 0.5 ? -2.7 : 2.7;
+        list.push({ type: 'cue', d: goal - 102, text: '👑 왕좌 앞 마지막 선택 — 큰 보상 vs 안전한 지원', kind: 'boss' });
+        list.push({ type: 'obstacle', d: goal - 88, kind: rnd() < 0.5 ? 'spike' : 'saw', x: riskX, moving: false, halfW: 1.15 });
+        list.push({ type: 'gates', d: goal - 70, ops: riskX < 0
+          ? [{ x: -2.7, op: 'x', v: 3, halfW: ghw }, { x: 2.7, op: '+', v: 16 + stage * 4, halfW: ghw }]
+          : [{ x: -2.7, op: '+', v: 16 + stage * 4, halfW: ghw }, { x: 2.7, op: 'x', v: 3, halfW: ghw }] });
+        list.push({ type: 'bolts', d: goal - 42, xs: [rand(-4.2, 4.2)] });
         list.push({ type: 'boss', d: goal });
         return { goal: goal, items: list };
       }
@@ -2709,13 +3335,40 @@
           for (var mi = 0; mi < it.xs.length; mi++) makeObstacle('mine', clamp(it.xs[mi], -4.6, 4.6), 1.0, { zOff: zo });
         } else if (it.type === 'bolts') {
           for (var bl = 0; bl < it.xs.length; bl++) makeObstacle('bolt', clamp(it.xs[bl], -4.4, 4.4), 1.35, { zOff: zo + bl * 7.5 });
+        } else if (it.type === 'choke') {
+          makeObstacle('wallgap', 0, 1.6, { gapX: it.gapX, gapHalf: it.gapHalf, moving: it.moving, amp: it.amp, spd: it.spd, phase: it.phase === undefined ? rand(0, TAU) : it.phase, zOff: zo });
+        } else if (it.type === 'pits') {
+          for (var pi2 = 0; pi2 < it.xs.length; pi2++) makeObstacle('pit', clamp(it.xs[pi2], -4.8, 4.8), 1.45, { zOff: zo + pi2 * 2.6, phase: rand(0, 3.4) });
+        } else if (it.type === 'fork') {
+          var fLen = it.len, rS = it.riskSide, sS = -it.riskSide;
+          // 중앙 분리벽 — 한쪽 길을 골라 돌파해야 한다
+          makeObstacle('divider', 0, 0.92, { zOff: zo + fLen / 2, len: fLen });
+          // 입구 표지판 — 위험한 길(빨강) / 안전한 길(파랑)
+          makeObstacle('sign', rS * 3.5, 0.2, { zOff: zo + 4, label: '⚠ 위험 ' + (it.bigOp === 'x' ? '×' + it.bigV : '+' + it.bigV), bg: 'rgba(150,24,30,.95)', border: '#ffd27a', w: 3.0 });
+          makeObstacle('sign', sS * 3.5, 0.2, { zOff: zo + 4, label: '안전 +' + it.safeV, bg: 'rgba(20,64,140,.95)', border: '#a9e0ff', w: 2.8 });
+          // 안전한 길 — 소소한 지원 문 + 나무통
+          makeGate('+', it.safeV, sS * 3.5, { halfW: 1.65, sx: 0.7, zOff: zo + fLen * 0.56 });
+          makeBarrel(sS * 3.4, 6 + state.stage * 2, 'wood', { zOff: zo + fLen * 0.8 });
+          // 위험한 길 — 함정들을 피한 뒤 큰 보상 문
+          for (var ft = 0; ft < it.traps; ft++) {
+            makeObstacle(it.trapKind, rS * 3.5, 1.35, { zOff: zo + fLen * (0.28 + ft * 0.22), moving: false, phase: rand(0, TAU) });
+          }
+          makeGate(it.bigOp, it.bigV, rS * 3.5, { halfW: 1.65, sx: 0.7, zOff: zo + fLen * 0.84 });
         } else if (it.type === 'zone') {
           makeZone(it.kind, clamp(it.x, -3.2, 3.2), zo);
         } else if (it.type === 'squad') {
-          for (var j = 0; j < it.n; j++) {
-            var x = -4.6 + (j % 6) * 1.85 + rand(-0.3, 0.3);
-            var ez0 = -FAR - zo - Math.floor(j / 6) * 3;
-            var en0 = makeEnemy(x, ez0);
+          var ne = it.n, eliteN = it.elite || 0;
+          for (var j = 0; j < ne; j++) {
+            var x, ez0;
+            if (j < eliteN) {
+              x = clamp((j - (eliteN - 1) / 2) * 3.1 + rand(-0.3, 0.3), -4.4, 4.4);
+              ez0 = -FAR - zo - (j % 2) * 1.4;
+            } else {
+              var jj = j - eliteN;
+              x = -4.6 + (jj % 6) * 1.85 + rand(-0.3, 0.3);
+              ez0 = -FAR - zo - Math.floor(jj / 6) * 3;
+            }
+            var en0 = makeEnemy(x, ez0, j < eliteN ? { elite: true } : undefined);
             en0.z = ez0; en0.mesh.position.z = ez0;
           }
         } else if (it.type === 'knight') {
@@ -2775,8 +3428,11 @@
         st.shake = 0;
         st.bossPhase = false;
         clearWorld();
+        applyBiome(n);
+        prepareTrack(n, p.goal);
+        updateRibbons();
         if (st.up && st.up.troops > 0) setCount(st.count + 5 * st.up.troops);
-        banner('STAGE ' + n + ' · 왕좌로!', 'stage', 1.9);
+        banner('STAGE ' + n + ' · ' + biome.name + ' — 왕좌로!', 'stage', 1.9);
         stageEl.textContent = String(n);
         miniStage.textContent = 'STAGE ' + n;
         updateHud();
@@ -2915,13 +3571,22 @@
         var scroll = st.speed * dt;
         if (!st.bossPhase) st.traveled += scroll;
 
-        // 계획된 요소 스폰
+        // 계획된 요소 스폰 · 안내 배너(cue)
         for (var i = 0; i < plan.length; i++) {
           var it = plan[i];
+          if (it.type === 'cue') {
+            if (!it.shown && it.d - st.traveled <= 18) { it.shown = true; banner(it.text, it.kind || 'stage', 1.5); }
+            continue;
+          }
           if (!it.spawned && it.d - st.traveled < FAR) {
             it.spawned = true;
             spawnItem(it);
           }
+        }
+        // S자 커브 구간 안내 (다른 배너가 끝나갈 때만)
+        while (track.shownBend < track.bends.length && st.traveled >= track.bends[track.shownBend].d0 - 6 && !st.bossPhase) {
+          var bn = track.bends[track.shownBend++];
+          if (st.status === 'playing' && (!st.banner || st.bannerT > st.banner.dur * 0.78)) banner(bn.dir > 0 ? '🌀 오른쪽으로 휘는 S자 커브!' : '🌀 왼쪽으로 휘는 S자 커브!', 'stage', 1.0);
         }
 
         updateGates(dt, scroll);
@@ -2935,30 +3600,45 @@
         updateBoss(dt, scroll);
         updateBossAtks(dt);
 
-        // 배경 스크롤
+        // 배경 스크롤 — 성벽·탑·나무·바위·덤불도 트랙의 곡선과 높이를 따라간다
         var m = 144;
         for (var w = 0; w < walls.length; w++) {
-          walls[w].position.z += scroll;
-          if (walls[w].position.z > 12) walls[w].position.z -= m;
+          var wm = walls[w];
+          wm.position.z += scroll;
+          if (wm.position.z > 12) wm.position.z -= m;
+          wm.position.x = wm.userData.lx + tdx(wm.position.z);
+          wm.position.y = vergeRel(tdy(wm.position.z), wm.userData.lx);
         }
         for (var t2 = 0; t2 < towers.length; t2++) {
-          towers[t2].position.z += scroll;
-          if (towers[t2].position.z > 18) towers[t2].position.z -= m;
+          var twm = towers[t2];
+          twm.position.z += scroll;
+          if (twm.position.z > 18) twm.position.z -= m;
+          twm.position.x = twm.userData.lx + tdx(twm.position.z);
+          twm.position.y = vergeRel(tdy(twm.position.z), twm.userData.lx);
         }
         for (var tr = 0; tr < trees.length; tr++) {
-          trees[tr].position.z += scroll;
-          if (trees[tr].position.z > 14) trees[tr].position.z -= 400;
+          var trm = trees[tr];
+          trm.position.z += scroll;
+          if (trm.position.z > 14) trm.position.z -= 400;
+          trm.position.x = trm.userData.lx + tdx(trm.position.z);
+          trm.position.y = vergeRel(tdy(trm.position.z), trm.userData.lx);
         }
         for (var rk = 0; rk < rocks.length; rk++) {
-          rocks[rk].position.z += scroll;
-          if (rocks[rk].position.z > 14) rocks[rk].position.z -= 380;
+          var rkm = rocks[rk];
+          rkm.position.z += scroll;
+          if (rkm.position.z > 14) rkm.position.z -= 380;
+          rkm.position.x = rkm.userData.lx + tdx(rkm.position.z);
+          rkm.position.y = 0.2 + vergeRel(tdy(rkm.position.z), rkm.userData.lx);
         }
         for (var bu = 0; bu < bushes.length; bu++) {
-          bushes[bu].position.z += scroll;
-          if (bushes[bu].position.z > 14) bushes[bu].position.z -= 390;
+          var bum = bushes[bu];
+          bum.position.z += scroll;
+          if (bum.position.z > 14) bum.position.z -= 390;
+          bum.position.x = bum.userData.lx + tdx(bum.position.z);
+          bum.position.y = vergeRel(tdy(bum.position.z), bum.userData.lx);
         }
-        roadTex.offset.y -= scroll / 620 * roadTex.repeat.y;
-        if (ground) ground.position.x = st.crowdX * 0.1;
+        updateRibbons();
+        if (ground) ground.position.x = st.crowdX * 0.05;
 
         fx.update(dt);
 
@@ -3057,9 +3737,13 @@
 
         var sh = st.shake || 0;
         if (sh > 0) { st.shake = Math.max(0, sh - dt * 1.8); }
-        camera.position.x = K.lerp(camera.position.x, st.crowdX * 0.78, 0.10) + (sh > 0 ? Math.sin(st.time * 90) * sh * 0.32 : 0);
-        camera.position.y = K.lerp(camera.position.y, 5.6 + (st.bossPhase ? 0.6 : 0), 0.06) + (sh > 0 ? Math.cos(st.time * 70) * sh * 0.22 : 0);
-        camera.lookAt(st.crowdX * 0.62, 1.25, -17);
+        // 길의 곡선·높이를 따라 카메라도 자연스럽게 휘어져 따라간다
+        var camOff = tdx(9.4) * 0.8, lookOff = tdx(-18) * 0.72;
+        var camYOff = tdy(9.4) * 0.55 + Math.max(0, tdy(-20)) * 0.22;
+        var lookYOff = tdy(-18) * 0.6;
+        camera.position.x = K.lerp(camera.position.x, st.crowdX * 0.78 + camOff, 0.10) + (sh > 0 ? Math.sin(st.time * 90) * sh * 0.32 : 0);
+        camera.position.y = K.lerp(camera.position.y, 5.6 + (st.bossPhase ? 0.6 : 0) + camYOff, 0.06) + (sh > 0 ? Math.cos(st.time * 70) * sh * 0.22 : 0);
+        camera.lookAt(st.crowdX * 0.62 + lookOff, 1.25 + lookYOff, -17);
         skyGroup.position.x = camera.position.x * 0.5;
         for (var i = 0; i < clouds.length; i++) {
           clouds[i].position.x += clouds[i].userData.sp * dt;
