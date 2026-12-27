@@ -200,6 +200,36 @@
         '<path d="M122 106 L140 124 M140 106 L122 124" stroke="#9a642e" stroke-width="2.5"/>' +
         '<g fill="#ffe27a" class="a-dash"><rect x="142" y="112" width="12" height="3.6" rx="1.8"/><rect x="152" y="116" width="12" height="3.6" rx="1.8"/></g>' +
       '</svg>',
+    hydrostrike:
+      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="hsSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b3fc4"/><stop offset=".55" stop-color="#ff7f9e"/><stop offset="1" stop-color="#ffc76b"/></linearGradient>' +
+          '<linearGradient id="hsSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a8be8"/><stop offset="1" stop-color="#0c3f9e"/></linearGradient>' +
+        '</defs>' +
+        '<rect width="240" height="140" fill="url(#hsSky)"/>' +
+        '<circle cx="198" cy="34" r="16" fill="#fff0a8" opacity=".85"/>' +
+        '<path d="M0 82 Q30 74 60 82 T120 82 T180 82 T240 82 V140 H0 Z" fill="url(#hsSea)"/>' +
+        '<g stroke="#bfe9ff" stroke-width="2" stroke-linecap="round" opacity=".55">' +
+          '<path d="M18 104 q14 -5 28 0" class="a-dash"/>' +
+          '<path d="M146 118 q14 -5 28 0" class="a-dash d2"/>' +
+          '<path d="M196 98 q12 -4 24 0" class="a-dash d3"/>' +
+        '</g>' +
+        '<g class="a-pulse">' +
+          '<ellipse cx="60" cy="100" rx="24" ry="28" fill="none" stroke="#7df3ff" stroke-width="5" opacity=".9"/>' +
+        '</g>' +
+        '<g class="a-bob">' +
+          '<path d="M14 122 q24 -20 58 -16 q-20 12 -58 16 z" fill="#e6f8ff" opacity=".85"/>' +
+          '<path d="M94 112 L170 112 L158 126 L100 126 Z" fill="#ff3b6b" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/>' +
+          '<path d="M112 112 L122 96 L140 96 L148 112 Z" fill="#ffd23d" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
+          '<circle cx="131" cy="86" r="8" fill="#1c2258" stroke="#fff" stroke-width="2"/>' +
+          '<path d="M124 110 L128 94 L138 96 L142 110 Z" fill="#2a3a8a" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M168 104 L192 108" stroke="#7df3ff" stroke-width="4.5" stroke-linecap="round"/>' +
+        '</g>' +
+        '<g class="a-bob d2">' +
+          '<circle cx="210" cy="70" r="8" fill="#ffd23d" stroke="#c98a12" stroke-width="2"/>' +
+          '<circle cx="210" cy="70" r="3.2" fill="#fff6c9"/>' +
+        '</g>' +
+      '</svg>',
     shooter:
       '<svg viewBox="0 0 240 140" aria-hidden="true">' +
         '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round">' +
@@ -1765,7 +1795,7 @@
 
   /* ── 홈 장르별 분류 (33종 · 5개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
-    { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'desertprince', 'maze', 'crowd', 'shooter', 'defender', 'canyonhawk', 'steelranger'] },
+    { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['action', 'blade', 'desertprince', 'maze', 'crowd', 'shooter', 'defender', 'canyonhawk', 'steelranger', 'hydrostrike'] },
     { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['freekick', 'homerun', 'pitching', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
     { id: 'board', label: '♟️ 보드 · 카드', tab: '♟️ 보드·카드', ids: ['janggi', 'omok', 'matgo', 'onecard'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'merge', 'tetris' ] },
