@@ -608,7 +608,7 @@
       '.hs-stage-wrap.hs-overlay-mode .hs-minimap,.hs-stage-wrap.hs-overlay-mode .hs-boostwrap{display:none}',
       '.hs-stage-wrap.hs-overlay-mode ~ .hs-controls{display:none}',
       '.hs-stage-wrap.hs-overlay-mode .hs-banner{display:none}',
-      '.hs-overlay{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;padding:clamp(10px,2vw,16px) clamp(10px,2.2vw,20px);background:linear-gradient(180deg,rgba(12,24,74,.86),rgba(8,20,64,.94));color:#fff;text-align:center}',
+      '.hs-overlay{position:absolute;inset:0;z-index:6;display:none;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:clamp(7px,1.1vw,12px) clamp(8px,1.4vw,14px);background:linear-gradient(180deg,rgba(12,24,74,.86),rgba(8,20,64,.94));color:#fff;text-align:center}',
       '.hs-overlay.show{display:flex;animation:fadeIn .18s ease}',
       '.hs-stage-wrap.hs-overlay-mode .hs-overlay{position:relative;inset:auto;width:100%}',
       '.hs-overlay.result{justify-content:center;gap:6px}',
@@ -762,6 +762,90 @@
       '.hs-cbtn-fire{background:linear-gradient(180deg,#9af6ff,#2b9bff);border-color:#e0fbff;color:#06213f;font-weight:900;min-width:104px}',
       '.hs-cbtn-boost{background:linear-gradient(180deg,#ffe88f,#ff9f1c);border-color:#fff0c0;color:#2a1502;font-weight:900}',
       '.hs-hint{margin:0;font-size:12px;color:#dbe6ff;text-align:center;line-height:1.5;max-width:960px}',
+      /* ── 🧭 심플 한 화면 로비 (2026-12-27: 스크롤 없이 한 화면에) ── */
+      '#hs-menu{gap:5px}',
+      '#hs-menu .hs-ovtitle{font-size:clamp(14px,1.55vw,18px);white-space:nowrap}',
+      '#hs-menu .hs-ovtitle .hs-vtag{margin-left:2px;font-family:var(--mono);font-size:.7em;color:#ffe27a;vertical-align:1px}',
+      '.hs-lobby{display:flex;flex-direction:column;align-items:center;gap:5px;width:100%;max-width:900px;margin:0 auto}',
+      '.hs-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;flex-wrap:wrap}',
+      '.hs-navrow{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;flex-wrap:wrap}',
+      '.hs-lobby .hs-tabs{display:flex;gap:5px;justify-content:flex-start;flex-wrap:wrap;width:auto;max-width:100%}',
+      '.hs-lobby .hs-tab{padding:3px 11px;min-height:28px;border-radius:999px;border:2px solid rgba(150,200,255,.4);font-size:clamp(10.5px,1.15vw,12.5px);font-weight:900;line-height:1.1}',
+      '.hs-lobby .hs-modebar{display:flex;gap:5px;justify-content:flex-end;width:auto;margin-left:auto;flex-wrap:nowrap}',
+      '.hs-lobby .hs-modebtn{flex:0 0 auto;max-width:none;min-height:28px;padding:3px 11px;border-radius:999px;border:2px solid rgba(150,200,255,.38);font-size:clamp(10.5px,1.15vw,12.5px);font-weight:900;line-height:1.1}',
+      '.hs-tabbody{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%}',
+      '.hs-lobby .hs-coinbanner{gap:4px;margin:0;padding:3px 10px 3px 8px;border-width:2px;border-radius:999px;box-shadow:0 2px 0 #7a3c00,0 0 10px rgba(255,170,40,.35),inset 0 1px 0 rgba(255,255,255,.7)}',
+      '.hs-lobby .hs-coinbanner .hs-coinic{font-size:14px;line-height:1}',
+      '.hs-lobby .hs-coinbanner .hs-coinval{font-size:clamp(13px,1.6vw,16px);font-weight:900;line-height:1.15}',
+      '.hs-lobby .hs-coinbanner .hs-coinunit{font-size:10px;font-weight:900;color:#5a2a00}',
+      '.hs-lobby .hs-sec{gap:3px;max-width:900px}',
+      '.hs-lobby .hs-seclbl{font-size:clamp(10px,1.15vw,12px);line-height:1.2}',
+      '.hs-lobby .hs-seclbl span{color:#bcd8f8;font-weight:700}',
+      /* 트랙 6종 — 아이콘·이름·기록만 남긴 한 줄 카드 */
+      '.hs-lobby .hs-cards{gap:5px}',
+      '.hs-lobby .hs-tgrid{grid-template-columns:repeat(6,minmax(0,1fr))}',
+      '.hs-lobby .hs-tcard{flex-direction:column;align-items:stretch;justify-content:space-between;gap:2px;padding:4px 5px;border-radius:10px;min-height:0}',
+      '.hs-tc-top{display:flex;align-items:center;gap:3px;min-width:0}',
+      '.hs-lobby .hs-tcard .hs-ci{font-size:14px;line-height:1;flex:none}',
+      '.hs-lobby .hs-tcard b{font-size:clamp(9.5px,1.05vw,11.5px);font-weight:900;line-height:1.15;word-break:keep-all}',
+      '.hs-lobby .hs-tcard .hs-bars{margin-top:0;gap:2px;flex-wrap:nowrap;min-width:0}',
+      '.hs-lobby .hs-tcard .hs-pill{font-size:clamp(8px,.95vw,10px);padding:1px 4px;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;min-width:0}',
+      /* 기종 3종 — 가로 3열 스트립 (이름 + Lv/상태 + 스탯 미니 바) */
+      '.hs-lobby .hs-cgrid{grid-template-columns:repeat(3,minmax(0,1fr))}',
+      '.hs-lobby .hs-ccard{flex-direction:row;align-items:center;gap:5px;padding:4px 6px;border-radius:10px;min-height:0}',
+      '.hs-lobby .hs-ccard .hs-ci{font-size:19px;line-height:1;flex:none}',
+      '.hs-cc-body{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 auto}',
+      '.hs-cc-top{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}',
+      '.hs-cc-top b{font-size:clamp(9.5px,1.05vw,12px);font-weight:900;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}',
+      '.hs-cc-top .hs-pill{flex:none;font-size:clamp(8px,.9vw,10px);padding:1px 4px}',
+      '.hs-cc-stats{display:flex;gap:5px;width:100%;min-width:0}',
+      '.hs-cc-stats .hs-mb{display:flex;align-items:center;gap:2px;flex:1 1 0;min-width:0}',
+      '.hs-mb i{font-style:normal;font-size:8px;font-weight:800;color:#bcd8f8;line-height:1;flex:none}',
+      '.hs-mb em{display:block;flex:1 1 auto;height:5px;min-width:8px;border-radius:999px;background:rgba(255,255,255,.18);overflow:hidden}',
+      '.hs-mb em b{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#22e3ff,#9df6ff)}',
+      '.hs-lobby .hs-ccard.locked .hs-cc-stats{opacity:.5}',
+      '.hs-lobby .hs-ccard.locked .hs-cc-top b{color:#cfe2fa}',
+      '.hs-lobby .hs-startbtn{margin-top:1px;padding:5px 32px;min-height:38px;font-size:clamp(13px,1.55vw,17px);font-weight:900;border-radius:999px}',
+      /* 토너먼트 — 컵 3종 + 트랙 칩 한 줄 */
+      '.hs-lobby .hs-cupsel{gap:5px}',
+      '.hs-lobby .hs-cupbtn{flex-direction:row;align-items:center;justify-content:center;gap:6px;padding:4px 8px;border-radius:10px;text-align:left}',
+      '.hs-lobby .hs-cupbtn .ci{font-size:16px;line-height:1}',
+      '.hs-cupb{display:flex;flex-direction:column;align-items:flex-start;min-width:0}',
+      '.hs-lobby .hs-cupbtn b{font-size:clamp(10.5px,1.2vw,12.5px);line-height:1.15}',
+      '.hs-lobby .hs-cupbtn small{font-size:clamp(8.5px,1vw,10px);line-height:1.2}',
+      '.hs-lobby .hs-cup{flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px 4px}',
+      '.hs-lobby .hs-cuptrk{display:inline-flex;gap:3px;padding:2px 7px 2px 2px;border-radius:999px;border-width:1.5px;font-size:clamp(9px,1vw,10.5px);font-weight:800;line-height:1.2}',
+      '.hs-lobby .hs-cuptrk .n{width:16px;height:16px;font-size:9px}',
+      '.hs-lobby .hs-cuptrk small{display:none}',
+      '.hs-lobby .hs-cupinfo{gap:2px 10px;font-size:clamp(9.5px,1.05vw,11px);line-height:1.3}',
+      /* 정비소 압축 */
+      '.hs-lobby .hs-gsel{gap:5px}',
+      '.hs-lobby .hs-gbtn{gap:6px;padding:4px 8px;border-radius:10px}',
+      '.hs-lobby .hs-gbtn .ic{font-size:17px}',
+      '.hs-lobby .hs-gbtn b{font-size:clamp(10.5px,1.25vw,12.5px)}',
+      '.hs-lobby .hs-upgbox{gap:6px;padding:6px 9px;border-radius:12px}',
+      '.hs-lobby .hs-lvrow{gap:4px}',
+      '.hs-lobby .hs-lvbadge{font-size:clamp(13px,1.7vw,17px)}',
+      '.hs-lobby .hs-statgrid{gap:3px}',
+      '.hs-lobby .hs-statrow{padding:2px 6px;font-size:clamp(9.5px,1.08vw,11px);flex-wrap:wrap;gap:0 3px}',
+      '.hs-lobby .hs-statrow em{font-style:normal;font-size:.82em;color:#9fc2ee;margin-left:2px}',
+      '.hs-lobby .hs-statrow .up{margin-left:2px}',
+      '.hs-lobby .hs-upgr{gap:4px}',
+      '.hs-lobby .hs-upgr p{line-height:1.35}',
+      /* 무기고 압축 */
+      '.hs-lobby .hs-wgrid{gap:5px}',
+      '.hs-lobby .hs-wcard{gap:1px;padding:3px 5px;border-radius:10px}',
+      '.hs-lobby .hs-whead{gap:3px}',
+      '.hs-lobby .hs-wicon{font-size:14px}',
+      '.hs-lobby .hs-wname{font-size:clamp(9.5px,1.05vw,11.5px);line-height:1.1}',
+      '.hs-lobby .hs-wlv{font-size:8.5px}',
+      '.hs-lobby .hs-wdesc{font-size:clamp(8.5px,.95vw,10px);line-height:1.2;min-height:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.hs-lobby .hs-wchips{flex-wrap:nowrap;overflow:hidden;gap:2px}',
+      '.hs-lobby .hs-wchips .hs-pill{font-size:clamp(8px,.9vw,9.5px);padding:0 4px;flex:0 0 auto}',
+      '.hs-lobby .hs-wbtns{gap:3px;flex-wrap:nowrap}',
+      '.hs-lobby .hs-wbtns .hs-btn-sm{min-height:24px;padding:2px 5px;border-radius:7px;border-width:1.5px;font-size:clamp(9px,1vw,10.5px);flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}',
+      '.hs-lobby .hs-wbtns .hs-pill{font-size:clamp(8.5px,1vw,10px);padding:2px 5px;flex:none}',
+      '.hs-lobby .hs-ovfoot{font-size:clamp(9px,1.05vw,10.5px);line-height:1.3}',
       '@media (min-width:861px){.hs-controls{display:none}}',
       'body.in-game .hs-stage-wrap{max-width:min(100%, calc((100dvh - 300px) * 1.6))}',
       '#game-view:fullscreen .hs-stage-wrap,body.game-zoomed .hs-stage-wrap{max-width:min(100%, max(380px, calc((100dvh - 210px) * 1.6)))}',
@@ -769,6 +853,17 @@
       '#game-view:has(.hs-root) #game-guide{display:none}',
       '@media (max-width:860px){',
       '  .hs-cards{grid-template-columns:repeat(3,minmax(0,1fr))}',
+      '  .hs-lobby .hs-cgrid{grid-template-columns:minmax(0,1fr)}',
+      '  .hs-lobby .hs-cupbtn{flex-direction:column;gap:1px;text-align:center}',
+      '  .hs-cupb{align-items:center}',
+      '  .hs-lobby .hs-cupbtn b{white-space:normal;word-break:keep-all}',
+      '  .hs-lobby .hs-cupbtn small{display:none}',
+      '  .hs-lobby .hs-tgrid{grid-template-columns:repeat(3,minmax(0,1fr))}',
+      '  .hs-lobby .hs-tcard{padding:5px 6px}',
+      '  .hs-lobby .hs-tcard .hs-ci{font-size:16px}',
+      '  .hs-lobby .hs-tcard b{font-size:11.5px}',
+      '  .hs-lobby .hs-tcard .hs-pill{font-size:9.5px;padding:1px 5px}',
+      '  .hs-lobby .hs-tab,.hs-lobby .hs-modebtn{min-height:34px;padding:5px 12px}',
       '  .hs-card{padding:5px 6px}',
       '  .hs-stage-wrap{aspect-ratio:4/3}',
       '  .hs-controls{gap:6px}',
@@ -3719,24 +3814,29 @@
       var unlocked = s.unlocked.indexOf(id) >= 0, sel = G.selCraft === id;
       var lv = skiLv(id);
       var state;
-      if (unlocked) state = sel ? '<span class="hs-pill gold">✓ 선택됨 · Lv.' + lv + '</span>' : '<span class="hs-pill">선택 · Lv.' + lv + '</span>';
-      else state = '<span class="hs-pill lock">🔒 ' + coinStr(c.price) + ' 코인 해금</span>' + (s.coins < c.price ? '<span class="hs-pill">코인 부족</span>' : '<span class="hs-pill gold">눌러서 해금</span>');
-      return '<button class="hs-card craft' + (sel ? ' sel' : '') + (unlocked ? '' : ' locked') + '" type="button" data-act="craft" data-id="' + id + '">' +
+      if (unlocked) state = sel ? '<span class="hs-pill gold">✓ Lv.' + lv + '</span>' : '<span class="hs-pill">Lv.' + lv + '</span>';
+      else state = s.coins >= c.price ? '<span class="hs-pill gold">🔓 ' + coinStr(c.price) + '</span>' : '<span class="hs-pill lock">🔒 ' + coinStr(c.price) + '</span>';
+      var st = craftStats(c, lv);
+      function mbar(lbl, pct, tip) {
+        return '<span class="hs-mb" title="' + tip + '"><i>' + lbl + '</i><em><b style="width:' + Math.max(8, Math.min(100, Math.round(pct * 100))) + '%"></b></em></span>';
+      }
+      var bars = mbar('속', st.top / 62, '속도 ' + Math.round(st.top * 3.6) + ' km/h') +
+        mbar('가', st.accel / 27, '가속 ' + st.accel.toFixed(1)) +
+        mbar('선', st.steer / 19, '선회 ' + st.steer.toFixed(1));
+      return '<button class="hs-card craft hs-ccard' + (sel ? ' sel' : '') + (unlocked ? '' : ' locked') + '" type="button" data-act="craft" data-id="' + id + '" title="' + c.name + ' · ' + c.desc + '">' +
         '<span class="hs-ci">' + c.icon + '</span>' +
-        '<b>' + c.name + '</b>' +
-        '<small>' + c.desc + '</small>' +
-        '<span class="hs-bars">' + c.tags.map(function (t) { return '<span class="hs-pill">' + t + '</span>'; }).join('') + '</span>' +
-        '<span class="hs-bars">' + state + '</span>' +
+        '<span class="hs-cc-body">' +
+          '<span class="hs-cc-top"><b>' + c.short + '</b>' + state + '</span>' +
+          '<span class="hs-cc-stats">' + bars + '</span>' +
+        '</span>' +
         '</button>';
     }
     function trackCardHtml(t) {
       var sel = G.selTrack === t.id;
       var b = G.save.best[t.id];
-      var rec = b ? ('<span class="hs-pill gold">🏆 ' + fmtTime(b.time) + ' · ' + b.rank + '위</span>') : '<span class="hs-pill">기록 없음</span>';
-      return '<button class="hs-card tr ' + t.themeCls + (sel ? ' sel' : '') + '" type="button" data-act="track" data-id="' + t.id + '">' +
-        '<span class="hs-ci">' + t.icon + '</span>' +
-        '<b>' + t.name + '</b>' +
-        '<small>' + t.sub + '</small>' +
+      var rec = b ? ('<span class="hs-pill gold">' + fmtTime(b.time) + ' · ' + b.rank + '위</span>') : '<span class="hs-pill">기록 없음</span>';
+      return '<button class="hs-card hs-tcard tr ' + t.themeCls + (sel ? ' sel' : '') + '" type="button" data-act="track" data-id="' + t.id + '" title="' + t.sub + '">' +
+        '<span class="hs-tc-top"><span class="hs-ci">' + t.icon + '</span><b>' + t.name + '</b></span>' +
         '<span class="hs-bars">' + rec + '</span>' +
         '</button>';
     }
@@ -3745,35 +3845,36 @@
       if (cup.id === 'classic') return { wins: G.save.cups.wins || 0, bestPoints: G.save.cups.bestPoints || 0, bestRank: G.save.cups.bestRank || 0, played: G.save.cups.played || 0 };
       return { wins: 0, bestPoints: 0, bestRank: 0, played: 0 };
     }
-    function renderRaceTab() {
-      var s = G.save;
-      var h = '<div class="hs-modebar">' +
-        '<button class="hs-modebtn' + (G.mode === 'single' ? ' sel' : '') + '" type="button" data-act="mode" data-id="single">🏁 단일 레이스</button>' +
-        '<button class="hs-modebtn cup' + (G.mode === 'tournament' ? ' sel' : '') + '" type="button" data-act="mode" data-id="tournament">🏆 토너먼트 (컵 3종)</button>' +
+    function modeBarHtml() {
+      return '<div class="hs-modebar">' +
+        '<button class="hs-modebtn' + (G.mode === 'single' ? ' sel' : '') + '" type="button" data-act="mode" data-id="single">🏁 단일</button>' +
+        '<button class="hs-modebtn cup' + (G.mode === 'tournament' ? ' sel' : '') + '" type="button" data-act="mode" data-id="tournament">🏆 토너먼트</button>' +
         '</div>';
+    }
+    function renderRaceTab() {
+      var h = '';
       /* 2026-12-25 요청: 트랙 선택을 기종 선택보다 위로 배치 */
-      var craftSec = '<div class="hs-sec"><p class="hs-seclbl">🛥️ 기종 선택 <span style="color:#bcd8f8;font-weight:700">· 정비소에서 Lv.1~10 강화</span></p><div class="hs-cards">' + CRAFT_ORDER.map(craftCardHtml).join('') + '</div></div>';
+      var craftSec = '<div class="hs-sec"><p class="hs-seclbl">🛥️ 기종 선택 <span>· 정비소에서 Lv.1~10 강화</span></p><div class="hs-cards hs-cgrid">' + CRAFT_ORDER.map(craftCardHtml).join('') + '</div></div>';
       if (G.mode === 'tournament') {
         var cup = cupById(G.cupSel);
         var cr = cupRecOf(cup);
-        h += '<div class="hs-sec"><p class="hs-seclbl">🏆 토너먼트 컵 선택 — 3트랙 컵 2종 + 6트랙 월드컵</p>' +
+        h += '<div class="hs-sec"><p class="hs-seclbl">🏆 토너먼트 컵 <span>· 3트랙 컵 2종 + 6트랙 월드컵</span></p>' +
           '<div class="hs-cupsel">' + CUPS.map(function (c) {
             return '<button class="hs-cupbtn' + (G.cupSel === c.id ? ' sel' : '') + '" type="button" data-act="cup" data-id="' + c.id + '">' +
-              '<span class="ci">' + c.icon + '</span><b>' + c.name + '</b><small>' + c.tracks.length + '트랙 · 우승 +' + coinStr(c.bonus[0]) + ' 코인</small></button>';
+              '<span class="ci">' + c.icon + '</span><span class="hs-cupb"><b>' + c.name + '</b><small>' + c.tracks.length + '트랙 · 우승 +' + coinStr(c.bonus[0]) + ' 코인</small></span></button>';
           }).join('') + '</div>' +
           '<div class="hs-cup">' +
-          cup.tracks.map(function (id, i) { var t = trackById(id); return '<div class="hs-cuptrk"><span class="n">' + (i + 1) + '</span>' + t.icon + ' <b>' + t.name + '</b><small>' + t.sub + '</small></div>'; }).join('') +
-          '<div class="hs-cupinfo"><span>1위 10점</span><span>· 2위 6점</span><span>· 3위 4점</span><span>· 4위 2점</span><span>· 5위 1점</span><span>· 6위 0점</span></div>' +
-          '<div class="hs-cupinfo"><span>🏆 우승 +' + coinStr(cup.bonus[0]) + ' 코인</span><span>· 2위 +' + coinStr(cup.bonus[1]) + '</span><span>· 3위 +' + coinStr(cup.bonus[2]) + '</span><span>· 최고 기록 ' + (cr.wins || 0) + '회 우승 · ' + (cr.bestPoints || 0) + '점</span></div>' +
-          '</div></div>';
+          cup.tracks.map(function (id, i) { var t = trackById(id); return '<div class="hs-cuptrk"><span class="n">' + (i + 1) + '</span>' + t.icon + ' <b>' + t.name + '</b></div>'; }).join('') +
+          '</div>' +
+          '<div class="hs-cupinfo"><span>🏆 우승 +' + coinStr(cup.bonus[0]) + ' · 2위 +' + coinStr(cup.bonus[1]) + ' · 3위 +' + coinStr(cup.bonus[2]) + '</span><span>1위 10점 ~ 6위 0점</span><span>최고 기록 ' + (cr.wins || 0) + '회 우승 · ' + (cr.bestPoints || 0) + '점</span></div>' +
+          '</div>';
         h += craftSec;
         h += '<button class="btn primary hs-startbtn" type="button" data-act="startcup">🏆 ' + cup.name + ' 시작</button>';
       } else {
-        h += '<div class="hs-sec"><p class="hs-seclbl">🏁 트랙 선택 <span style="color:#bcd8f8;font-weight:700">· 6트랙</span></p><div class="hs-cards">' + TRACKS.map(trackCardHtml).join('') + '</div></div>';
+        h += '<div class="hs-sec"><p class="hs-seclbl">🏁 트랙 선택 <span>· 6트랙</span></p><div class="hs-cards hs-tgrid">' + TRACKS.map(trackCardHtml).join('') + '</div></div>';
         h += craftSec;
-        h += '<button class="btn primary hs-startbtn" type="button" data-act="start">▶ 레이스 시작</button>';
+        h += '<button class="btn primary hs-startbtn" type="button" data-act="start">▶ 출발!</button>';
       }
-      h += '<p class="hs-ovfoot">정비소에서 스키 Lv.1~10 강화 · 무기고에서 무기 10종 장착·Lv.1~5 강화 · 급류 가속 존·무빙 게이트·장애물 기뢰를 활용하세요!</p>';
       return h;
     }
     function renderGarageTab() {
@@ -3795,7 +3896,7 @@
         '<div class="hs-upgl">' +
           '<div class="hs-lvrow"><span class="hs-lvbadge">🛠 ' + c.short + ' Lv.' + lv + ' / ' + SKI_MAX + '</span><span class="hs-pips">' + pipsHtml(lv) + '</span></div>' +
           '<div class="hs-statgrid">' +
-            row('최고속도', Math.round(cur.top * 3.6) + ' km/h', nx ? Math.round(nx.top * 3.6) + ' km/h' : '') +
+            row('최고속도<em>km/h</em>', String(Math.round(cur.top * 3.6)), nx ? String(Math.round(nx.top * 3.6)) : '') +
             row('가속', cur.accel.toFixed(1), nx ? nx.accel.toFixed(1) : '') +
             row('조향/선회', cur.steer.toFixed(1), nx ? nx.steer.toFixed(1) : '') +
             row('부스터 위력', '+' + Math.round((cur.boostPow - 1) * 100) + '%', nx ? '+' + Math.round((nx.boostPow - 1) * 100) + '%' : '') +
@@ -3828,7 +3929,7 @@
           btns += '<button class="hs-btn-sm pink" type="button" data-act="wup" data-id="' + w.id + '" title="Lv.' + (lv + 1) + '로 강화"' + (canU ? '' : ' disabled') + '>⬆ ' + coinStr(uc) + '</button>';
         } else btns += '<span class="hs-pill green">MAX</span>';
       }
-      return '<div class="hs-wcard' + (sel ? ' sel' : '') + (owned ? '' : ' locked') + '" data-w="' + w.id + '">' +
+      return '<div class="hs-wcard' + (sel ? ' sel' : '') + (owned ? '' : ' locked') + '" data-w="' + w.id + '" title="' + w.name + ' · ' + w.desc + '">' +
         '<div class="hs-whead"><span class="hs-wicon">' + w.icon + '</span><span class="hs-wname">' + w.name + '</span><span class="hs-wlv">' + (owned ? 'Lv.' + lv + '/' + W_MAX : '🔒') + '</span></div>' +
         '<p class="hs-wdesc">' + w.desc + '</p>' +
         '<div class="hs-wchips">' + chips + '</div>' +
@@ -3838,18 +3939,24 @@
     function renderWeaponTab() {
       var ownedN = WEAPONS.filter(function (w) { return wpnInfo(w.id).owned; }).length;
       var curW = WMAP[G.save.weapon] || WMAP.missile;
-      return '<p class="hs-ovsub">🔫 장착 무기: <b class="hs-coins">' + curW.icon + ' ' + curW.name + ' Lv.' + (wpnInfo(curW.id).lv || 1) + '</b> · 보유 ' + ownedN + '/10 · 무기마다 3D 투사체·효과음·감속/스핀 효과가 다릅니다.</p>' +
+      return '<p class="hs-ovsub">🔫 장착: <b class="hs-coins">' + curW.icon + ' ' + curW.name + ' Lv.' + (wpnInfo(curW.id).lv || 1) + '</b> · 보유 ' + ownedN + '/10</p>' +
         '<div class="hs-wgrid">' + WEAPONS.map(weaponCardHtml).join('') + '</div>' +
-        '<p class="hs-ovfoot">장착한 무기는 Space/F (모바일 🎯 발사 버튼)로 발사 · 쿨다운이 차면 다시 발사! 강화하면 위력·속도·탄수가 올라갑니다.</p>';
+        '<p class="hs-ovfoot">Space/F (모바일 🎯) 발사 · 강화할수록 위력·속도·탄수가 올라갑니다.</p>';
     }
     function renderMenu() {
       var tabs = [['race', '🏁 레이스'], ['garage', '🛠️ 정비소'], ['weapon', '🔫 무기고']];
       menuEl.innerHTML =
-        '<h2 class="hs-ovtitle">🚤 하이드로 스트라이크 v3</h2>' +
-        '<p class="hs-ovsub">3D 제트스키 전투 레이싱 · 기종 3종 · 트랙 6종 · 무기 10종 · 스키 Lv.1~10 · 🏆 컵 3종</p>' +
-        '<div class="hs-coinbanner" id="hs-coinbanner" aria-label="보유 코인"><span class="hs-coinic">🪙</span><span class="hs-coinlbl">보유 코인</span><b class="hs-coinval" id="hs-menu-coins">' + coinStr(G.save.coins) + '</b><span class="hs-coinunit">코인</span></div>' +
-        '<div class="hs-tabs">' + tabs.map(function (t) { return '<button class="hs-tab' + (G.menuTab === t[0] ? ' sel' : '') + '" type="button" data-act="tab" data-id="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
-        (G.menuTab === 'garage' ? renderGarageTab() : G.menuTab === 'weapon' ? renderWeaponTab() : renderRaceTab());
+        '<div class="hs-lobby">' +
+          '<div class="hs-topbar">' +
+            '<h2 class="hs-ovtitle">🚤 하이드로 스트라이크 <span class="hs-vtag">v3</span></h2>' +
+            '<div class="hs-coinbanner" id="hs-coinbanner" aria-label="보유 코인" title="보유 코인"><span class="hs-coinic">🪙</span><b class="hs-coinval" id="hs-menu-coins">' + coinStr(G.save.coins) + '</b></div>' +
+          '</div>' +
+          '<div class="hs-navrow">' +
+            '<div class="hs-tabs">' + tabs.map(function (t) { return '<button class="hs-tab' + (G.menuTab === t[0] ? ' sel' : '') + '" type="button" data-act="tab" data-id="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+            (G.menuTab === 'race' ? modeBarHtml() : '') +
+          '</div>' +
+          '<div class="hs-tabbody">' + (G.menuTab === 'garage' ? renderGarageTab() : G.menuTab === 'weapon' ? renderWeaponTab() : renderRaceTab()) + '</div>' +
+        '</div>';
       syncCoinHud();
     }
 
