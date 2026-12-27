@@ -581,16 +581,199 @@
     };
   })();
 
+  /* ── 2026-12-27: 동구 스피드 곡선·U턴 서킷 대개편 ────────────────────────────
+     트랙 텍스처(도로·연석·셰브런·체커·코너 표지판)와 재질 캐시.
+     마운트할 때마다 다시 만들지 않고 재사용한다(캔버스 합성 · 외부 이미지 없음). ── */
+  function rcHexCss(n) { return '#' + ('000000' + (n >>> 0).toString(16)).slice(-6); }
+  function rcRoundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+  function rcMakeTex(cv, wrapS, wrapT) {
+    var tex = new THREE.CanvasTexture(cv);
+    tex.encoding = THREE.sRGBEncoding;
+    if (wrapS) tex.wrapS = wrapS;
+    if (wrapT) tex.wrapT = wrapT;
+    return tex;
+  }
+
+  var RC_ROAD_TEX = {}, RC_CURB_TEX = null, RC_CHEV_TEX = null, RC_CHECKER_TEX = null, RC_SIGN_TEX = {};
+  function rcRoadTexture(th) {
+    if (RC_ROAD_TEX[th.name]) return RC_ROAD_TEX[th.name];
+    var cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+    var g = cv.getContext('2d');
+    var i;
+    g.fillStyle = rcHexCss(th.road); g.fillRect(0, 0, 256, 256);
+    // 아스팔트 미세 질감
+    for (i = 0; i < 950; i++) {
+      g.fillStyle = (Math.random() > 0.5 ? 'rgba(255,255,255,' : 'rgba(0,0,0,') + (0.025 + Math.random() * 0.05).toFixed(3) + ')';
+      g.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2.5, 1 + Math.random() * 8);
+    }
+    // 차로 중앙 타이어 흔적(살짝 어둡게)
+    for (i = 0; i < 4; i++) {
+      var lx = 256 * (i + 0.5) / 4;
+      var gr = g.createLinearGradient(lx - 24, 0, lx + 24, 0);
+      gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.5, 'rgba(0,0,0,0.15)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(lx - 24, 0, 48, 256);
+    }
+    // 가장자리 흰 숄더 라인
+    g.fillStyle = rcHexCss(th.dash);
+    g.fillRect(0, 0, 9, 256); g.fillRect(247, 0, 9, 256);
+    // 차선 점선 3개 (점선 3m · 8m 주기: 텍스처 256px = 8m)
+    for (i = 1; i < 4; i++) {
+      var dx = Math.round(256 * i / 4);
+      g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(dx - 4, 0, 8, 100);
+      g.fillStyle = rcHexCss(th.dash); g.fillRect(dx - 3.5, 0, 7, 96);
+    }
+    RC_ROAD_TEX[th.name] = rcMakeTex(cv, THREE.ClampToEdgeWrapping, THREE.RepeatWrapping);
+    RC_ROAD_TEX[th.name].anisotropy = 4;
+    return RC_ROAD_TEX[th.name];
+  }
+
+  function rcCurbTexture() {
+    if (RC_CURB_TEX) return RC_CURB_TEX;
+    var cv = document.createElement('canvas'); cv.width = 32; cv.height = 64;
+    var g = cv.getContext('2d');
+    g.fillStyle = '#f4f6fb'; g.fillRect(0, 0, 32, 64);
+    g.fillStyle = '#e8365d'; g.fillRect(0, 0, 32, 32);
+    RC_CURB_TEX = rcMakeTex(cv, THREE.RepeatWrapping, THREE.RepeatWrapping);
+    return RC_CURB_TEX;
+  }
+
+  function rcChevronTexture() {
+    if (RC_CHEV_TEX) return RC_CHEV_TEX;
+    var cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+    var g = cv.getContext('2d');
+    g.fillStyle = '#10182f'; g.fillRect(0, 0, 256, 64);
+    g.fillStyle = '#ffd21f';
+    for (var i = 0; i < 2; i++) {
+      var ox = i * 128 + 4;
+      g.beginPath();
+      g.moveTo(ox + 10, 6); g.lineTo(ox + 54, 6); g.lineTo(ox + 110, 32); g.lineTo(ox + 54, 58); g.lineTo(ox + 10, 58); g.lineTo(ox + 66, 32);
+      g.closePath(); g.fill();
+    }
+    RC_CHEV_TEX = rcMakeTex(cv, THREE.RepeatWrapping, THREE.ClampToEdgeWrapping);
+    return RC_CHEV_TEX;
+  }
+
+  function rcCheckerTexture() {
+    if (RC_CHECKER_TEX) return RC_CHECKER_TEX;
+    var cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;
+    var g = cv.getContext('2d');
+    for (var y = 0; y < 4; y++) {
+      for (var x = 0; x < 16; x++) {
+        g.fillStyle = ((x + y) % 2) ? '#11162a' : '#f5f7ff';
+        g.fillRect(x * 16, y * 16, 16, 16);
+      }
+    }
+    RC_CHECKER_TEX = rcMakeTex(cv);
+    return RC_CHECKER_TEX;
+  }
+
+  function rcSignTexture(kind) {
+    if (RC_SIGN_TEX[kind]) return RC_SIGN_TEX[kind];
+    var cv = document.createElement('canvas'); cv.width = 384; cv.height = 192;
+    var g = cv.getContext('2d');
+    var isHp = kind.indexOf('hairpin') === 0;
+    var isCn = kind.indexOf('corner') === 0;
+    var bg = isHp ? '#d81f3f' : isCn ? '#ffd21f' : '#1487d6';
+    var fg = isCn ? '#14162a' : '#ffffff';
+    var border = isCn ? '#14162a' : '#ffffff';
+    rcRoundRect(g, 6, 6, 372, 180, 26);
+    g.fillStyle = bg; g.fill();
+    g.lineWidth = 12; g.strokeStyle = border; g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    var fontBig = '"Arial Black","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+    function tri(cx, cy, w, h, dir) {
+      g.beginPath();
+      g.moveTo(cx + dir * w * 0.62, cy); g.lineTo(cx - dir * w * 0.38, cy - h); g.lineTo(cx - dir * w * 0.38, cy + h);
+      g.closePath(); g.fill();
+    }
+    if (isHp) {
+      var dir = kind === 'hairpinL' ? -1 : 1;
+      var cx = 102, r = 27;
+      g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = 22; g.lineCap = 'butt'; g.lineJoin = 'round';
+      g.beginPath();
+      if (dir < 0) {
+        // 좌 U턴 (↺): 오른쪽 다리에서 올라가 위로 반원을 그려 왼쪽 다리로 내려온다
+        g.moveTo(cx + r, 156); g.lineTo(cx + r, 86);
+        g.arc(cx, 86, r, 0, -Math.PI, true);
+        g.lineTo(cx - r, 112);
+      } else {
+        // 우 U턴 (↻)
+        g.moveTo(cx - r, 156); g.lineTo(cx - r, 86);
+        g.arc(cx, 86, r, Math.PI, Math.PI * 2, false);
+        g.lineTo(cx + r, 112);
+      }
+      g.stroke();
+      // 화살촉(아래쪽)
+      var ax = cx - dir * r;
+      g.beginPath();
+      g.moveTo(ax, 160); g.lineTo(ax - 23, 112); g.lineTo(ax + 23, 112);
+      g.closePath(); g.fill();
+      g.font = '900 56px ' + fontBig;
+      g.fillText('U-TURN', 256, 84);
+      g.font = '900 28px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+      g.fillText(dir < 0 ? '좌회전 180°' : '우회전 180°', 256, 140);
+    } else if (isCn) {
+      var dir2 = kind === 'cornerL' ? -1 : 1;
+      g.fillStyle = fg;
+      tri(92, 96, 74, 52, dir2);
+      tri(150, 96, 74, 52, dir2);
+      g.font = '900 68px ' + fontBig;
+      g.fillText('90°', 280, 82);
+      g.font = '900 28px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+      g.fillText(dir2 < 0 ? '급좌커브' : '급우커브', 280, 144);
+    } else {
+      // S자 커브: 물결 화살표 + 글자
+      g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = 20; g.lineCap = 'round';
+      g.beginPath();
+      g.moveTo(38, 138); g.bezierCurveTo(92, 44, 124, 164, 172, 82);
+      g.stroke();
+      g.beginPath(); g.moveTo(192, 98); g.lineTo(136, 98); g.lineTo(170, 50); g.closePath(); g.fill();
+      g.font = '900 66px ' + fontBig;
+      g.fillText('S자', 280, 84);
+      g.font = '900 26px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+      g.fillText('커브 주의', 284, 142);
+    }
+    RC_SIGN_TEX[kind] = rcMakeTex(cv);
+    return RC_SIGN_TEX[kind];
+  }
+
+  var RC_COURSE_MATS = {};
+  function rcCourseMats(th) {
+    if (RC_COURSE_MATS[th.name]) return RC_COURSE_MATS[th.name];
+    var m = {
+      road: new THREE.MeshLambertMaterial({ map: rcRoadTexture(th) }),
+      curb: new THREE.MeshBasicMaterial({ map: rcCurbTexture() }),
+      barrier: new THREE.MeshBasicMaterial({ color: th.rail, side: THREE.DoubleSide }),
+      chevron: new THREE.MeshBasicMaterial({ map: rcChevronTexture(), side: THREE.DoubleSide }),
+      skirt: new THREE.MeshBasicMaterial({ color: th.grass }),
+      neon: new THREE.MeshBasicMaterial({ color: 0x7df3ff }),
+      signBack: new THREE.MeshBasicMaterial({ color: 0x1c2440 }),
+      pole: new THREE.MeshBasicMaterial({ color: 0xaeb9cc }),
+      checker: new THREE.MeshBasicMaterial({ map: rcCheckerTexture(), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
+    };
+    RC_COURSE_MATS[th.name] = m;
+    return m;
+  }
+  var RC_SIGN_MATS = {};
+  function rcSignMat(kind) {
+    if (!RC_SIGN_MATS[kind]) RC_SIGN_MATS[kind] = new THREE.MeshBasicMaterial({ map: rcSignTexture(kind) });
+    return RC_SIGN_MATS[kind];
+  }
+
   Arcade.register({
     id: 'racing',
     title: '동구 스피드',
     emoji: '🏎️',
     theme: 'racing',
     tags: ['레이싱', '스테이지'],
-    desc: '입체 도로를 질주하는 레이싱! 좌우 조향과 부스트로 트래픽을 뚫고 체크포인트를 통과하세요.',
+    desc: '곡선·시케인·U턴 헤어핀 서킷을 질주하는 입체 레이싱! 좌우 조향과 드리프트, 부스트로 트래픽을 뚫고 체크포인트를 통과하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
-    controls: '←→ 조향 · ↑/Space 부스트 · ↓ 브레이크 (모바일: 버튼 또는 드래그)',
+    controls: '←→ 조향(코너 안쪽으로 꺾으면 드리프트→미니 터보) · ↑/Space 부스트 · ↓ 브레이크 (모바일: 버튼 또는 드래그)',
     mount: function (root) {
       if (!THREE || !K) {
         root.innerHTML = '<div class="doc"><h1>그래픽을 불러오지 못했어요</h1><p>페이지를 새로고침해 주세요.</p></div>';
@@ -598,28 +781,51 @@
       }
 
       root.innerHTML =
+        '<style>' +
+          '.rc-minimap{position:absolute;left:8px;top:8px;width:27%;min-width:96px;max-width:156px;aspect-ratio:300/180;z-index:6;pointer-events:none;border-radius:12px;border:2px solid rgba(150,185,255,.6);background:rgba(8,12,36,.55);box-shadow:0 2px 10px rgba(0,0,0,.35);box-sizing:border-box}' +
+          '.rc-turn{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:3px 10px 3px 8px;border-radius:999px;background:rgba(12,18,52,.86);border:2px solid #ffd21f;color:#ffe98a;font-family:var(--mono);font-weight:900;font-size:12px;line-height:1.2;z-index:6;pointer-events:none;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.4)}' +
+          '.rc-turn .rc-turn-ico{font-size:18px;line-height:1;color:#fff;text-shadow:0 0 8px rgba(255,210,31,.9);font-weight:900}' +
+          '.rc-turn .rc-turn-txt{display:flex;flex-direction:column;align-items:flex-start}' +
+          '.rc-turn .rc-turn-txt b{font-weight:900;font-size:12px}' +
+          '.rc-turn .rc-turn-dist{font-size:10.5px;color:#fff;opacity:.92;font-weight:900}' +
+          '.rc-turn.hairpin{border-color:#ff5c7a;color:#ffd7de}' +
+          '.rc-turn.hairpin .rc-turn-ico{text-shadow:0 0 9px rgba(255,92,122,.95)}' +
+          '.rc-turn.hot{background:#c9142f;border-color:#fff;color:#fff;animation:rcTurnPulse .42s infinite alternate}' +
+          '.rc-turn.hot .rc-turn-ico{color:#fff;text-shadow:none}' +
+          '.rc-turn.hot .rc-turn-dist{color:#ffe98a}' +
+          '@keyframes rcTurnPulse{from{transform:translateX(-50%) scale(1)}to{transform:translateX(-50%) scale(1.1)}}' +
+          '.rc-drift{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:rgba(12,18,52,.82);border:2px solid #7df3ff;color:#bff4ff;font-family:var(--mono);font-weight:900;font-size:11px;z-index:6;pointer-events:none;opacity:0;transition:opacity .12s;white-space:nowrap}' +
+          '.rc-drift.show{opacity:1}' +
+          '.rc-drift.ready{border-color:#ffe14a;color:#ffe98a}' +
+          '.rc-drift .rc-drift-bar{display:block;width:56px;height:8px;border-radius:999px;background:rgba(8,14,44,.9);overflow:hidden}' +
+          '.rc-drift .rc-drift-bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#22e3ff,#ffe14a);border-radius:999px}' +
+          '.rc-banner.drift{color:#bff4ff;font-size:clamp(15px,2.7vw,23px)}' +
+        '</style>' +
         '<div class="game-shell">' +
           '<div class="game-head">' +
             '<div>' +
               '<h1>🏎️ 동구 스피드</h1>' +
-              '<p class="sub">입체 도로를 질주! 트래픽을 뚫고 체크포인트를 통과하라</p>' +
+              '<p class="sub">곡선·시케인·U턴 헤어핀 서킷을 질주! 코너 드리프트로 미니 터보를 터뜨려라</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="rc-score">0</span></div>' +
               '<div class="pill"><span class="lbl">최고</span><span class="val" id="rc-best">0</span></div>' +
               '<div class="pill"><span class="lbl">스테이지</span><span class="val" id="rc-stage">1</span></div>' +
-              '<div class="pill"><span class="lbl">거리</span><span class="val" id="rc-dist">0/900m</span></div>' +
+              '<div class="pill"><span class="lbl">거리</span><span class="val" id="rc-dist">0/700m</span></div>' +
               '<div class="pill"><span class="lbl">하트</span><span class="val rc-hearts" id="rc-hearts">♥♥♥</span></div>' +
             '</div>' +
           '</div>' +
           '<div class="rc-root">' +
             '<div class="rc-stage-wrap">' +
               '<canvas class="rc-canvas" id="rc-canvas" role="img" aria-label="동구 스피드 게임 화면"></canvas>' +
+              '<canvas class="rc-minimap" id="rc-minimap" width="300" height="180" aria-label="트랙 미니맵"></canvas>' +
+              '<div class="rc-turn" id="rc-turn"><span class="rc-turn-ico" id="rc-turn-ico">▶</span><span class="rc-turn-txt"><b id="rc-turn-lbl">급우커브</b><span class="rc-turn-dist" id="rc-turn-dist">40m</span></span></div>' +
               '<div class="rc-banner" id="rc-banner" aria-live="polite"></div>' +
               '<div class="rc-hudmini" id="rc-hudmini">' +
                 '<span class="rc-mini" id="rc-speedmini">0 km/h</span>' +
                 '<span class="rc-mini time" id="rc-timemini">0:30</span>' +
               '</div>' +
+              '<div class="rc-drift" id="rc-drift"><span>🌀</span><span class="rc-drift-bar"><i id="rc-drift-fill"></i></span><span id="rc-drift-txt">드리프트</span></div>' +
               '<div class="result-overlay" id="rc-overlay" role="dialog" aria-label="게임 결과">' +
                 '<h3 id="rc-ovtitle">GAME OVER</h3>' +
                 '<p id="rc-ovsub"></p>' +
@@ -639,7 +845,7 @@
               '<button class="btn primary rc-boostbtn" type="button" data-k="boost">⚡ 부스트</button>' +
               '<button class="btn rc-steer" type="button" data-k="right" aria-label="오른쪽">▶</button>' +
             '</div>' +
-            '<p class="rc-hint">PC: <span class="kbd">←</span><span class="kbd">→</span> 조향 · <span class="kbd">↑</span>/<span class="kbd">Space</span> 부스트 · <span class="kbd">↓</span> 브레이크 · 모바일: 버튼 또는 화면 드래그</p>' +
+            '<p class="rc-hint">PC: <span class="kbd">←</span><span class="kbd">→</span> 조향(코너 안쪽으로 꺾으면 드리프트→미니 터보!) · <span class="kbd">↑</span>/<span class="kbd">Space</span> 부스트 · <span class="kbd">↓</span> 브레이크 · 모바일: 버튼 또는 화면 드래그</p>' +
           '</div>' +
         '</div>';
 
@@ -663,15 +869,24 @@
       var speedMini = $('rc-speedmini');
       var timeMini = $('rc-timemini');
       var bannerEl = $('rc-banner');
+      var mmCv = $('rc-minimap');
+      var mmCtx = mmCv.getContext('2d');
+      var turnEl = $('rc-turn');
+      var turnIco = $('rc-turn-ico');
+      var turnLbl = $('rc-turn-lbl');
+      var turnDist = $('rc-turn-dist');
+      var driftEl = $('rc-drift');
+      var driftFill = $('rc-drift-fill');
+      var driftTxt = $('rc-drift-txt');
 
       /* ── 씬 ───────────────────────────────────── */
       var renderer = K.makeRenderer(canvas, { maxDpr: 1.6 });
       renderer.setSize(W, H, false);
       var scene = new THREE.Scene();
       scene.background = new THREE.Color(0x6fbcf5);
-      scene.fog = new THREE.Fog(0xbfe2f5, 60, 210);
+      scene.fog = new THREE.Fog(0xbfe2f5, 78, 250);
 
-      var camera = new THREE.PerspectiveCamera(62, W / H, 0.3, 520);
+      var camera = new THREE.PerspectiveCamera(63, W / H, 0.3, 900);
       camera.position.set(0, 3.7, 8.6);
       camera.lookAt(0, 1.1, -16);
 
@@ -681,94 +896,55 @@
       sun.position.set(-30, 40, -60);
       scene.add(sun);
 
-      /* 하늘 */
+      /* 하늘 · 해 · 별 · 원경 산: 카메라 진행 방향에 맞춰 통째로 회전(패럴랙스) */
+      var bgRot = new THREE.Group();
+      scene.add(bgRot);
       var skyMat = new THREE.MeshBasicMaterial({ map: K.skyTexture(THEMES[0].sky), fog: false, depthWrite: false });
-      var skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(600, 300), skyMat);
-      skyPlane.position.set(0, 60, -330);
-      scene.add(skyPlane);
+      var skyPlane = new THREE.Mesh(new THREE.PlaneGeometry(1200, 560), skyMat);
+      skyPlane.position.set(0, 72, -330);
+      bgRot.add(skyPlane);
 
-      var sunDisc = new THREE.Mesh(K.sphereGeo(14, 16), K.mat(0xfff3b0, { basic: true }));
+      var sunDisc = new THREE.Mesh(K.sphereGeo(14, 16), new THREE.MeshBasicMaterial({ color: 0xfff3b0, fog: false }));
       sunDisc.position.set(-70, 95, -320);
-      scene.add(sunDisc);
+      bgRot.add(sunDisc);
 
       var stars = new THREE.Group();
       var starGeo = K.boxGeo(0.5, 0.5, 0.5);
-      for (var si = 0; si < 120; si++) {
-        var st = new THREE.Mesh(starGeo, K.mat(0xf0f6ff, { basic: true }));
-        st.position.set(rand(-300, 300), rand(40, 190), rand(-330, -200));
-        st.scale.setScalar(rand(0.4, 1.2));
-        stars.add(st);
+      var starMat = new THREE.MeshBasicMaterial({ color: 0xf0f6ff, fog: false });
+      for (var si = 0; si < 140; si++) {
+        var stm = new THREE.Mesh(starGeo, starMat);
+        stm.position.set(rand(-340, 340), rand(40, 210), rand(-340, -210));
+        stm.scale.setScalar(rand(0.5, 1.4));
+        stars.add(stm);
       }
       stars.visible = false;
-      scene.add(stars);
+      bgRot.add(stars);
 
-      /* 지면 */
-      var ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 900), K.mat(0x3f9a52, { rough: 1 }));
+      var hills = new THREE.Group();
+      for (var hi = 0; hi < 18; hi++) {
+        var hh = rand(22, 52), hr = rand(24, 50);
+        var hill = new THREE.Mesh(K.coneGeo(1, 1, 4), K.mat(0x51739c, { flat: true, rough: 1 }));
+        hill.scale.set(hr, hh, hr * 0.8);
+        hill.position.set(rand(-260, 260), hh / 2 - 6, rand(-320, -185));
+        hill.rotation.y = rand(0, TAU);
+        hills.add(hill);
+      }
+      bgRot.add(hills);
+
+      /* 넓은 지면 (도로가 성토처럼 그 위를 흐른다) */
+      var ground = new THREE.Mesh(new THREE.PlaneGeometry(2600, 2600), K.mat(0x3f9a52, { rough: 1 }));
       ground.rotation.x = -Math.PI / 2;
-      ground.position.set(0, -0.06, -250);
+      ground.position.set(0, -2.35, 0);
       scene.add(ground);
 
-      /* 도로 */
-      var road = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, 900), K.mat(0x5b6070, { rough: 0.95 }));
-      road.rotation.x = -Math.PI / 2;
-      road.position.set(0, 0, -250);
-      scene.add(road);
-      var shoulderL = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 900), K.mat(0xf2f6ff, { rough: 0.9 }));
-      shoulderL.rotation.x = -Math.PI / 2; shoulderL.position.set(-ROAD_W / 2 + 0.3, 0.01, -250);
-      scene.add(shoulderL);
-      var shoulderR = shoulderL.clone(); shoulderR.position.x = ROAD_W / 2 - 0.3; scene.add(shoulderR);
-
-      var dashes = [];
-      var dashGeo = K.boxGeo(0.22, 0.02, 3.0);
-      var dashMats = [];
-      for (var d = 0; d < 3; d++) {
-        dashMats.push(K.mat(0xf2f6ff, { basic: true }));
-        for (var n = 0; n < 34; n++) {
-          var dm = new THREE.Mesh(dashGeo, dashMats[d]);
-          var lx = -ROAD_W / 2 + ROAD_W * (d + 1) / LANES;
-          dm.position.set(lx, 0.03, -n * 10);
-          scene.add(dm);
-          dashes.push(dm);
-        }
-      }
-
-      /* 가드레일 · 가로등 · 야자수 */
-      var rails = [];
-      var railGeo = K.boxGeo(0.18, 0.5, 8.4);
-      for (var r = 0; r < 2; r++) {
-        for (var rn = 0; rn < 26; rn++) {
-          var rm = new THREE.Mesh(railGeo, K.mat(0xd8dee8, { metal: 0.5, rough: 0.4 }));
-          rm.position.set((r ? 1 : -1) * (ROAD_W / 2 + 1.2), 0.65, -rn * 8.6);
-          scene.add(rm);
-          rails.push(rm);
-          var post = new THREE.Mesh(K.boxGeo(0.16, 1.2, 0.16), K.mat(0x9aa4b4, { metal: 0.4, rough: 0.5 }));
-          post.position.set(rm.position.x, 0.55, -rn * 8.6 - 4);
-          scene.add(post);
-          rails.push(post);
-        }
-      }
-
-      var lamps = [];
-      for (var li = 0; li < 12; li++) {
-        var lg = new THREE.Group();
-        var pole = new THREE.Mesh(K.cylGeo(0.12, 0.16, 6.5, 6), K.mat(0xb9c4d4, { metal: 0.5, rough: 0.4 }));
-        pole.position.y = 3.25; lg.add(pole);
-        var arm = new THREE.Mesh(K.boxGeo(1.8, 0.14, 0.14), K.mat(0xb9c4d4, { metal: 0.5, rough: 0.4 }));
-        arm.position.set(-0.9, 6.4, 0); lg.add(arm);
-        var head = new THREE.Mesh(K.boxGeo(0.7, 0.16, 0.34), K.mat(0xfff0b0, { basic: true }));
-        head.position.set(-1.7, 6.3, 0); lg.add(head);
-        lg.position.set(ROAD_W / 2 + 2.6, 0, -li * 34);
-        scene.add(lg);
-        lamps.push(lg);
-        var lg2 = lg.clone();
-        lg2.position.x = -(ROAD_W / 2 + 2.6);
-        lg2.scale.x = -1;
-        scene.add(lg2);
-        lg.userData.pair = lg2;
-        lamps.push(lg2);
-      }
-
-      var palms = [];
+      /* 코스(도로·가드레일·표지판·소품) 그룹 — 스테이지마다 다시 만든다 */
+      var courseGroup = new THREE.Group();
+      scene.add(courseGroup);
+      var track = null;
+      var gateMesh = null;
+      var themeIdx = 0;
+      var sfxBoostOn = false;
+      /* ── 야자수 ───────────────────────────────── */
       function makePalm() {
         var g = new THREE.Group();
         var trunk = new THREE.Mesh(K.cylGeo(0.14, 0.26, 4.4, 6), K.mat(0x8a6a42, { rough: 0.95 }));
@@ -782,38 +958,7 @@
         }
         return g;
       }
-      for (var pi = 0; pi < 16; pi++) {
-        var pl = makePalm();
-        pl.position.set((pi % 2 ? 1 : -1) * rand(ROAD_W / 2 + 4, ROAD_W / 2 + 16), 0, -pi * 24 - rand(0, 12));
-        pl.scale.setScalar(rand(0.85, 1.3));
-        scene.add(pl);
-        palms.push(pl);
-      }
 
-      /* 네온 사이드 (밤) */
-      var neonGroup = new THREE.Group();
-      for (var ni = -14; ni <= 14; ni += 2) {
-        var stripL = new THREE.Mesh(K.boxGeo(0.28, 0.28, 10), K.mat(ni % 4 === 0 ? 0xff3fd8 : 0x22e3ff, { basic: true }));
-        stripL.position.set(-ROAD_W / 2 - 2.2, 0.3, ni * 8);
-        neonGroup.add(stripL);
-        var stripR = stripL.clone();
-        stripR.position.x = ROAD_W / 2 + 2.2;
-        neonGroup.add(stripR);
-      }
-      neonGroup.visible = false;
-      scene.add(neonGroup);
-
-      /* 원경 산 */
-      var hills = new THREE.Group();
-      for (var hi = 0; hi < 16; hi++) {
-        var hh = rand(20, 48), hr = rand(22, 46);
-        var hill = new THREE.Mesh(K.coneGeo(1, 1, 4), K.mat(0x51739c, { flat: true, rough: 1 }));
-        hill.scale.set(hr, hh, hr * 0.8);
-        hill.position.set(rand(-220, 220), hh / 2 - 4, rand(-300, -180));
-        hill.rotation.y = rand(0, TAU);
-        hills.add(hill);
-      }
-      scene.add(hills);
 
       /* ── 차량 ─────────────────────────────────── */
       function makeWheel(r, w) {
@@ -1104,6 +1249,493 @@
         g.userData.glow = glow;
         return g;
       }
+      /* ── 트랙 공용 도구 ───────────────────────── */
+      var TF0 = {}, TF1 = {}, TF2 = {}, TF3 = {};
+      function wrapD(d, L) { return ((d + L * 1.5) % L + L) % L - L * 0.5; }
+
+      function trackFrame(tr, s, out) {
+        out = out || {};
+        var N = tr.N, DS = tr.DS, L = tr.L;
+        s = ((s % L) + L) % L;
+        var fi = s / DS;
+        var i = Math.floor(fi); if (i >= N) i = N - 1;
+        var j = i + 1; if (j >= N) j = 0;
+        var t = fi - i;
+        var x = tr.px[i] + (tr.px[j] - tr.px[i]) * t;
+        var z = tr.pz[i] + (tr.pz[j] - tr.pz[i]) * t;
+        var y = tr.py[i] + (tr.py[j] - tr.py[i]) * t;
+        var h1 = tr.hd[i], h2 = j === 0 ? tr.hd[0] + TAU : tr.hd[j];
+        var h = h1 + (h2 - h1) * t;
+        var k = tr.k[i] + (tr.k[j] - tr.k[i]) * t;
+        out.s = s; out.x = x; out.y = y; out.z = z; out.h = h; out.k = k;
+        out.rx = Math.cos(h); out.rz = -Math.sin(h);
+        out.fx = -Math.sin(h); out.fz = -Math.cos(h);
+        return out;
+      }
+
+      /* 곡선 도로 리본(띠 모양 메시): 도로·연석·가드레일·셰브런·잔디 스커트를 모두 이걸로 만든다 */
+      function ribbonGeo(tr, o) {
+        var N = tr.N, DS = tr.DS;
+        var step = o.step || 1;
+        var R = Math.max(2, Math.ceil(N / step));   // 링 개수
+        var pos = new Float32Array(R * 6), uv = new Float32Array(R * 4);
+        var inc = new Uint8Array(R);
+        var r;
+        for (r = 0; r < R; r++) {
+          var i = Math.round(r * N / R) % N;
+          var use = !o.filter || !!o.filter(i);
+          inc[r] = use ? 1 : 0;
+          var x = tr.px[i], y = tr.py[i], z = tr.pz[i], rx = tr.rx[i], rz = tr.rz[i], s = i * DS;
+          var la = typeof o.latA === 'function' ? o.latA(i) : o.latA;
+          var lb = typeof o.latB === 'function' ? o.latB(i) : o.latB;
+          var ya = typeof o.yA === 'function' ? o.yA(i) : o.yA;
+          var yb = typeof o.yB === 'function' ? o.yB(i) : o.yB;
+          var p = r * 6, q = r * 4;
+          pos[p] = x + rx * la; pos[p + 1] = y + ya; pos[p + 2] = z + rz * la;
+          pos[p + 3] = x + rx * lb; pos[p + 4] = y + yb; pos[p + 5] = z + rz * lb;
+          if (o.swapUV) { uv[q] = s * o.uScale; uv[q + 1] = 0; uv[q + 2] = s * o.uScale; uv[q + 3] = 1; }
+          else { uv[q] = 0; uv[q + 1] = s * o.uScale; uv[q + 2] = 1; uv[q + 3] = s * o.uScale; }
+        }
+        var idx = [];
+        for (r = 0; r < R; r++) {
+          var rj = (r + 1) % R;
+          if (!inc[r] || !inc[rj]) continue;
+          var a = r * 2, b = r * 2 + 1, c = rj * 2, d = rj * 2 + 1;
+          idx.push(a, b, c, b, d, c);
+        }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        g.setIndex(idx);
+        g.computeVertexNormals();
+        return g;
+      }
+
+      /* ── 곡률 배열로 코너(헤어핀·급커브·S자·시케인) 찾기 ── */
+      function findCorners(tr) {
+        var N = tr.N, k = tr.k, DS = tr.DS, L = tr.L;
+        var TH = 0.0082;
+        var flags = new Uint8Array(N);
+        var i;
+        for (i = 0; i < N; i++) flags[i] = Math.abs(k[i]) > TH ? 1 : 0;
+        var start = 0;
+        while (start < N && flags[start]) start++;
+        var runs = [], cur = null, cnt = 0;
+        while (cnt < N) {
+          var idx = (start + cnt) % N;
+          if (flags[idx]) { if (!cur) cur = { a: cnt, b: cnt }; else cur.b = cnt; }
+          else if (cur) { runs.push(cur); cur = null; }
+          cnt++;
+        }
+        if (cur) runs.push(cur);
+        var MERGE = 12;
+        var merged = [];
+        for (var r = 0; r < runs.length; r++) {
+          var s0 = ((start + runs[r].a) * DS) % L;
+          var len = (runs[r].b - runs[r].a) * DS;
+          if (merged.length) {
+            var prev = merged[merged.length - 1];
+            var gap = s0 - (prev.s0 + prev.len);
+            if (gap >= -0.01 && gap < MERGE) { prev.len = s0 + len - prev.s0; continue; }
+          }
+          merged.push({ s0: s0, len: len });
+        }
+        if (merged.length > 1) {
+          var f0 = merged[0], last = merged[merged.length - 1];
+          var gapW = (f0.s0 + L) - (last.s0 + last.len);
+          if (gapW >= 0 && gapW < MERGE) { last.len += gapW + f0.len; merged.shift(); }
+        }
+        var corners = [];
+        for (var m = 0; m < merged.length; m++) {
+          var it = merged[m];
+          var n0 = Math.round(it.s0 / DS), nLen = Math.round(it.len / DS);
+          var turn = 0, maxK = 0, flips = 0, prevSg = 0;
+          for (var q = 0; q < nLen; q++) {
+            var ii = (n0 + q) % N;
+            turn += k[ii] * DS;
+            if (Math.abs(k[ii]) > maxK) maxK = Math.abs(k[ii]);
+            var sg = k[ii] > 0.004 ? 1 : k[ii] < -0.004 ? -1 : prevSg;
+            if (sg !== 0 && prevSg !== 0 && sg !== prevSg) flips++;
+            if (sg !== 0) prevSg = sg;
+          }
+          var deg = turn * 180 / Math.PI;
+          var kind;
+          if (Math.abs(deg) >= 150) kind = deg > 0 ? 'hairpinL' : 'hairpinR';
+          else if (Math.abs(deg) >= 55) kind = deg > 0 ? 'cornerL' : 'cornerR';
+          else kind = 'sCurve';
+          corners.push({ s0: it.s0, len: it.len, s1: (it.s0 + it.len) % L, turn: deg, maxK: maxK, kind: kind, flips: flips, hairpin: kind.indexOf('hairpin') === 0 });
+        }
+        corners.sort(function (a, b) { return a.s0 - b.s0; });
+        return corners;
+      }
+
+      /* ── 서킷 생성: 직선·호(arc) 프리미티브를 이어 닫힌 루프를 만들고,
+            자유 직선 길이로 폐합(closure)을 풀고, 남는 길이는 직선(쌍)으로 늘린다.
+            그 위에 완만한 언덕·커브에서의 움푹한 내리막(고저차)을 입힌다. ── */
+      function buildTrack(goalDist, stage) {
+        var Lworld = goalDist / 0.6;
+        var rs = 1 + 0.06 * (stage - 1);
+        function RS(r) { return r * rs; }
+        var prims = [
+          { t: 'free', dir: 'E', min: 36 },                                                                  // 헤어핀2 출구 → S자 1
+          { t: 'arc', a: -14, r: RS(80) }, { t: 'arc', a: 28, r: RS(80) }, { t: 'arc', a: -14, r: RS(80) },  // S자 1 (완만한 스위핑 S · 제자리 복귀)
+          { t: 'line', d: 16 },
+          { t: 'arc', a: 24, r: RS(38) }, { t: 'line', d: 8 }, { t: 'arc', a: -48, r: RS(38) }, { t: 'line', d: 8 }, { t: 'arc', a: 24, r: RS(38) },  // 시케인 1 (지그재그)
+          { t: 'line', d: 14 },
+          { t: 'arc', a: 12, r: RS(85) }, { t: 'arc', a: -24, r: RS(85) }, { t: 'arc', a: 12, r: RS(85) },  // S자 2
+          { t: 'line', d: 16 },
+          { t: 'free', dir: 'E', min: 86, start: true },                                                     // START / FINISH 직선
+          { t: 'arc', a: -90, r: RS(24) },                                                                   // 급 우회전 90°
+          { t: 'free', dir: 'S', min: 24 },
+          { t: 'arc', a: 180, r: RS(20), hairpin: true },                                                    // 헤어핀 U-턴 1 (↺)
+          { t: 'free', dir: 'N', min: 24 },
+          { t: 'arc', a: 90, r: RS(24) },                                                                    // 급 좌회전 90°
+          { t: 'free', dir: 'W', min: 60 },
+          { t: 'arc', a: -22, r: RS(38) }, { t: 'line', d: 8 }, { t: 'arc', a: 44, r: RS(38) }, { t: 'line', d: 8 }, { t: 'arc', a: -22, r: RS(38) },  // 시케인 2 (반대 방향 지그재그)
+          { t: 'line', d: 16 },
+          { t: 'arc', a: 16, r: RS(78) }, { t: 'arc', a: -32, r: RS(78) }, { t: 'arc', a: 16, r: RS(78) },  // S자 3
+          { t: 'line', d: 18 },
+          { t: 'free', dir: 'W', min: 60 },
+          { t: 'arc', a: -16, r: RS(82) }, { t: 'arc', a: 32, r: RS(82) }, { t: 'arc', a: -16, r: RS(82) },  // S자 4
+          { t: 'line', d: 18 },
+          { t: 'arc', a: 180, r: RS(20), hairpin: true }                                                     // 헤어핀 U-턴 2 (↺)
+        ];
+        var i, h = 0, x0 = 0, y0 = 0;
+        var free = [], dirN = {};
+        function disp(pp, len, x, y, hh) {
+          if (pp.t === 'line' || pp.t === 'free') {
+            var d = pp.t === 'line' ? pp.d : len;
+            return [x + d * Math.cos(hh), y + d * Math.sin(hh), hh];
+          }
+          var a = pp.a * Math.PI / 180, r = pp.r;
+          if (a > 0) {
+            var cx = x - r * Math.sin(hh), cy = y + r * Math.cos(hh);
+            return [cx + r * Math.sin(hh + a), cy - r * Math.cos(hh + a), hh + a];
+          }
+          var cx2 = x + r * Math.sin(hh), cy2 = y - r * Math.cos(hh);
+          return [cx2 - r * Math.sin(hh + a), cy2 + r * Math.cos(hh + a), hh + a];
+        }
+        for (i = 0; i < prims.length; i++) {
+          var pp = prims[i];
+          if (pp.t === 'free') { pp.h = h; pp.len = pp.min; free.push(pp); dirN[pp.dir] = (dirN[pp.dir] || 0) + 1; }
+          else { var dsp = disp(pp, 0, x0, y0, h); x0 = dsp[0]; y0 = dsp[1]; h = dsp[2]; }
+        }
+        var needX = -x0, needY = -y0;
+        for (i = 0; i < free.length; i++) { needX -= free[i].len * Math.cos(free[i].h); needY -= free[i].len * Math.sin(free[i].h); }
+        function addDir(dir, amt) {
+          var n = dirN[dir] || 0; if (!n) return;
+          for (var q = 0; q < free.length; q++) if (free[q].dir === dir) free[q].len += amt / n;
+        }
+        if (needX >= 0) addDir('E', needX); else addDir('W', -needX);
+        if (needY >= 0) addDir('N', needY); else addDir('S', -needY);
+        var fixedLen = 0;
+        for (i = 0; i < prims.length; i++) {
+          var q2 = prims[i];
+          if (q2.t === 'line') fixedLen += q2.d;
+          else if (q2.t === 'arc') fixedLen += Math.abs(q2.a) * Math.PI / 180 * q2.r;
+        }
+        var total = fixedLen;
+        for (i = 0; i < free.length; i++) total += free[i].len;
+        if (total < Lworld) {
+          var extra = Lworld - total;
+          var ewN = (dirN.E || 0) + (dirN.W || 0), snN = (dirN.S || 0) + (dirN.N || 0);
+          var ewPer = ewN ? extra * 0.78 / ewN : 0, snPer = snN ? extra * 0.22 / snN : 0;
+          for (i = 0; i < free.length; i++) free[i].len += (free[i].dir === 'E' || free[i].dir === 'W') ? ewPer : snPer;
+        }
+        // 0.5m 간격으로 경로 적분
+        var fx = [0], fy = [0], fh = [0], fc = [0];
+        var cx = 0, cy = 0, ch = 0, cd = 0;
+        function pushPt(xx, yy, hh2) {
+          cd += Math.sqrt((xx - cx) * (xx - cx) + (yy - cy) * (yy - cy));
+          fx.push(xx); fy.push(yy); fh.push(hh2); fc.push(cd); cx = xx; cy = yy;
+        }
+        var startS = 0;
+        for (i = 0; i < prims.length; i++) {
+          var pr = prims[i];
+          if (pr.start) startS = cd;
+          if (pr.t === 'line' || pr.t === 'free') {
+            var dlen = pr.t === 'line' ? pr.d : pr.len;
+            var nn = Math.max(1, Math.ceil(dlen / 0.5));
+            var ux = Math.cos(ch), uy = Math.sin(ch);
+            var bx = cx, by = cy;
+            for (var k1 = 1; k1 <= nn; k1++) pushPt(bx + ux * dlen * k1 / nn, by + uy * dlen * k1 / nn, ch);
+          } else {
+            var a2 = pr.a * Math.PI / 180, rr = pr.r;
+            var al = Math.abs(a2) * rr;
+            var n2 = Math.max(2, Math.ceil(al / 0.5));
+            if (a2 > 0) {
+              var ccx = cx - rr * Math.sin(ch), ccy = cy + rr * Math.cos(ch);
+              for (var k2 = 1; k2 <= n2; k2++) { var hh3 = ch + a2 * k2 / n2; pushPt(ccx + rr * Math.sin(hh3), ccy - rr * Math.cos(hh3), hh3); }
+            } else {
+              var ccx2 = cx + rr * Math.sin(ch), ccy2 = cy - rr * Math.cos(ch);
+              for (var k3 = 1; k3 <= n2; k3++) { var hh4 = ch + a2 * k3 / n2; pushPt(ccx2 - rr * Math.sin(hh4), ccy2 + rr * Math.cos(hh4), hh4); }
+            }
+            ch += a2;
+          }
+        }
+        var Ltot = cd;
+        var N = Math.round(Ltot), DS = Ltot / N;
+        var px = new Float32Array(N), py = new Float32Array(N), pz = new Float32Array(N), hd = new Float32Array(N), k = new Float32Array(N), rx = new Float32Array(N), rz = new Float32Array(N);
+        var offI = Math.round(startS / DS) % N;
+        var ptr = 0, lastSs = -1;
+        for (i = 0; i < N; i++) {
+          var ss = ((i + offI) % N) * DS;
+          if (ss < lastSs) ptr = 0;   // 한 바퀴 감아 돌아 시작점으로 넘어갈 때 보간 커서 리셋
+          lastSs = ss;
+          while (ptr < fc.length - 2 && fc[ptr + 1] < ss) ptr++;
+          var t = (ss - fc[ptr]) / Math.max(1e-6, fc[ptr + 1] - fc[ptr]);
+          var xm = fx[ptr] + (fx[ptr + 1] - fx[ptr]) * t;
+          var ym = fy[ptr] + (fy[ptr + 1] - fy[ptr]) * t;
+          var th = fh[ptr] + (fh[ptr + 1] - fh[ptr]) * t;
+          px[i] = xm; pz[i] = -ym; hd[i] = th - Math.PI / 2;   // 지도 헤딩(동쪽=0, CCW) → three.js 헤딩(전방=-Z, 좌회전 +)
+        }
+        // 시작점을 기준으로 한 바퀴 헤딩을 연속(2π 증가)으로 이어준다
+        var add = 0;
+        for (i = 0; i < N; i++) {
+          var val = hd[i] + add;
+          if (i > 0 && val < hd[i - 1] - Math.PI) { add += TAU; val += TAU; }
+          hd[i] = val;
+        }
+        for (i = 0; i < N; i++) {
+          var j = i + 1;
+          var h2 = j < N ? hd[j] : hd[0] + TAU;
+          k[i] = (h2 - hd[i]) / DS;
+        }
+        var ktmp = new Float32Array(N);
+        for (i = 0; i < N; i++) ktmp[i] = (k[(i - 1 + N) % N] + k[i] * 2 + k[(i + 1) % N]) / 4;
+        k = ktmp;
+        // 고저차: 완만한 언덕 + 급커브·헤어핀에서 살짝 내려앉는 사발 모양
+        var kRef = 1 / (20 * rs);
+        var mask = new Float32Array(N), mt = new Float32Array(N);
+        for (i = 0; i < N; i++) mask[i] = Math.min(1, Math.abs(k[i]) / kRef);
+        var win = Math.max(1, Math.round(16 / DS));
+        for (var pass = 0; pass < 2; pass++) {
+          var sum = 0;
+          for (i = -win; i <= win; i++) sum += mask[((i % N) + N) % N];
+          for (i = 0; i < N; i++) {
+            mt[i] = sum / (2 * win + 1);
+            sum += mask[(i + win + 1) % N] - mask[((i - win) % N + N) % N];
+          }
+          for (i = 0; i < N; i++) mask[i] = mt[i];
+        }
+        var elev = new Float32Array(N), minE = 1e9, maxE = -1e9;
+        for (i = 0; i < N; i++) {
+          var uu = i / N;
+          elev[i] = 4.0 * Math.sin(TAU * 2 * uu + 0.8) + 2.2 * Math.sin(TAU * 3 * uu + 0.35) + 0.9 * Math.sin(TAU * 5 * uu + 2.0) - 2.8 * mask[i];
+        }
+        for (i = 0; i < N; i++) if (elev[i] < minE) minE = elev[i];
+        for (i = 0; i < N; i++) { py[i] = elev[i] - minE; if (py[i] > maxE) maxE = py[i]; }
+        for (i = 0; i < N; i++) { rx[i] = Math.cos(hd[i]); rz[i] = -Math.sin(hd[i]); }
+        var tr = { N: N, DS: DS, L: Ltot, px: px, py: py, pz: pz, hd: hd, k: k, rx: rx, rz: rz, maxY: maxE, maxK: 0 };
+        for (i = 0; i < N; i++) if (Math.abs(k[i]) > tr.maxK) tr.maxK = Math.abs(k[i]);
+        tr.corners = findCorners(tr);
+        return tr;
+      }
+
+      /* ── 코스 메시 구성 (도로·연석·가드레일·셰브런·잔디·가로등·야자수·표지판·결승선) ── */
+      function buildCourse(stage, goalDist) {
+        for (var c = courseGroup.children.length - 1; c >= 0; c--) {
+          var old = courseGroup.children[c];
+          courseGroup.remove(old);
+          if (old.geometry) old.geometry.dispose();
+        }
+        props.length = 0;
+        var tr = buildTrack(goalDist, stage);
+        track = tr;
+        var th = THEMES[(stage - 1) % THEMES.length];
+        var M = rcCourseMats(th);
+        var halfW = ROAD_W / 2;
+        var N = tr.N, i;
+        var wallH = 0.92;
+        var wallLat = halfW + 1.22;
+        var skirtW = 10;
+        var PLANE_Y = -2.3;
+        function skirtY(fy, plat) { var t = clamp((Math.abs(plat) - wallLat) / skirtW, 0, 1); return (1 - t) * (fy - 0.05) + t * PLANE_Y - fy; }
+        // 도로(차선 점선·가장자리 흰 선·타이어 흔적이 그려진 텍스처)
+        courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: -halfW, latB: halfW, yA: 0.0, yB: 0.0, uScale: 1 / 8, step: 2 }), M.road));
+        // 좌우 연석(붉은/흰 스트라이프)
+        courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: -halfW - 1.0, latB: -halfW + 0.02, yA: 0.015, yB: 0.015, uScale: 1 / 3, step: 2 }), M.curb));
+        courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: halfW - 0.02, latB: halfW + 1.0, yA: 0.015, yB: 0.015, uScale: 1 / 3, step: 2 }), M.curb));
+        // 좌우 가드레일 벽
+        courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: -wallLat, latB: -wallLat, yA: 0.02, yB: wallH, uScale: 1 / 4, swapUV: true, step: 2 }), M.barrier));
+        courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: wallLat, latB: wallLat, yA: 0.02, yB: wallH, uScale: 1 / 4, swapUV: true, step: 2 }), M.barrier));
+        // 커브 바깥쪽 가드레일에 노란 화살표(셰브런) — 급커브·헤어핀에서만
+        var kTh = 0.019;
+        courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: wallLat - 0.18, latB: wallLat - 0.18, yA: 0.03, yB: wallH, uScale: 1 / 5, swapUV: true, step: 2, filter: function (ii) { return tr.k[ii] > kTh; } }), M.chevron));
+        courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: -(wallLat - 0.18), latB: -(wallLat - 0.18), yA: 0.03, yB: wallH, uScale: 1 / 5, swapUV: true, step: 2, filter: function (ii) { return tr.k[ii] < -kTh; } }), M.chevron));
+        // 좌우 잔디 제방(도로를 따라 흐르는 지형 · 바깥 가장자리는 지면 높이로 내려간다)
+        var lowFn = function (ii) { return PLANE_Y - tr.py[ii]; };
+        courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: -(wallLat + skirtW), latB: -wallLat, yA: lowFn, yB: -0.02, uScale: 1 / 20, step: 2 }), M.skirt));
+        courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: wallLat, latB: wallLat + skirtW, yA: -0.02, yB: lowFn, uScale: 1 / 20, step: 2 }), M.skirt));
+        // 야간 네온 스트립
+        if (th.neon) {
+          courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: -(wallLat + 0.05), latB: -(wallLat + 0.05), yA: 0.58, yB: 0.72, uScale: 1 / 4, swapUV: true, step: 2 }), M.neon));
+          courseGroup.add(new THREE.Mesh(ribbonGeo(tr, { latA: wallLat + 0.05, latB: wallLat + 0.05, yA: 0.58, yB: 0.72, uScale: 1 / 4, swapUV: true, step: 2 }), M.neon));
+        }
+        // 출발/결승 체커 라인
+        var sf = trackFrame(tr, 0.6, TF0);
+        var sfG = new THREE.Group();
+        var sfm = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, 2.2), M.checker);
+        sfm.rotation.x = -Math.PI / 2;
+        sfG.add(sfm);
+        sfG.position.set(sf.x, sf.y + 0.04, sf.z);
+        sfG.rotation.y = sf.h;
+        courseGroup.add(sfG);
+        // 가로등 (좌우 번갈아)
+        function makeLamp() {
+          var lg = new THREE.Group();
+          var pole = new THREE.Mesh(K.cylGeo(0.12, 0.16, 6.5, 6), M.pole); pole.position.y = 3.25; lg.add(pole);
+          var arm = new THREE.Mesh(K.boxGeo(1.9, 0.14, 0.14), M.pole); arm.position.set(-0.95, 6.4, 0); lg.add(arm);
+          var head = new THREE.Mesh(K.boxGeo(0.75, 0.16, 0.36), K.mat(th.neon ? 0xdff6ff : 0xfff0b0, { basic: true })); head.position.set(-1.82, 6.3, 0); lg.add(head);
+          return lg;
+        }
+        var lampN = 22;
+        for (i = 0; i < lampN; i++) {
+          var ls = (i + 0.5) * tr.L / lampN;
+          var lf = trackFrame(tr, ls, TF0);
+          var side = i % 2 ? 1 : -1;
+          var lg = makeLamp();
+          var lx = side * (halfW + 2.7);
+          lg.position.set(lf.x + lf.rx * lx, lf.y + skirtY(lf.y, lx) - 0.05, lf.z + lf.rz * lx);
+          lg.rotation.y = lf.h;
+          if (side < 0) lg.scale.x = -1;
+          courseGroup.add(lg);
+          props.push({ obj: lg, s: ls });
+        }
+        // 야자수 (잔디 스커트 곳곳)
+        var palmN = 42;
+        for (i = 0; i < palmN; i++) {
+          var ps = ((i + 0.37) * tr.L / palmN + rand(-8, 8) + tr.L) % tr.L;
+          var pf = trackFrame(tr, ps, TF0);
+          var pside = Math.random() < 0.5 ? 1 : -1;
+          var plat = pside * rand(halfW + 3.6, wallLat + skirtW - 1.6);
+          var pl = makePalm();
+          pl.rotation.order = 'YXZ';
+          pl.position.set(pf.x + pf.rx * plat, pf.y + skirtY(pf.y, plat) - 0.05, pf.z + pf.rz * plat);
+          pl.rotation.y = rand(0, TAU);
+          pl.scale.setScalar(rand(0.85, 1.45));
+          courseGroup.add(pl);
+          props.push({ obj: pl, s: ps });
+        }
+        // 코너 표지판(◀ ▶ ↺ U-TURN · S자): 커브가 시작되기 전에 바깥쪽에 세운다
+        function makeSign(kind, ls2, sgn, big) {
+          var f = trackFrame(tr, ls2, TF0);
+          var sg = new THREE.Group();
+          var pole = new THREE.Mesh(K.boxGeo(0.24, 3.1, 0.24), M.pole);
+          pole.position.y = 1.55; sg.add(pole);
+          var bw = big ? 4.8 : 3.9, bh = bw * 0.5;
+          var board = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), rcSignMat(kind));
+          board.position.set(0, 1.7 + bh / 2, 0.08);
+          sg.add(board);
+          var lat = sgn * (halfW + (big ? 3.7 : 3.1));
+          sg.position.set(f.x + f.rx * lat, f.y + skirtY(f.y, lat) - 0.05, f.z + f.rz * lat);
+          sg.rotation.y = f.h;
+          sg.userData.sign = true;
+          sg.userData.signKind = kind;
+          return sg;
+        }
+        var corners = tr.corners;
+        var signCount = 0;
+        for (i = 0; i < corners.length; i++) {
+          var cn = corners[i];
+          var sgn = (cn.kind === 'cornerR' || cn.kind === 'hairpinR') ? -1 : 1;
+          var before = cn.hairpin ? 48 : 40;
+          var sA = (cn.s0 - before + tr.L) % tr.L;
+          courseGroup.add(makeSign(cn.kind, sA, sgn, cn.hairpin)); props.push({ obj: courseGroup.children[courseGroup.children.length - 1], s: sA }); signCount++;
+          if (cn.hairpin || cn.kind.indexOf('corner') === 0) {
+            var sB = (cn.s0 - 11 + tr.L) % tr.L;
+            courseGroup.add(makeSign(cn.kind, sB, sgn, false)); props.push({ obj: courseGroup.children[courseGroup.children.length - 1], s: sB }); signCount++;
+          }
+        }
+        tr.signCount = signCount;
+        // 지면 높이
+        ground.position.y = -2.35;
+        return tr;
+      }
+
+      /* ── 미니맵 ───────────────────────────────── */
+      var mmLast = 0, mmTf = null;
+      var props = [];
+      function prepMinimap(tr) {
+        var pts = [];
+        var step = Math.max(1, Math.round(5 / tr.DS));
+        var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
+        for (var i = 0; i < tr.N; i += step) {
+          var x = tr.px[i], z = tr.pz[i];
+          pts.push({ x: x, z: z, c: Math.abs(tr.k[i]) });
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+        }
+        var MW = mmCv.width, MH = mmCv.height, pad = 20;
+        var w = Math.max(1, maxX - minX), h = Math.max(1, maxZ - minZ);
+        var scale = Math.min((MW - pad * 2) / w, (MH - pad * 2) / h);
+        mmTf = { scale: scale, cx: (minX + maxX) / 2, cz: (minZ + maxZ) / 2, w: MW, h: MH, pts: pts };
+      }
+      function drawMinimap() {
+        if (!track || !mmTf) return;
+        var st = state;
+        var g = mmCtx, MW = mmTf.w, MH = mmTf.h;
+        g.clearRect(0, 0, MW, MH);
+        function mx(x) { return MW / 2 + (x - mmTf.cx) * mmTf.scale; }
+        function mz(z) { return MH / 2 + (z - mmTf.cz) * mmTf.scale; }
+        var pts = mmTf.pts, n = pts.length, i;
+        g.lineJoin = 'round'; g.lineCap = 'round';
+        g.beginPath();
+        g.moveTo(mx(pts[0].x), mz(pts[0].z));
+        for (i = 1; i < n; i++) g.lineTo(mx(pts[i].x), mz(pts[i].z));
+        g.closePath();
+        g.strokeStyle = 'rgba(6,10,30,.92)'; g.lineWidth = 19; g.stroke();
+        g.strokeStyle = '#cfe0ff'; g.lineWidth = 10; g.stroke();
+        // 급커브·헤어핀 구간 색 강조
+        var kTh = 0.019;
+        for (i = 0; i < n; i++) {
+          var a = pts[i], b = pts[(i + 1) % n];
+          if (a.c > kTh || b.c > kTh) {
+            g.beginPath(); g.moveTo(mx(a.x), mz(a.z)); g.lineTo(mx(b.x), mz(b.z));
+            g.strokeStyle = (a.c > 0.045 || b.c > 0.045) ? '#ff3b5c' : '#ffa53d';
+            g.lineWidth = 11; g.stroke();
+          }
+        }
+        // 출발/결승 마커
+        var s0x = mx(track.px[0]), s0z = mz(track.pz[0]);
+        g.fillStyle = '#ffffff'; g.beginPath(); g.arc(s0x, s0z, 8, 0, TAU); g.fill();
+        g.fillStyle = '#14162a'; g.beginPath(); g.arc(s0x, s0z, 3.8, 0, TAU); g.fill();
+        // 체크포인트 게이트
+        if (st.gateSpawned && !st.gatePassed && gateMesh) {
+          var gf = trackFrame(track, st.gateS, TF2);
+          g.fillStyle = '#22e3ff'; g.beginPath(); g.arc(mx(gf.x), mz(gf.z), 7.5, 0, TAU); g.fill();
+          g.lineWidth = 2; g.strokeStyle = 'rgba(6,10,30,.9)'; g.stroke();
+        }
+        // 라이벌(트래픽) 점
+        for (i = 0; i < traffic.length; i++) {
+          var tc = traffic[i];
+          if (Math.abs(wrapD(tc.s - st.s, track.L)) > 320) continue;
+          var tf = trackFrame(track, tc.s, TF1);
+          var rx2 = mx(tf.x + tf.rx * tc.x), rz2 = mz(tf.z + tf.rz * tc.x);
+          g.fillStyle = tc.truck ? '#ffb020' : '#7df3ff';
+          g.beginPath(); g.arc(rx2, rz2, 6, 0, TAU); g.fill();
+          g.lineWidth = 1.8; g.strokeStyle = 'rgba(6,10,30,.9)'; g.stroke();
+        }
+        // 플레이어 화살표
+        var pf = trackFrame(track, st.s, TF0);
+        var ppx = mx(pf.x + pf.rx * st.carX), ppz = mz(pf.z + pf.rz * st.carX);
+        g.save();
+        g.translate(ppx, ppz);
+        g.rotate(Math.atan2(pf.fz, pf.fx));
+        g.beginPath();
+        g.moveTo(16, 0); g.lineTo(-10, -10); g.lineTo(-5, 0); g.lineTo(-10, 10);
+        g.closePath();
+        g.fillStyle = '#ff3b5c'; g.fill();
+        g.lineWidth = 2.6; g.strokeStyle = '#ffffff'; g.stroke();
+        g.restore();
+        // 다음 코너 표시
+        var ci = cornerInfo();
+        if (ci && track.corners.length) {
+          var cpx = mx(track.px[Math.round(ci.c.s0 / track.DS) % track.N]), cpz = mz(track.pz[Math.round(ci.c.s0 / track.DS) % track.N]);
+          g.beginPath(); g.arc(cpx, cpz, 10, 0, TAU);
+          g.strokeStyle = ci.c.hairpin ? '#ff5c7a' : '#ffd21f'; g.lineWidth = 4; g.stroke();
+        }
+      }
 
       /* ── 상태 ─────────────────────────────────── */
       var storedBest = Number(Arcade.storage.get(BEST_KEY, 0)) || 0;
@@ -1114,26 +1746,28 @@
       var rafId = 0;
       var lastTs = 0;
       var dragging = false, dragX = 0;
-
-      var car = makePlayerCar();
-      scene.add(car);
-
       var traffic = [];
       var pickups = [];
-      var gates = [];
-      var fx = K.makeParticles(scene, { max: 220 });
-      var themeIdx = 0;
-      var sfxBoostOn = false;
+      var fx = K.makeParticles(scene, { max: 340 });
+      var frameCount = 0, fpsAcc = 60;
+      var lastTurnKey = '';
+
+      var car = makePlayerCar();
+      car.rotation.order = 'YXZ';
+      scene.add(car);
 
       function newState() {
         return {
           status: 'playing', time: 0,
-          score: 0, best: storedBest,
-          stage: 1, dist: 0, goal: 900,
+          score: 0, best: storedBest, bonus: 0,
+          stage: 1, dist: 0, goal: 700, s: 0,
           speed: 42, targetSpeed: 42, steer: 0, carX: 0,
           hearts: 3, fuel: 100, boost: 45, boosting: false, braking: false,
           timeLeft: 30, crashCd: 0, banner: null, bannerT: 0, clearT: 0,
-          gate: null
+          gate: null, gateSpawned: false, gatePassed: false, gateS: 0,
+          driftT: 0, driftVis: 0, driftSide: 1, driftOk: true, driftCount: 0, driftCool: 0,
+          turboT: 0, smokeT: 0, wallSparkT: 0,
+          kNow: 0, hNow: 0, drifting: false
         };
       }
 
@@ -1145,89 +1779,102 @@
       }
       function hideBanner() { bannerEl.className = 'rc-banner'; }
 
+      var sunDiscMats = {}, groundMats = {};
       function applyTheme(idx) {
         var th = THEMES[idx % THEMES.length];
         themeIdx = idx % THEMES.length;
         skyMat.map = K.skyTexture(th.sky);
         skyMat.map.needsUpdate = true;
         scene.fog.color.setHex(th.fog);
-        ground.material = K.mat(th.grass, { rough: 1 });
-        road.material = K.mat(th.road, { rough: 0.95 });
-        shoulderL.material = K.mat(th.dash, { rough: 0.9 });
-        shoulderR.material = K.mat(th.dash, { rough: 0.9 });
-        for (var i = 0; i < dashMats.length; i++) dashMats[i].color.setHex(th.dash);
-        for (var r = 0; r < rails.length; r++) rails[r].material = K.mat(th.rail, { metal: 0.5, rough: 0.4 });
+        scene.background.setHex(th.fog);
+        if (!groundMats[th.name]) groundMats[th.name] = new THREE.MeshBasicMaterial({ color: th.grass });
+        ground.material = groundMats[th.name];
+        ground.position.y = -2.35;
         hemi.color.setHex(th.hemi[0]);
         hemi.groundColor.setHex(th.hemi[1]);
         hemi.intensity = th.hemi[2];
         sun.color.setHex(th.sunCol);
         sun.intensity = th.sunInt;
         sun.position.set(th.sunPos[0], th.sunPos[1], th.sunPos[2]);
-        sunDisc.material = K.mat(th.sunDisc, { basic: true });
+        if (!sunDiscMats[th.name]) sunDiscMats[th.name] = new THREE.MeshBasicMaterial({ color: th.sunDisc, fog: false });
+        sunDisc.material = sunDiscMats[th.name];
         for (var h = 0; h < hills.children.length; h++) hills.children[h].material = K.mat(th.mountain, { flat: true, rough: 1 });
-        neonGroup.visible = !!th.neon;
         stars.visible = !!th.stars;
         sunDisc.visible = !th.stars;
-        scene.background.setHex(th.fog);
       }
 
-      function laneX(lane) {
-        return -ROAD_W / 2 + ROAD_W * (lane + 0.5) / LANES;
-      }
+      function laneX(lane) { return -ROAD_W / 2 + ROAD_W * (lane + 0.5) / LANES; }
 
-      function spawnTrafficAt(z) {
+      function spawnTrafficAt(s) {
+        var L = track.L;
         var lane = Math.floor(rand(0, LANES));
-        var isTruck = Math.random() < 0.28;
+        var isTruck = Math.random() < 0.24;
         var colors = [0x3f8cff, 0xffb020, 0x34d399, 0xa78bfa, 0xff6a3d, 0xe6e9f2];
         var m = isTruck ? makeTruck(colors[Math.floor(rand(0, colors.length))]) : makeTrafficCar(colors[Math.floor(rand(0, colors.length))]);
-        m.position.set(laneX(lane), 0, z);
+        m.rotation.order = 'YXZ';
         scene.add(m);
-        traffic.push({ mesh: m, lane: lane, x: laneX(lane), z: z, speed: rand(16, 26), truck: isTruck, w: isTruck ? 1.2 : 0.95 });
+        var tr = { mesh: m, lane: lane, x: laneX(lane), s: ((s % L) + L) % L, speed: rand(16, 26), truck: isTruck, w: isTruck ? 1.2 : 0.95 };
+        traffic.push(tr);
+        return tr;
       }
 
-      function spawnPickupAt(z) {
+      function spawnPickupAt(s) {
+        var L = track.L;
         var roll = Math.random();
         var kind = roll < 0.45 ? 'fuel' : roll < 0.8 ? 'boost' : 'repair';
         var m = makePickup(kind);
         var lane = Math.floor(rand(0, LANES));
-        m.position.set(laneX(lane), 0, z);
         scene.add(m);
-        pickups.push({ mesh: m, kind: kind, x: laneX(lane), z: z, t: 0 });
+        pickups.push({ mesh: m, kind: kind, x: laneX(lane), s: ((s % L) + L) % L, t: 0 });
       }
 
-      function spawnGate(distLeft) {
+      function spawnGate(aheadS) {
+        var L = track.L;
+        var gs = ((state.s + aheadS) % L + L) % L;
+        var gf = trackFrame(track, gs, TF0);
         var m = makeGate();
-        m.position.set(0, 0, -220);
+        m.position.set(gf.x, gf.y, gf.z);
+        m.rotation.y = gf.h;
         scene.add(m);
-        gates.push({ mesh: m, z: -220 });
+        gateMesh = m;
+        state.gateSpawned = true;
+        state.gateS = gs;
+        state.gatePassed = false;
       }
 
       function resetStage(n) {
         state.stage = n;
         state.goal = 700 + (n - 1) * 320;
         state.dist = 0;
+        state.s = 0;
         state.timeLeft = 30 + Math.min(12, n * 1.5);
         state.fuel = 100;
         state.boost = 45;
         state.hearts = 3;
         state.carX = 0;
+        state.bonus = 0;
         state.speed = state.targetSpeed = 40 + n * 3;
         state.status = 'playing';
         state.clearT = 0;
         state.crashCd = 0;
+        state.driftT = 0; state.driftVis = 0; state.driftCount = 0; state.driftOk = true; state.driftCool = 0;
+        state.turboT = 0; state.drifting = false; state.driftSide = 1;
+        state.gateSpawned = false; state.gatePassed = false; state.gateS = 0;
         sfxBoostOn = false;
         RCBOOST.stop();
         applyTheme(n - 1);
+        buildCourse(n, state.goal);
+        prepMinimap(track);
+        if (gateMesh) { scene.remove(gateMesh); gateMesh = null; }
         // 트래픽 초기화
         for (var i = 0; i < traffic.length; i++) scene.remove(traffic[i].mesh);
         traffic.length = 0;
-        var count = 5 + n * 2;
-        for (var t = 0; t < count; t++) spawnTrafficAt(-40 - t * rand(22, 40));
+        var count = Math.min(14, 5 + n * 2);
+        for (var t = 0; t < count; t++) spawnTrafficAt(46 + t * rand(24, 42));
         for (var j = 0; j < pickups.length; j++) scene.remove(pickups[j].mesh);
         pickups.length = 0;
-        for (var p = 0; p < 3; p++) spawnPickupAt(-60 - p * 60);
-        for (var g = 0; g < gates.length; g++) scene.remove(gates[g].mesh);
-        gates.length = 0;
+        for (var p = 0; p < 3; p++) spawnPickupAt(84 + p * 62);
+        lastTurnKey = '';
         banner('STAGE ' + n + ' · ' + (THEMES[(n - 1) % 3].name === 'day' ? '낮' : THEMES[(n - 1) % 3].name === 'sunset' ? '석양' : '밤 네온'), 'stage', 2.0);
       }
 
@@ -1250,6 +1897,7 @@
         state.status = 'clear';
         state.clearT = 0;
         var bonus = 800 * state.stage;
+        state.bonus += bonus;
         state.score += bonus;
         banner('STAGE ' + state.stage + ' CLEAR!', 'clear', 2.6);
         for (var i = 0; i < 6; i++) fx.burst(rand(-4, 4), rand(1, 3), rand(-10, -2), i % 2 ? 0xffe27a : 0x7df3ff, 10, 8, { gravity: 3 });
@@ -1262,9 +1910,24 @@
         state.hearts--;
         state.timeLeft = Math.max(0.2, state.timeLeft - 2);
         state.speed = Math.max(18, state.speed * 0.55);
-        for (var i = 0; i < 3; i++) fx.burst(state.carX, 1.2, -2, i ? 0xff8a4d : 0xffe27a, 8, 7, { gravity: 6 });
+        state.driftT = 0; state.driftCool = 0.5;
+        var f = trackFrame(track, state.s, TF0);
+        fx.burst(f.x + f.rx * state.carX, f.y + 1.2, f.z + f.rz * state.carX, 0xff8a4d, 8, 7, { gravity: 6, spreadZ: 1 });
+        fx.burst(f.x + f.rx * state.carX, f.y + 1.0, f.z + f.rz * state.carX, 0xffe27a, 8, 7, { gravity: 6, spreadZ: 1 });
         banner('충돌! −2초', 'warn', 0.9);
         if (state.hearts <= 0) gameOver('충돌이 너무 많았습니다');
+      }
+
+      function wallHit(side) {
+        if (state.crashCd > 0) return;
+        SND.play('crash');
+        state.crashCd = 1.1;
+        state.hearts--;
+        state.timeLeft = Math.max(0.2, state.timeLeft - 1.5);
+        state.speed = Math.max(16, state.speed * 0.62);
+        state.driftT = 0; state.driftCool = 0.5;
+        banner('⚠️ 가드레일 충돌! −1.5초', 'warn', 0.9);
+        if (state.hearts <= 0) gameOver('가드레일 충돌이 너무 많았습니다');
       }
 
       /* ── 입력 ─────────────────────────────────── */
@@ -1309,7 +1972,7 @@
         var rect = canvas.getBoundingClientRect();
         var dx = (e.clientX - dragX) * (ROAD_W / rect.width) * 1.4;
         dragX = e.clientX;
-        state.carX = clamp(state.carX + dx, -ROAD_W / 2 + 1.3, ROAD_W / 2 - 1.3);
+        state.carX = clamp(state.carX + dx, -ROAD_W / 2 + 1.25, ROAD_W / 2 - 1.25);
       }, { signal: ac.signal });
       var endDrag = function () { dragging = false; };
       canvas.addEventListener('pointerup', endDrag, { signal: ac.signal });
@@ -1318,25 +1981,84 @@
 
       /* ── 업데이트 ─────────────────────────────── */
       function update(dt) {
-        var st = state;
+        var st = state, trk = track, L = trk.L;
+        var f = trackFrame(trk, st.s, TF0);
+        var k = f.k;
+        st.kNow = k; st.hNow = f.h;
+
         // 조향
         var steerIn = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
         st.steer = K.lerp(st.steer, steerIn, 1 - Math.pow(0.0005, dt));
         var lateral = 9.5 * (st.speed / 42);
-        st.carX = clamp(st.carX + st.steer * lateral * dt, -ROAD_W / 2 + 1.3, ROAD_W / 2 - 1.3);
+        // 원심력: 좌회전(k>0)이면 바깥(오른쪽, +carX)으로 밀린다
+        var cent = k * st.speed * st.speed * 0.052;
+        var base = 40 + st.stage * 3.2;
+        var speedRatio = st.speed / base;
+
+        // 드리프트: 급커브·헤어핀에서 속도를 유지한 채 코너 안쪽으로 꺾으면 슬라이드
+        var cornerSteer = k > 0 ? -1 : 1;
+        var inCorner = Math.abs(k) > 0.024 && speedRatio > 0.68;
+        var steeringIn = inCorner && (st.steer * cornerSteer > 0.3);
+        if (st.driftCool > 0) st.driftCool -= dt;
+        var drifting = steeringIn && st.driftCool <= 0;
+        if (drifting && !st.drifting) {
+          st.driftT = 0.0001;
+          st.driftSide = cornerSteer;
+          SND.play('shield');
+        }
+        if (drifting) {
+          st.driftT += dt;
+          st.bonus += 45 * dt;
+          // 타이어 스모크 + 스파크
+          st.smokeT -= dt;
+          if (st.smokeT <= 0) {
+            st.smokeT = 0.03;
+            for (var wsi = 0; wsi < 2; wsi++) {
+              var woff = wsi ? 0.92 : -0.92;
+              var sx = f.x + f.rx * (st.carX + woff) - f.fx * 1.55 + rand(-0.2, 0.2);
+              var sz = f.z + f.rz * (st.carX + woff) - f.fz * 1.55 + rand(-0.2, 0.2);
+              fx.burst(sx, f.y + 0.22, sz, wsi ? 0xeef2fa : 0xd3dcec, 1, 2.4, { gravity: -0.7, min: 0.14, max: 0.34, life: 0.55, spreadZ: 0.6 });
+            }
+            if (Math.random() < 0.55) {
+              var spx = f.x + f.rx * (st.carX - st.driftSide * 0.9) - f.fx * 1.4;
+              var spz = f.z + f.rz * (st.carX - st.driftSide * 0.9) - f.fz * 1.4;
+              fx.burst(spx, f.y + 0.18, spz, 0xffc83d, 1, 5.5, { gravity: 8, min: 0.1, max: 0.22, life: 0.4, spreadZ: 0.8 });
+            }
+          }
+        } else if (st.driftT > 0) {
+          // 드리프트 종료 → 충분히 길게 유지했으면 미니 터보!
+          if (st.driftT >= 0.42) {
+            var gain = Math.min(36, 10 + st.driftT * 24);
+            st.boost = Math.min(100, st.boost + gain);
+            st.turboT = 1.15;
+            st.driftCount++;
+            st.bonus += 120 + Math.floor(st.driftT * 240);
+            banner('🌀 드리프트! 미니 터보 ⚡+' + Math.round(gain), 'drift', 1.15);
+            SND.play('boost');
+            for (var tb = 0; tb < 2; tb++) {
+              var ex = f.x + f.rx * (st.carX + (tb ? 0.5 : -0.5)) - f.fx * 2.2;
+              var ez = f.z + f.rz * (st.carX + (tb ? 0.5 : -0.5)) - f.fz * 2.2;
+              fx.burst(ex, f.y + 0.35, ez, tb ? 0x7df3ff : 0xffe27a, 6, 5, { gravity: 0, min: 0.12, max: 0.3, life: 0.5, spreadZ: 0.6 });
+            }
+          }
+          st.driftT = 0;
+        }
+        st.drifting = drifting;
+        st.driftVis = K.lerp(st.driftVis, drifting ? 1 : 0, 1 - Math.pow(0.001, dt));
 
         // 속도
         st.boosting = !!keys.boost && st.boost > 1 && !keys.brake;
-        // 부스터 효과음: 가동 시작에 점화 팡!, 유지 중 제트 험 (연료가 바닥나 1 근처에서 깜빡일 때는 울리지 않게 5 이상일 때만)
         var boostSfx = st.boosting && st.boost > 5;
         if (boostSfx && !sfxBoostOn) RCBOOST.ignite();
         sfxBoostOn = boostSfx;
         st.braking = !!keys.brake;
-        var base = 40 + st.stage * 3.2;
         if (st.braking) st.targetSpeed = base * 0.6;
         else if (st.boosting) st.targetSpeed = base * 1.55;
+        else if (st.turboT > 0) st.targetSpeed = base * 1.34;
         else st.targetSpeed = base;
         st.speed = K.lerp(st.speed, st.targetSpeed, 1 - Math.pow(0.08, dt));
+        if (drifting) st.speed = Math.max(base * 0.7, st.speed - 4.5 * dt);
+        if (st.turboT > 0) st.turboT -= dt;
 
         if (st.boosting) {
           st.boost = Math.max(0, st.boost - 26 * dt);
@@ -1345,9 +2067,27 @@
           st.boost = Math.min(100, st.boost + 8 * dt);
         }
 
-        // 거리 · 점수
-        st.dist += st.speed * dt * 0.6;
-        st.score = Math.floor(st.dist) * 10 + Math.floor(st.boost) + st.hearts * 50 + (st.stage - 1) * 500;
+        // 진행 · 횡이동 · 벽 충돌
+        var vx = st.steer * lateral + cent;   // cent: 좌회전(k>0)이면 바깥(오른쪽)으로 미는 원심 가속
+        st.s += st.speed * dt;
+        st.dist = Math.min(st.goal, st.s * 0.6);
+        st.carX += vx * dt;
+        var lim = ROAD_W / 2 - 1.25;
+        var atWall = 0;
+        if (st.carX > lim) { st.carX = lim; if (vx > 0.6) atWall = 1; }
+        else if (st.carX < -lim) { st.carX = -lim; if (vx < -0.6) atWall = -1; }
+        if (atWall) {
+          st.speed = Math.max(base * 0.5, st.speed - 22 * dt);
+          st.wallSparkT -= dt;
+          if (st.wallSparkT <= 0) {
+            st.wallSparkT = 0.03;
+            var wxs = f.x + f.rx * (st.carX + atWall * 1.05), wzs = f.z + f.rz * (st.carX + atWall * 1.05);
+            fx.burst(wxs, f.y + 0.45, wzs, Math.random() < 0.5 ? 0xffd21f : 0xff8a3d, 2, 5, { gravity: 8, min: 0.1, max: 0.24, life: 0.35, spreadZ: 0.8 });
+          }
+          wallHit(atWall);
+          if (st.status === 'over') return;
+        }
+        st.score = Math.floor(st.dist) * 10 + Math.floor(st.boost) + st.hearts * 50 + (st.stage - 1) * 500 + Math.floor(st.bonus);
 
         // 연료 · 시간
         st.fuel = Math.max(0, st.fuel - (st.boosting ? 7.5 : 5.2) * dt);
@@ -1357,26 +2097,33 @@
           if (!st.fuelWarned) { st.fuelWarned = true; banner('연료 없음!', 'warn', 1.2); }
         } else if (st.fuel > 5) st.fuelWarned = false;
         if (st.timeLeft <= 0) { gameOver('제한 시간 초과'); return; }
-
         if (st.crashCd > 0) st.crashCd -= dt;
 
-        // 트래픽 이동 (플레이어가 앞으로 가므로 상대 속도만큼 다가온다)
+        // 트래픽 (트랙을 따라 달리는 라이벌)
         for (var i = 0; i < traffic.length; i++) {
-          var tr = traffic[i];
-          tr.z += (st.speed - tr.speed) * dt;
-          if (tr.z > 14) {
-            // 뒤로 사라지면 앞쪽에 다시 배치
-            tr.lane = Math.floor(rand(0, LANES));
-            tr.x = laneX(tr.lane);
-            tr.z = -rand(180, 260);
-            tr.speed = rand(16, 28);
-            tr.mesh.position.set(tr.x, 0, tr.z);
-            continue;
+          var tc = traffic[i];
+          tc.s += tc.speed * dt; if (tc.s >= L) tc.s -= L;
+          var ds = wrapD(tc.s - st.s, L);
+          if (ds < -18) {
+            var ns = st.s + rand(150, 250);
+            for (var tries = 0; tries < 4; tries++) {
+              var nf = trackFrame(trk, ns, TF1);
+              if (Math.abs(nf.k) < 0.03) break;
+              ns += 30;
+            }
+            tc.s = ((ns % L) + L) % L;
+            tc.lane = Math.floor(rand(0, LANES));
+            tc.x = laneX(tc.lane);
+            tc.speed = rand(16, 28);
+            ds = wrapD(tc.s - st.s, L);
           }
-          tr.mesh.position.set(tr.x, 0, tr.z);
-          // 충돌
-          if (Math.abs(tr.x - st.carX) < (tr.w + 0.95) && Math.abs(tr.z + (tr.truck ? 0.6 : 0)) < (tr.truck ? 4.4 : 2.6)) {
+          var tf = trackFrame(trk, tc.s, TF1);
+          tc.mesh.position.set(tf.x + tf.rx * tc.x, tf.y, tf.z + tf.rz * tc.x);
+          tc.mesh.rotation.y = tf.h;
+          tc.mesh.visible = Math.abs(ds) < 300;
+          if (Math.abs(ds) < (tc.truck ? 4.4 : 2.6) && Math.abs(tc.x - st.carX) < (tc.w + 0.95)) {
             crash();
+            if (st.status === 'over') return;
           }
         }
 
@@ -1384,131 +2131,149 @@
         for (var p = pickups.length - 1; p >= 0; p--) {
           var pu = pickups[p];
           pu.t += dt;
-          pu.z += st.speed * dt;
-          pu.mesh.position.set(pu.x, Math.sin(pu.t * 3) * 0.2, pu.z);
-          pu.mesh.rotation.y += dt * 2;
+          var pds = wrapD(pu.s - st.s, L);
+          if (pds < -16) {
+            pu.s = ((st.s + rand(120, 240)) % L + L) % L;
+            pu.x = laneX(Math.floor(rand(0, LANES)));
+            continue;
+          }
+          if (pds > 250) { pu.mesh.visible = false; continue; }
+          pu.mesh.visible = true;
+          var pf = trackFrame(trk, pu.s, TF2);
+          pu.mesh.position.set(pf.x + pf.rx * pu.x, pf.y + Math.sin(pu.t * 3) * 0.18, pf.z + pf.rz * pu.x);
+          pu.mesh.rotation.y = pf.h + pu.t * 2;
           pu.mesh.userData.ring.rotation.z += dt * 3;
           if (pu.mesh.userData.label) pu.mesh.userData.label.position.y = 3.15 + Math.sin(pu.t * 4) * 0.09;
-          if (Math.abs(pu.x - st.carX) < 1.8 && Math.abs(pu.z) < 2.6) {
+          if (Math.abs(pds) < 2.6 && Math.abs(pu.x - st.carX) < 1.8) {
             SND.play('pickup');
             if (pu.kind === 'fuel') {
               st.fuel = Math.min(100, st.fuel + 45);
-              st.timeLeft += 4;
-              st.score += 200;
-              banner('⛽ 연료 +45 · 시간 +4초', 'pick', 0.9);
+              st.timeLeft += 3;
+              st.bonus += 200;
+              banner('⛽ 연료 +45 · 시간 +3초', 'pick', 0.9);
             } else if (pu.kind === 'boost') {
               st.boost = Math.min(100, st.boost + 40);
-              st.score += 150;
+              st.bonus += 150;
               banner('⚡ 부스트 충전!', 'pick', 0.9);
             } else {
               if (st.hearts < 3) { st.hearts = Math.min(3, st.hearts + 1); banner('❤️ 회복! 하트 +1', 'pick', 0.9); }
-              else { st.score += 200; banner('❤️ 회복 아이템! 보너스 +200', 'pick', 0.9); }
-              st.score += 100;
+              else { st.bonus += 200; banner('❤️ 회복 아이템! 보너스 +200', 'pick', 0.9); }
+              st.bonus += 100;
             }
-            fx.burst(pu.x, 1.2, pu.z, pu.kind === 'fuel' ? 0xff6b7d : pu.kind === 'boost' ? 0x7df3ff : 0xff8fb3, 10, 6);
+            fx.burst(pu.mesh.position.x, pu.mesh.position.y + 1.2, pu.mesh.position.z, pu.kind === 'fuel' ? 0xff6b7d : pu.kind === 'boost' ? 0x7df3ff : 0xff8fb3, 10, 6, { gravity: 3, spreadZ: 1 });
             scene.remove(pu.mesh);
             pickups.splice(p, 1);
-            spawnPickupAt(-rand(140, 260));
+            spawnPickupAt(st.s + rand(150, 260));
             continue;
           }
-          if (pu.z > 14) { scene.remove(pu.mesh); pickups.splice(p, 1); spawnPickupAt(-rand(120, 220)); }
         }
 
-        // 게이트 (목표 근처)
-        var left = st.goal - st.dist;
-        if (!st.gate && left < 210) {
-          spawnGate(left);
-          st.gate = true;
+        // 체크포인트 게이트: 골까지 210m 남았을 때 220m 앞에 등장
+        var leftDisp = st.goal - st.dist;
+        if (!st.gateSpawned && leftDisp < 210) {
+          spawnGate(220);
           banner('체크포인트!', 'gate', 1.2);
         }
-        for (var g = gates.length - 1; g >= 0; g--) {
-          var gt = gates[g];
-          gt.z += st.speed * dt;
-          gt.mesh.position.z = gt.z;
-          gt.mesh.userData.glow.material.opacity = 0.1 + 0.06 * Math.sin(st.time * 4);
-          if (Math.abs(gt.z) < 3) {
-            st.timeLeft += 6;
-            st.score += 300;
-            banner('체크포인트 통과! 시간 +6초', 'pick', 1.2);
-            scene.remove(gt.mesh);
-            gates.splice(g, 1);
-          } else if (gt.z > 18) {
-            scene.remove(gt.mesh);
-            gates.splice(g, 1);
+        if (st.gateSpawned && !st.gatePassed && gateMesh) {
+          var gds = wrapD(st.gateS - st.s, L);
+          gateMesh.userData.glow.material.opacity = 0.1 + 0.06 * Math.sin(st.time * 4);
+          if (gds <= 0.5) {
+            st.timeLeft += 5;
+            st.bonus += 300;
+            banner('체크포인트 통과! 시간 +5초', 'pick', 1.2);
+            SND.play('pickup');
+            scene.remove(gateMesh); gateMesh = null;
+            st.gatePassed = true;
           }
         }
 
         // 목표 도달
-        if (st.dist >= st.goal) { stageClear(); return; }
-
-        // 배경 스크롤
-        var scroll = st.speed * dt;
-        for (var d = 0; d < dashes.length; d++) {
-          var dm = dashes[d];
-          dm.position.z += scroll;
-          if (dm.position.z > 12) dm.position.z -= 340;
-        }
-        for (var r = 0; r < rails.length; r++) {
-          var rm = rails[r];
-          rm.position.z += scroll;
-          if (rm.position.z > 12) rm.position.z -= 224;
-        }
-        for (var l = 0; l < lamps.length; l++) {
-          var lm = lamps[l];
-          lm.position.z += scroll;
-          if (lm.position.z > 20) lm.position.z -= 408;
-        }
-        for (var pl = 0; pl < palms.length; pl++) {
-          var pm = palms[pl];
-          pm.position.z += scroll;
-          if (pm.position.z > 16) {
-            pm.position.z -= 392;
-            pm.position.x = (Math.random() > 0.5 ? 1 : -1) * rand(ROAD_W / 2 + 4, ROAD_W / 2 + 16);
-            pm.scale.setScalar(rand(0.85, 1.3));
-          }
-        }
-        neonGroup.children.forEach(function (nc) {
-          nc.position.z += scroll;
-          if (nc.position.z > 20) nc.position.z -= 232;
-        });
-        hills.children.forEach(function (hl) {
-          hl.position.z += scroll * 0.15;
-          if (hl.position.z > -150) hl.position.z = -320;
-        });
+        if (st.s >= L) { st.s = L; st.dist = st.goal; stageClear(); return; }
 
         fx.update(dt);
       }
 
       function poseCar(dt) {
-        var st = state;
-        car.position.set(st.carX, 0, 0);
-        var roll = -st.steer * 0.16;
-        car.rotation.z = K.lerp(car.rotation.z, roll, 0.2);
-        car.rotation.y = K.lerp(car.rotation.y, -st.steer * 0.07, 0.2);
-        car.position.y = Math.sin(st.time * 18) * 0.012 * (st.speed / 40);
+        var st = state, trk = track;
+        if (!trk) return;
+        var f = trackFrame(trk, st.s, TF0);
+        var fa = trackFrame(trk, st.s + 2.6, TF1);
+        var fb = trackFrame(trk, st.s - 2.6, TF2);
+        var slope = (fa.y - fb.y) / 5.2;
+        var curX = f.x + f.rx * st.carX, curZ = f.z + f.rz * st.carX;
+        var yawOff = -st.steer * 0.10 * (0.5 + 0.5 * Math.min(1, st.speed / 45)) - st.driftVis * st.driftSide * 0.36;
+        car.position.set(curX, f.y + Math.sin(st.time * 18) * 0.012 * (st.speed / 40), curZ);
+        car.rotation.y = f.h + yawOff;
+        car.rotation.x = Math.atan(slope) + (st.boosting ? -0.018 : 0);
+        car.rotation.z = K.lerp(car.rotation.z, -st.steer * 0.13 - st.driftVis * st.driftSide * 0.10 - f.k * st.speed * 0.035, 0.2);
         for (var i = 0; i < car.userData.wheels.length; i++) {
           car.userData.wheels[i].rotation.x += st.speed * dt * 1.3;
         }
-        var showFlame = st.boosting;
-        for (var f = 0; f < car.userData.flames.length; f++) {
-          var fl = car.userData.flames[f];
-          fl.visible = showFlame;
+        var showFlame = st.boosting || st.turboT > 0;
+        for (var fl = 0; fl < car.userData.flames.length; fl++) {
+          var flame = car.userData.flames[fl];
+          flame.visible = showFlame;
           if (showFlame) {
-            fl.scale.set(1, 1 + Math.random() * 0.6, 1);
-            fl.material = K.mat(Math.random() > 0.4 ? 0x7df3ff : 0xffe27a, { basic: true, opacity: 0.9 });
+            flame.scale.set(1, 1 + Math.random() * 0.6, 1);
+            flame.material = K.mat(Math.random() > 0.4 ? 0x7df3ff : 0xffe27a, { basic: true, opacity: 0.9 });
           }
         }
-        // 카메라
-        var camTargetX = st.carX * 0.34;
-        camera.position.x = K.lerp(camera.position.x, camTargetX, 0.12);
-        camera.position.y = K.lerp(camera.position.y, 3.6 + st.speed * 0.008, 0.08);
-        camera.lookAt(st.carX * 0.22, 1.05, -16);
-        skyPlane.position.x = camera.position.x * 0.9;
-        sunDisc.position.x = -70 + camera.position.x * 0.9;
-        stars.position.x = camera.position.x * 0.9;
-        hills.position.x = camera.position.x * 0.6;
-        ground.position.x = camera.position.x * 0.15;
-        road.position.x = camera.position.x * 0.1;
+        // 카메라: 차 바로 뒤(차의 진행 방향 기준)에서 도로 곡선을 따라가고, 곡률·드리프트에 맞춰 살짝 기울인다
+        var lf = trackFrame(trk, st.s + 5.5, TF2);
+        var camX = curX - f.fx * 8.3 + f.rx * (st.carX * 0.16);
+        var camZ = curZ - f.fz * 8.3 + f.rz * (st.carX * 0.16);
+        var camY = f.y + 3.45 + Math.min(1.2, st.speed * 0.008);
+        var lookX = lf.x + lf.rx * (st.carX * 0.6);
+        var lookZ = lf.z + lf.rz * (st.carX * 0.6);
+        var lookY = lf.y + 1.15;
+        var ddx = lookX - camX, ddz = lookZ - camZ;
+        var dl = Math.sqrt(ddx * ddx + ddz * ddz) || 1;
+        var nfx = ddx / dl, nfz = ddz / dl;
+        var roll = clamp(f.k * st.speed * 0.035 + st.driftVis * st.driftSide * 0.055 + st.steer * 0.018, -0.085, 0.085);
+        var sr = Math.sin(roll), cr = Math.cos(roll);
+        camera.position.set(camX, camY, camZ);
+        camera.up.set(-nfz * sr, cr, nfx * sr);
+        camera.lookAt(lookX, lookY, lookZ);
+        // 배경(하늘·해·별·산)을 진행 방향에 맞춰 회전 → 커브·U턴에서 배경이 함께 돈다
+        var bf = trackFrame(trk, st.s + 4, TF3);
+        bgRot.position.set(camX, 0, camZ);
+        bgRot.rotation.y = bf.h;
+        // 가로등·야자수·표지판은 시야(안개) 근처만 그린다 (그리기 호출 절약)
+        for (var pi = 0; pi < props.length; pi++) {
+          var pr = props[pi];
+          pr.obj.visible = Math.abs(wrapD(pr.s - st.s, trk.L)) < 290;
+        }
+      }
+
+      /* ── 다음 코너 안내 ───────────────────────── */
+      function cornerInfo() {
+        if (!track) return null;
+        var st = state, cs = track.corners, L = track.L;
+        var best = null, inside = null;
+        for (var i = 0; i < cs.length; i++) {
+          var c = cs[i];
+          var dStart = wrapD(c.s0 - st.s, L);
+          var dEnd = wrapD(c.s0 + c.len - st.s, L);
+          var isIn = dStart <= 0 && dEnd > 0 && (c.len < L * 0.6);
+          if (isIn) inside = c;
+          else if (dStart > 0 && (!best || dStart < best.d)) best = { c: c, d: dStart };
+        }
+        if (inside) return { c: inside, dist: 0, inside: true };
+        if (best) return { c: best.c, dist: best.d, inside: false };
+        return null;
+      }
+      var turnInfoCache = {};
+      function turnDisplay(kind, flips, maxK) {
+        var key = kind + '|' + (flips >= 2 ? 1 : 0) + '|' + (maxK > 0.019 ? 1 : 0);
+        if (turnInfoCache[key]) return turnInfoCache[key];
+        var ico, lbl;
+        if (kind === 'hairpinL') { ico = '↺'; lbl = '좌 U-TURN'; }
+        else if (kind === 'hairpinR') { ico = '↻'; lbl = '우 U-TURN'; }
+        else if (kind === 'cornerL') { ico = '◀'; lbl = '급좌커브'; }
+        else if (kind === 'cornerR') { ico = '▶'; lbl = '급우커브'; }
+        else { ico = 'S'; lbl = (flips >= 2 && maxK > 0.019) ? '시케인' : 'S자 커브'; }
+        turnInfoCache[key] = { ico: ico, lbl: lbl };
+        return turnInfoCache[key];
       }
 
       function updateHud() {
@@ -1516,7 +2281,7 @@
         scoreEl.textContent = Arcade.fmtNumber(st.score);
         bestEl.textContent = Arcade.fmtNumber(Math.max(storedBest, st.score));
         stageEl.textContent = String(st.stage);
-        distEl.textContent = Math.floor(st.dist) + '/' + st.goal + 'm';
+        distEl.textContent = Math.min(st.goal, Math.floor(st.dist)) + '/' + st.goal + 'm';
         heartsEl.textContent = K.heartStr(Math.max(0, st.hearts));
         fuelEl.style.width = Math.max(0, st.fuel) + '%';
         boostEl.style.width = Math.max(0, st.boost) + '%';
@@ -1525,6 +2290,37 @@
         timeEl.style.background = st.timeLeft < 6 ? 'linear-gradient(90deg,#ff4d6d,#ff3fd8)' : st.timeLeft < 12 ? 'linear-gradient(90deg,#ffc83d,#ff7a3d)' : 'linear-gradient(90deg,#22c55e,#ffc83d 60%,#ff7a1c)';
         speedMini.textContent = Math.round(st.speed * 3.4) + ' km/h';
         timeMini.textContent = '0:' + (st.timeLeft < 10 ? '0' : '') + Math.max(0, Math.floor(st.timeLeft));
+
+        // 다가오는 코너 표지 (◀ ▶ ↺ U-TURN · S자)
+        var ci = cornerInfo();
+        if (ci) {
+          var c2 = ci.c;
+          var td = turnDisplay(c2.kind, c2.flips, c2.maxK);
+          var dM = Math.round(ci.dist * 0.6);
+          var distTxt = ci.inside ? '지금!' : dM + 'm';
+          var hot = ci.inside || dM <= 55;
+          var key = td.ico + '|' + td.lbl + '|' + distTxt + '|' + (hot ? 1 : 0) + '|' + (c2.hairpin ? 1 : 0);
+          if (key !== lastTurnKey) {
+            lastTurnKey = key;
+            turnIco.textContent = td.ico;
+            turnLbl.textContent = td.lbl;
+            turnDist.textContent = distTxt;
+            turnEl.className = 'rc-turn' + (c2.hairpin ? ' hairpin' : '') + (hot ? ' hot' : '');
+            turnEl.setAttribute('data-kind', c2.kind);
+          }
+        }
+        // 드리프트 게이지
+        var showDrift = st.driftVis > 0.08 || st.driftT > 0;
+        if (showDrift) {
+          if (driftEl.className.indexOf('show') < 0) driftEl.className = 'rc-drift show';
+          var ready = st.driftT >= 0.42;
+          if (ready !== (driftEl.className.indexOf('ready') >= 0)) driftEl.className = 'rc-drift show' + (ready ? ' ready' : '');
+          driftFill.style.width = (clamp(st.driftT / 1.2, 0, 1) * 100).toFixed(0) + '%';
+          var dtxt = ready ? '미니 터보 준비!' : '드리프트';
+          if (driftTxt.textContent !== dtxt) driftTxt.textContent = dtxt;
+        } else if (driftEl.className.indexOf('show') >= 0) {
+          driftEl.className = 'rc-drift';
+        }
       }
 
       function frame(ts) {
@@ -1532,6 +2328,8 @@
         var dt = Math.min(0.05, (ts - lastTs) / 1000 || 0);
         lastTs = ts;
         state.time += dt;
+        frameCount++;
+        if (dt > 0.0005) fpsAcc += (1 / dt - fpsAcc) * 0.05;
         if (state.status === 'playing') update(dt);
         else if (state.status === 'clear') {
           state.clearT += dt;
@@ -1545,6 +2343,7 @@
         poseCar(dt);
         renderer.render(scene, camera);
         updateHud();
+        if (ts - mmLast > 66) { mmLast = ts; drawMinimap(); }
         /* BGM: 게임오버가 아니면 연주 유지 · 부스터/고속 주행 시 에너지 상승 */
         var baseSpd = 40 + state.stage * 3.2;
         RCBGM.update(state.status !== 'over', state.boosting ? 1 : clamp((state.speed - baseSpd) / 30, 0, 0.7));
@@ -1559,8 +2358,7 @@
         state = newState();
         state.best = keepBest;
         fx.clear();
-        for (var i = 0; i < gates.length; i++) scene.remove(gates[i].mesh);
-        gates.length = 0;
+        if (gateMesh) { scene.remove(gateMesh); gateMesh = null; }
         resetStage(1);
         camSetup = true;
       }
@@ -1583,17 +2381,60 @@
 
       window.__RC__ = {
         state: function () {
+          var ci = cornerInfo();
           return {
             status: state.status, stage: state.stage, speed: +state.speed.toFixed(1), boosting: !!state.boosting,
-            boost: +state.boost.toFixed(1),
-            hearts: state.hearts, fuel: +state.fuel.toFixed(1),
-            dist: Math.floor(state.dist), goal: state.goal,
-            score: state.score, timeLeft: +state.timeLeft.toFixed(1), overlayShown: overlay.classList.contains('show'),
-            bgm: RCBGM.state(),
-            boostSfx: RCBOOST.state(),
+            boost: +state.boost.toFixed(1), hearts: state.hearts, fuel: +state.fuel.toFixed(1),
+            dist: Math.floor(state.dist), goal: state.goal, s: +state.s.toFixed(1),
+            carX: +state.carX.toFixed(2), score: state.score, timeLeft: +state.timeLeft.toFixed(1),
+            overlayShown: overlay.classList.contains('show'),
+            k: +(state.kNow || 0).toFixed(4), heading: +(state.hNow || 0).toFixed(3),
+            drifting: !!state.drifting, driftT: +state.driftT.toFixed(2), driftVis: +state.driftVis.toFixed(2),
+            turboT: +state.turboT.toFixed(2), driftCount: state.driftCount,
+            cornerCount: track ? track.corners.length : 0,
+            hairpins: track ? track.corners.filter(function (c) { return c.hairpin; }).length : 0,
+            cornerKinds: track ? track.corners.map(function (c) { return c.kind; }) : [],
+            nextCorner: ci ? { kind: ci.c.kind, distM: Math.round(ci.dist * 0.6), inside: !!ci.inside } : null,
+            turnBadge: { ico: turnIco.textContent, lbl: turnLbl.textContent, dist: turnDist.textContent, hot: turnEl.className.indexOf('hot') >= 0, cls: turnEl.className },
+            driftBadge: { shown: driftEl.className.indexOf('show') >= 0, txt: driftTxt.textContent },
+            trackLen: track ? +track.L.toFixed(1) : 0, trackMaxK: track ? +track.maxK.toFixed(4) : 0,
+            trackMaxY: track ? +track.maxY.toFixed(2) : 0,
+            signs: track ? (track.signCount || 0) : 0,
+            traffic: traffic.length, pickups: pickups.length,
+            frames: frameCount, fps: +fpsAcc.toFixed(1),
+            bgm: RCBGM.state(), boostSfx: RCBOOST.state(),
             dgsound: (window.DGSound && window.DGSound.getSettings) ? window.DGSound.getSettings() : null
           };
-        }
+        },
+        corners: function () {
+          return track ? track.corners.map(function (c) { return { s0: +c.s0.toFixed(1), len: +c.len.toFixed(1), kind: c.kind, turn: +c.turn.toFixed(1), maxK: +c.maxK.toFixed(4) }; }) : [];
+        },
+        warp: function (distM) {
+          if (!track) return;
+          var s = clamp(distM / 0.6, 0, track.L - 1);
+          state.s = s; state.dist = Math.min(state.goal, s * 0.6);
+          if (state.gateSpawned && wrapD(state.gateS - s, track.L) <= 0.5) {
+            state.gatePassed = true;
+            if (gateMesh) { scene.remove(gateMesh); gateMesh = null; }
+          }
+          state.carX = 0;
+          state.driftT = 0; state.drifting = false; state.driftVis = 0; state.turboT = 0; state.crashCd = 0;
+          for (var i = 0; i < traffic.length; i++) {
+            var tc = traffic[i];
+            if (Math.abs(wrapD(tc.s - s, track.L)) < 45) tc.s = ((s + 130 + i * 34) % track.L + track.L) % track.L;
+          }
+          lastTurnKey = '';
+        },
+        hazards: function () {
+          if (!track) return [];
+          var L = track.L, out = [];
+          for (var i = 0; i < traffic.length; i++) {
+            var t2 = traffic[i]; var d = wrapD(t2.s - state.s, L);
+            if (d > -7 && d < 95) out.push({ d: +d.toFixed(1), x: +t2.x.toFixed(1) });
+          }
+          return out;
+        },
+        perf: function () { return { frames: frameCount, t: (window.performance && performance.now) ? performance.now() : Date.now(), fps: +fpsAcc.toFixed(1) }; }
       };
 
       return {
@@ -1604,6 +2445,11 @@
           try { ac.abort(); } catch (e) {}
           RCBOOST.destroy();
           RCBGM.destroy();
+          for (var c = courseGroup.children.length - 1; c >= 0; c--) {
+            var old = courseGroup.children[c];
+            courseGroup.remove(old);
+            if (old.geometry) old.geometry.dispose();
+          }
           if (window.__RC__) { try { delete window.__RC__; } catch (e2) { window.__RC__ = undefined; } }
           renderer.dispose();
         }
