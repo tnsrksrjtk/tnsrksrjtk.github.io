@@ -147,6 +147,11 @@
           '.fs-stage-wrap{container-type:inline-size}' +
           '.fs-gauge-hud{position:absolute;top:1.6%;left:50%;transform:translateX(-50%);width:min(34%,330px);box-sizing:border-box;z-index:8;display:flex;flex-direction:column;gap:clamp(2px,1.1cqw,6px);padding:clamp(3px,1.1cqw,8px) clamp(5px,1.4cqw,11px);background:rgba(9,15,45,.62);border:1.5px solid rgba(255,226,122,.6);border-radius:12px;color:#fff;pointer-events:none;box-shadow:0 4px 12px rgba(6,10,36,.32);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}' +
           '.fs-gauge-hud[hidden]{display:none}' +
+          /* 2026-12-27 fs3: "감는 중 / 줄 놓으세요" 릴링 알림 — 물판 오른쪽 위 모서리 컴팩트 배지(작게) */
+          '.fs-fight-cue{position:absolute;top:1.6%;right:1.6%;z-index:9;pointer-events:none;box-sizing:border-box;max-width:46%;display:block;padding:clamp(2px,.75cqw,5px) clamp(6px,1.5cqw,12px);border-radius:999px;background:rgba(8,44,28,.8);border:1.5px solid #86efac;color:#dcffe9;font-weight:900;font-size:clamp(9px,3.0cqw,13px);line-height:1.15;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 3px 10px rgba(6,10,36,.26);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}' +
+          '.fs-fight-cue[hidden]{display:none}' +
+          '.fs-fight-cue.pull{background:rgba(120,10,34,.88);border-color:#ff9db0;color:#ffe1e7;animation:fsCuePulse .5s ease-in-out infinite alternate}' +
+          '@keyframes fsCuePulse{from{box-shadow:0 0 0 0 rgba(255,157,176,0)}to{box-shadow:0 0 0 4px rgba(255,157,176,.35)}}' +
           '.fs-fight-row,.fs-gauge-row{display:flex;align-items:center;gap:clamp(4px,1.2cqw,8px);font-weight:800;color:#cfe0ff}' +
           '.fs-gauge-row{font-size:clamp(9px,3.05cqw,12.5px);line-height:1.05}' +
           '.fs-fight-row{font-size:12.5px}' +
@@ -183,6 +188,7 @@
                 '<div class="fs-gauge-row"><span class="fs-flbl">끌어올리기</span><div class="fs-fight-bar"><i id="fs-distfill"></i></div><b id="fs-distpct">0%</b></div>' +
                 '<div class="fs-gauge-row"><span class="fs-flbl">줄 장력</span><div class="fs-fight-bar tension"><i id="fs-tensionfill"></i></div><b id="fs-tensionpct">0%</b></div>' +
               '</div>' +
+              '<div class="fs-fight-cue" id="fs-fight-cue" hidden>▶ 지금 감으세요!</div>' +
               '<div class="ac-banner" id="fs-banner" aria-live="polite"></div>' +
               '<div class="fs-dex" id="fs-dex" hidden>' +
                 '<div class="fs-dex-head"><h3>📖 물고기 도감</h3><button class="btn fs-dex-close" type="button" id="fs-dex-close">닫기 ✕</button></div>' +
@@ -233,6 +239,7 @@
       var shopItemsEl = $('fs-shop-items');
       var fightEl = $('fs-fight');
       var gaugeHudEl = $('fs-gauge-hud');
+      var fightCueEl = $('fs-fight-cue');
       var fightTitleEl = $('fs-fight-title');
       var fightStatusEl = $('fs-fight-status');
       var distFillEl = $('fs-distfill');
@@ -240,7 +247,7 @@
       var tenFillEl = $('fs-tensionfill');
       var tenPctEl = $('fs-tensionpct');
       var fightTipEl = $('fs-fight-tip');
-      var lastFight = { show: false, status: '', dist: -1, ten: -1, title: '', tip: '' };
+      var lastFight = { show: false, status: '', cue: '', dist: -1, ten: -1, title: '', tip: '' };
 
       var dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(W * dpr);
@@ -331,12 +338,12 @@
       function updateFightDom() {
         var show = (state === 'fight' && !!fight && !!fish);
         if (!show) {
-          if (lastFight.show) { fightEl.hidden = true; gaugeHudEl.hidden = true; lastFight.show = false; }
+          if (lastFight.show) { fightEl.hidden = true; gaugeHudEl.hidden = true; fightCueEl.hidden = true; lastFight.show = false; }
           return;
         }
         if (!lastFight.show) {
-          fightEl.hidden = false; gaugeHudEl.hidden = false; lastFight.show = true;
-          lastFight.status = ''; lastFight.title = ''; lastFight.dist = -1; lastFight.ten = -1; lastFight.tip = '';
+          fightEl.hidden = false; gaugeHudEl.hidden = false; fightCueEl.hidden = false; lastFight.show = true;
+          lastFight.status = ''; lastFight.cue = ''; lastFight.title = ''; lastFight.dist = -1; lastFight.ten = -1; lastFight.tip = '';
         }
         var f = fight;
         var pulling = f.phase === 'pull';
@@ -348,6 +355,13 @@
           fightStatusEl.textContent = status;
           fightStatusEl.className = 'fs-fight-status' + (pulling ? ' pull' : '');
           lastFight.status = status;
+        }
+        /* 2026-12-27 fs3: 컴팩트 알림 배지(물판 오른쪽 위) — 감는 중 / 줄 놓으세요 / 지금 감으세요 */
+        var cue = pulling ? '🐟 줄 놓으세요!' : (reelHeld ? '⚙️ 감는 중…' : '▶ 지금 감으세요!');
+        if (cue !== lastFight.cue) {
+          fightCueEl.textContent = cue;
+          fightCueEl.className = 'fs-fight-cue' + (pulling ? ' pull' : '');
+          lastFight.cue = cue;
         }
         var dPct = Math.round(clamp(1 - f.dist, 0, 1) * 100);
         if (dPct !== lastFight.dist) { distFillEl.style.width = dPct + '%'; distPctEl.textContent = dPct + '%'; lastFight.dist = dPct; }
@@ -3226,25 +3240,7 @@
         ctx.restore();
       }
 
-      /* ── 릴링 중 찌 위 상태 표시 (2026-12-21: 작은 글씨 HUD → 찌 옆 큰 상태 배지 + 아래 DOM 패널) ── */
-      function drawFightCue() {
-        if (state !== 'fight' || !fight) return;
-        var pulling = fight.phase === 'pull';
-        var txt = pulling ? '🐟 버티는 중! 손 놓기' : (reelHeld ? '⚙️ 감는 중…' : '▶ 지금 감으세요!');
-        ctx.save();
-        ctx.font = '900 28px ' + SANS;
-        var tw = ctx.measureText(txt).width;
-        var cx = clamp(bobber.tx, 24 + tw / 2 + 20, W - 24 - tw / 2 - 20);
-        var cy = Math.max(150, bobber.ty - 106);   // 2026-12-24 fi2: 위쪽 게이지 HUD와 겹치지 않게 최소 높이 확보
-        rr(ctx, cx - tw / 2 - 22, cy - 27, tw + 44, 54, 27);
-        ctx.fillStyle = pulling ? 'rgba(120,10,34,.94)' : 'rgba(8,44,28,.94)';
-        ctx.fill();
-        ctx.lineWidth = 3.4; ctx.strokeStyle = pulling ? '#ff9db0' : '#86efac'; ctx.stroke();
-        ctx.fillStyle = pulling ? '#ffe1e7' : '#dcffe9';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(txt, cx, cy + 1);
-        ctx.restore();
-      }
+      /* 2026-12-27 fs3: 옛 캔버스 큰 상태 배지(drawFightCue) 제거 → 컴팩트 DOM 배지(#fs-fight-cue, 물판 오른쪽 위)로 이동 */
 
       function drawResultCard(r, px, py, pw, ph, compact) {
         var rar = r.rarity;
@@ -3381,7 +3377,6 @@
 
       function render() {
         drawScene();
-        if (state === 'fight') drawFightCue();
         if (state === 'result' && result) drawResult();
         drawIdleGuide();
         updateFightDom();
