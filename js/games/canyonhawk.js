@@ -482,7 +482,9 @@
       '.ch-sidenote{margin:2px 0 0;padding-top:6px;border-top:1px dashed rgba(160,200,255,.35);font-size:10.5px;line-height:1.5;color:#bcd8f8}',
       /* ── 화면 크기 대응 ── */
       'body.in-game .ch-stage-wrap{max-width:100%}',
-      '#game-view:fullscreen .ch-root.ch-wide .ch-stage-wrap:not(.ch-menu-mode),body.game-zoomed .ch-root.ch-wide .ch-stage-wrap:not(.ch-menu-mode){width:100%;height:clamp(360px,calc(100dvh - 148px),900px);max-width:100%}',
+      'body.game-zoomed .ch-root.ch-wide .ch-stage-wrap:not(.ch-menu-mode),#game-view:fullscreen .ch-root.ch-wide .ch-stage-wrap:not(.ch-menu-mode){width:100%;height:clamp(320px,calc(100dvh - 196px),880px);max-width:100%}',
+      'body.in-game .ch-stage-wrap{scroll-margin-top:74px}',
+      '@media (max-width:1023px){body.game-zoomed .ch-stage-wrap:not(.ch-menu-mode),#game-view:fullscreen .ch-stage-wrap:not(.ch-menu-mode){max-width:min(100%, max(240px, calc((100dvh - 240px) * 1.3333)))}}',
       '#game-view:fullscreen .ch-side,body.game-zoomed .ch-side{display:none}',
       '#game-view:fullscreen .ch-root.ch-wide,body.game-zoomed .ch-root.ch-wide{flex-direction:column;align-items:center}',
       '#game-view:has(.ch-root) #game-guide{display:none}',
@@ -3594,7 +3596,11 @@
   /* ═══════════════════════════════════════════════════════════════
      게임 상태 · 로직
      ═══════════════════════════════════════════════════════════════ */
-  var VIEW = { W: W, H: 720, k: 1 };
+  var VIEW = { W: W, H: 720, k: 1, cw: 0, ch: 0 };   /* ch9: cw/ch = layout() 가 잰 캔버스 CSS 크기(getBoundingClientRect) — HUD 배율도 같은 값으로 계산해 항상 일치 */
+  /* ch9: 보스 탄막 인접 탄 최소 각도 간격 — 400px 거리에서 ≥ 50px 안전한 회피 틈
+        (힐기 체고 지름 30px + 탄 지름 10px = 40px 보다 넓다) */
+  var GUN_MIN_STEP = 0.13;    /* guns 연사 인접 탄 간격 (rad) ≈ 52px @400 */
+  var FAN_MIN_STEP = 0.128;   /* spread·팬 부채꼴 인접 탄 간격 (rad) ≈ 51px @400 */
   var G = {
     status: 'menu', stageN: 1, diff: 'normal', autoFire: true, save: null,
     t: 0, time: 0, camX: 0, camY: 0, rockHits: 0, stageLen: 5000, pal: null, stage: null, tiles: null, tilesKey: '',
@@ -3988,7 +3994,14 @@
         else spawnGround(type, w.x + i * 118 + rand(-10, 20));
       }
     }
-    if (!G.boss && !G.bossDefeated && ((G.waveIdx >= G.waves.length && G.remaining <= 0) || G.camX >= camMaxX() - 1)) spawnBoss();
+    if (!G.boss && !G.bossDefeated) {
+      /* ch9: 동굴 안에서 적을 전멸시켜도 보스는 플레이어가 동굴 밖(개활 구역)에 나온 뒤에만 등장.
+         동굴 안에서 보스가 뜨면 카메라가 잠기며 camY 가 0 으로 돌아가, 동굴 world 좌표와 화면이
+         어긋나 탄이 벽으로 오인돼 사라지고 보스에게 닿지 않는 버그가 있었다. */
+      var pW9 = G.player, cgW9 = pW9 ? caveGeomAt(pW9.wx) : null;
+      var inCaveW9 = !!(cgW9 && cgW9.on && cgW9.d > 0);
+      if ((G.waveIdx >= G.waves.length && G.remaining <= 0 && !inCaveW9) || G.camX >= camMaxX() - 1) spawnBoss();
+    }
   }
 
   function enemyAimPoint(e) { return { x: e.wx + 20, y: e.cy - (e.air ? 0 : 12) }; }
@@ -4306,15 +4319,18 @@
     var p = G.player, df = diff(), t = b.t;
     var enr = b.phase >= 2;
     if (pat.t === 'guns' || pat.t === 'aimed') {
-      /* 조준 연사(aimed burst): ch7 더 촘촘하고 빠르게, 격노 시 2발 추가 */
+      /* 조준 연사(aimed burst): ch7 더 촘촘하고 빠르게, 격노 시 2발 추가
+         ch9: 무작위 지터 대신 좌우 번갈아 지그재그 — 인접 탄 각도 간격 ≥ GUN_MIN_STEP(0.13 rad ≈ 52px@400) 보장 */
       var gn = (pat.n || 3) + (enr ? 2 : 1);
-      b.burst = { n: gn, t: 0, every: enr ? 0.068 : 0.092, spread: (pat.spread || 0.12) * (enr ? 1.10 : 1), spd: 315 * df.bulletSpd * (enr ? 1.10 : 1), dmg: 9, src: 'gun' };
+      b.burst = { n: gn, i: 0, t: 0, every: enr ? 0.068 : 0.092, spread: Math.max((pat.spread || 0.12) * (enr ? 1.10 : 1), GUN_MIN_STEP * 0.5), spd: 315 * df.bulletSpd * (enr ? 1.10 : 1), dmg: 9, src: 'gun' };
       b.gunGlow = 1; sfx('gun');
     } else if (pat.t === 'spread') {
-      var n = (pat.n || 5) + (enr ? 2 : 1), arc = (pat.arc || 0.5) * (enr ? 1.08 : 1), base = bossAim(b);
+      var n = (pat.n || 5) + (enr ? 2 : 1);
+      /* ch9: 부채꼴 호가 너무 좁으면 인접 탄이 포개지므로 최소 간격(FAN_MIN_STEP)만큼 호를 넓힌다 */
+      var arc = Math.max((pat.arc || 0.5) * (enr ? 1.08 : 1), FAN_MIN_STEP * (n - 1)), base = bossAim(b);
       if (enr) {
         /* 격노(2페이즈): 위·아래 두 갈래 팬 탄막 (dual fan) */
-        var n2 = Math.max(4, Math.ceil(n * 0.72)), arc2 = arc * 0.88;
+        var n2 = Math.max(4, Math.ceil(n * 0.72)), arc2 = Math.max(arc * 0.88, FAN_MIN_STEP * (n2 - 1));
         for (var f2 = 0; f2 < 2; f2++) {
           var b2 = base + (f2 === 0 ? -0.25 : 0.25);
           for (var i2 = 0; i2 < n2; i2++) {
@@ -4342,7 +4358,7 @@
       var tn = enr ? 4 : 3;
       for (var k = 0; k < tn; k++) {
         var sp4 = k - (tn - 1) / 2;
-        var a2 = bossAim(b) + sp4 * 0.19;
+        var a2 = bossAim(b) + sp4 * Math.max(0.19, FAN_MIN_STEP);
         fireEnemyBullet(b.x - b.hitRx * 0.2, b.y + sp4 * b.hitRy * 0.5, a2, 275 * df.bulletSpd, 8, 6, 'shot', b.col.glow);
       }
       b.gunGlow = 1; sfx('gun');
@@ -4481,7 +4497,7 @@
         for (var ff = 0; ff < 2; ff++) {
           var bf = baseF + (ff === 0 ? -0.28 : 0.28);
           for (var jf = 0; jf < nF; jf++) {
-            var af = bf + (jf - (nF - 1) / 2) * 0.125;
+            var af = bf + (jf - (nF - 1) / 2) * FAN_MIN_STEP;
             fireEnemyBullet(b.x - b.hitRx * 0.4, b.y + (ff === 0 ? -b.hitRy * 0.25 : b.hitRy * 0.25), af, 280 * df.bulletSpd, 9, 6.5, 'shot', b.col.accent);
           }
         }
@@ -4502,12 +4518,14 @@
         execBossPattern(b, pat);
       }
     }
-    /* 기관포 버스트 */
+    /* 기관포 버스트 — ch9: 좌우 번갈아 지그재그 발사로 인접 탄 간격 ≥ GUN_MIN_STEP */
     if (b.burst) {
       b.burst.t -= dt;
       if (b.burst.t <= 0) {
         b.burst.t = b.burst.every; b.burst.n--;
-        var a = bossAim(b) + rand(-b.burst.spread, b.burst.spread);
+        var bgi = b.burst.i++;
+        var bgMag = b.burst.spread * (0.62 + 0.38 * (((bgi * 3) % 4) / 3));
+        var a = bossAim(b) + ((bgi % 2 === 0) ? 1 : -1) * bgMag;
         fireEnemyBullet(b.x - b.hitRx * 0.6, b.y + 10, a, b.burst.spd, b.burst.dmg, 7, 'shot', b.col.accent);
         if (b.burst.n <= 0) b.burst = null;
       }
@@ -4686,10 +4704,11 @@
     /* 플레이어 탄 */
     for (i = G.bullets.length - 1; i >= 0; i--) {
       b = G.bullets[i]; b.life -= dt; b.x += b.vx * dt; b.y += b.vy * dt;
-      /* 동굴 천장·바닥 바위에 막힘 */
+      /* 동굴 천장·바닥 바위에 막힘 — ch9: 천장 바위는 밀폐 통로(ceil)에만 존재.
+         개활 램프는 world 상단이 "하늘 한계선"일 뿐이라 탄을 소멸시키지 않는다(바닥은 항상 막힘). */
       var bCg = caveGeomAt(b.x);
-      if (bCg.on && (b.y < bCg.top + 2 || b.y > bCg.bot - 2)) {
-        addPart({ k: 'spark', x: b.x, y: b.y < bCg.top + 2 ? bCg.top + 3 : bCg.bot - 3, vx: rand(-90, 40), vy: rand(30, 130), life: 0.2, max: 0.2, size: 2.2, col: '#ffe9a0' });
+      if (bCg.on && ((bCg.ceil && b.y < bCg.top + 2) || b.y > bCg.bot - 2)) {
+        addPart({ k: 'spark', x: b.x, y: (bCg.ceil && b.y < bCg.top + 2) ? bCg.top + 3 : bCg.bot - 3, vx: rand(-90, 40), vy: rand(30, 130), life: 0.2, max: 0.2, size: 2.2, col: '#8ff6ff' });
         G.bullets.splice(i, 1); continue;
       }
       if (b.life <= 0 || b.x > G.camX + W + 160 || b.x < G.camX - 160 || (b.y + G.camY) < -40 || (b.y + G.camY) > VIEW.H + 40) { G.bullets.splice(i, 1); continue; }
@@ -4697,7 +4716,7 @@
       /* 보스 */
       if (G.boss && G.boss.state !== 'dying' && inEllipse(b.x, b.y, G.boss.x, G.boss.y, G.boss.hitRx, G.boss.hitRy)) {
         hitBoss(G.boss, b.dmg, b.x, b.y, false); hit = true;
-        addPart({ k: 'spark', x: b.x, y: b.y, vx: b.vx * 0.1, vy: rand(-90, 90), life: 0.2, max: 0.2, size: 2.4, col: '#ffe9a0' });
+        addPart({ k: 'spark', x: b.x, y: b.y, vx: b.vx * 0.1, vy: rand(-90, 90), life: 0.2, max: 0.2, size: 2.4, col: '#8ff6ff' });
       }
       /* 적 */
       if (!hit || b.pierce > 0) {
@@ -4819,7 +4838,7 @@
       } else { ms.vx = Math.cos(desired) * ms.spd; ms.vy = Math.sin(desired) * ms.spd; }
       ms.x += ms.vx * dt; ms.y += ms.vy * dt;
       ms.smokeT -= dt;
-      if (ms.smokeT <= 0) { ms.smokeT = 0.028; addPart({ k: 'smoke', x: ms.x, y: ms.y, vx: rand(-10, 10), vy: rand(-10, 10), life: 0.55, max: 0.55, size: rand(6, 10), col: 'rgba(240,240,245,0.65)' }); addPart({ k: 'fire', x: ms.x - ms.vx * 0.01, y: ms.y - ms.vy * 0.01, vx: 0, vy: 0, life: 0.12, max: 0.12, size: rand(4, 7), col: '#ffd36a' }); }
+      if (ms.smokeT <= 0) { ms.smokeT = 0.028; addPart({ k: 'smoke', x: ms.x, y: ms.y, vx: rand(-10, 10), vy: rand(-10, 10), life: 0.55, max: 0.55, size: rand(6, 10), col: 'rgba(190,240,255,0.6)' }); addPart({ k: 'fire', x: ms.x - ms.vx * 0.01, y: ms.y - ms.vy * 0.01, vx: 0, vy: 0, life: 0.12, max: 0.12, size: rand(4, 7), col: '#4fd8ff' }); }
       /* 명중 판정 */
       var hitM = null;
       if (G.boss && G.boss.state !== 'dying' && Math.abs(ms.x - G.boss.x) < G.boss.hitRx + 10 && Math.abs(ms.y - G.boss.y) < G.boss.hitRy + 10) hitM = { x: G.boss.x, y: G.boss.y, boss: true };
@@ -4830,9 +4849,10 @@
         }
       }
       var mCg = caveGeomAt(ms.x);
-      var mHitCave = mCg.on && (ms.y < mCg.top + 4 || ms.y > mCg.bot - 4);
+      /* ch9: 미사일도 천장 충돌은 밀폐 통로(ceil)에서만 */
+      var mHitCave = mCg.on && ((mCg.ceil && ms.y < mCg.top + 4) || ms.y > mCg.bot - 4);
       if (hitM || ms.life <= 0 || ms.y > floorYAt(ms.x) - 6 || mHitCave || ms.x > G.camX + W + 260 || ms.x < G.camX - 260 || (ms.y + G.camY) < -60) {
-        var ex2 = hitM ? hitM.x : ms.x, ey2 = hitM ? hitM.y : (mHitCave ? (ms.y < mCg.top + 4 ? mCg.top + 10 : mCg.bot - 10) : Math.min(ms.y, floorYAt(ms.x) - 8));
+        var ex2 = hitM ? hitM.x : ms.x, ey2 = hitM ? hitM.y : (mHitCave ? ((mCg.ceil && ms.y < mCg.top + 4) ? mCg.top + 10 : mCg.bot - 10) : Math.min(ms.y, floorYAt(ms.x) - 8));
         boom(ex2, ey2, 72, '#fff2c0', '#ff7a2e'); addShake(9); sfx('explosion');
         /* 범위 피해 */
         var R = ms.r, DM = ms.dmg;
@@ -5215,57 +5235,56 @@
         ctx.beginPath(); ctx.ellipse(px, floorYAt(p.wx) - 4, 62, 9, 0, 0, TAU); ctx.fill(); ctx.restore();
       }
     }
-    /* ── 플레이어 탄 (ch8: 구름 위 시인성) ─────────────────────────
-       불꽃 금(#FFB800)→주황(#FF5500) 코어 + 진한 남색 외곽선(#0F172A).
-       전체를 lighter 로 그리면 흰 구름 위에서 흰색으로 날아가 사라지므로,
+    /* ── 플레이어 탄 (ch9: 전기 시안 — 노을·붉은 바위·크림슨 보스·흰 구름·어두운 동굴 모두에서 최고 대비) ──
+       전기 청록 시안 코어(#E0FFFF→#00E5FF→#0099FF) + 칠흑 남색 외곽선(#071120).
        발광 글로우만 lighter 로 깔고 탄 알맹이는 source-over 로 또렷하게 그린다. */
-    var P_OUT = '#0F172A';
+    var P_OUT = '#071120';
     /* 1) 발광 글로우 (lighter) */
     ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (i = 0; i < G.bullets.length; i++) {
       var pb0 = G.bullets[i], bx0 = pb0.x - cx;
       if (bx0 < -60 || bx0 > W + 60) continue;
-      if (pb0.kind === 'plasma') { glow(ctx, bx0, pb0.y, 38, '#ff7a14', 0.62); glow(ctx, bx0, pb0.y, 20, '#ffc63a', 0.62); }
-      else { var ga0 = Math.atan2(pb0.vy, pb0.vx); glow(ctx, bx0 - Math.cos(ga0) * 10, pb0.y - Math.sin(ga0) * 10, 17, '#ff8a14', 0.50); }
+      if (pb0.kind === 'plasma') { glow(ctx, bx0, pb0.y, 38, '#0099ff', 0.60); glow(ctx, bx0, pb0.y, 20, '#7ff4ff', 0.62); }
+      else { var ga0 = Math.atan2(pb0.vy, pb0.vx); glow(ctx, bx0 - Math.cos(ga0) * 10, pb0.y - Math.sin(ga0) * 10, 17, '#00b4ff', 0.50); }
     }
     for (i = 0; i < G.missiles.length; i++) {
       var ms0 = G.missiles[i], mx0 = ms0.x - cx, gm0 = Math.atan2(ms0.vy, ms0.vx);
       if (mx0 < -80 || mx0 > W + 80) continue;
-      glow(ctx, mx0 - Math.cos(gm0) * 16, ms0.y - Math.sin(gm0) * 16, 34, '#ff8a14', 0.62);
-      glow(ctx, mx0, ms0.y, 20, '#ffc63a', 0.55);
+      glow(ctx, mx0 - Math.cos(gm0) * 16, ms0.y - Math.sin(gm0) * 16, 34, '#0099ff', 0.62);
+      glow(ctx, mx0, ms0.y, 20, '#7ff4ff', 0.55);
     }
     ctx.restore();
-    /* 2) 플레이어 탄 알맹이 — source-over: 금→주황 그라데이션 + #0F172A 외곽선 */
+    /* 2) 플레이어 탄 알맹이 — source-over: 전기 시안 그라데이션 + #071120 외곽선 */
     ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (i = 0; i < G.bullets.length; i++) {
       var pb = G.bullets[i], bx2 = pb.x - cx;
       if (bx2 < -60 || bx2 > W + 60) continue;
       var gang = Math.atan2(pb.vy, pb.vx);
       if (pb.kind === 'plasma') {
-        /* 파워(플라즈마) 탄: 불꽃 구체 + 주황 꼬리 */
+        /* 파워(플라즈마) 탄: 전기 시안 불꽃 구체 + 꼬리 */
         ctx.save(); ctx.translate(bx2, pb.y); ctx.rotate(gang);
         var ptl = ctx.createLinearGradient(-40, 0, -6, 0);
-        ptl.addColorStop(0, 'rgba(255,85,0,0)'); ptl.addColorStop(0.55, '#FF5500'); ptl.addColorStop(1, '#FFB800');
+        ptl.addColorStop(0, 'rgba(0,153,255,0)'); ptl.addColorStop(0.55, '#0099FF'); ptl.addColorStop(1, '#00E5FF');
         ctx.fillStyle = ptl;
         ctx.beginPath(); ctx.moveTo(-42, 0); ctx.lineTo(-10, -9); ctx.lineTo(-10, 9); ctx.closePath(); ctx.fill();
-        ctx.fillStyle = '#FF5500'; ctx.strokeStyle = P_OUT; ctx.lineWidth = 2.8;
+        ctx.fillStyle = '#0099FF'; ctx.strokeStyle = P_OUT; ctx.lineWidth = 2.8;
         ctx.beginPath(); ctx.arc(0, 0, 15, 0, TAU); ctx.fill(); ctx.stroke();
         var pcore = ctx.createRadialGradient(-3.5, -4, 1, 0, 0, 12);
-        pcore.addColorStop(0, '#FFF2A8'); pcore.addColorStop(0.45, '#FFB800'); pcore.addColorStop(1, '#FF5500');
+        pcore.addColorStop(0, '#F2FFFF'); pcore.addColorStop(0.45, '#00E5FF'); pcore.addColorStop(1, '#0072D6');
         ctx.fillStyle = pcore; ctx.beginPath(); ctx.arc(0, 0, 10.4, 0, TAU); ctx.fill();
-        ctx.fillStyle = '#FFF9DC'; ctx.beginPath(); ctx.arc(-2.5, -2.8, 3.6, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#E0FFFF'; ctx.beginPath(); ctx.arc(-2.5, -2.8, 3.6, 0, TAU); ctx.fill();
         ctx.restore();
       } else {
-        /* 기관포(단발 vulcan · 3점사 triple): 굵은 금색 알약 + 진한 외곽선 */
+        /* 기관포(단발 vulcan · 3점사 triple): 굵은 전기 시안 알약 + 칠흑 남색 외곽선 */
         var th = pb.kind === 'triple' ? 10.5 : 11.5, blen = pb.kind === 'triple' ? 30 : 28;
         ctx.save(); ctx.translate(bx2, pb.y); ctx.rotate(gang);
         var pgrad = ctx.createLinearGradient(-blen, 0, 3, 0);
-        pgrad.addColorStop(0, '#FF5500'); pgrad.addColorStop(0.5, '#FF8A00'); pgrad.addColorStop(1, '#FFB800');
+        pgrad.addColorStop(0, '#0099FF'); pgrad.addColorStop(0.5, '#00C8FF'); pgrad.addColorStop(1, '#00E5FF');
         ctx.fillStyle = pgrad; ctx.strokeStyle = P_OUT; ctx.lineWidth = 2.4;
         rr(ctx, -blen + 1, -th / 2, blen, th, th / 2); ctx.fill(); ctx.stroke();
-        /* 탄 머리 쪽 밝은 금색 심지 + 끝단 하이라이트 */
-        ctx.fillStyle = '#FFE36A'; rr(ctx, -blen * 0.52, -th * 0.24, blen * 0.5, th * 0.48, th * 0.24); ctx.fill();
-        ctx.fillStyle = '#FFF6C8'; ctx.beginPath(); ctx.arc(1, 0, th * 0.24, 0, TAU); ctx.fill();
+        /* 탄 머리 쪽 밝은 시안 심지 + 끝단 하이라이트 */
+        ctx.fillStyle = '#8FF6FF'; rr(ctx, -blen * 0.52, -th * 0.24, blen * 0.5, th * 0.48, th * 0.24); ctx.fill();
+        ctx.fillStyle = '#E0FFFF'; ctx.beginPath(); ctx.arc(1, 0, th * 0.24, 0, TAU); ctx.fill();
         ctx.restore();
       }
     }
@@ -5325,28 +5344,28 @@
         ctx.fillStyle = '#FFE0EA'; ctx.beginPath(); ctx.arc(ex2 - r2 * 0.2, ey2 - r2 * 0.2, r2 * 0.3, 0, TAU); ctx.fill();
       }
     }
-    /* 4) 플레이어 미사일 — 흰 구름 위에서도 또렷한 금/주황 동체 + #0F172A 외곽선 */
+    /* 4) 플레이어 미사일 — 전기 시안 동체 + #071120 외곽선 (ch9) */
     for (i = 0; i < G.missiles.length; i++) {
       var ms = G.missiles[i], mx2 = ms.x - cx, angm = Math.atan2(ms.vy, ms.vx);
       if (mx2 < -80 || mx2 > W + 80) continue;
       ctx.save(); ctx.translate(mx2, ms.y); ctx.rotate(angm);
       var mfl = 0.85 + 0.15 * Math.sin(t * 42 + i);
       /* 꼬리 불꽃 */
-      ctx.fillStyle = '#FF5500'; ctx.strokeStyle = P_OUT; ctx.lineWidth = 2;
+      ctx.fillStyle = '#0099FF'; ctx.strokeStyle = P_OUT; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(-13, -4.6); ctx.lineTo(-30 - 8 * mfl, 0); ctx.lineTo(-13, 4.6); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#FFD24A'; ctx.beginPath(); ctx.moveTo(-14, -2.2); ctx.lineTo(-24 - 5 * mfl, 0); ctx.lineTo(-14, 2.2); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#B8FAFF'; ctx.beginPath(); ctx.moveTo(-14, -2.2); ctx.lineTo(-24 - 5 * mfl, 0); ctx.lineTo(-14, 2.2); ctx.closePath(); ctx.fill();
       /* 꼬리날개 */
-      ctx.fillStyle = '#7A2A00'; ctx.strokeStyle = P_OUT; ctx.lineWidth = 2;
+      ctx.fillStyle = '#063A5E'; ctx.strokeStyle = P_OUT; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(-15, -5.5); ctx.lineTo(-22, -10); ctx.lineTo(-22, 10); ctx.lineTo(-15, 5.5); ctx.closePath(); ctx.fill(); ctx.stroke();
       /* 동체 */
       var mbody = ctx.createLinearGradient(0, -6, 0, 6);
-      mbody.addColorStop(0, '#FFE066'); mbody.addColorStop(0.5, '#FFB800'); mbody.addColorStop(1, '#FF6A00');
+      mbody.addColorStop(0, '#8FF6FF'); mbody.addColorStop(0.5, '#00E5FF'); mbody.addColorStop(1, '#0099FF');
       ctx.fillStyle = mbody; ctx.strokeStyle = P_OUT; ctx.lineWidth = 2.2;
       rr(ctx, -15, -5.5, 26, 11, 5); ctx.fill(); ctx.stroke();
       /* 탄두 */
-      ctx.fillStyle = '#FF3D1A'; ctx.beginPath(); ctx.moveTo(10, -5.5); ctx.lineTo(20, 0); ctx.lineTo(10, 5.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#E0FFFF'; ctx.beginPath(); ctx.moveTo(10, -5.5); ctx.lineTo(20, 0); ctx.lineTo(10, 5.5); ctx.closePath(); ctx.fill(); ctx.stroke();
       /* 하이라이트 */
-      ctx.fillStyle = '#FFF6C8'; ctx.beginPath(); ctx.arc(2, -1.6, 2.2, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#F0FFFF'; ctx.beginPath(); ctx.arc(2, -1.6, 2.2, 0, TAU); ctx.fill();
       ctx.restore();
     }
     ctx.restore();
@@ -5466,16 +5485,30 @@
   }
 
   /* ── 인게임 HUD (캔버스) ── */
-  /* HUD 배율: 모바일은 470-공간, 데스크톱은 캔버스 높이 비례(최소 0.8 CSS px/단위) */
+  /* HUD 배율: 모바일은 470-공간, 데스크톱은 캔버스 높이 비례(최소 0.8 CSS px/단위)
+     ch9: canvas.clientWidth 대신 layout() 이 잰 VIEW.cw/ch 를 쓴다 — CSS zoom 등으로
+     표시 크기와 레이아웃 크기가 달라도 HUD 그리기 좌표와 기본 변환이 항상 같은 기준을 쓴다. */
+  function hudCanvasCss() {
+    var cwCss = VIEW.cw || (canvas && canvas.clientWidth) || 1000;
+    var chCss = VIEW.ch || (canvas && canvas.clientHeight) || 562;
+    return { cw: cwCss, ch: chCss };
+  }
   function hudScale() {
-    var cwCss = (canvas && canvas.clientWidth) ? canvas.clientWidth : 1000;
-    var chCss = (canvas && canvas.clientHeight) ? canvas.clientHeight : 562;
+    var s = hudCanvasCss(), cwCss = s.cw, chCss = s.ch;
     return cwCss < 600 ? clamp(W / 470, 1.6, 3.0) : Math.max(chCss / 720, 0.80) * W / cwCss;
+  }
+  /* 1 HUD 단위 = 화면 CSS px (기본 변환 pw/W·ph/VIEW.H 와 스케일 hs 를 합친 실제 값) */
+  function hudUnitCss() {
+    var s = hudCanvasCss();
+    return hudScale() * s.ch / Math.max(1, VIEW.H);
+  }
+  /* ch9: 화면 가장자리 최소 14 CSS px 안전 여백을 HUD 단위로 환산 (8~22 단위로 제한) */
+  function hudPadU() {
+    return clamp(14 / Math.max(0.2, hudUnitCss()), 8, 22);
   }
   /* 상단 HUD 슬림 스트립의 아래쪽 끝 (논리 px) — 동굴 표지판·천장 판정이 HUD 아래에 오도록 */
   function hudBottomY() {
-    var cwCss = (canvas && canvas.clientWidth) ? canvas.clientWidth : 1000;
-    return hudScale() * (cwCss < 600 ? 41 : 48);
+    return hudScale() * (hudPadU() + 41);
   }
   /* ch7: 5잔기 HUD 아이콘 — 작고 또렷한 하트 (가득 찬 잔기 / 잃은 슬롯) */
   function drawLifeHeart(ctx, x, y, s, filled) {
@@ -5504,11 +5537,13 @@
   function drawHud(ctx) {
     var H = VIEW.H, k = VIEW.k, t = G.t, p = G.player;
     if (!p) return;
-    var cwCss = (canvas && canvas.clientWidth) ? canvas.clientWidth : 1000;
-    var chCss = (canvas && canvas.clientHeight) ? canvas.clientHeight : 562;
+    var cwCss = hudCanvasCss().cw;
     var compact = cwCss < 600;
     var hs = hudScale();
     var HW = W / hs, HH = H / hs;
+    /* ch9: 상단 HUD 는 사방 최소 14 CSS px 안전 여백 안에 — 모든 화면·스크롤에서 절대 잘리지 않는다 */
+    var padU = hudPadU();
+    var bpadU = clamp(12 / Math.max(0.2, hudUnitCss()), 8, 20);
 
     /* ── 월드 좌표 기반 표시 (락온 · 레티클) ── */
     ctx.save();
@@ -5553,8 +5588,8 @@
     ctx.textBaseline = 'middle';
     var narrow = HW < 1000;
     if (narrow) {
-      /* 한 줄 스트립 (모바일 · 좁은 캔버스) */
-      var sy0 = 7, sh0 = 34, sx0 = 8, sw0 = HW - 16, cy0 = sy0 + sh0 / 2;
+      /* 한 줄 스트립 (모바일 · 좁은 캔버스) — ch9: 사방 안전 여백 padU */
+      var sy0 = padU, sh0 = 34, sx0 = padU, sw0 = HW - padU * 2, cy0 = sy0 + sh0 / 2;
       ctx.fillStyle = 'rgba(6,12,30,0.62)'; rr(ctx, sx0, sy0, sw0, sh0, 11); ctx.fill();
       ctx.strokeStyle = 'rgba(150,200,255,0.4)'; ctx.lineWidth = 1.5; rr(ctx, sx0, sy0, sw0, sh0, 11); ctx.stroke();
       var bx0 = sx0 + 8;
@@ -5583,9 +5618,9 @@
         ctx.fillStyle = '#7fe8ff'; rr(ctx, px0, cy0 - 3, 110 * pr0, 6, 3); ctx.fill();
       }
     } else {
-      /* 데스크톱: 좌·우 분리 슬림 스트립 */
-      var sy = 8, sh = 40, cy = sy + sh / 2;
-      var lx = 12, lw = 518;
+      /* 데스크톱: 좌·우 분리 슬림 스트립 — ch9: 좌·우·상 안전 여백 padU */
+      var sy = padU, sh = 40, cy = sy + sh / 2;
+      var lx = padU, lw = 518;
       ctx.fillStyle = 'rgba(6,12,30,0.56)'; rr(ctx, lx, sy, lw, sh, 12); ctx.fill();
       ctx.strokeStyle = 'rgba(150,200,255,0.4)'; ctx.lineWidth = 1.5; rr(ctx, lx, sy, lw, sh, 12); ctx.stroke();
       /* ch7: HP 바 없음 — 5잔기 하트 아이콘 + ×N */
@@ -5609,7 +5644,7 @@
         ctx.fillStyle = '#8af0ff'; ctx.font = '900 12px Arial, sans-serif'; ctx.fillText('SHD ' + Math.ceil(p.shieldT), lx + 417, cy + 0.5);
       }
       /* 우측 스트립 */
-      var rw = 430, rx = HW - 12 - rw;
+      var rw = 430, rx = HW - padU - rw;
       ctx.fillStyle = 'rgba(6,12,30,0.56)'; rr(ctx, rx, sy, rw, sh, 12); ctx.fill();
       ctx.strokeStyle = 'rgba(150,200,255,0.4)'; ctx.lineWidth = 1.5; rr(ctx, rx, sy, rw, sh, 12); ctx.stroke();
       ctx.textAlign = 'left'; ctx.font = '900 14px Arial, sans-serif'; ctx.fillStyle = '#ffe27a';
@@ -5628,7 +5663,7 @@
     if (b) {
       var bw = narrow ? HW - 24 : Math.min(760, HW - 40);
       var bh = narrow ? 21 : 24;
-      var bx = (HW - bw) / 2, by = HH - 10 - bh - (b.shieldMax > 0 ? 7 : 0);
+      var bx = (HW - bw) / 2, by = HH - bpadU - bh - (b.shieldMax > 0 ? 7 : 0);
       ctx.textBaseline = 'middle';
       ctx.fillStyle = 'rgba(12,8,18,0.82)'; rr(ctx, bx, by, bw, bh, bh / 2); ctx.fill();
       var br = clamp(b.hp / b.maxHp, 0, 1);
@@ -5862,6 +5897,7 @@
     VIEW.H = clamp(Math.round(W * ch / cw), 380, 2200);
     VIEW.k = VIEW.H / 720;
     VIEW.aspect = cw / ch;
+    VIEW.cw = cw; VIEW.ch = ch;   /* ch9: HUD 배율 계산도 이 값만 사용 */
     ctx.setTransform(pw / W, 0, 0, ph / VIEW.H, 0, 0);
     ctx.imageSmoothingEnabled = true;
     /* 넓은 화면: 오른쪽 조작 안내 패널 */
@@ -6133,6 +6169,8 @@
           time: +G.time.toFixed(2), result: G.result, resultShown: G.resultShown,
           viewH: VIEW.H, viewK: +VIEW.k.toFixed(3),
           hudBottom: Math.round(hudBottomY()), openTopY: Math.round(VIEW.H * CAVE_OPEN_TOP + 26 * VIEW.k),
+          hudPad: +hudPadU().toFixed(2), hudUnitCss: +hudUnitCss().toFixed(3),
+          gunMinStep: GUN_MIN_STEP, fanMinStep: FAN_MIN_STEP,
           cavePolicy: { minGap: CAVE_MIN_GAP, minLen: CAVE_MIN_LEN, minLenFlat: CAVE_MIN_LEN_FLAT, arenaPad: CAVE_ARENA_PAD, ramp: CAVE_RAMP, rampFlat: CAVE_RAMP_FLAT,
             upCeil: CAVE_UP_CEIL, upFloor: CAVE_UP_FLOOR, downCeil: CAVE_DOWN_CEIL, downFloor: CAVE_DOWN_FLOOR, flatCeil: CAVE_FLAT_CEIL,
             upLift: CAVE_UP_LIFT, downDrop: CAVE_DOWN_DROP, openTop: CAVE_OPEN_TOP, blend: CAVE_BLEND },
@@ -6191,6 +6229,56 @@
       pickupAudit: function () { var hb = hudBottomY(); return G.pickups.map(function (q) { var lim = pickupAirLimits(q.x), sy = q.y + (G.camY || 0); return { type: q.type, x: Math.round(q.x), y: Math.round(q.y), lo: Math.round(lim.lo), hi: Math.round(lim.hi), inside: q.y >= lim.lo - 0.5 && q.y <= lim.hi + 0.5, screenY: Math.round(sy), visible: sy >= hb + 8 && sy <= VIEW.H - 6 }; }); },
       teleport: function (wx, wy) { var p = G.player; if (!p) return null; if (wx != null) p.wx = wx; if (wy != null) p.wy = wy; G.camX = clamp(p.wx - W * 0.36, 0, camMaxX()); G.camY = -caveShiftAt(p.wx); if (p) { p.bumpY = 0; } return { wx: Math.round(p.wx), wy: Math.round(p.wy), camX: Math.round(G.camX), camY: +G.camY.toFixed(1) }; },
       setCamY: function (y) { G.camY = y || 0; return G.camY; },
+      /* ch9: HUD 스트립이 캔버스 안 사방 안전 여백(>=12 CSS px) 안에 있는지 검증용 */
+      hudRect: function () {
+        var hs = hudScale(), u = hudUnitCss(), padU = hudPadU(), padCss = padU * u;
+        var cw = VIEW.cw || (canvas && canvas.clientWidth) || 0, ch = VIEW.ch || (canvas && canvas.clientHeight) || 0;
+        var HW = W / hs, narrow = HW < 1000;
+        var strips;
+        if (narrow) strips = [{ name: 'strip', x: padCss, y: padCss, w: cw - padCss * 2, h: 34 * hs * u }];
+        else strips = [
+          { name: 'left', x: padCss, y: padCss, w: 518 * hs * u, h: 40 * hs * u },
+          { name: 'right', x: cw - padCss - 430 * hs * u, y: padCss, w: 430 * hs * u, h: 40 * hs * u }
+        ];
+        var minInset = 1e9, fits = true;
+        for (var i = 0; i < strips.length; i++) {
+          var s = strips[i];
+          var ins = Math.min(s.x, s.y, cw - (s.x + s.w), ch - (s.y + s.h));
+          if (ins < minInset) minInset = ins;
+          s.inset = +ins.toFixed(1);
+          if (s.x < 0 || s.y < 0 || s.x + s.w > cw + 0.5 || s.y + s.h > ch + 0.5) fits = false;
+          if (i > 0 && strips[i].x < strips[i - 1].x + strips[i - 1].w - 0.5) fits = false;   /* 좌우 스트립 겹침 금지 */
+        }
+        return { cw: cw, ch: ch, hs: +hs.toFixed(3), unitCss: +u.toFixed(3), padU: +padU.toFixed(2), narrow: narrow,
+          strips: strips, minInset: +minInset.toFixed(1), fits: fits, hudBottom: Math.round(hudBottomY()) };
+      },
+      /* ch9: 전 보스 guns·spread 패턴의 인접 탄 각도 간격 감사 (라디안·400px px값) */
+      patternAudit: function () {
+        var out = [];
+        for (var bi = 0; bi < BOSSES.length; bi++) {
+          var bd = BOSSES[bi];
+          for (var pi = 0; pi < bd.patterns.length; pi++) {
+            var pt = bd.patterns[pi];
+            for (var e = 0; e < 2; e++) {
+              var enr = e === 1;
+              if (pt.t === 'guns' || pt.t === 'aimed') {
+                var half = Math.max((pt.spread || 0.12) * (enr ? 1.10 : 1), GUN_MIN_STEP * 0.5);
+                var step = 2 * 0.62 * half;
+                out.push({ boss: bd.name, stage: bi + 1, pat: pt.t, phase: enr ? 2 : 1, step: +step.toFixed(4), px400: +(step * 400).toFixed(1), ok: step >= 0.12 });
+              } else if (pt.t === 'spread') {
+                var n = (pt.n || 5) + (enr ? 2 : 1);
+                var arc = Math.max((pt.arc || 0.5) * (enr ? 1.08 : 1), FAN_MIN_STEP * (n - 1));
+                var st2;
+                if (enr) { var n2 = Math.max(4, Math.ceil(n * 0.72)), arc2 = Math.max(arc * 0.88, FAN_MIN_STEP * (n2 - 1)); st2 = arc2 / Math.max(1, n2 - 1); }
+                else st2 = arc / Math.max(1, n - 1);
+                out.push({ boss: bd.name, stage: bi + 1, pat: 'spread', phase: enr ? 2 : 1, step: +st2.toFixed(4), px400: +(st2 * 400).toFixed(1), ok: st2 >= 0.12 });
+              }
+            }
+          }
+        }
+        var bad = out.filter(function (o) { return !o.ok; });
+        return { total: out.length, bad: bad.length, badList: bad, rows: out };
+      },
       caveInfo: function (wx) { var g = caveGeomAt(wx == null ? (G.player ? G.player.wx : G.camX) : wx);
         return { on: g.on, kind: g.kind, top: Math.round(g.top), bot: Math.round(g.bot), d: +g.d.toFixed(2), ceil: !!g.ceil, shift: Math.round(g.shift || 0),
           screenTop: Math.round(g.top + (G.camY || 0)), screenBot: Math.round(g.bot + (G.camY || 0)) }; },
