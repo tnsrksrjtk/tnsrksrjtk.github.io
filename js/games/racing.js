@@ -691,7 +691,8 @@
     var g = cv.getContext('2d');
     var isHp = kind.indexOf('hairpin') === 0;
     var isCn = kind.indexOf('corner') === 0;
-    var bg = isHp ? '#d81f3f' : isCn ? '#ffd21f' : '#1487d6';
+    var isSw = kind.indexOf('sweep') === 0;
+    var bg = isHp ? '#d81f3f' : isCn ? '#ffd21f' : isSw ? '#0e9c6c' : '#1487d6';
     var fg = isCn ? '#14162a' : '#ffffff';
     var border = isCn ? '#14162a' : '#ffffff';
     rcRoundRect(g, 6, 6, 372, 180, 26);
@@ -739,6 +740,21 @@
       g.fillText('90°', 280, 82);
       g.font = '900 28px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
       g.fillText(dir2 < 0 ? '급좌커브' : '급우커브', 280, 144);
+    } else if (isSw) {
+      // rc6: 완만한 스위퍼 — 부드러운 곡선 화살표 + '커버'
+      var dir4 = kind === 'sweepL' ? -1 : 1;
+      g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = 20; g.lineCap = 'round'; g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(92 - dir4 * 26, 148);
+      g.quadraticCurveTo(92 - dir4 * 26, 76, 92 + dir4 * 30, 62);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(92 + dir4 * 58, 62); g.lineTo(92 + dir4 * 14, 34); g.lineTo(92 + dir4 * 14, 90);
+      g.closePath(); g.fill();
+      g.font = '900 66px ' + fontBig;
+      g.fillText('커버', 280, 80);
+      g.font = '900 28px "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
+      g.fillText(dir4 < 0 ? '완만한 좌커부' : '완만한 우커부', 278, 142);
     } else {
       // S자 커브: 물결 화살표 + 글자
       g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = 20; g.lineCap = 'round';
@@ -784,7 +800,7 @@
     emoji: '🏎️',
     theme: 'racing',
     tags: ['레이싱', '스테이지'],
-    desc: '5차선 곡선·시케인·U턴 헤어핀 서킷을 질주하는 입체 레이싱! 초급·중급·고급 난이도와 드리프트 미니 터보로 트래픽을 뚫고 체크포인트를 통과하세요.',
+    desc: '5차선 5종 트랙(해안 오벌·S커브 협곡·트윈 헤어핀·시케인 스프린트·그랜드 루프)을 스테이지마다 달리는 입체 레이싱! 초급·중급·고급 난이도와 드리프트 미니 터보로 트래픽을 뚫고 체크포인트를 통과하세요.',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
     controls: '←→ 조향(코너 안쪽으로 꺾으면 드리프트→미니 터보) · ↑/Space 부스트 · ↓ 브레이크 (모바일: 버튼 또는 드래그)',
@@ -804,6 +820,9 @@
           '.rc-turn .rc-turn-dist{font-size:10.5px;color:#fff;opacity:.92;font-weight:900}' +
           '.rc-turn.hairpin{border-color:#ff5c7a;color:#ffd7de}' +
           '.rc-turn.hairpin .rc-turn-ico{text-shadow:0 0 9px rgba(255,92,122,.95)}' +
+          '.rc-turn.sweep{border-color:#4fd6ff;color:#d4f4ff}' +
+          '.rc-turn.sweep .rc-turn-ico{text-shadow:0 0 9px rgba(79,214,255,.9)}' +
+          '.rc-turn.sweep.hot{background:#0b6d94;border-color:#fff;color:#fff}' +
           '.rc-turn.hot{background:#c9142f;border-color:#fff;color:#fff;animation:rcTurnPulse .42s infinite alternate}' +
           '.rc-turn.hot .rc-turn-ico{color:#fff;text-shadow:none}' +
           '.rc-turn.hot .rc-turn-dist{color:#ffe98a}' +
@@ -826,7 +845,7 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>🏎️ 동구 스피드</h1>' +
-              '<p class="sub">5차선 곡선·시케인·U턴 헤어핀 서킷을 질주! 코너 드리프트로 미니 터보를 터뜨려라</p>' +
+              '<p class="sub">스테이지마다 바뀌는 5종 트랙을 질주! 코너 드리프트로 미니 터보를 터뜨려라</p>' +
             '</div>' +
             '<div class="hud">' +
               '<div class="pill hot"><span class="lbl">점수</span><span class="val" id="rc-score">0</span></div>' +
@@ -1398,15 +1417,127 @@
             if (sg !== 0) prevSg = sg;
           }
           var deg = turn * 180 / Math.PI;
+          // 2026-12-27 rc6: 곡률 배율을 걷어낸 기준 곡률(ksc)로 '급커브·헤어핀'과 '완만한 스위퍼'를 가른다
+          var ksc = maxK * (tr.rs || 1);
+          var sharp = ksc >= 0.024;   // 반경 ≲ 42m: 급커브/헤어핀, 그보다 크면 완만한 스위퍼
           var kind;
-          if (Math.abs(deg) >= 150) kind = deg > 0 ? 'hairpinL' : 'hairpinR';
-          else if (Math.abs(deg) >= 55) kind = deg > 0 ? 'cornerL' : 'cornerR';
+          if (Math.abs(deg) >= 150 && sharp) kind = deg > 0 ? 'hairpinL' : 'hairpinR';
+          else if (Math.abs(deg) >= 55) kind = sharp ? (deg > 0 ? 'cornerL' : 'cornerR') : (deg > 0 ? 'sweepL' : 'sweepR');
           else kind = 'sCurve';
           corners.push({ s0: it.s0, len: it.len, s1: (it.s0 + it.len) % L, turn: deg, maxK: maxK, kind: kind, flips: flips, hairpin: kind.indexOf('hairpin') === 0 });
         }
         corners.sort(function (a, b) { return a.s0 - b.s0; });
         return corners;
       }
+
+      /* ── 2026-12-27 rc6: 스테이지마다 순환하는 5종 트랙 레이아웃 (1→2→3→4→5→다시 1…) ──
+         · 1 해안 오벌(Coastal Oval): 완만한 스위퍼 + 쉬운 시케인 1개 + 긴 직선
+         · 2 S커브 협곡(S-Curve Canyon): 흐르는 S웨이브 + 양쪽 완만 U턴 + 안쪽 우 스위퍼, 굴곡 있는 언덕
+         · 3 트윈 헤어핀(Twin Hairpin Pass): ↺ 좌 U턴 타워 + ↻ 우 U턴 안쪽 핑거 + 90° 커브
+         · 4 시케인 스프린트(Chicane Sprint): L-R-L / R-L-R 시케인 콤보 + 중간 90° 커브
+         · 5 그랜드 루프(Grand Pro Loop): 고속 스위퍼 + 90° + 시케인 + 트윈 헤어핀을 모두 담은 종합 코스
+         시케인은 좌-우-좌(θ, 2θ, θ) 호의 반지름을 rA, rA/(2cos²(θ/2)), rA로 맞춰 옆이동이 정확히 0이다. ── */
+      function rcChic(th, rA, gap) {
+        var cc = Math.cos(th * Math.PI / 360);
+        var rB = rA / (2 * cc * cc);
+        return [{ t: 'arc', a: th, r: rA }, { t: 'line', d: gap }, { t: 'arc', a: -2 * th, r: rB }, { t: 'line', d: gap }, { t: 'arc', a: th, r: rA }];
+      }
+      function rcChicR(th, rA, gap) {
+        var cc = Math.cos(th * Math.PI / 360);
+        var rB = rA / (2 * cc * cc);
+        return [{ t: 'arc', a: -th, r: rA }, { t: 'line', d: gap }, { t: 'arc', a: 2 * th, r: rB }, { t: 'line', d: gap }, { t: 'arc', a: -th, r: rA }];
+      }
+      var RC_LAYOUTS = [
+        { id: 'coastal', ko: '해안 오벌', en: 'Coastal Oval', hill: 1.0, prims: function (RS) {
+          var R = 62;
+          return [
+            { t: 'free', dir: 'E', min: 150, start: true },
+            { t: 'arc', a: 90, r: RS(R) }, { t: 'free', dir: 'N', min: 24 }, { t: 'arc', a: 90, r: RS(R) },
+            { t: 'free', dir: 'W', min: 70 }
+          ].concat(rcChic(20, RS(74), 8), [
+            { t: 'free', dir: 'W', min: 70 },
+            { t: 'arc', a: 90, r: RS(R) }, { t: 'free', dir: 'S', min: 24 }, { t: 'arc', a: 90, r: RS(R) }
+          ]);
+        } },
+        { id: 'canyon', ko: 'S커브 협곡', en: 'S-Curve Canyon', hill: 1.45, prims: function (RS) {
+          return [
+            { t: 'free', dir: 'E', min: 90, start: true },
+            { t: 'arc', a: 90, r: RS(68) },
+            { t: 'free', dir: 'N', min: 26 }
+          ].concat(rcChic(21, RS(110), 8), [
+            { t: 'free', dir: 'N', min: 26 },
+            { t: 'arc', a: 180, r: RS(44) },
+            { t: 'free', dir: 'S', min: 46 },
+            { t: 'arc', a: -90, r: RS(40) },
+            { t: 'free', dir: 'W', min: 60 },
+            { t: 'arc', a: -90, r: RS(40) },
+            { t: 'free', dir: 'N', min: 46 },
+            { t: 'arc', a: 180, r: RS(44) },
+            { t: 'free', dir: 'S', min: 26 }
+          ], rcChicR(21, RS(110), 8), [
+            { t: 'free', dir: 'S', min: 26 },
+            { t: 'arc', a: 90, r: RS(68) }
+          ]);
+        } },
+        { id: 'twin', ko: '트윈 헤어핀', en: 'Twin Hairpin Pass', hill: 1.0, prims: function (RS) {
+          var c = 33, h = 28;
+          return [
+            { t: 'free', dir: 'E', min: 150, start: true },
+            { t: 'arc', a: 90, r: RS(c) },
+            { t: 'free', dir: 'N', min: 190 },
+            { t: 'arc', a: 180, r: RS(h), hairpin: true }, { t: 'line', d: 16 },
+            { t: 'arc', a: -90, r: RS(c) },
+            { t: 'free', dir: 'W', min: 40 },
+            { t: 'arc', a: 90, r: RS(c) },
+            { t: 'free', dir: 'S', min: 70 },
+            { t: 'arc', a: -180, r: RS(h), hairpin: true },
+            { t: 'free', dir: 'N', min: 70 },
+            { t: 'arc', a: 90, r: RS(c) },
+            { t: 'free', dir: 'W', min: 50 },
+            { t: 'arc', a: 90, r: RS(c) },
+            { t: 'free', dir: 'S', min: 124 },
+            { t: 'arc', a: 90, r: RS(c) }
+          ];
+        } },
+        { id: 'chicane', ko: '시케인 스프린트', en: 'Chicane Sprint', hill: 1.15, prims: function (RS) {
+          var R = 35;
+          return [
+            { t: 'free', dir: 'E', min: 120, start: true }
+          ].concat(rcChic(24, RS(72), 8), [
+            { t: 'free', dir: 'E', min: 26 }
+          ], rcChicR(24, RS(72), 8), [
+            { t: 'free', dir: 'E', min: 60 },
+            { t: 'arc', a: 90, r: RS(R) },
+            { t: 'free', dir: 'N', min: 100 }
+          ], rcChicR(20, RS(74), 8), [{ t: 'line', d: 26 }], rcChic(20, RS(74), 8), [
+            { t: 'free', dir: 'N', min: 20 },
+            { t: 'arc', a: 90, r: RS(R) },
+            { t: 'free', dir: 'W', min: 100 }
+          ], rcChic(24, RS(72), 8), [{ t: 'line', d: 26 }], rcChicR(24, RS(72), 8), [
+            { t: 'free', dir: 'W', min: 40 },
+            { t: 'arc', a: 90, r: RS(R) },
+            { t: 'free', dir: 'S', min: 80 }
+          ], rcChicR(22, RS(72), 8), [
+            { t: 'free', dir: 'S', min: 30 },
+            { t: 'arc', a: 90, r: RS(R) }
+          ]);
+        } },
+        { id: 'grand', ko: '그랜드 루프', en: 'Grand Pro Loop', hill: 1.2, prims: function (RS) {
+          var c = 33, h = 28;
+          return [
+            { t: 'free', dir: 'E', min: 120, start: true }
+          ].concat(rcChic(20, RS(74), 8), [
+            { t: 'free', dir: 'E', min: 60 },
+            { t: 'arc', a: 45, r: RS(60) }, { t: 'arc', a: 90, r: RS(76) }, { t: 'arc', a: 45, r: RS(60) },
+            { t: 'free', dir: 'W', min: 60 },
+            { t: 'arc', a: -90, r: RS(c) }, { t: 'free', dir: 'N', min: 90 }, { t: 'arc', a: 180, r: RS(h), hairpin: true }, { t: 'line', d: 16 }, { t: 'arc', a: -90, r: RS(c) },
+            { t: 'free', dir: 'W', min: 60 },
+            { t: 'arc', a: 90, r: RS(c) }, { t: 'free', dir: 'S', min: 70 }, { t: 'arc', a: -180, r: RS(h), hairpin: true }, { t: 'free', dir: 'N', min: 70 }, { t: 'arc', a: 90, r: RS(c) },
+            { t: 'free', dir: 'W', min: 60 },
+            { t: 'arc', a: 90, r: RS(c) }, { t: 'free', dir: 'S', min: 140 }, { t: 'arc', a: 90, r: RS(c) }
+          ]);
+        } }
+      ];
 
       /* ── 서킷 생성: 직선·호(arc) 프리미티브를 이어 닫힌 루프를 만들고,
             자유 직선 길이로 폐합(closure)을 풀고, 남는 길이는 직선(쌍)으로 늘린다.
@@ -1415,31 +1546,10 @@
         var Lworld = goalDist / 0.6;
         var rs = 1 + 0.06 * (stage - 1);
         function RS(r) { return r * rs; }
-        var prims = [
-          /* 2026-12-27 rc5: 코너를 25~30% 완만하게 — 헤어핀 r20→28, 90° r24→33, 시케인 r38→52, S자 r78~85→104~112 */
-          { t: 'free', dir: 'E', min: 20 },                                                                  // 헤어핀2 출구 → S자 1
-          { t: 'arc', a: -14, r: RS(108) }, { t: 'arc', a: 28, r: RS(108) }, { t: 'arc', a: -14, r: RS(108) },  // S자 1 (완만한 스위핑 S · 제자리 복귀)
-          { t: 'line', d: 12 },
-          { t: 'arc', a: 24, r: RS(52) }, { t: 'line', d: 8 }, { t: 'arc', a: -48, r: RS(52) }, { t: 'line', d: 8 }, { t: 'arc', a: 24, r: RS(52) },  // 시케인 1 (지그재그)
-          { t: 'line', d: 12 },
-          { t: 'arc', a: 12, r: RS(112) }, { t: 'arc', a: -24, r: RS(112) }, { t: 'arc', a: 12, r: RS(112) },  // S자 2
-          { t: 'line', d: 12 },
-          { t: 'free', dir: 'E', min: 86, start: true },                                                     // START / FINISH 직선
-          { t: 'arc', a: -90, r: RS(33) },                                                                   // 급 우회전 90°
-          { t: 'free', dir: 'S', min: 16 },
-          { t: 'arc', a: 180, r: RS(28), hairpin: true },                                                    // 헤어핀 U-턴 1 (↺)
-          { t: 'free', dir: 'N', min: 12 },
-          { t: 'arc', a: 90, r: RS(33) },                                                                    // 급 좌회전 90°
-          { t: 'free', dir: 'W', min: 10 },
-          { t: 'arc', a: -22, r: RS(52) }, { t: 'line', d: 8 }, { t: 'arc', a: 44, r: RS(52) }, { t: 'line', d: 8 }, { t: 'arc', a: -22, r: RS(52) },  // 시케인 2 (반대 방향 지그재그)
-          { t: 'line', d: 12 },
-          { t: 'arc', a: 16, r: RS(104) }, { t: 'arc', a: -32, r: RS(104) }, { t: 'arc', a: 16, r: RS(104) },  // S자 3
-          { t: 'line', d: 14 },
-          { t: 'free', dir: 'W', min: 10 },
-          { t: 'arc', a: -16, r: RS(108) }, { t: 'arc', a: 32, r: RS(108) }, { t: 'arc', a: -16, r: RS(108) },  // S자 4
-          { t: 'line', d: 14 },
-          { t: 'arc', a: 180, r: RS(28), hairpin: true }                                                     // 헤어핀 U-턴 2 (↺)
-        ];
+        // 2026-12-27 rc6: 스테이지 1~5가 서로 다른 5종 레이아웃을 순환한다 (6→1 다시, rs·거리는 계속 성장)
+        var layIdx = ((stage - 1) % RC_LAYOUTS.length + RC_LAYOUTS.length) % RC_LAYOUTS.length;
+        var lay = RC_LAYOUTS[layIdx];
+        var prims = lay.prims(RS);
         var i, h = 0, x0 = 0, y0 = 0;
         var free = [], dirN = {};
         function disp(pp, len, x, y, hh) {
@@ -1478,9 +1588,17 @@
         for (i = 0; i < free.length; i++) total += free[i].len;
         if (total < Lworld) {
           var extra = Lworld - total;
-          var ewN = (dirN.E || 0) + (dirN.W || 0), snN = (dirN.S || 0) + (dirN.N || 0);
-          var ewPer = ewN ? extra * 0.78 / ewN : 0, snPer = snN ? extra * 0.22 / snN : 0;
-          for (i = 0; i < free.length; i++) free[i].len += (free[i].dir === 'E' || free[i].dir === 'W') ? ewPer : snPer;
+          // 2026-12-27 rc6: 여분 길이는 직선 가족(동서/남북)의 현재 길이 비율로 나누고, 가족 안에서는
+          // 방향별(E·W / N·S) 로 반씩 나눠 더해 방향 개수가 달라도 한 바퀴가 정확히 닮은 비율로 늘어나게 한다
+          var ewLen = 0, snLen = 0;
+          for (i = 0; i < free.length; i++) { if (free[i].dir === 'E' || free[i].dir === 'W') ewLen += free[i].len; else snLen += free[i].len; }
+          var famLen = ewLen + snLen;
+          var ewX = famLen > 0 ? extra * ewLen / famLen : 0, snX = extra - ewX;
+          for (i = 0; i < free.length; i++) {
+            var ff = free[i];
+            if (ff.dir === 'E' || ff.dir === 'W') ff.len += (ewX / 2) / (dirN[ff.dir] || 1);
+            else ff.len += (snX / 2) / (dirN[ff.dir] || 1);
+          }
         }
         // 0.5m 간격으로 경로 적분
         var fx = [0], fy = [0], fh = [0], fc = [0];
@@ -1567,14 +1685,15 @@
           for (i = 0; i < N; i++) mask[i] = mt[i];
         }
         var elev = new Float32Array(N), minE = 1e9, maxE = -1e9;
+        var hillK = lay.hill || 1;   // rc6: 레이아웃별 언덕 높이 (S커브 협곡은 더 굴곡지게)
         for (i = 0; i < N; i++) {
           var uu = i / N;
-          elev[i] = 4.0 * Math.sin(TAU * 2 * uu + 0.8) + 2.2 * Math.sin(TAU * 3 * uu + 0.35) + 0.9 * Math.sin(TAU * 5 * uu + 2.0) - 2.8 * mask[i];
+          elev[i] = hillK * (4.0 * Math.sin(TAU * 2 * uu + 0.8) + 2.2 * Math.sin(TAU * 3 * uu + 0.35) + 0.9 * Math.sin(TAU * 5 * uu + 2.0)) - 2.8 * mask[i];
         }
         for (i = 0; i < N; i++) if (elev[i] < minE) minE = elev[i];
         for (i = 0; i < N; i++) { py[i] = elev[i] - minE; if (py[i] > maxE) maxE = py[i]; }
         for (i = 0; i < N; i++) { rx[i] = Math.cos(hd[i]); rz[i] = -Math.sin(hd[i]); }
-        var tr = { N: N, DS: DS, L: Ltot, px: px, py: py, pz: pz, hd: hd, k: k, rx: rx, rz: rz, maxY: maxE, maxK: 0, rs: rs };
+        var tr = { N: N, DS: DS, L: Ltot, px: px, py: py, pz: pz, hd: hd, k: k, rx: rx, rz: rz, maxY: maxE, maxK: 0, rs: rs, layout: layIdx, layoutId: lay.id, layoutKo: lay.ko, layoutEn: lay.en };
         for (i = 0; i < N; i++) if (Math.abs(k[i]) > tr.maxK) tr.maxK = Math.abs(k[i]);
         tr.corners = findCorners(tr);
         return tr;
@@ -1686,8 +1805,8 @@
         var signCount = 0;
         for (i = 0; i < corners.length; i++) {
           var cn = corners[i];
-          var sgn = (cn.kind === 'cornerR' || cn.kind === 'hairpinR') ? -1 : 1;
-          var before = cn.hairpin ? 48 : 40;
+          var sgn = (cn.kind === 'cornerR' || cn.kind === 'hairpinR' || cn.kind === 'sweepR') ? -1 : 1;
+          var before = cn.hairpin ? 48 : (cn.kind.indexOf('sweep') === 0 ? 40 : 40);
           var sA = (cn.s0 - before + tr.L) % tr.L;
           courseGroup.add(makeSign(cn.kind, sA, sgn, cn.hairpin)); props.push({ obj: courseGroup.children[courseGroup.children.length - 1], s: sA }); signCount++;
           if (cn.hairpin || cn.kind.indexOf('corner') === 0) {
@@ -1743,13 +1862,18 @@
         g.closePath();
         g.strokeStyle = 'rgba(6,10,30,.92)'; g.lineWidth = 19; g.stroke();
         g.strokeStyle = '#cfe0ff'; g.lineWidth = 10; g.stroke();
-        // 급커브·헤어핀 구간 색 강조
+        // 급커브·헤어핀 구간 색 강조 + rc6: 완만한 스위퍼는 청록으로 살짝 표시
         var kTh = 0.019 / (track.rs || 1);
+        var kSw = 0.0082 / (track.rs || 1);
         for (i = 0; i < n; i++) {
           var a = pts[i], b = pts[(i + 1) % n];
           if (a.c > kTh || b.c > kTh) {
             g.beginPath(); g.moveTo(mx(a.x), mz(a.z)); g.lineTo(mx(b.x), mz(b.z));
             g.strokeStyle = (a.hp || b.hp) ? '#ff3b5c' : '#ffa53d';
+            g.lineWidth = 11; g.stroke();
+          } else if (a.c > kSw || b.c > kSw) {
+            g.beginPath(); g.moveTo(mx(a.x), mz(a.z)); g.lineTo(mx(b.x), mz(b.z));
+            g.strokeStyle = '#58d0ff';
             g.lineWidth = 11; g.stroke();
           }
         }
@@ -1945,7 +2069,7 @@
         var pcount = D.key === 'easy' ? 4 : 3;
         for (var p = 0; p < pcount; p++) spawnPickupAt(84 + p * 62);
         lastTurnKey = '';
-        banner('STAGE ' + n + ' · ' + (THEMES[(n - 1) % 3].name === 'day' ? '낮' : (THEMES[(n - 1) % 3].name === 'sunset' ? '석양' : '밤 네온')), 'stage', 2.0);
+        banner('STAGE ' + n + ' · ' + RC_LAYOUTS[(n - 1) % RC_LAYOUTS.length].ko, 'stage', 2.0);
       }
 
       function gameOver(reason) {
@@ -2397,6 +2521,8 @@
         else if (kind === 'hairpinR') { ico = '↻'; lbl = '우 U-TURN'; }
         else if (kind === 'cornerL') { ico = '◀'; lbl = '급좌커브'; }
         else if (kind === 'cornerR') { ico = '▶'; lbl = '급우커브'; }
+        else if (kind === 'sweepL') { ico = '◀'; lbl = '완만 좌커브'; }
+        else if (kind === 'sweepR') { ico = '▶'; lbl = '완만 우커브'; }
         else { ico = 'S'; lbl = (flips >= 2 && ksc > 0.018) ? '시케인' : 'S자 커브'; }
         turnInfoCache[key] = { ico: ico, lbl: lbl };
         return turnInfoCache[key];
@@ -2425,13 +2551,13 @@
           var dM = Math.round(ci.dist * 0.6);
           var distTxt = ci.inside ? '지금!' : dM + 'm';
           var hot = ci.inside || dM <= 55;
-          var key = td.ico + '|' + td.lbl + '|' + distTxt + '|' + (hot ? 1 : 0) + '|' + (c2.hairpin ? 1 : 0);
+          var key = td.ico + '|' + td.lbl + '|' + distTxt + '|' + (hot ? 1 : 0) + '|' + (c2.hairpin ? 1 : 0) + '|' + c2.kind;
           if (key !== lastTurnKey) {
             lastTurnKey = key;
             turnIco.textContent = td.ico;
             turnLbl.textContent = td.lbl;
             turnDist.textContent = distTxt;
-            turnEl.className = 'rc-turn' + (c2.hairpin ? ' hairpin' : '') + (hot ? ' hot' : '');
+            turnEl.className = 'rc-turn' + (c2.hairpin ? ' hairpin' : '') + (c2.kind.indexOf('sweep') === 0 ? ' sweep' : '') + (hot ? ' hot' : '');
             turnEl.setAttribute('data-kind', c2.kind);
           }
         }
@@ -2535,6 +2661,7 @@
             baseSpd: +((40 + state.stage * 3.2) * RC_SPD * ((RC_DIFFS[state.diff] || RC_DIFFS.easy).spdMul)).toFixed(2),
             centBase: +((RC_DIFFS[state.diff] || RC_DIFFS.easy).centMul * CENT_BASE).toFixed(4),
             trackRs: track ? +(track.rs || 1).toFixed(2) : 1,
+            layout: track ? track.layout : 0, layoutId: track ? track.layoutId : '', layoutKo: track ? track.layoutKo : '', layoutEn: track ? track.layoutEn : '',
             diffBtnSel: (function () { var s = null; diffBtns.forEach(function (b) { if (b.classList.contains('sel')) s = b.getAttribute('data-diff'); }); return s; })(),
             bgm: RCBGM.state(), boostSfx: RCBOOST.state(),
             dgsound: (window.DGSound && window.DGSound.getSettings) ? window.DGSound.getSettings() : null
@@ -2580,7 +2707,7 @@
           }
           var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
           for (var q = 0; q < trk.N; q++) { if (trk.px[q] < minX) minX = trk.px[q]; if (trk.px[q] > maxX) maxX = trk.px[q]; if (trk.pz[q] < minZ) minZ = trk.pz[q]; if (trk.pz[q] > maxZ) maxZ = trk.pz[q]; }
-          return { sep: +best.toFixed(1), sepA: +(bi * trk.DS).toFixed(0), sepB: +(bj * trk.DS).toFixed(0), w: +(maxX - minX).toFixed(0), h: +(maxZ - minZ).toFixed(0), L: +trk.L.toFixed(1), N: trk.N, rs: trk.rs };
+          return { sep: +best.toFixed(1), sepA: +(bi * trk.DS).toFixed(0), sepB: +(bj * trk.DS).toFixed(0), w: +(maxX - minX).toFixed(0), h: +(maxZ - minZ).toFixed(0), L: +trk.L.toFixed(1), N: trk.N, rs: trk.rs, layout: trk.layout, layoutId: trk.layoutId };
         }
       };
 
