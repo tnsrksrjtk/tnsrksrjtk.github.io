@@ -3,6 +3,8 @@
    전면·측면·후면·차체 철갑 모양이 달라진다 (zr15 미리보기·배지는 유지) */
 /* zr17 (2026-12-25): 피해 입은 브루트/알파 좀비가 차에 달라붙는 첫 프레임에 좌표가 비어 체력바 그라데이션이
    TypeError로 터지며 게임 루프가 멈추던 버그 수정 — 부착 즉시 cling 좌표 계산 + 유한값 가드 + loop 예외 안전장치 */
+/* zr18 (2026-12-28): 10스테이지 확장(최종 13,600m · 1~3판 초반 지형 다양화) + 차량 18티어 가격·hp·연료·돌파력
+   전 구간 단조 증가 곡선(역전 0건 · 경차→SUV 급상승 완화) — STAGES 메타의 pat/fuelFracs/bossFracs/alphaPacks로 일원화 */
 (function () {
   'use strict';
 
@@ -49,7 +51,7 @@
       '  max-width:92%;overflow:hidden;text-overflow:ellipsis;padding:2px 10px;border-radius:999px;background:linear-gradient(180deg,#f0c6ff,#c79bff);border:1.5px solid #fff;color:#1a0838;',
       '  font-size:10.5px;font-weight:900;line-height:1.35;white-space:nowrap;box-shadow:0 2px 0 #4a2a7a,0 0 14px rgba(200,150,255,.55)}',
       '.zr-gprev[hidden]{display:none}',
-      '.zr-stages{display:flex;gap:3px;flex:1 1 auto;justify-content:center;min-width:0}',
+      '.zr-stages{display:flex;flex-wrap:wrap;gap:3px;flex:1 1 auto;justify-content:center;min-width:0}',
       '.zr-stagebtn{flex:0 1 auto;min-width:0;min-height:28px;border-radius:8px;font-size:9.5px;font-weight:900;padding:2px 7px;line-height:1.12;cursor:pointer;',
       '  border:2px solid #253066;background:#eef1ff;color:#1c2258;box-shadow:0 2px 0 #10174d;white-space:nowrap}',
       '.zr-stagebtn.is-active{background:linear-gradient(180deg,#ffe88f 0%,#ffb52e 55%,#ef8a12 100%);border-color:#fff0c0;color:#241302;box-shadow:0 2px 0 #8a4a00}',
@@ -287,7 +289,7 @@
       '  .zr-glast{order:5;flex:1 0 100%;max-width:none;text-align:center}',
       '  .zr-root.is-garage.is-paused .zr-gpause{display:none}',
       '  .zr-root.is-garage .zr-banner{top:37%;font-size:13px}',
-      '  .zr-stages{order:4;flex:1 0 100%;gap:4px;padding-top:1px}',
+      '  .zr-stages{order:4;flex:1 0 100%;gap:4px;padding-top:1px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}',
       '  .zr-stagebtn{flex:1 1 0;font-size:8.5px;padding:2px 1px;min-height:27px;border-radius:7px}',
       '  .zr-wallet{order:2;font-size:10.5px;padding:2px 6px}',
       '  .zr-gprev{top:auto;bottom:5px;font-size:9px;padding:1px 8px}',
@@ -453,15 +455,20 @@
   };
   var WEATHER_ORDER = ['day', 'night', 'snow', 'rain'];
 
-  /* ── zr12: 스테이지별 대기 색감 (1~5 스테이지 뚜렷한 분위기 구분) ───────── */
+  /* ── zr12/zr18: 스테이지별 대기 색감 (1~10 스테이지 뚜렷한 분위기 구분) ───────── */
   var STAGE_ATMO = [
     { name: 'dusty',   top: '255,196,120', topA: 0.16, bot: '255,120,60',  botA: 0.10, sun: '255,236,180', rayA: 0.12, tint: '255,180,90',  tintA: 0.05, mesa: '#7a3a44', mesa2: '#5c2c3c', fog: '255,170,96',  fogA: 0.10 },
     { name: 'crimson', top: '255,140,110', topA: 0.15, bot: '180,50,60',   botA: 0.12, sun: '255,190,150', rayA: 0.10, tint: '255,110,90',  tintA: 0.06, mesa: '#6b2c3c', mesa2: '#4a1f33', fog: '255,120,90',  fogA: 0.10 },
     { name: 'teal',    top: '120,235,200', topA: 0.12, bot: '40,120,110',  botA: 0.12, sun: '190,255,230', rayA: 0.08, tint: '80,210,180',  tintA: 0.06, mesa: '#2f5450', mesa2: '#21403f', fog: '110,220,190', fogA: 0.10 },
     { name: 'blood',   top: '255,90,70',   topA: 0.20, bot: '150,20,40',   botA: 0.18, sun: '255,150,110', rayA: 0.14, tint: '255,60,50',   tintA: 0.08, mesa: '#6a1c2a', mesa2: '#3d1220', fog: '220,70,60',   fogA: 0.12 },
-    { name: 'storm',   top: '150,120,255', topA: 0.18, bot: '40,30,110',   botA: 0.16, sun: '200,180,255', rayA: 0.10, tint: '110,90,230',  tintA: 0.08, mesa: '#2c2458', mesa2: '#1c1840', fog: '130,110,230', fogA: 0.12 }
+    { name: 'storm',   top: '150,120,255', topA: 0.18, bot: '40,30,110',   botA: 0.16, sun: '200,180,255', rayA: 0.10, tint: '110,90,230',  tintA: 0.08, mesa: '#2c2458', mesa2: '#1c1840', fog: '130,110,230', fogA: 0.12 },
+    { name: 'rust',    top: '220,140,80',  topA: 0.15, bot: '90,70,60',    botA: 0.12, sun: '255,200,140', rayA: 0.10, tint: '200,120,70',  tintA: 0.06, mesa: '#5a4340', mesa2: '#3e2f30', fog: '210,140,90',  fogA: 0.11 },
+    { name: 'mist',    top: '170,205,225', topA: 0.16, bot: '60,100,130',  botA: 0.14, sun: '220,240,255', rayA: 0.08, tint: '130,180,210', tintA: 0.07, mesa: '#3c5566', mesa2: '#2a3f50', fog: '180,215,235', fogA: 0.14 },
+    { name: 'ember',   top: '255,120,60',  topA: 0.20, bot: '90,18,16',    botA: 0.18, sun: '255,170,90',  rayA: 0.14, tint: '255,90,40',   tintA: 0.09, mesa: '#4a1a18', mesa2: '#2e0f10', fog: '255,110,50',  fogA: 0.13 },
+    { name: 'tarmac',  top: '130,160,190', topA: 0.14, bot: '30,44,64',    botA: 0.14, sun: '230,235,200', rayA: 0.09, tint: '255,210,90',  tintA: 0.05, mesa: '#26384c', mesa2: '#1a2838', fog: '150,175,200', fogA: 0.12 },
+    { name: 'dawn',    top: '255,215,140', topA: 0.18, bot: '255,150,110', botA: 0.14, sun: '255,240,200', rayA: 0.14, tint: '255,200,120', tintA: 0.07, mesa: '#6a4a58', mesa2: '#453044', fog: '255,210,150', fogA: 0.12 }
   ];
-  function stageAtmo() { return STAGE_ATMO[clamp(((ST && ST.idx) || 1) - 1, 0, 4)]; }
+  function stageAtmo() { return STAGE_ATMO[clamp(((ST && ST.idx) || 1) - 1, 0, STAGE_ATMO.length - 1)]; }
 
   /* ── 장갑 3부위 (전면·측면·후면) — 모든 차량 공용 업그레이드 ───────── */
   var ARMOR_PARTS = [
@@ -476,106 +483,106 @@
   var VEHICLES = {
     compact: {
       id: 'compact', name: '경차', emoji: '🚗', cost: 0, tier: 1, shape: 'compact',
-      tag: '작지만 튼튼한 시작 경차', len: 128, wb: 86, wheelR: 17, axleY: 12, restExt: 9, mass: 0.82,
-      bodyH: 36, cargoH: 0, maxSpeed: 660, accel: 790, grip: 1.00, hp: 52, fuel: 26, burn: 0.95,
-      hitPower: 12, boost: 40, boostMul: 0.94
+      tag: '작지만 튼튼한 시작 경차', len: 128, wb: 86, wheelR: 17, axleY: 12, restExt: 9, mass: 0.88,
+      bodyH: 36, cargoH: 0, maxSpeed: 760, accel: 800, grip: 1.00, hp: 68, fuel: 40, burn: 0.95,
+      hitPower: 20, boost: 48, boostMul: 0.94
     },
     sedan: {
-      id: 'sedan', name: '승용차', emoji: '🚙', cost: 850, tier: 2, shape: 'sedan',
+      id: 'sedan', name: '승용차', emoji: '🚙', cost: 650, tier: 2, shape: 'sedan',
       tag: '균형 잡힌 승용차', len: 152, wb: 100, wheelR: 18, axleY: 13, restExt: 10, mass: 1.0,
-      bodyH: 42, cargoH: 0, maxSpeed: 920, accel: 740, grip: 1.10, hp: 120, fuel: 56, burn: 0.95,
-      hitPower: 42, boost: 70, boostMul: 1.0
+      bodyH: 42, cargoH: 0, maxSpeed: 880, accel: 740, grip: 1.10, hp: 102, fuel: 48, burn: 0.95,
+      hitPower: 34, boost: 62, boostMul: 1.0
     },
     suv: {
-      id: 'suv', name: 'SUV', emoji: '🚐', cost: 1250, tier: 3, shape: 'suv',
-      tag: '험지에 강한 SUV', len: 168, wb: 110, wheelR: 21, axleY: 14, restExt: 11, mass: 1.25,
-      bodyH: 50, cargoH: 0, maxSpeed: 960, accel: 780, grip: 1.20, hp: 160, fuel: 64, burn: 0.95,
-      hitPower: 56, boost: 75, boostMul: 1.0
+      id: 'suv', name: 'SUV', emoji: '🚐', cost: 1100, tier: 3, shape: 'suv',
+      tag: '험지에 강한 SUV', len: 168, wb: 110, wheelR: 21, axleY: 14, restExt: 11, mass: 1.2,
+      bodyH: 50, cargoH: 0, maxSpeed: 940, accel: 780, grip: 1.20, hp: 132, fuel: 56, burn: 0.95,
+      hitPower: 46, boost: 70, boostMul: 1.0
     },
     muscle: {
       id: 'muscle', name: '머슬카', emoji: '🏎️', cost: 1700, tier: 5, shape: 'muscle',
       tag: '폭발적인 배기량', len: 178, wb: 116, wheelR: 19, axleY: 13, restExt: 10, mass: 1.12,
-      bodyH: 42, cargoH: 0, maxSpeed: 1040, accel: 860, grip: 1.16, hp: 172, fuel: 64, burn: 0.95,
+      bodyH: 42, cargoH: 0, maxSpeed: 1040, accel: 860, grip: 1.16, hp: 174, fuel: 65, burn: 0.95,
       hitPower: 66, boost: 85, boostMul: 1.08
     },
     super: {
       id: 'super', name: '슈퍼카', emoji: '🏁', cost: 2250, tier: 6, shape: 'super',
       tag: '최고속도 끝판왕', len: 182, wb: 120, wheelR: 18, axleY: 12, restExt: 9, mass: 1.0,
-      bodyH: 36, cargoH: 0, maxSpeed: 1180, accel: 960, grip: 1.28, hp: 178, fuel: 66, burn: 0.95,
-      hitPower: 74, boost: 95, boostMul: 1.16
+      bodyH: 36, cargoH: 0, maxSpeed: 1180, accel: 960, grip: 1.28, hp: 198, fuel: 69, burn: 0.95,
+      hitPower: 76, boost: 95, boostMul: 1.16
     },
     pickup: {
       id: 'pickup', name: '소형 화물차', emoji: '🛻', cost: 2900, tier: 7, shape: 'pickup',
       tag: '짐칸에 장비를 싣는 화물차', len: 176, wb: 116, wheelR: 21, axleY: 14, restExt: 11, mass: 1.4,
-      bodyH: 46, cargoH: 16, maxSpeed: 1080, accel: 860, grip: 1.24, hp: 235, fuel: 76, burn: 0.95,
+      bodyH: 46, cargoH: 16, maxSpeed: 1080, accel: 860, grip: 1.24, hp: 232, fuel: 75, burn: 0.95,
       hitPower: 88, boost: 84, boostMul: 1.02
     },
     truck: {
       id: 'truck', name: '중형 트럭', emoji: '🚚', cost: 3600, tier: 9, shape: 'truck', scale: 1.05,
       tag: '묵직한 내구와 돌파력', len: 218, wb: 142, wheelR: 24, axleY: 16, restExt: 12, mass: 2.1,
-      bodyH: 60, cargoH: 20, maxSpeed: 1000, accel: 770, grip: 1.30, hp: 300, fuel: 88, burn: 0.95,
-      hitPower: 112, boost: 76, boostMul: 0.96
+      bodyH: 60, cargoH: 20, maxSpeed: 1000, accel: 770, grip: 1.30, hp: 295, fuel: 86, burn: 0.95,
+      hitPower: 114, boost: 76, boostMul: 0.96
     },
     bigtruck: {
       id: 'bigtruck', name: '대형 트럭', emoji: '🚛', cost: 5400, tier: 12, shape: 'bigtruck', scale: 1.14,
       tag: '철벽 같은 대형 트럭', len: 258, wb: 170, wheelR: 28, axleY: 18, restExt: 13, mass: 3.2,
-      bodyH: 74, cargoH: 26, maxSpeed: 960, accel: 690, grip: 1.36, hp: 410, fuel: 104, burn: 0.95,
+      bodyH: 74, cargoH: 26, maxSpeed: 960, accel: 690, grip: 1.36, hp: 405, fuel: 102, burn: 0.95,
       hitPower: 150, boost: 66, boostMul: 0.9
     },
     jeep: {
       id: 'jeep', name: '군용 지프', emoji: '🧭', cost: 4200, tier: 10, shape: 'jeep',
-      tag: '거친 지형용 군용 4WD', len: 160, wb: 104, wheelR: 20, axleY: 14, restExt: 11, mass: 1.3,
-      bodyH: 44, cargoH: 0, maxSpeed: 1080, accel: 840, grip: 1.42, hp: 340, fuel: 84, burn: 0.95,
-      hitPower: 130, boost: 82, boostMul: 1.02
+      tag: '거친 지형용 군용 4WD', len: 160, wb: 104, wheelR: 20, axleY: 14, restExt: 11, mass: 1.35,
+      bodyH: 44, cargoH: 0, maxSpeed: 1080, accel: 840, grip: 1.42, hp: 330, fuel: 90, burn: 0.95,
+      hitPower: 128, boost: 82, boostMul: 1.02
     },
     apc: {
       id: 'apc', name: '장갑차', emoji: '🛡️', cost: 8300, tier: 15, shape: 'apc', scale: 1.13,
-      tag: '장갑으로 감싼 6륜 장갑차', len: 214, wb: 138, wheelR: 24, axleY: 16, restExt: 12, mass: 2.7,
-      bodyH: 52, cargoH: 0, maxSpeed: 1040, accel: 790, grip: 1.52, hp: 470, fuel: 100, burn: 0.95,
-      hitPower: 172, boost: 78, boostMul: 0.98
+      tag: '장갑으로 감싼 6륜 장갑차', len: 214, wb: 138, wheelR: 24, axleY: 16, restExt: 12, mass: 2.75,
+      bodyH: 52, cargoH: 0, maxSpeed: 1040, accel: 790, grip: 1.52, hp: 500, fuel: 118, burn: 0.95,
+      hitPower: 182, boost: 78, boostMul: 0.98
     },
     tank: {
       id: 'tank', name: '탱크', emoji: '🚜', cost: 10800, tier: 17, shape: 'tank', scale: 1.22,
       tag: '무엇이든 밀어붙이는 전차', len: 254, wb: 164, wheelR: 27, axleY: 17, restExt: 12, mass: 3.8,
-      bodyH: 56, cargoH: 0, maxSpeed: 1020, accel: 750, grip: 1.72, hp: 610, fuel: 118, burn: 0.95,
+      bodyH: 56, cargoH: 0, maxSpeed: 1020, accel: 750, grip: 1.72, hp: 615, fuel: 128, burn: 0.95,
       hitPower: 232, boost: 96, boostMul: 1.05, jumpMul: 1.22
     },
     /* ── 2026-12-20 확장: Earn to Die식 개조차·군용 장비·최종 슈퍼 탱크 ── */
     buggy: {
-      id: 'buggy', name: '사막 버기', emoji: '🏜️', cost: 1500, tier: 4, shape: 'buggy',
-      tag: '사구를 가르는 개조 버기카', len: 140, wb: 92, wheelR: 20, axleY: 13, restExt: 12, mass: 0.85,
-      bodyH: 30, cargoH: 0, maxSpeed: 990, accel: 880, grip: 1.18, hp: 105, fuel: 52, burn: 0.95,
-      hitPower: 40, boost: 78, boostMul: 1.05
+      id: 'buggy', name: '사막 버기', emoji: '🏜️', cost: 1400, tier: 4, shape: 'buggy',
+      tag: '사구를 가르는 개조 버기카', len: 140, wb: 92, wheelR: 20, axleY: 13, restExt: 12, mass: 0.9,
+      bodyH: 30, cargoH: 0, maxSpeed: 990, accel: 880, grip: 1.18, hp: 152, fuel: 60, burn: 0.95,
+      hitPower: 56, boost: 78, boostMul: 1.05
     },
     humvee: {
       id: 'humvee', name: '군용 험비', emoji: '🪖', cost: 3400, tier: 8, shape: 'humvee', scale: 1.03,
       tag: '방탄 철판을 두른 군용 험비', len: 170, wb: 112, wheelR: 23, axleY: 15, restExt: 12, mass: 1.5,
-      bodyH: 48, cargoH: 0, maxSpeed: 980, accel: 800, grip: 1.34, hp: 205, fuel: 66, burn: 0.95,
-      hitPower: 82, boost: 82, boostMul: 1.04
+      bodyH: 48, cargoH: 0, maxSpeed: 1000, accel: 800, grip: 1.34, hp: 260, fuel: 80, burn: 0.95,
+      hitPower: 100, boost: 82, boostMul: 1.04
     },
     schoolbus: {
       id: 'schoolbus', name: '스쿨버스', emoji: '🚌', cost: 4800, tier: 11, shape: 'schoolbus', scale: 1.09,
       tag: '좀비 떼를 통째로 밀어버리는 스쿨버스', len: 236, wb: 150, wheelR: 24, axleY: 16, restExt: 12, mass: 2.4,
-      bodyH: 62, cargoH: 16, maxSpeed: 900, accel: 700, grip: 1.28, hp: 330, fuel: 96, burn: 0.95,
-      hitPower: 115, boost: 74, boostMul: 0.96
+      bodyH: 62, cargoH: 16, maxSpeed: 920, accel: 700, grip: 1.28, hp: 365, fuel: 96, burn: 0.95,
+      hitPower: 138, boost: 74, boostMul: 0.96
     },
     firetruck: {
       id: 'firetruck', name: '소방차', emoji: '🚒', cost: 6200, tier: 13, shape: 'firetruck', scale: 1.11,
       tag: '사이렌을 울리는 붉은 소방차', len: 228, wb: 148, wheelR: 26, axleY: 17, restExt: 13, mass: 2.9,
-      bodyH: 64, cargoH: 18, maxSpeed: 960, accel: 730, grip: 1.32, hp: 390, fuel: 108, burn: 0.95,
-      hitPower: 140, boost: 80, boostMul: 0.98
+      bodyH: 64, cargoH: 18, maxSpeed: 960, accel: 730, grip: 1.32, hp: 435, fuel: 108, burn: 0.95,
+      hitPower: 160, boost: 80, boostMul: 0.98
     },
     miltruck: {
       id: 'miltruck', name: '군용 수송 트럭', emoji: '🎖️', cost: 7200, tier: 14, shape: 'miltruck', scale: 1.11,
       tag: '병력을 수송하는 군용 수송 트럭', len: 226, wb: 146, wheelR: 26, axleY: 17, restExt: 13, mass: 3.0,
-      bodyH: 62, cargoH: 20, maxSpeed: 960, accel: 740, grip: 1.38, hp: 420, fuel: 114, burn: 0.95,
-      hitPower: 152, boost: 84, boostMul: 1.0
+      bodyH: 62, cargoH: 20, maxSpeed: 960, accel: 740, grip: 1.38, hp: 465, fuel: 114, burn: 0.95,
+      hitPower: 170, boost: 84, boostMul: 1.0
     },
     mlrs: {
       id: 'mlrs', name: '다연장 미사일 장갑차', emoji: '🚀', cost: 9500, tier: 16, shape: 'mlrs', scale: 1.19,
-      tag: '로켓 발사관을 얹은 다연장 미사일 장갑차', len: 222, wb: 140, wheelR: 24, axleY: 16, restExt: 12, mass: 2.9,
-      bodyH: 56, cargoH: 0, maxSpeed: 1020, accel: 780, grip: 1.5, hp: 500, fuel: 118, burn: 0.95,
-      hitPower: 185, boost: 100, boostMul: 1.12
+      tag: '로켓 발사관을 얹은 다연장 미사일 장갑차', len: 222, wb: 140, wheelR: 24, axleY: 16, restExt: 12, mass: 2.95,
+      bodyH: 56, cargoH: 0, maxSpeed: 1020, accel: 780, grip: 1.5, hp: 545, fuel: 122, burn: 0.95,
+      hitPower: 198, boost: 100, boostMul: 1.12
     },
     supertank: {
       id: 'supertank', name: '슈퍼 탱크', emoji: '👑', cost: 12500, tier: 18, shape: 'supertank', scale: 1.32,
@@ -871,14 +878,41 @@
     steel:     { id: 'steel',     name: '철골 장애물',     w: 82, h: 96, hp: 460, coins: 6, hard: true, req: 230 }
   };
 
-  /* ── 스테이지 5종: 1~3 기본, 4 붉은 황무지 고속도로(5,500m), 5 최종 군사 대피소(7,500m) ── */
+  /* ── 스테이지 10종 (zr18 · 2026-12-28): 1~3 기본(초반 지형 다양화), 4 황무지 고속도로(5,500m), 5 군사 대피소 외곽 검문소(7,500m),
+     6 산업단지(8,800m), 7 댐 교량(10,000m), 8 정유 공장(11,200m), 9 군용 활주로(12,400m), 10 최후의 구조 헬기 기지(13,600m · final) ── */
   /* 2026-12-22 zr11: 4·5스테이지 점프대 rampRise를 90~104→74~86 / 96~110→78~90으로 살짝 낮춰 가장 느린 경차(부품 0단계)도 부스트+점프로 모든 계곡을 넘도록 조정 */
+  /* 2026-12-28 zr18: 지형 패턴 pat · 연료통 fuelFracs · 알파 bossFracs/alphaPacks를 각 스테이지 메타로 이동 */
   var STAGES = [
-    { n: 1, goalM: 1500, seed: 2911, clearBonus: 100, wave: { runner: 0.16, brute: 0.0, alpha: 0 }, speedMul: 1.0, gap: [190, 240], rampRise: [56, 70], hill: [70, 110], climb: [112, 134], hpMul: 1.0, hordeBonus: 0, heavy: 0, name: '황폐한 도시 외곽', short: '도시 외곽' },
-    { n: 2, goalM: 2500, seed: 2922, clearBonus: 200, wave: { runner: 0.24, brute: 0.09, alpha: 0 }, speedMul: 1.12, gap: [270, 330], rampRise: [70, 84], hill: [95, 140], climb: [158, 180], hpMul: 1.0, hordeBonus: 0, heavy: 0.08, name: '무너진 고속도로', short: '고속도로' },
-    { n: 3, goalM: 4000, seed: 2933, clearBonus: 350, wave: { runner: 0.30, brute: 0.15, alpha: 0 }, speedMul: 1.25, gap: [330, 410], rampRise: [84, 98], hill: [110, 165], climb: [205, 227], hpMul: 1.0, hordeBonus: 1, heavy: 0.22, name: '봉쇄된 교외 도로', short: '교외 도로' },
-    { n: 4, goalM: 5500, seed: 2944, clearBonus: 650, wave: { runner: 0.30, brute: 0.24, alpha: 0.012 }, speedMul: 1.36, gap: [365, 440], rampRise: [74, 86], hill: [125, 185], climb: [236, 262], hpMul: 1.14, hordeBonus: 2, heavy: 0.52, name: '붉은 황무지 고속도로', short: '황무지 고속도로' },
-    { n: 5, goalM: 7500, seed: 2955, clearBonus: 1000, wave: { runner: 0.30, brute: 0.28, alpha: 0.022 }, speedMul: 1.46, gap: [372, 442], rampRise: [78, 90], hill: [140, 205], climb: [272, 300], hpMul: 1.16, hordeBonus: 1, heavy: 0.72, name: '최종 군사 대피소 탈출 기지', short: '탈출 기지', final: true }
+    { n: 1, goalM: 1500, seed: 2911, clearBonus: 100, wave: { runner: 0.16, brute: 0.00, alpha: 0.000 }, speedMul: 1.00, gap: [190, 240], rampRise: [56, 70], hill: [70, 110], climb: [112, 134], hpMul: 1.00, hordeBonus: 0, heavy: 0.00, name: '황폐한 도시 외곽', short: '도시 외곽',
+      fuelFracs: [0.2,0.5,0.8], bossFracs: [0.62], alphaPacks: [],
+      pat: ['hill','horde','bumps','gapJ','horde','underpass','hill','horde','gapB','bumps','horde','gapJ','hill','horde'] },
+    { n: 2, goalM: 2500, seed: 2922, clearBonus: 200, wave: { runner: 0.24, brute: 0.09, alpha: 0.000 }, speedMul: 1.12, gap: [270, 330], rampRise: [70, 84], hill: [95, 140], climb: [158, 180], hpMul: 1.02, hordeBonus: 0, heavy: 0.08, name: '무너진 고속도로', short: '고속도로',
+      fuelFracs: [0.22,0.52,0.82], bossFracs: [0.55,0.85], alphaPacks: [],
+      pat: ['horde','climbD','gapB','overpass','hill','horde','underpass','bumps','horde','gapJ','climbD','overpass','hill','horde','gapB','underpass','horde'] },
+    { n: 3, goalM: 4000, seed: 2933, clearBonus: 350, wave: { runner: 0.30, brute: 0.15, alpha: 0.000 }, speedMul: 1.25, gap: [330, 410], rampRise: [84, 98], hill: [110, 165], climb: [205, 227], hpMul: 1.04, hordeBonus: 1, heavy: 0.22, name: '봉쇄된 교외 도로', short: '교외 도로',
+      fuelFracs: [0.22,0.52,0.82], bossFracs: [0.45,0.68,0.88], alphaPacks: [[0.58,0.584]],
+      pat: ['gapJ','hill','horde','climbD','overpass','horde','bumps','underpass','gapB','horde','climbD','hill','horde','overpass','gapJ','underpass','bumps','horde'] },
+    { n: 4, goalM: 5500, seed: 2944, clearBonus: 650, wave: { runner: 0.30, brute: 0.24, alpha: 0.010 }, speedMul: 1.36, gap: [365, 440], rampRise: [74, 86], hill: [125, 185], climb: [236, 262], hpMul: 1.12, hordeBonus: 2, heavy: 0.52, name: '붉은 황무지 고속도로', short: '황무지 고속도로',
+      fuelFracs: [0.22,0.52,0.82], bossFracs: [0.28,0.52,0.74,0.9], alphaPacks: [[0.62,0.624]],
+      pat: ['climbD','horde','gapB','overpass','hill','horde','underpass','gapJ','bumps','horde','climbD','overpass','gapB','horde','hill','underpass','horde','gapJ'] },
+    { n: 5, goalM: 7500, seed: 2955, clearBonus: 1000, wave: { runner: 0.30, brute: 0.28, alpha: 0.018 }, speedMul: 1.46, gap: [372, 442], rampRise: [78, 90], hill: [140, 205], climb: [272, 300], hpMul: 1.16, hordeBonus: 2, heavy: 0.72, name: '군사 대피소 외곽 검문소', short: '대피소 검문소',
+      fuelFracs: [0.22,0.52,0.82], bossFracs: [0.2,0.38,0.56,0.74,0.9], alphaPacks: [[0.47,0.474]],
+      pat: ['horde','climbD','gapB','overpass','underpass','hill','horde','gapJ','climbD','bumps','horde','overpass','gapB','underpass','climbD','horde','gapJ','hill'] },
+    { n: 6, goalM: 8800, seed: 2966, clearBonus: 1500, wave: { runner: 0.30, brute: 0.30, alpha: 0.006 }, speedMul: 1.52, gap: [378, 448], rampRise: [80, 92], hill: [150, 215], climb: [285, 312], hpMul: 1.20, hordeBonus: 2, heavy: 0.80, name: '폐허가 된 산업단지', short: '산업단지',
+      fuelFracs: [0.14,0.4,0.64,0.86], bossFracs: [0.16,0.32,0.48,0.64,0.8,0.93], alphaPacks: [[0.4,0.404],[0.72,0.724]],
+      pat: ['hill','gapB','horde','overpass','climbD','horde','underpass','bumps','gapJ','horde','overpass','hill','climbD','horde','gapB','underpass','horde'] },
+    { n: 7, goalM: 10000, seed: 2977, clearBonus: 2100, wave: { runner: 0.30, brute: 0.32, alpha: 0.010 }, speedMul: 1.58, gap: [384, 454], rampRise: [82, 94], hill: [160, 225], climb: [298, 324], hpMul: 1.24, hordeBonus: 2, heavy: 0.86, name: '무너진 댐 교량', short: '댐 교량',
+      fuelFracs: [0.14,0.4,0.64,0.86], bossFracs: [0.13,0.26,0.39,0.52,0.65,0.78,0.89,0.95], alphaPacks: [[0.35,0.354,0.358],[0.63,0.634,0.638]],
+      pat: ['bumps','horde','underpass','gapB','overpass','climbD','horde','gapJ','hill','horde','overpass','underpass','climbD','gapB','horde','gapJ','bumps','horde'] },
+    { n: 8, goalM: 11200, seed: 2988, clearBonus: 2900, wave: { runner: 0.30, brute: 0.32, alpha: 0.006 }, speedMul: 1.64, gap: [390, 460], rampRise: [84, 96], hill: [170, 235], climb: [310, 336], hpMul: 1.28, hordeBonus: 3, heavy: 0.92, name: '불타는 정유 공장 지대', short: '정유 공장',
+      fuelFracs: [0.14,0.4,0.64,0.86], bossFracs: [0.12,0.24,0.36,0.48,0.6,0.72,0.84,0.94], alphaPacks: [[0.3,0.304,0.308],[0.54,0.544,0.548],[0.78,0.784,0.788]],
+      pat: ['gapB','horde','overpass','climbD','underpass','hill','horde','gapJ','overpass','bumps','horde','climbD','gapB','underpass','horde','hill','gapJ','overpass','horde'] },
+    { n: 9, goalM: 12400, seed: 2999, clearBonus: 3900, wave: { runner: 0.32, brute: 0.34, alpha: 0.006 }, speedMul: 1.70, gap: [396, 466], rampRise: [86, 98], hill: [180, 245], climb: [322, 348], hpMul: 1.32, hordeBonus: 3, heavy: 0.96, name: '폐쇄된 군용 활주로', short: '군용 활주로',
+      fuelFracs: [0.14,0.4,0.64,0.86], bossFracs: [0.11,0.22,0.33,0.44,0.55,0.66,0.77,0.87,0.95], alphaPacks: [[0.275,0.279,0.283],[0.5,0.504,0.508],[0.715,0.719,0.723],[0.9,0.904,0.908]],
+      pat: ['climbD','overpass','horde','gapB','underpass','horde','hill','gapJ','climbD','bumps','horde','overpass','gapB','underpass','horde','gapJ','hill','horde'] },
+    { n: 10, goalM: 13600, seed: 3010, clearBonus: 5200, wave: { runner: 0.34, brute: 0.36, alpha: 0.006 }, speedMul: 1.76, gap: [402, 472], rampRise: [88, 100], hill: [190, 255], climb: [334, 360], hpMul: 1.36, hordeBonus: 3, heavy: 1.00, name: '최후의 구조 헬기 기지', short: '구조 기지', final: true,
+      fuelFracs: [0.14,0.4,0.64,0.86], bossFracs: [0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9,0.96], alphaPacks: [[0.25,0.254,0.258],[0.45,0.454,0.458],[0.65,0.654,0.658],[0.85,0.854,0.858]],
+      pat: ['horde','gapJ','climbD','overpass','gapB','horde','underpass','bumps','horde','gapJ','overpass','climbD','gapB','horde','underpass','hill','horde','gapJ','overpass','gapB','horde'] }
   ];
   function isFinalStage(n) { return !!(STAGES[n - 1] && STAGES[n - 1].final); }
 
@@ -1345,17 +1379,9 @@
     var r1 = function (a, b) { return a + rng() * (b - a); };
     var margin = goalX - 900;
     var bumpStage = stageIdx;
-    var pat = stageIdx === 1
-      ? ['hill', 'horde', 'underpass', 'hill', 'bumps', 'horde', 'climbD', 'overpass', 'horde', 'gapJ', 'hill', 'horde', 'gapB', 'horde']
-      : (stageIdx === 2
-        ? ['hill', 'horde', 'underpass', 'climbD', 'bumps', 'horde', 'overpass', 'gapB', 'hill', 'horde', 'gapJ', 'climbD', 'horde', 'underpass', 'overpass']
-        : (stageIdx === 3
-          ? ['hill', 'horde', 'underpass', 'climbD', 'overpass', 'gapB', 'bumps', 'horde', 'climbD', 'gapJ', 'hill', 'horde', 'overpass', 'underpass', 'bumps', 'horde', 'gapB']
-          : (stageIdx === 4
-            ? ['climbD', 'horde', 'underpass', 'gapB', 'overpass', 'hill', 'horde', 'climbD', 'gapJ', 'bumps', 'horde', 'overpass', 'underpass', 'gapB', 'climbD', 'horde', 'gapJ', 'hill']
-            : ['horde', 'climbD', 'gapB', 'overpass', 'underpass', 'hill', 'horde', 'gapJ', 'climbD', 'bumps', 'horde', 'overpass', 'gapB', 'underpass', 'climbD', 'horde', 'gapJ', 'hill'])));
+    var pat = meta.pat;
     var patI = 0, guard = 0;
-    while (x < margin && guard++ < 200) {
+    while (x < margin && guard++ < 400) {
       var tok = pat[patI % pat.length]; patI++;
       if (tok === 'hill') {
         var hl = 900 + rng() * 520;
@@ -1473,7 +1499,7 @@
     }
     for (var ex = 0; ex < extraSpawns.length; ex++) spawns.push(extraSpawns[ex]);
     /* 알파 보스 배치 */
-    var bossFracs = stageIdx === 1 ? [0.62] : (stageIdx === 2 ? [0.55, 0.85] : (stageIdx === 3 ? [0.45, 0.68, 0.88] : (stageIdx === 4 ? [0.24, 0.36, 0.47, 0.58, 0.69, 0.79, 0.88, 0.95] : [0.17, 0.33, 0.51, 0.69, 0.86])));
+    var bossFracs = meta.bossFracs || [];
     function placeAlpha(frac) {
       var bx = START_X + frac * meta.goalM * PPM;
       var bestP = null, bestD = 1e9;
@@ -1486,9 +1512,8 @@
       if (bestP) spawns.push({ x: clamp(bx, bestP.x0 + 140, bestP.x1 - 140), type: 'alpha', layer: 0 });
     }
     for (var bi = 0; bi < bossFracs.length; bi++) placeAlpha(bossFracs[bi]);
-    /* ── 거대 알파 좀비 떼: 스테이지 4·5는 알파가 2~3마리씩 무리로 몰려온다 ── */
-    var alphaPacks = stageIdx === 4 ? [[0.30, 0.304], [0.53, 0.534], [0.74, 0.744]]
-      : (stageIdx === 5 ? [[0.24, 0.244, 0.248], [0.42, 0.424, 0.428], [0.60, 0.604, 0.608], [0.78, 0.784, 0.788]] : []);
+    /* ── 거대 알파 좀비 떼: 스테이지별 meta.alphaPacks의 알파 무리 ── */
+    var alphaPacks = meta.alphaPacks || [];
     for (var api = 0; api < alphaPacks.length; api++) {
       for (var apj = 0; apj < alphaPacks[api].length; apj++) placeAlpha(alphaPacks[api][apj]);
     }
@@ -1550,7 +1575,7 @@
       }
     }
     /* 연료통(빨간 제리캔): 스테이지당 2~3개만 드문드문 — 최대 연료의 22% 회복 */
-    var fuelFracs = stageIdx === 1 ? [0.28, 0.68] : (stageIdx === 2 ? [0.30, 0.72] : [0.22, 0.52, 0.82]);
+    var fuelFracs = meta.fuelFracs;
     for (var fi = 0; fi < fuelFracs.length; fi++) {
       var fx = START_X + fuelFracs[fi] * meta.goalM * PPM;
       var bestFp = null, bestFd = 1e9;
@@ -1760,7 +1785,7 @@
             '<div class="zr-ending" id="zr-ending" role="dialog" aria-modal="true" aria-label="좀비 아포칼립스 생존 탈출 엔딩">' +
               '<div class="zr-confetti" id="zr-confetti" aria-hidden="true"></div>' +
               '<div class="zr-ending-card">' +
-                '<div class="zr-end-top">🏆 FINAL STAGE 5 CLEAR · 탈출 성공</div>' +
+                '<div class="zr-end-top">🏆 FINAL STAGE ' + STAGES.length + ' CLEAR · 탈출 성공</div>' +
                 '<div class="zr-end-heli" aria-hidden="true">🚁</div>' +
                 '<h2>🚁 좀비 아포칼립스 생존 탈출 성공!!</h2>' +
                 '<p class="zr-end-msg">마지막 군사 대피소에서 <b>구조 헬기</b>에 올라탔습니다. 폐허가 된 세상을 등지고 새로운 삶을 향해 날아오릅니다!</p>' +
@@ -2439,7 +2464,7 @@
     recordBest(distM);
     saveGame();
 
-    /* ── 최종 스테이지 5 클리어: 🚁 구조 헬기 탈출 엔딩 ── */
+    /* ── 최종 스테이지 클리어: 🚁 구조 헬기 탈출 엔딩 ── */
     if (finalClear) {
       S.lastRun = { day: S.run.day || save.day, distM: distM, kills: S.run.kills, total: total, coins: earnCoins, bonus: distBonus + clearBonus, clear: true, reason: reason, stage: meta.n, record: isRecord, final: true };
       els.result.classList.remove('show');
@@ -2556,7 +2581,7 @@
     SND.play('start');
     showBanner('🔄 새로운 도전 시작! 스테이지 1부터 다시 질주!', 'good', 2600);
   }
-  /* 🔧 정비소에서 자유 주행: 엔딩을 닫고 정비소로 (스테이지 5 클리어·해금 유지) */
+  /* 🔧 정비소에서 자유 주행: 엔딩을 닫고 정비소로 (최종 스테이지 클리어·해금 유지) */
   function endingToGarage() {
     hideEnding();
     gotoGarage(false);
@@ -4189,7 +4214,7 @@
   function updateCamera(dt) {
     var c = S.car; if (!c) return;
     var look = clamp(c.vx * 0.16, -90, 270);
-    /* 최종 스테이지 5: 대피소 게이트·구조 헬기가 다가오는 게 보이도록 마지막 50m 구간에서 카메라를 앞으로 미리 돌린다 */
+    /* 최종 스테이지: 대피소 게이트·구조 헬기가 다가오는 게 보이도록 마지막 50m 구간에서 카메라를 앞으로 미리 돌린다 */
     if (ST && ST.meta && ST.meta.final && (S.mode === 'running' || S.mode === 'ended') && c.x > ST.goalX - 1500) {
       var aheadB = clamp((c.x - (ST.goalX - 1500)) / 1500, 0, 1);
       look = Math.max(look, lerp(-90, 330, aheadB * aheadB * (3 - 2 * aheadB)));
@@ -4853,7 +4878,7 @@
     }
   }
 
-  /* ── 최종 스테이지 5 도착 지점: 대형 군사 대피소 게이트 + 대기 중인 구조 헬기 ── */
+  /* ── 최종 스테이지 도착 지점: 대형 군사 대피소 게이트 + 대기 중인 구조 헬기 ── */
   function drawFinalBase(ctx, t) {
     if (!ST) return;
     var gx = ST.goalX;
@@ -4917,7 +4942,7 @@
     ctx.fillStyle = '#d8ffe8'; ctx.font = '900 17px ' + FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('군사 대피소 · FINAL EVAC BASE', tx, ty - th - 72);
     ctx.fillStyle = '#ffe27a'; ctx.font = '900 11px ' + FONT;
-    ctx.fillText('STAGE 5 · ' + fmtNum(ST.goalM) + 'm · 🚁 구조 헬기 탈출', tx, ty - th - 52);
+    ctx.fillText('STAGE ' + STAGES.length + ' · ' + fmtNum(ST.goalM) + 'm · 🚁 구조 헬기 탈출', tx, ty - th - 52);
     /* 녹색 십자 엠블럼 (게이트 상단 빔) */
     ctx.fillStyle = '#0f6b48'; ctx.beginPath(); ctx.arc(tx - 8, ty - th - 8, 15, 0, TAU); ctx.fill();
     ctx.strokeStyle = '#d8ffe8'; ctx.lineWidth = 2.4; ctx.stroke();
