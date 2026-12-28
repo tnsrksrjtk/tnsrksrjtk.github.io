@@ -543,6 +543,7 @@
     function unlockAudio() {
       unlocked = true;
       ensure();
+      try { if (ctx && ctx.state === 'suspended') { var pr = ctx.resume(); if (pr && pr.catch) pr.catch(function () {}); } } catch (e) {}
       if (want) startTimer();
     }
     function update(active, eTarget) {
@@ -601,19 +602,24 @@
       '.hs-banner.warn{color:#ffd0d8;text-shadow:0 0 18px rgba(255,77,109,.95),0 4px 0 rgba(60,0,20,.55)}',
       '.hs-banner.pick{color:#e3fff5;font-size:clamp(16px,3vw,24px)}',
       '.hs-minimap{position:absolute;right:8px;top:8px;width:clamp(76px,13%,124px);aspect-ratio:1/1;border-radius:12px;background:rgba(6,14,44,.62);border:2px solid rgba(150,210,255,.6);box-shadow:0 4px 10px rgba(0,0,0,.35);pointer-events:none;z-index:3}',
-      /* ⚡ 부스트 게이지 — 화면 아래 → 상단 HUD 바의 필 안으로 */
-      '.hs-boostwrap{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;align-self:stretch;padding:4px 10px;pointer-events:none;background:linear-gradient(180deg,#fff 0%,#edf2ff 100%);border:2px solid #10174d;border-radius:10px;box-shadow:0 2px 0 #10174d}',
-      '.hs-boostlbl{font-family:var(--mono);font-weight:900;font-size:12px;line-height:1.2;color:#5f6ba0;white-space:nowrap;letter-spacing:.01em}',
-      '.hs-boostbar{flex:1 1 auto;width:clamp(84px,16vw,150px);min-width:40px;max-width:150px;height:10px;border-radius:999px;background:rgba(16,23,77,.18);box-shadow:inset 0 1px 2px rgba(16,23,77,.22);overflow:hidden}',
-      '.hs-boostfill{height:100%;width:30%;border-radius:999px;background:linear-gradient(90deg,#0ea5e9,#22c55e 52%,#f59e0b)}',
-      '.game-shell > .hud.game-hudbar .hs-boostwrap,body.in-game .game-shell > .hud.game-hudbar .hs-boostwrap{flex:0 1 auto;max-width:260px}',
-      '.game-shell > .hud.game-hudbar .hs-boostwrap.hs-boost-off,body.in-game .game-shell > .hud.game-hudbar .hs-boostwrap.hs-boost-off{display:none !important}',
-      '#game-view:fullscreen .hs-boostwrap,body.game-zoomed .hs-boostwrap{padding:2px 8px;gap:5px}',
-      '#game-view:fullscreen .hs-boostlbl,body.game-zoomed .hs-boostlbl{font-size:10.5px}',
-      '#game-view:fullscreen .hs-boostbar,body.game-zoomed .hs-boostbar{height:10px}',
-      'body.fs-on #game-view .game-shell > .hud.game-hudbar .hs-boostwrap{padding:1px 8px !important;border-width:1.5px !important;border-radius:7px !important;box-shadow:0 1px 0 #10174d !important;align-self:stretch}',
-      'body.fs-on #game-view .game-shell > .hud.game-hudbar .hs-boostwrap .hs-boostlbl{font-size:10.5px !important;line-height:1.15 !important}',
-      '@media (max-width:680px){body.fs-on #game-view .game-shell > .hud.game-hudbar .hs-boostwrap .hs-boostlbl{font-size:9.5px !important}}',
+      /* 🎯⚡ 하늘 HUD (hs5) — 무기 쿨다운·부스트 게이지를 캔버스 안 하늘 상단(왼쪽) 반투명 바에 표시. 미니맵(오른쪽 위)과 겹치지 않게 그 왼쪽까지만 사용 */
+      '.hs-skyhud{position:absolute;left:8px;top:8px;z-index:4;display:flex;align-items:stretch;gap:6px;max-width:calc(100% - 8px - clamp(76px,13%,124px) - 22px);pointer-events:none;font-family:var(--mono);--hs-sk-fs:12.5px;--hs-sk-bar-h:10px;--hs-sk-bar-max:170px;--hs-sk-bar-min:46px}',
+      '.hs-skyitem{display:flex;align-items:center;gap:5px;min-width:0;flex:0 1 auto;padding:4px 10px;border-radius:999px;background:linear-gradient(180deg,rgba(16,34,96,.80) 0%,rgba(8,20,62,.74) 100%);border:1.5px solid rgba(170,220,255,.80);box-shadow:0 2px 8px rgba(4,10,40,.42),inset 0 1px 0 rgba(255,255,255,.22);color:#fff}',
+      '.hs-skylbl{flex:none;font-weight:900;font-size:var(--hs-sk-fs);line-height:1.15;letter-spacing:.01em;color:#ffe27a;white-space:nowrap;text-shadow:0 1px 2px rgba(0,10,30,.85)}',
+      '.hs-skyval{flex:none;font-weight:900;font-size:var(--hs-sk-fs);line-height:1.15;color:#fff;white-space:nowrap;text-shadow:0 1px 2px rgba(0,10,30,.85);font-variant-numeric:tabular-nums}',
+      '.hs-skybar{flex:1 1 auto;min-width:var(--hs-sk-bar-min);max-width:var(--hs-sk-bar-max);width:clamp(46px,9vw,170px);height:var(--hs-sk-bar-h);border-radius:999px;background:rgba(255,255,255,.24);box-shadow:inset 0 1px 2px rgba(0,10,40,.5);overflow:hidden}',
+      '.hs-skyfill{display:block;height:100%;width:100%;border-radius:999px}',
+      '.hs-skyweapon .hs-skyfill{background:linear-gradient(90deg,#7dff9a,#22e3ff)}',
+      '.hs-skyboost .hs-skyfill{width:30%;background:linear-gradient(90deg,#38bdf8,#22c55e 52%,#fbbf24)}',
+      '.hs-stage-wrap.hs-overlay-mode .hs-skyhud,.hs-stage-wrap.hs-sky-off .hs-skyhud{display:none}',
+      '.hs-stage-wrap.hs-cw-xs .hs-skyhud{left:6px;top:6px;width:calc(100% - 6px - 76px - 16px);max-width:calc(100% - 6px - 76px - 16px);flex-direction:column;align-items:stretch;gap:3px;--hs-sk-fs:10.5px;--hs-sk-bar-h:8px;--hs-sk-bar-min:40px}',
+      '.hs-stage-wrap.hs-cw-xs .hs-skyitem{padding:3px 9px;gap:4px}',
+      '.hs-stage-wrap.hs-cw-xs .hs-skybar{width:auto}',
+      '.hs-stage-wrap.hs-cw-sm .hs-skyhud{--hs-sk-fs:10.5px;--hs-sk-bar-h:8px;--hs-sk-bar-max:110px}',
+      '.hs-stage-wrap.hs-cw-sm .hs-skyitem{padding:3px 8px;gap:4px}',
+      '.hs-stage-wrap.hs-cw-md .hs-skyhud{--hs-sk-fs:12.5px;--hs-sk-bar-h:10px;--hs-sk-bar-max:170px}',
+      /* 좁은 화면(≤680px)에서 HUD 필이 두 줄로 접힐 때 코인 필 혼자 길게 늘어나지 않게 가운데 컴팩트하게 */
+      '@media (max-width:680px){.game-shell > .hud.game-hudbar .pill.hs-coinpill,body.in-game .game-shell > .hud.game-hudbar .pill.hs-coinpill{flex:0 1 auto}}',
       '.hs-stage-wrap.hs-overlay-mode .hs-minimap{display:none}',
       '.hs-stage-wrap.hs-overlay-mode ~ .hs-controls{display:none}',
       '.hs-stage-wrap.hs-overlay-mode .hs-banner{display:none}',
@@ -743,8 +749,7 @@
       '.hs-stat .val{display:block;font-size:clamp(14px,2vw,19px);font-weight:900;color:#fff;line-height:1.25}',
       '.hs-btnrow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:4px}',
       '.hs-hp{letter-spacing:0}',
-      '.hs-cdbar{display:block;width:100%;height:4px;margin-top:3px;border-radius:999px;background:rgba(255,255,255,.2);overflow:hidden}',
-      '.hs-cdfill{display:block;height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#7dff9a,#22e3ff)}',
+      '.hs-canvas:focus{outline:none}',
       '.hs-table{width:100%;max-width:640px;border-collapse:collapse;font-size:clamp(11px,1.5vw,14px);margin:3px auto 0}',
       '.hs-table th{font-size:clamp(9.5px,1.2vw,11px);color:#ffe27a;font-family:var(--mono);font-weight:900;padding:4px 6px;border-bottom:2px solid rgba(255,226,122,.4);text-align:center}',
       '.hs-table td{padding:4px 6px;border-bottom:1px solid rgba(160,200,255,.2);text-align:center;font-weight:800}',
@@ -891,9 +896,6 @@
       '  .hs-stage-wrap{aspect-ratio:4/3}',
       '  .hs-controls{gap:6px}',
       '  .hs-ctl{gap:6px}',
-      '  .hs-boostwrap{padding:3px 8px;gap:5px}',
-      '  .hs-boostlbl{font-size:10.5px}',
-      '  .hs-boostbar{height:9px;min-width:36px}',
       '  .hs-cbtn{min-height:50px;padding:8px 11px;font-size:13.5px}',
       '  .hs-cbtn-steer{width:72px;height:52px;font-size:21px}',
       '  .hs-upgbox{grid-template-columns:minmax(0,1fr)}',
@@ -2326,14 +2328,16 @@
             '<div class="pill" id="hs-cuppill" hidden><span class="lbl">컵</span><span class="val" id="hs-cupround">1/3</span></div>' +
             '<div class="pill"><span class="lbl">속도 km/h</span><span class="val" id="hs-speed">0</span></div>' +
             '<div class="pill"><span class="lbl">체력</span><span class="val hs-hp" id="hs-hp">♥♥♥</span></div>' +
-            '<div class="pill"><span class="lbl">무기</span><span class="val" id="hs-ammo">🎯</span><span class="hs-cdbar"><span class="hs-cdfill" id="hs-cdfill"></span></span></div>' +
-            '<div class="hs-boostwrap" id="hs-boostwrap"><span class="hs-boostlbl">⚡ 부스트</span><div class="hs-boostbar"><div class="hs-boostfill" id="hs-boostfill"></div></div></div>' +
             '<div class="pill hs-coinpill" id="hs-coinpill"><span class="lbl">🪙 코인</span><span class="val" id="hs-hudcoin">0</span><span class="hs-coinpop" id="hs-coinpop" aria-hidden="true"></span></div>' +
           '</div>' +
         '</div>' +
         '<div class="hs-root">' +
           '<div class="hs-stage-wrap" id="hs-wrap">' +
             '<canvas class="hs-canvas" id="hs-canvas" role="img" aria-label="하이드로 스트라이크 게임 화면"></canvas>' +
+            '<div class="hs-skyhud" id="hs-skyhud" aria-label="무기 · 부스트 게이지">' +
+              '<div class="hs-skyitem hs-skyweapon" id="hs-skyweapon"><span class="hs-skylbl">무기</span><span class="hs-skyval" id="hs-ammo">🎯</span><span class="hs-skybar"><span class="hs-skyfill" id="hs-cdfill"></span></span></div>' +
+              '<div class="hs-skyitem hs-skyboost" id="hs-boostwrap"><span class="hs-skylbl">⚡ 부스트</span><span class="hs-skybar"><span class="hs-skyfill" id="hs-boostfill"></span></span></div>' +
+            '</div>' +
             '<div class="hs-banner" id="hs-banner" aria-live="polite"></div>' +
             '<canvas class="hs-minimap" id="hs-minimap" width="208" height="208" aria-hidden="true"></canvas>' +
             '<div class="hs-overlay" id="hs-menu" role="dialog" aria-label="하이드로 스트라이크 메뉴"></div>' +
@@ -2381,9 +2385,18 @@
     /* 메뉴·결과 오버레이에서는 부스트 게이지를 HUD 바에서 숨긴다 */
     function setOverlayMode(on) {
       wrap.classList.toggle('hs-overlay-mode', !!on);
-      var bw = $('hs-boostwrap');
-      if (bw) bw.classList.toggle('hs-boost-off', !!on);
+      wrap.classList.toggle('hs-sky-off', !!on);
     }
+
+    /* ── 🎮 포커스 고정 (hs5): iframe(itch.io·Newgrounds) 안에서도 클릭·키 입력 직후 캔버스가 키보드 포커스를 받는다 ── */
+    function focusGame() {
+      try { window.focus(); } catch (e1) {}
+      try {
+        if (canvas.tabIndex !== 0) canvas.tabIndex = 0;
+        if (document.activeElement !== canvas) canvas.focus({ preventScroll: true });
+      } catch (e2) { try { canvas.focus(); } catch (e3) {} }
+    }
+    try { canvas.tabIndex = 0; } catch (e0) {}
 
     /* ── 렌더러 · 씬 ───────────────────────────── */
     var renderer = K.makeRenderer(canvas, { maxDpr: 1.6 });
@@ -4061,6 +4074,7 @@
       banner('3', 'count', 0.95);
       SND.play('tick');
       HSAudio.unlock();
+      focusGame();
       renderMenu();
       updateCupPill();
       fitStage();
@@ -4149,6 +4163,7 @@
     };
     var ac = new AbortController();
     function onKeyDown(e) {
+      if (document.activeElement !== canvas) focusGame();
       if (e.code === 'Space' || e.code === 'KeyF') {
         if (G.status === 'racing') {
           e.preventDefault();
@@ -4184,9 +4199,12 @@
     window.addEventListener('keyup', onKeyUp, { signal: ac.signal });
     window.addEventListener('blur', clearKeys, { signal: ac.signal });
 
-    var onFirstGesture = function () { HSAudio.unlock(); };
+    var onFirstGesture = function () { HSAudio.unlock(); focusGame(); };
     window.addEventListener('pointerdown', onFirstGesture, { signal: ac.signal });
+    window.addEventListener('mousedown', onFirstGesture, { signal: ac.signal });
     window.addEventListener('touchstart', onFirstGesture, { signal: ac.signal, passive: true });
+    window.addEventListener('click', onFirstGesture, { signal: ac.signal });
+    root.addEventListener('pointerdown', focusGame, { signal: ac.signal });
 
     /* 모바일 버튼 */
     root.querySelectorAll('[data-k]').forEach(function (btn) {
@@ -4231,6 +4249,10 @@
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
+      /* 하늘 HUD 반응형 3단계 (캔버스 실제 폭 기준): xs<360 → 세로 2줄, sm<560 → 한 줄 컴팩트, md≥560 → 한 줄 기본 */
+      wrap.classList.toggle('hs-cw-xs', w < 360);
+      wrap.classList.toggle('hs-cw-sm', w >= 360 && w < 560);
+      wrap.classList.toggle('hs-cw-md', w >= 560);
       G.autoThrottle = !!(window.matchMedia && window.matchMedia('(max-width: 860px)').matches);
       fitStage();
     }
@@ -4262,7 +4284,7 @@
       var availW = Math.max(240, rootW - 190); /* 사이드 패널 178 + 간격 12 */
       var w = Math.min(availH * (960 / 600), availW);
       if (!(w > 0)) return;
-      w = Math.floor(clamp(w, 280, 1400));
+      w = Math.floor(clamp(w, 280, 2400));
       wrap.style.maxWidth = w + 'px';
       fitOverlayZoom(true);
     }
@@ -4315,6 +4337,7 @@
     var ro = new ResizeObserver(resize);
     ro.observe(wrap);
     resize();
+    focusGame();
     window.addEventListener('resize', resize, { signal: ac.signal });
     document.addEventListener('fullscreenchange', fitStage, { signal: ac.signal });
     try {
