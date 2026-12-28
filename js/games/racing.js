@@ -1,4 +1,5 @@
 /* 동구 아케이드 — 게임 6: 동구 스피드 (Three.js 입체 자동차 경주) */
+/* 2026-12-28 rc7: 가드레일 충돌은 모든 난이도 공통 무피해(하트·시간·보호 횟수 차감 0, 게임오버 없음) */
 (function () {
   'use strict';
 
@@ -20,12 +21,13 @@
   /* ── 2026-12-27 rc5: 난이도 프리셋 (기본 = 초급) ──
      centMul: 원심력 배율 · spdMul: 기본 속도 배율 · timeAdd: 시작 시간 보너스(초) · fuelMul: 연료 소모 배율
      trafficMul: 트래픽 수 배율 · trafficSpd: 트래픽 속도 배율
-     grazeV: 이보다 약하게 벽을 스치면 하트를 잃지 않는 '스침'(m/s) · wallPad: 스테이지당 하트 없이 버텨 주는 가드레일 충돌 횟수
-     grace: 충돌 직후 추가 벽 피해를 막아주는 보호 시간(초) · crashMul: 충돌 시간 감점 배율 */
+     grazeV: 이보다 약하게 벽을 스치면 '스침'으로 보고 가벼운 배너만 띄우는 기준(m/s)
+     grace: 가드레일 강접촉 피드백(가벼운 감속·배너) 간격(초) · crashMul: 트래픽 충돌 시간 감점 배율
+     rc7(2026-12-28): 모든 난이도 공통 가드레일 무피해 — 벽 접촉으로 하트·시간·보호 횟수가 줄거나 게임오버되지 않는다. */
   var RC_DIFFS = {
-    easy:   { key: 'easy',   name: '초급', icon: '🌱', desc: '아주 쉬움 · 벽 보호 2회', centMul: 0.60, spdMul: 0.95, timeAdd: 9, trafficMul: 0.68, trafficSpd: 0.86, fuelMul: 0.80, grazeV: 7.5, wallPad: 2, grace: 1.8, crashMul: 0.70 },
-    normal: { key: 'normal', name: '중급', icon: '⚔️', desc: '보통 · 벽 보호 1회',    centMul: 0.82, spdMul: 1.00, timeAdd: 5, trafficMul: 0.88, trafficSpd: 0.94, fuelMul: 0.93, grazeV: 5.5, wallPad: 1, grace: 1.5, crashMul: 0.85 },
-    hard:   { key: 'hard',   name: '고급', icon: '🔥', desc: '빠름 · 벽 보호 없음',   centMul: 0.95, spdMul: 1.05, timeAdd: 2, trafficMul: 1.00, trafficSpd: 1.00, fuelMul: 1.00, grazeV: 4.5, wallPad: 0, grace: 1.4, crashMul: 0.90 }
+    easy:   { key: 'easy',   name: '초급', icon: '🌱', desc: '아주 쉬움 · 가드레일 무피해', centMul: 0.60, spdMul: 0.95, timeAdd: 9, trafficMul: 0.68, trafficSpd: 0.86, fuelMul: 0.80, grazeV: 7.5, grace: 1.8, crashMul: 0.70 },
+    normal: { key: 'normal', name: '중급', icon: '⚔️', desc: '보통 · 가드레일 무피해',    centMul: 0.82, spdMul: 1.00, timeAdd: 5, trafficMul: 0.88, trafficSpd: 0.94, fuelMul: 0.93, grazeV: 5.5, grace: 1.5, crashMul: 0.85 },
+    hard:   { key: 'hard',   name: '고급', icon: '🔥', desc: '빠름 · 가드레일 무피해',   centMul: 0.95, spdMul: 1.05, timeAdd: 2, trafficMul: 1.00, trafficSpd: 1.00, fuelMul: 1.00, grazeV: 4.5, grace: 1.4, crashMul: 0.90 }
   };
 
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
@@ -800,7 +802,7 @@
     emoji: '🏎️',
     theme: 'racing',
     tags: ['레이싱', '스테이지'],
-    desc: '5차선 5종 트랙(해안 오벌·S커브 협곡·트윈 헤어핀·시케인 스프린트·그랜드 루프)을 스테이지마다 달리는 입체 레이싱! 초급·중급·고급 난이도와 드리프트 미니 터보로 트래픽을 뚫고 체크포인트를 통과하세요.',
+    desc: '5차선 5종 트랙(해안 오벌·S커브 협곡·트윈 헤어핀·시케인 스프린트·그랜드 루프)을 스테이지마다 달리는 입체 레이싱! 초급·중급·고급 난이도와 드리프트 미니 터보로 트래픽을 뚫고 체크포인트를 통과하세요. 가드레일 충돌은 무피해!',
     bestKey: BEST_KEY,
     formatBest: function (v) { return Arcade.fmtNumber(v) + '점'; },
     controls: '←→ 조향(코너 안쪽으로 꺾으면 드리프트→미니 터보) · ↑/Space 부스트 · ↓ 브레이크 (모바일: 버튼 또는 드래그)',
@@ -1941,7 +1943,6 @@
       scene.add(car);
 
       function newState() {
-        var D0 = RC_DIFFS[diffKey] || RC_DIFFS.easy;
         return {
           status: 'playing', time: 0,
           score: 0, best: storedBest, bonus: 0,
@@ -1953,7 +1954,7 @@
           driftT: 0, driftVis: 0, driftSide: 1, driftOk: true, driftCount: 0, driftCool: 0,
           turboT: 0, smokeT: 0, wallSparkT: 0,
           kNow: 0, hNow: 0, drifting: false,
-          diff: diffKey, wallPad: D0.wallPad, wallGrace: 0, grazeMsgT: 0, wallCount: 0, crashCount: 0
+          diff: diffKey, wallGrace: 0, grazeMsgT: 0, wallCount: 0, crashCount: 0
         };
       }
 
@@ -2046,7 +2047,7 @@
         state.status = 'playing';
         state.clearT = 0;
         state.crashCd = 0;
-        state.wallPad = D.wallPad; state.wallGrace = 0; state.grazeMsgT = 0;
+        state.wallGrace = 0; state.grazeMsgT = 0;
         state.driftT = 0; state.driftVis = 0; state.driftCount = 0; state.driftOk = true; state.driftCool = 0;
         state.turboT = 0; state.drifting = false; state.driftSide = 1;
         state.gateSpawned = false; state.gatePassed = false; state.gateS = 0;
@@ -2116,43 +2117,29 @@
         if (state.hearts <= 0) gameOver('충돌이 너무 많았습니다');
       }
 
-      /* 가드레일 접촉. rc5: 약하게 스치면(grazeV 이하) 하트 손실 없이 스파크·약감속만,
-         세게 박았을 때만 보호 횟수(wallPad) → 없으면 하트 −1. 충돌 후 grace 동안은 추가 피해 면제. */
+      /* 가드레일 접촉. rc7(2026-12-28): 모든 난이도 공통 무피해 —
+         하트·시간·보호 횟수 차감 없음, 게임오버 없음. 벽은 update에서 트랙 안쪽으로 부드럽게 밀어내고(클램프),
+         여기서는 가벼운 감속과 짧은 스파크·효과음·배너 피드백만 준다. */
       function wallHit(side, pushV) {
         var st = state, D = RC_DIFFS[st.diff] || RC_DIFFS.easy;
         var heavy = pushV > D.grazeV;
         if (!heavy) {
-          // 스침: 하트·보호 횟수 손실 없이 스파크·약감속만 (배너는 1.2초에 한 번)
+          // 스침: 감속·스파크(update) 외 피해 없음. 배너는 1.2초에 한 번
           if (st.grazeMsgT <= 0) {
             st.grazeMsgT = 1.2;
             banner('💨 가드레일 스침!', 'warn', 0.6);
           }
           return;
         }
-        if (st.crashCd > 0 || st.wallGrace > 0) return;
+        if (st.wallGrace > 0) return;
         var baseNow = (40 + st.stage * 3.2) * RC_SPD * D.spdMul;
-        if (st.wallPad > 0) {
-          // 보호 횟수 소진: 하트는 지키고 속도만 조금 잃는다
-          st.wallPad--;
-          st.crashCd = 0.7;
-          st.wallGrace = D.grace;
-          st.speed = Math.max(baseNow * 0.72, st.speed * 0.86);
-          st.driftT = 0; st.driftCool = 0.35;
-          st.wallCount++;
-          SND.play('crash');
-          banner('🛡 가드레일 보호! (버팀 ' + st.wallPad + '회 남음)', 'warn', 1.0);
-          return;
-        }
-        SND.play('crash');
-        st.crashCd = 1.0;
-        st.hearts--;
-        st.timeLeft = Math.max(0.2, st.timeLeft - 1.0);   // rc4 −1.5초 → −1.0초
-        st.speed = Math.max(baseNow * 0.68, st.speed * 0.78);   // rc4 ×0.62 → ×0.78
-        st.driftT = 0; st.driftCool = 0.5;
+        // 세게 박아도 피해 없음: 가벼운 감속 + 짧은 진동 효과음·배너만 (하트·시간 그대로)
         st.wallGrace = D.grace;
+        st.speed = Math.max(baseNow * 0.72, st.speed * 0.86);
+        st.driftT = 0; st.driftCool = 0.35;
         st.wallCount++;
-        banner('⚠️ 가드레일 충돌! −1초', 'warn', 0.9);
-        if (st.hearts <= 0) gameOver('가드레일 충돌이 너무 많았습니다');
+        SND.play('shield');
+        banner('🛡 가드레일 무피해!', 'warn', 0.8);
       }
 
       /* ── 입력 ─────────────────────────────────── */
@@ -2317,7 +2304,7 @@
         if (st.carX > lim) { st.carX = lim; if (vx > 0.6) { atWall = 1; pushV = vx; } }
         else if (st.carX < -lim) { st.carX = -lim; if (vx < -0.6) { atWall = -1; pushV = -vx; } }
         if (atWall) {
-          // rc5: 벽에 쓸릴 때 감속·하트 피해 완화 (rc4 −22/초·바닥 0.5 → −11/초·바닥 0.66)
+          // rc7: 가드레일 무피해 — 벽에 쓸릴 때는 가벼운 감속(rc5 −11/초·바닥 0.66 유지)과 스파크만, 피해 없음
           st.speed = Math.max(base * 0.66, st.speed - 11 * dt);
           st.wallSparkT -= dt;
           if (st.wallSparkT <= 0) {
@@ -2654,8 +2641,8 @@
             signs: track ? (track.signCount || 0) : 0,
             traffic: traffic.length, pickups: pickups.length,
             frames: frameCount, fps: +fpsAcc.toFixed(1),
-            /* 2026-12-27 rc5 추가 진단값 */
-            diff: state.diff, wallPad: state.wallPad, wallGrace: +(state.wallGrace || 0).toFixed(2),
+            /* 2026-12-27 rc5 추가 진단값 · rc7: 가드레일 무피해(보호 횟수 없음 → wallPad 항상 0) */
+            diff: state.diff, wallPad: 0, guardrailNoDmg: true, wallGrace: +(state.wallGrace || 0).toFixed(2),
             wallCount: state.wallCount, crashCount: state.crashCount,
             lanes: LANES, roadW: ROAD_W,
             baseSpd: +((40 + state.stage * 3.2) * RC_SPD * ((RC_DIFFS[state.diff] || RC_DIFFS.easy).spdMul)).toFixed(2),
