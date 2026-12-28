@@ -426,7 +426,7 @@
     t: 0, time: 0, score: 0, kills: 0, powRescued: 0, cratesBroken: 0,
     camX: 0, camY: 0, stageLen: 4000, groundY: 600, stage: null, pal: null, stageName: '',
     slopes: [], slashes: [], slashSeq: 0,
-    blockPlat: 0, blockCover: 0, blockLog: [],
+    blockPlat: 0, blockCover: 0, blockLog: [], terrainG: 0, terrainC: 0, terrainLog: [],
     player: null, enemies: [], ebullets: [], bullets: [], grenades: [], explosions: [], pickups: [], crates: [],
     platforms: [], solids: [], particles: [], texts: [], freed: [], waves: [], waveIdx: 0, pendingSpawns: [], zones: [],
     boss: null, bossActive: false, bossDefeated: false, bossWarn: 0, arenaLock: false, arenaTrigger: 0,
@@ -510,6 +510,11 @@
     var etype = o.type || 'orb';
     /* sr7: 적 직사 탄(보병·드론·지프·터렛·전차 버스트·헬기·바주카·보스 보통탄·로켓·미사일)을 일괄 18% 감속. (방패병은 sr6부터 총알 없이 근접 공격만 한다) / 포탄(shell)·폭탄(bomb)·지뢰(mine)는 포물선·고정 이동이라 그대로 */
     var sm = (etype === 'shell' || etype === 'bomb' || etype === 'mine') ? 1 : EB_SPD_MUL;
+    /* sr11: 총구가 지면에 묻혀 발사 즉시 자기 발밑 지형에 박히지 않도록 최소 발사 높이 보장 (지뢰·낙하 폭탄 제외) */
+    if (etype !== 'mine' && etype !== 'bomb') {
+      var sgy = groundYAt(x);
+      if (y > sgy - 10) y = sgy - 10;
+    }
     G.ebullets.push({
       x: x, y: y, vx: vx * sm, vy: vy * sm, r: o.r || 7, dmg: o.dmg || 9, type: etype, life: o.life || 4.5,
       grav: o.grav || 0, homing: o.homing || 0, spd: (o.spd || 0) * sm, explode: o.explode || 0, col: o.col || '#ff7a3d',
@@ -662,7 +667,7 @@
     G.freed.length = 0; G.pendingSpawns.length = 0;
     G.boss = null; G.bossActive = false; G.bossDefeated = false; G.bossWarn = 0; G.arenaLock = false;
     G.enemySeq = 0; G.crateSeq = 0; G.pickSeq = 0;
-    G.blockPlat = 0; G.blockCover = 0; G.blockLog.length = 0;
+    G.blockPlat = 0; G.blockCover = 0; G.blockLog.length = 0; G.terrainG = 0; G.terrainC = 0; G.terrainLog.length = 0;
     G.time = 0; G.kills = 0; G.powRescued = 0; G.cratesBroken = 0;
     if (!keepScore) G.score = 0;
     G.camX = 0; G.shake = 0; G.hurtFlash = 0; G.flashA = 0.6; G.zoneCur = '';
@@ -1822,6 +1827,32 @@
   }
   function blockSfx(mat) { sfx(mat === 'metal' || mat === 'concrete' ? 'shield' : mat === 'sand' ? 'rock' : 'brick'); }
 
+  /* sr11: 적 탄 지형 착탄 — 땅·경사면·동굴 천장에 닿으면 짧은 불꽃·먼지 스파크와 함께 그 자리에서 소멸
+     surf: 'ground'(지면·경사·언덕) | 'ceil'(지하 벙커 천장) */
+  function terrainHitFx(x, y, surf, o) {
+    var vx = o.vx || 0, vy = o.vy || 0;
+    var sgn = vx >= 0 ? 1 : -1;
+    /* 표면에 튕겨 나가는 방향: 지면은 위로, 천장은 아래로 */
+    var base = surf === 'ceil' ? Math.atan2(Math.abs(vy), vx) : Math.atan2(-Math.abs(vy), vx);
+    var i, a, v;
+    /* 짧은 섬광 + 톡 튀는 작은 충격 링 */
+    G.particles.push({ x: x, y: y, vx: 0, vy: 0, g: 0, life: 0.09, r: 7, col: 'rgba(255,236,180,.95)', type: 'flash' });
+    G.particles.push({ x: x, y: y, vx: 0, vy: 0, g: 0, life: 0.17, max: 0.17, r: 4, vr: 150, lw: 2.4, col: 'rgba(255,240,205,.92)', type: 'ring' });
+    /* 불꽃 스파크 6줄기 — 탄이 부딪힌 표면을 따라 반사각 주변으로 흩어진다 */
+    for (i = 0; i < 6; i++) {
+      a = base + rand(-0.85, 0.85); v = rand(130, 340);
+      G.particles.push({ x: x + rand(-3, 3), y: y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (surf === 'ceil' ? 0 : 36), g: 640,
+        life: rand(0.14, 0.26), r: rand(1.6, 2.8), col: i % 3 === 0 ? '#fff6e0' : (i % 3 === 1 ? '#ffe27a' : '#ffb04a'), type: 'spark' });
+    }
+    /* 작은 먼지 퍼프 3개 — 탄이 날아온 반대쪽으로 살짝 밀려난다 */
+    for (i = 0; i < 3; i++) {
+      G.particles.push({ x: x - sgn * rand(2, 9), y: y + (surf === 'ceil' ? rand(2, 5) : -rand(1, 4)),
+        vx: -sgn * rand(24, 78), vy: surf === 'ceil' ? rand(10, 34) : rand(-42, -10), g: 0,
+        life: rand(0.24, 0.42), r: rand(5, 9), col: i % 2 ? 'rgba(226,210,180,.5)' : 'rgba(200,184,152,.46)', type: 'smoke' });
+    }
+    sfx('rock');
+  }
+
   function updateEBullets(dt) {
     var p = G.player;
     for (var i = G.ebullets.length - 1; i >= 0; i--) {
@@ -1848,11 +1879,28 @@
         if (Math.random() < 0.5) G.particles.push({ x: o.x, y: o.y, vx: rand(-20, 20), vy: rand(-20, 20), g: 0, life: 0.35, r: 5, col: 'rgba(220,220,230,.5)', type: 'smoke' });
       }
       o.x += o.vx * dt; o.y += o.vy * dt;
-      // 지면 충돌
-      if (o.y > groundYAt(o.x) - 4 && (o.type === 'shell' || o.type === 'bomb' || o.type === 'rocket' || o.type === 'missile')) {
-        explode(o.x, groundYAt(o.x) - 14, o.explode || 60, o.dmg, false); G.ebullets.splice(i, 1); continue;
+      /* sr11: 지형(지면·경사·언덕 · 지하 벙커 천장) 충돌 — 적 탄도 땅속으로 뚫고 들어가지 못하고 표면에서 멈춘다.
+         폭발형(shell·bomb·rocket·missile)은 기존 규칙대로 지형에 닿는 순간 폭발 */
+      var eGy = groundYAt(o.x);
+      var eBoom = (o.type === 'shell' || o.type === 'bomb' || o.type === 'rocket' || o.type === 'missile');
+      if (o.y > eGy - 4) {
+        if (eBoom) { explode(o.x, eGy - 14, o.explode || 60, o.dmg, false); }
+        else terrainHitFx(o.x, eGy - 1, 'ground', o);
+        G.terrainG++;
+        if (G.terrainLog.length >= 30) G.terrainLog.shift();
+        G.terrainLog.push({ x: Math.round(o.x), y: Math.round(eGy), surf: 'ground', type: o.type, boom: eBoom, t: +G.time.toFixed(2) });
+        G.ebullets.splice(i, 1); continue;
       }
-      if (o.life <= 0 || o.x < G.camX - 300 || o.x > G.camX + W + 300 || o.y > groundYAt(o.x) + 40 || o.y < -500) { G.ebullets.splice(i, 1); continue; }
+      var eCeil = undergroundCeilAt(o.x);
+      if (eCeil > 0 && o.y < eCeil + 4) {
+        if (eBoom) { explode(o.x, eCeil + 10, o.explode || 60, o.dmg, false); }
+        else terrainHitFx(o.x, eCeil + 2, 'ceil', o);
+        G.terrainC++;
+        if (G.terrainLog.length >= 30) G.terrainLog.shift();
+        G.terrainLog.push({ x: Math.round(o.x), y: eCeil, surf: 'ceil', type: o.type, boom: eBoom, t: +G.time.toFixed(2) });
+        G.ebullets.splice(i, 1); continue;
+      }
+      if (o.life <= 0 || o.x < G.camX - 300 || o.x > G.camX + W + 300 || o.y > eGy + 40 || o.y < -500) { G.ebullets.splice(i, 1); continue; }
       // sr7: 발판·엄폐물 막기 — 플레이어 피격 판정보다 먼저 검사해, 숨어 있는 플레이어를 지킨다
       var blk = coverBlockAt(o);
       if (blk) {
@@ -4851,7 +4899,7 @@
           kills: G.kills, powRescued: G.powRescued, cratesBroken: G.cratesBroken,
           enemies: alive, ebullets: G.ebullets.length, bullets: G.bullets.length, grenadesList: G.grenades.length,
           bulletList: G.bullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), wi: b.wi, age: +b.age.toFixed(2), dd: !!b.dd }; }), ebList: G.ebullets.map(function (b) { return { x: Math.round(b.x), y: Math.round(b.y), vx: Math.round(b.vx), vy: Math.round(b.vy), spd: Math.round(b.spd || 0), r: b.r, type: b.type }; }),
-          blocks: { plat: G.blockPlat || 0, cover: G.blockCover || 0 }, blockLast: G.blockLog.length ? G.blockLog[G.blockLog.length - 1] : null, blockLog: G.blockLog.slice(-10),
+          blocks: { plat: G.blockPlat || 0, cover: G.blockCover || 0, ground: G.terrainG || 0, ceil: G.terrainC || 0 }, terrainLog: G.terrainLog.slice(-10), blockLast: G.blockLog.length ? G.blockLog[G.blockLog.length - 1] : null, blockLog: G.blockLog.slice(-10),
           ebSpdMul: EB_SPD_MUL, platList: G.platforms.map(function (pl) { return { x: pl.x, y: pl.y, w: pl.w, h: platBodyH(pl), type: pl.type }; }), solidList: G.solids.map(function (s) { return { x: s.x, y: s.y, w: s.w, h: s.h, type: s.type }; }),
           particles: G.particles.length, explosions: G.explosions.length, fxList: G.particles.slice(-8).map(function (q) { return { x: Math.round(q.x), y: Math.round(q.y), type: q.type, col: q.col }; }),
           fxTypesAll: (function () { var m = {}; for (var pi = 0; pi < G.particles.length; pi++) { var ty = G.particles[pi].type || 'dot'; m[ty] = (m[ty] || 0) + 1; } return m; })(),
