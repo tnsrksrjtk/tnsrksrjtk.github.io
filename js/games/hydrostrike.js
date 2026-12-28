@@ -4249,9 +4249,9 @@
       renderer.setSize(w, h, false);
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      /* 하늘 HUD 반응형 3단계 (캔버스 실제 폭 기준): xs<360 → 세로 2줄, sm<560 → 한 줄 컴팩트, md≥560 → 한 줄 기본 */
-      wrap.classList.toggle('hs-cw-xs', w < 360);
-      wrap.classList.toggle('hs-cw-sm', w >= 360 && w < 560);
+      /* 하늘 HUD 반응형 3단계 (캔버스 실제 폭 기준): xs<420 → 세로 2줄, sm<560 → 한 줄 컴팩트, md≥560 → 한 줄 기본 */
+      wrap.classList.toggle('hs-cw-xs', w < 420);
+      wrap.classList.toggle('hs-cw-sm', w >= 420 && w < 560);
       wrap.classList.toggle('hs-cw-md', w >= 560);
       G.autoThrottle = !!(window.matchMedia && window.matchMedia('(max-width: 860px)').matches);
       fitStage();
@@ -4268,6 +4268,7 @@
       if (!wide) { wrap.style.maxWidth = ''; wrap.classList.remove('hs-ov-tall'); fitOverlayZoom(false); return; }
       var bottomChrome = 36;
       var ms = root.closest ? root.closest('.mame-screen') : null;
+      if (!ms) bottomChrome = 8; /* itch.io/Newgrounds 단독판: 캐비닛 크롬 없음 → 아래 여백 8px만 (hs5) */
       if (ms) {
         var scs = getComputedStyle(ms);
         bottomChrome = (parseFloat(scs.paddingBottom) || 0) + (parseFloat(scs.borderBottomWidth) || 0);
