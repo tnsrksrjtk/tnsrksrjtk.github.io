@@ -1,4 +1,9 @@
-/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-26 pr9 4종 재미·2026-12-26 pr10 고디테일 로얄풍 비주얼 리뉴얼·2026-12-27 pr11 한 스테이지 = 위협 하나·2026-12-27 pr12 가시 벽 단계는 기둥 없는 열린 방·2026-12-27 pr13 전 단계 기둥 제거 + 우측 설명 패널 줄바꿈 보강·2026-12-28 pr14 공주 방 틀 1px 정렬 + 중복 설명 박스 정리)
+/* 동구 아케이드 — 게임 12: '공주를 구하세요!' (2026-12-26 pr9 4종 재미·2026-12-26 pr10 고디테일 로얄풍 비주얼 리뉴얼·2026-12-27 pr11 한 스테이지 = 위협 하나·2026-12-27 pr12 가시 벽 단계는 기둥 없는 열린 방·2026-12-27 pr13 전 단계 기둥 제거 + 우측 설명 패널 줄바꿈 보강·2026-12-28 pr14 공주 방 틀 1px 정렬 + 중복 설명 박스 정리·2026-12-28 pr15 가시 벽 반대쪽에서 다가오게 + 몹·벽 속도 상향)
+   [pr15] '벽에 화살이 반대쪽에서 점점 와야하는거 아닌가? 공주 옆에서 오니까 오는 것처럼 안 보이는데' + '몹도 벽 화살도 오는 속도가 느리다 → 빠르게'
+          · 가시 벽이 공주(326)의 오른쪽 옆에서 44px만 움직이던 것을, 방 왼쪽 끝(14, 공주 반대쪽)에서 시작해
+            오른쪽 공주 쪽으로 260px 다가오게 뒤집었다(위협 0% 판 14..26·가시 끝 63.5 → 100% 판 274..286·가시 끝 323.5).
+            판 높이·두께·레일/바닥 정렬(68..267, 두께 12)은 pr14 그대로 두고, 가시 원뿔만 오른쪽을 향하게 좌우 반전(SPR.coneR).
+          · 위협 접근 속도에 THREAT_BOOST(×1.35) — 거대 뱀(1·4·7)·미니 보스(3·6·9·10)·강철 가시 벽(2·5·8)이 모두 약 35% 더 빠르게 다가온다.
    [pr14] '공주 있는 곳 디자인이 서로 어긋난다' → 기둥 없는 열린 한 방의 프레임을 DIO.room 치수 하나로 다시 맞물렸다.
           · 천장: 왼쪽 수로 굴의 둥근 곡선(바깥 r 29.2)에서 시작해 공주 방 오른쪽 끝(424)까지 이어지는 한 덩어리 금장 들보(y 41..60).
             그 아랫선(60)에 은색 안내 레일(60..68)이 방 왼쪽 끝(21.2)부터 강철 기둥(410)까지 한 줄로 붙는다.
@@ -90,6 +95,7 @@
   /* pr9: 방해 블록·특수 블록·위협 가속·콤보 역전·미니 보스전 */
   var DMG_BLOCK = 1, DMG_ICE = 1, DMG_LOCK = 1, DMG_STONE = 3, DMG_SPECIAL = 3, DMG_RAINBOW = 8;
   var THREAT_ACCEL = 0.55;              // 위협 가속: 게이지가 찰수록 최대 +55% 빨라진다
+  var THREAT_BOOST = 1.35;              // pr15: 사용자 "몹도 벽 화살도 오는 속도가 느리다" → 위협(뱀·보스·가시 벽 공통) 접근 속도 +35%
   var COMBO_WINDOW = 3.0;               // 콤보 유지 시간(초) — 이 안에 다음 매치·특수 폭발(연쇄 포함)이 이어지면 콤보 +1
   var COMBO_REV = 0.07;                 // x3 콤보부터 위협 게이지를 되밀어 내는 양(×(combo-2), 최대 COMBO_REV_MAX)
   var COMBO_REV_MAX = 0.28;
@@ -158,7 +164,7 @@
      obst(pr9 방해 블록): ice(1겹 얼음) / ice2(2겹 얼음) / lock(자물쇠) / stone(돌) — 1단계 온보딩은 얼음 2칸만
      boss(pr9 미니 보스전): 3·6·9·10단계 — name·hp·atkEvery(초)·pattern(ice|lockstone|mixed|dragon)·kind(초상화) */
   /* pr11: 스테이지마다 위협은 딱 하나만 온다 — foe: 'snake'(뱀) | 'wall'(강철 가시 벽) | 'boss'(미니 보스).
-     뱀 = 터널에서 수문·공주 방 쪽으로 기어 내려오는 거대 뱀 하나, 벽 = 오른쪽에서 밀려오는 강철 가시 벽 하나,
+     뱀 = 터널에서 수문·공주 방 쪽으로 기어 내려오는 거대 뱀 하나, 벽 = 공주 반대쪽(방 왼쪽 끝)에서 오른쪽 공주 쪽으로 다가오는 강철 가시 벽 하나,
      보스 = 수로 굴에 도사리는 미니 보스 하나(3·6·9·10단계). 나머지 위협은 그리지 않는다.
      (chaser 는 호환용으로 foe 와 같은 값을 둔다 · gulp = 게이지 100% 경보 문구 · caught = 실패 문구) */
   var STAGES = [
@@ -186,7 +192,7 @@
     { name: '모래시계의 방', hint: '가시 벽을 피해 제한 시간 안에 탈출하라!', foe: 'wall', chaser: 'wall', chaserName: '강철 가시 벽',
       gulp: '으악! 강철 가시 벽이 다 밀려왔다!', caught: '강철 가시 벽에 공주가 깔렸어요!',
       track: [[56, 130], [140, 128], [230, 132], [310, 129], [326, 132]],
-      cols: 8, rows: 8, cell: 38, colors: 5, moves: 0, timeLimit: 74, seed: 1505,
+      cols: 8, rows: 8, cell: 38, colors: 5, moves: 0, timeLimit: 88, seed: 1505,   // pr15: 위협 속도 +35%에 맞춰 모래시계 제한 시간 74→88(실제 43.6→51.8초 vs pr14 58.8초)로 클리어 여유 유지
       obst: { ice: 3, ice2: 1, lock: 2, stone: 2 } },
     { name: '철갑 고블린의 방', hint: '철갑 고블린 보스를 물리쳐라!', foe: 'boss', chaser: 'boss', chaserName: '철갑 고블린',
       gulp: '으악! 철갑 고블린이 다 왔다!', caught: '철갑 고블린에게 공주가 잡혔어요!',
@@ -571,9 +577,11 @@
   };
   /* 추적자가 따라 흘러내려 오는 자갈 수로 길 — 수문 앞에서 끝난다 */
   var CHASER_PATH = [[128, 172], [92, 186], [68, 210], [68, 234], [94, 250], [140, 252], [190, 248], [230, 238], [250, 208]];
-  var PRESS_MAX = 44;                          // 가시 피스톤 벽이 최대로 밀려오는 거리(px)
-  var SPIKE_X0 = 408;                          // 위협 0%일 때 피스톤 면의 x
-  var SPIKE_LEN = 40;                          // 가시 원뿔 길이
+  /* pr15: 가시 벽은 공주(326)의 반대쪽 = 방 왼쪽 끝에서 시작해 오른쪽 공주 쪽으로 다가온다.
+     위협 0%: 판 14..26 · 가시 끝 63.5 → 위협 100%: 판 274..286 · 가시 끝 323.5 (공주 몸통 303..349) */
+  var WALL_X0 = 14;                            // 위협 0%일 때 가시 벽 판의 왼쪽 x (방 왼쪽 끝 금장 관 안쪽)
+  var WALL_TRAVEL = 260;                       // 위협 100%까지 오른쪽으로 다가오는 거리(px)
+  var WALL_W = 12;                             // 가시 벽 판 두께 (pr14 그대로)
   var SPR = {};                                // 오프스크린 캐시
 
   function colShade(hex, f) {
@@ -1568,6 +1576,10 @@
     rr(c, 34.5, 1.6, 4, 26.8, 1.6); c.fillStyle = rg; c.fill();
     c.lineWidth = 1; c.strokeStyle = 'rgba(70,40,5,.8)'; c.stroke();
     SPR.cone = cv;
+    /* pr15: 공주 쪽(오른쪽)을 향하는 원뿔 — 왼쪽을 향하는 스프라이트를 좌우 반전해 캐시 */
+    var rv = makeCanvas(48 * sc, 30 * sc), rc = rv.getContext('2d');
+    rc.translate(48 * sc, 0); rc.scale(-1, 1); rc.drawImage(cv, 0, 0);
+    SPR.coneR = rv;
   }
 
   /* ══════════════════════════════════════════════════════════
@@ -1845,7 +1857,7 @@
     drawBossPortrait(cx, cy, r, b.kind, T, b.ko, b.anim);
   }
 
-  /* ── 강철 가시 피스톤 벽 (위협 % 만큼 왼쪽으로 밀려온다) ──── */
+  /* ── 강철 가시 피스톤 벽 (pr15: 공주 반대쪽 = 방 왼쪽 끝에서 시작해 위협 % 만큼 오른쪽 공주 쪽으로 다가온다) ──── */
   function drawSpikes(state, T) {
     buildConeSprite();
     var p = clamp(state.chaserShown == null ? 0 : state.chaserShown, 0, 1);
@@ -1854,43 +1866,43 @@
     var lunge = state.status === 'caught' ? easeOut(clamp(state.caughtT / 0.3, 0, 1)) * 14 : 0;
     var trem = (state.status === 'playing' && p > 0.55) ? clamp((p - 0.55) / 0.45, 0, 1) : 0;
     var jx = trem ? Math.sin(T * 47) * trem * 2.0 : 0;
-    var px = SPIKE_X0 - PRESS_MAX * p - lunge + jx;
+    var px = WALL_X0 + WALL_TRAVEL * p + lunge + jx;              // pr15: 판 왼쪽 x — 14(0%) → 274(100%), 가시 끝 63.5 → 323.5 (공주 326)
     var top = DIO.room.yRail, bot = DIO.room.yFloor;              // pr14: 천장 레일 아랫선(68) ~ 바닥 턱 윗선(267)에 1px 단위로 맞춤
+    var ph = bot - top;
+    var face = px + WALL_W;                                       // 판 오른쪽 면 — 가시가 뻗는 쪽(공주 쪽)
 
-    /* 압박 경고 (붉은 열기) */
+    /* 판 뒤(왼쪽) 그림자 — 판이 벽에서 떠 보이지 않게 뒤쪽에 옅은 그늘을 깐다 */
+    if (px > DIO.room.x0 + 1) {
+      var shd = ctx.createLinearGradient(px - 14, 0, px, 0);
+      shd.addColorStop(0, 'rgba(8,4,0,0)');
+      shd.addColorStop(1, 'rgba(8,4,0,0.40)');
+      ctx.fillStyle = shd;
+      ctx.fillRect(px - 14, top, 14, ph);
+    }
+
+    /* 압박 경고 (붉은 열기) — 판 앞쪽(오른쪽) 공간에 붉은 빛이 번진다 */
     if (p > 0.45) {
       var pk = (p - 0.45) / 0.55;
       var pul = 0.5 + 0.5 * Math.sin(T * (5 + pk * 7));
-      var wg = ctx.createLinearGradient(px - 46, 0, px, 0);
-      wg.addColorStop(0, 'rgba(255,60,40,0)');
-      wg.addColorStop(1, 'rgba(255,70,40,' + (0.20 + 0.22 * pul * pk).toFixed(3) + ')');
+      var wg = ctx.createLinearGradient(face, 0, face + 52, 0);
+      wg.addColorStop(0, 'rgba(255,70,40,' + (0.20 + 0.22 * pul * pk).toFixed(3) + ')');
+      wg.addColorStop(1, 'rgba(255,60,40,0)');
       ctx.fillStyle = wg;
-      ctx.fillRect(px - 46, top, 46, bot - top);
+      ctx.fillRect(face, top, 52, ph);
     }
 
     /* 피스톤 판 (세로 강철 바) */
-    var ph = bot - top;
-    /* 뒤로 빠져나간 만큼 드러나는 강철 슬리브 통 */
-    var slvW = Math.max(0, DIO.chIn.x1 - (px + 10));
-    if (slvW > 1) {
-      var slg = ctx.createLinearGradient(0, top, 0, bot);
-      slg.addColorStop(0, '#2b333f'); slg.addColorStop(0.5, '#1c232c'); slg.addColorStop(1, '#141920');
-      ctx.fillStyle = slg; ctx.fillRect(px + 10, top, slvW, ph);
-      ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1;
-      for (var rby = top + 12; rby < bot; rby += 14) { ctx.beginPath(); ctx.moveTo(px + 12, rby); ctx.lineTo(px + 10 + slvW, rby); ctx.stroke(); }
-      ctx.fillStyle = 'rgba(0,0,0,0.42)'; ctx.fillRect(px + 10, top, 5, ph);
-    }
-    var pg = ctx.createLinearGradient(px, 0, px + 12, 0);
+    var pg = ctx.createLinearGradient(px, 0, px + WALL_W, 0);
     pg.addColorStop(0, '#f6f9fd'); pg.addColorStop(0.18, '#cfd8e4'); pg.addColorStop(0.45, '#8794a6');
     pg.addColorStop(0.7, '#5c6879'); pg.addColorStop(0.88, '#a7b4c5'); pg.addColorStop(1, '#39424f');
-    rr(ctx, px, top, 12, ph, 2.5); ctx.fillStyle = pg; ctx.fill();
+    rr(ctx, px, top, WALL_W, ph, 2.5); ctx.fillStyle = pg; ctx.fill();
     ctx.lineWidth = 1.6; ctx.strokeStyle = '#12171f'; ctx.stroke();
     /* 위험 줄무늬 (판 위·아래 끝) */
     ctx.save();
-    rr(ctx, px, top, 12, ph, 2.5); ctx.clip();
+    rr(ctx, px, top, WALL_W, ph, 2.5); ctx.clip();
     for (var hy = 0; hy < 2; hy++) {
       var yy = hy ? bot - 12 : top;
-      ctx.fillStyle = '#f2c035'; ctx.fillRect(px, yy, 12, 12);
+      ctx.fillStyle = '#f2c035'; ctx.fillRect(px, yy, WALL_W, 12);
       ctx.fillStyle = '#2a2a2e';
       for (var sx = -12; sx < 14; sx += 8) {
         ctx.beginPath(); ctx.moveTo(px + sx, yy + 12); ctx.lineTo(px + sx + 4, yy + 12); ctx.lineTo(px + sx + 12, yy); ctx.lineTo(px + sx + 8, yy); ctx.closePath(); ctx.fill();
@@ -1899,14 +1911,14 @@
     ctx.restore();
     /* 리벳 */
     for (var ry = top + 18; ry < bot - 14; ry += 20) {
-      ctx.beginPath(); ctx.arc(px + 6, ry, 1.9, 0, TAU);
+      ctx.beginPath(); ctx.arc(px + WALL_W / 2, ry, 1.9, 0, TAU);
       ctx.fillStyle = '#eef3fa'; ctx.fill();
       ctx.lineWidth = 0.8; ctx.strokeStyle = '#1a2029'; ctx.stroke();
     }
-    /* 가시 원뿔 4개 */
+    /* 가시 원뿔 4개 — 판 오른쪽 면(face)에서 공주 쪽(오른쪽)으로 뻗는다 */
     var ys = [top + 26, top + 26 + (ph - 52) / 3, top + 26 + (ph - 52) * 2 / 3, bot - 26];
     for (var i = 0; i < ys.length; i++) {
-      ctx.drawImage(SPR.cone, px - 39, ys[i] - 15, 48, 30);
+      ctx.drawImage(SPR.coneR, px + 3, ys[i] - 15, 48, 30);
     }
   }
 
@@ -5066,9 +5078,10 @@
       /* 추적자 접근도: 블록·턴과 전혀 상관없이 오직 흐른 시간만으로 다가온다.
          (제한 시간 스테이지도 시간만의 함수 — Esc 일시정지 동안에는 elapsed가 멈춰 그대로 멈춘다) */
       /* pr9: 위협 속도 — 게이지가 찰수록(진행도가 높을수록) 조금씩 빨라진다(최대 +THREAT_ACCEL) */
+      /* pr15: 몹(뱀·보스)·가시 벽이 모두 이 속도를 따르며, 기본 속도에 THREAT_BOOST(×1.35)를 곱해 더 빠르게 다가온다 */
       function threatRate(s) {
         var prog = s.timeLimit ? clamp(1 - s.timeLeft / s.timeLimit, 0, 1) : clamp(s.threat, 0, 1);
-        return 1 + THREAT_ACCEL * prog;
+        return (1 + THREAT_ACCEL * prog) * THREAT_BOOST;
       }
       /* 추적자 접근도: 블록·턴과 상관없이 시간에 따라 다가오되, 3콤보 이상 '위협 역전'이 게이지를 되민다 */
       function chaserTargetOf(s) {
