@@ -1,9 +1,15 @@
-/* 동구 아케이드 — 게임 22: ⚾ 동구 홈런 더비 (64강 토너먼트 · 주자 진루 · 5점 선취제)
+/* 동구 아케이드 — 게임 22: ⚾ 동구 홈런 더비 (64강 토너먼트 · 3아웃 공수교대 · 주자 진루 · 5점 선취제) [hr2]
    타자 홈런 더비 · 투수의 마구(직구·커브·슬라이더·포크볼·체인지업) 읽기 · 코스 조준 · 풀스윙
    - 실제 주자(베이스 러너) 진루: 1루타 1루 · 2루타 2루 · 3루타 3루 · 홈런은 타자+모든 주자 홈인(만루홈런 4점!)
-   - 홈을 밟을 때마다 1점 — 한 라운드 3아웃 전까지 계속 공격, 5점을 먼저 채우면 즉시 라운드 승리 → 승리 세리머니
-   - 64강 → 32강 → 16강 → 8강 → 4강 → 결승 토너먼트, 라운드가 오를수록 상대 투수 구속·변화구가 강해진다
-   - 타자는 단일 연결 리그(골반→몸통→어깨→팔꿈치→손→배트, 골반→무릎→발목)로 스윙해 몸이 끊기지 않는다
+   - 홈을 밟을 때마다 1점 — 3아웃 전까지 공격, 5점을 먼저 채우면 즉시 라운드 승리 → 승리 세리머니
+   - 3아웃이 되면 게임오버가 아니라 공수교대: 마구 스트라이크의 투구 시스템(당점 패드·구종·코스 조준·파워·
+     ① 제구력 → ② 스피드 2단계 게이지·투구 물리)으로 상대 AI 타자를 상대하는 투수(수비) 모드!
+     수비에서도 3아웃을 잡으면 다시 타자(공격) 모드로 교체. 베이스(주자)·아웃은 공수교대 때마다 초기화
+   - 내 점수(나 0/5)와 상대 AI 점수(상대 0/5) 경쟁 — 내가 5점 선착 = 다음 라운드, 상대가 5점 선착 = 탈락/재도전
+   - 관중 반응: 안타·3루타 = 가볍게 뛰며 팔 들어 환호 + 환호성 · 홈런 = 열광(파도·양손·불꽃·조명·컨페티) + 큰 환호성
+     · 투수 삼진 = 관중 환호 + 삼진 환호성 · 상대 AI의 안타·홈런 = 관중 숙연(아쉬움 탄식)
+   - 64강 → 32강 → 16강 → 8강 → 4강 → 결승 토너먼트, 라운드가 오를수록 상대 투수 구속·변화구·상대 타자 능력이 강해진다
+   - 타자는 단일 연결 리그(골반→몸통→어깨→팔꿈치→손→배트, 골반→무릎→발목)로 스윙해 몸이 끊기지 않는다 (수비 타격 장면도 동일 리그)
    - 결승 승리 시 트로피 우승 축하 화면, 패배 시 아쉬움 모션과 재도전 버튼 */
 (function () {
   'use strict';
@@ -15,8 +21,8 @@
   var W = 900, H = 560;
   var TAU = Math.PI * 2;
   var BEST_KEY = 'best_homerun';
-  var TARGET_SCORE = 5;         // 라운드 승리 목표 득점 (홈인 1점 × 5점 선취)
-  var MAX_OUTS = 3;             // 3아웃 전까지 계속 공격
+  var TARGET_SCORE = 5;         // 라운드 승리 목표 득점 (홈인 1점 × 5점 선취 — 나·상대 공통)
+  var MAX_OUTS = 3;             // 3아웃 = 공수교대 (공격 3아웃 → 수비, 수비 3아웃 → 공격)
 
   /* ── 64강 토너먼트 라운드 ─────────────────────────────
      6라운드: 64강 → 32강 → 16강 → 8강 → 4강 → 결승.
@@ -145,6 +151,380 @@
   var HIT_LABEL = { single: '1루타', double: '2루타', triple: '3루타', hr: '홈런' };
   var CONF_COLS = ['#ffd23d', '#ff5c6d', '#67e8f9', '#c084fc', '#7dff9a', '#fff6c4', '#ff9f1c', '#5aa9ff'];
 
+  /* ════════════════════════════════════════════════════════════
+     공수교대 — 투수(수비) 모드: 구 '마구 스트라이크'의 투구 물리·구종·조준·2단계 게이지 병합
+     - 당점 패드(회전: 좌 커브·우 슬라이더·아래 포크볼·위 체인지업·중앙 포심 직구·대각 끝 ⚡번개 마구)
+     - ① 제구력 게이지(중앙 기준선 = 완벽 제구) → ② 스피드 게이지(왼쪽 느리게 ↔ 오른쪽 빠르게) → 투구
+     - 상대 AI 타자(makeBatter/judgePitch)가 헛스윙·루킹 삼진·볼넷·범타·안타·홈런으로 승부
+     좌표는 이 무대(900×560)의 ZONE·RELEASE를 그대로 쓰고, 변화 폭만 무대 비율에 맞게 축소(PT_BREAK_K) */
+  var PT_GAUGE = {
+    SWEEP_T: 0.61, SWEEP_STEP: 0.03, SWEEP_MIN: 0.42, SPEED_STEP_MUL: 0.94, BOLT_MUL: 0.90,
+    PERFECT: 0.075, GOOD: 0.28, WILD: 0.58, MAX_DEV: 15,
+    SPEED_W_MAX: 1.05, SPEED_W_MIN: 0.70
+  };
+  var PT_BREAK_K = 0.60;   // 마구 스트라이크(960×600·존 65×70) 대비 이 무대(존 76×94·릴리스→홈 거리 짧음)에 맞춘 변화 폭 배율
+  var PT_CORNER = 10.6;
+  var PT_PITCHES = {
+    fastball: { id: 'fastball', name: '포심 직구', color: '#ff9a5a', accent: '#fff3d0', fx: 'flame', baseT: 0.50, baseKmh: 156, late: 1.6,
+      desc: '강속구! 거의 직진(살짝 뜸) — 가운데로 몰리면 장타 위험!' },
+    slider: { id: 'slider', name: '슬라이더', color: '#ffe14d', accent: '#fffbe0', fx: 'blade', baseT: 0.60, baseKmh: 139, late: 2.7,
+      desc: '오른쪽으로 크게 휘었다가 날카롭게 떨어지는 변화구.' },
+    curve: { id: 'curve', name: '커브', color: '#5aa8ff', accent: '#d6f0ff', fx: 'arc', baseT: 0.78, baseKmh: 121, late: 3.1,
+      desc: '왼쪽으로 크게 휘며 홈 앞에서 뚝 떨어지는 느린 변화구.' },
+    fork: { id: 'fork', name: '포크볼', color: '#7dffa8', accent: '#e4ffec', fx: 'dive', baseT: 0.64, baseKmh: 131, late: 5.8,
+      desc: '홈 앞에서 뚝 떨어지는 급강하 드롭볼 — 떨어지면 볼 위험!' },
+    changeup: { id: 'changeup', name: '체인지업', color: '#ff9ad5', accent: '#ffe6f6', fx: 'fade', baseT: 0.74, baseKmh: 127, late: 2.6,
+      desc: '느려서 타이밍을 빼앗는 완급구 — 살짝 떨어지며 흐른다.' }
+  };
+  var PT_ARCH = [
+    { id: 'balanced', name: '균형형', desc: '무난한 타자 — 코너 변화구로 승부하세요.', eye: 0, contact: 0, power: 0, firstSwing: 0 },
+    { id: 'power', name: '파워히터', desc: '가운데 직구·높은 공에 강해요! 변화구로 코너를 찌르세요.', eye: -0.05, contact: -0.05, power: 0.15, firstSwing: 0.03 },
+    { id: 'contact', name: '교타자', desc: '공에 잘 맞혀요. 변화구와 코너 승부가 약점이에요.', eye: 0.0, contact: 0.11, power: -0.10, firstSwing: 0 },
+    { id: 'eye', name: '선구안형', desc: '볼을 잘 골라요. 존 안 코너로 변화구를 던지세요.', eye: 0.15, contact: 0.02, power: -0.05, firstSwing: -0.05 },
+    { id: 'first', name: '초구 공략형', desc: '첫 공부터 노려요. 초구 변화구·코너로 빼앗으세요.', eye: -0.04, contact: 0.02, power: 0.04, firstSwing: 0.15 },
+    { id: 'chase', name: '변화구 약점형', desc: '변화구에 헛스윙이 많아요. 완급 조절로 삼진을 잡으세요.', eye: -0.07, contact: -0.04, power: 0.0, firstSwing: 0.02 }
+  ];
+  function ptClassifyPitch(spin) {
+    var sx = spin.x, sy = spin.y;
+    var mag = Math.sqrt(sx * sx + sy * sy);
+    if (mag < 0.25) return 'fastball';
+    if (Math.abs(sx) >= Math.abs(sy)) return sx > 0 ? 'slider' : 'curve';
+    return sy > 0 ? 'fork' : 'changeup';
+  }
+  function ptPitchModel(spin, power) {
+    var type = ptClassifyPitch(spin);
+    var def = PT_PITCHES[type];
+    var sx = spin.x, sy = spin.y;
+    var bx = sx * 96;
+    var vert = 0;
+    if (sy > 0) vert += sy * 122; else vert += (-sy) * 52;
+    if (sx > 0) vert += sx * 24; else if (sx < 0) vert += (-sx) * 48;
+    var by = -10 + vert;
+    var mag = Math.sqrt(sx * sx + sy * sy);
+    var diag = Math.min(Math.abs(sx), Math.abs(sy));
+    var bolt = (type !== 'fastball' && mag >= 0.90 && diag >= 0.42);
+    if (bolt) { bx *= 1.12; by = -10 + (by + 10) * 1.12; }
+    var rawBx = clamp(bx * 1.18, -158, 158);
+    var rawBy = clamp(-10 + (by + 10) * 1.18, -34, 168);
+    var pw = clamp(power, 20, 100);
+    var T = def.baseT * (1.45 - 0.45 * (pw / 100));
+    var kmh = Math.round(def.baseKmh * (0.78 + 0.22 * (pw / 100)));
+    return {
+      type: type, def: def, name: def.name, color: def.color, accent: def.accent || '#ffffff', fxStyle: def.fx || 'line',
+      sx: sx, sy: sy, bx: clamp(rawBx * PT_BREAK_K, -100, 100), by: clamp(rawBy * PT_BREAK_K, -22, 86),
+      jbx: rawBx, jby: rawBy, late: def.late, bolt: bolt, T: T, kmh: kmh, power: pw
+    };
+  }
+  function ptBallPosAt(m, aim, u) {
+    u = clamp(u, 0, 1);
+    var e = Math.pow(u, m.late) - u;
+    return {
+      x: RELEASE.x + (aim.x - RELEASE.x) * u + m.bx * e,
+      y: RELEASE.y + (aim.y - RELEASE.y) * u + m.by * e,
+      r: 3.4 + 6.2 * Math.pow(u, 1.5)
+    };
+  }
+  function ptGrade(p) {
+    var e = Math.abs(p);
+    if (e <= PT_GAUGE.PERFECT) return 'perfect';
+    if (e <= PT_GAUGE.GOOD) return 'good';
+    if (e < PT_GAUGE.WILD) return 'shake';
+    return 'wild';
+  }
+  function ptGradeText(grade, live) {
+    if (grade === 'perfect') return live ? '지금! 완벽 제구 구간!' : '완벽 제구!';
+    if (grade === 'good') return live ? '양호 — 조금만 더!' : '양호';
+    if (grade === 'shake') return live ? '흔들림 주의!' : '흔들림';
+    return live ? '실투 위험!' : '실투!';
+  }
+  function ptGradeColor(grade) {
+    return grade === 'perfect' ? '#9fffc4' : (grade === 'good' ? '#ffe27a' : (grade === 'shake' ? '#ffb15a' : '#ff8a8a'));
+  }
+  /* 실투 위치 (존 한가운데 몰림 또는 존 밖) */
+  function ptWildSpot(kind, rnd) {
+    rnd = rnd || Math.random;
+    var zw = ZONE.x1 - ZONE.x0, zh = ZONE.y1 - ZONE.y0;
+    if (kind === 'middle') return { x: ZCX + (rnd() - 0.5) * zw * 0.30, y: ZCY - 4 + (rnd() - 0.5) * zh * 0.26 };
+    var side = Math.floor(rnd() * 3), dist = 10 + rnd() * 16;
+    if (side === 0) return { x: ZONE.x0 - dist, y: ZONE.y0 + rnd() * zh };
+    if (side === 1) return { x: ZONE.x1 + dist, y: ZONE.y0 + rnd() * zh };
+    return { x: ZONE.x0 + rnd() * zw, y: ZONE.y1 + dist };
+  }
+  /* ① 제구력 게이지 오차(p: -1..+1, 0=중앙) → 제구 보정·변화 위력 배율 (마구 스트라이크와 동일 규칙) */
+  function ptApplyControlGauge(p, rnd) {
+    rnd = rnd || Math.random;
+    var e = Math.abs(p), grade = ptGrade(p);
+    var out = { p: p, err: e, grade: grade, dx: 0, dy: 0, wild: null, absFinal: null, breakMul: 1, msg: '', sub: '' };
+    if (grade === 'perfect') { out.msg = '🎯 완벽 제구!'; out.sub = '제구 100% · 변화 각도 100%'; return out; }
+    var kg = (PT_GAUGE.GOOD - PT_GAUGE.PERFECT) / (PT_GAUGE.WILD - PT_GAUGE.PERFECT);
+    var k = clamp((e - PT_GAUGE.PERFECT) / (PT_GAUGE.WILD - PT_GAUGE.PERFECT), 0, 1);
+    if (grade === 'good') {
+      var u1 = k / kg;
+      out.dx = p * 9 * u1; out.dy = 3 * u1; out.breakMul = 1 - 0.06 * u1;
+      out.msg = '제구 성공'; out.sub = '살짝 흔들렸지만 괜찮아요';
+      return out;
+    }
+    if (grade === 'shake') {
+      var u2 = clamp((k - kg) / (1 - kg), 0, 1);
+      out.dx = p * (9 + (PT_GAUGE.MAX_DEV - 9) * u2); out.dy = 3 + 3 * u2; out.breakMul = 0.94 - 0.30 * u2;
+      out.msg = '⚠️ 제구 흔들림!'; out.sub = '제구가 흔들려 변화도 약해져요';
+      return out;
+    }
+    out.wild = rnd() < 0.5 ? 'middle' : 'outside';
+    out.breakMul = 0.50;
+    out.absFinal = ptWildSpot(out.wild, rnd);
+    if (out.wild === 'middle') { out.msg = '⚠️ 실투! 가운데 몰림!'; out.sub = '한가운데로 몰렸어요 — 장타 위험!'; }
+    else { out.msg = '⚠️ 제구 흔들림!'; out.sub = '공이 존 밖으로 크게 빠졌어요!'; }
+    return out;
+  }
+  /* ② 스피드 게이지(p: -1=왼쪽 느리게 .. +1=오른쪽 빠르게) → 구속·변화 위력 배율 */
+  function ptApplySpeedGauge(p, baseKmh) {
+    var v = clamp((clamp(p, -1, 1) + 1) / 2, 0, 1);
+    var ratio = PT_GAUGE.SPEED_W_MIN + (PT_GAUGE.SPEED_W_MAX - PT_GAUGE.SPEED_W_MIN) * v;
+    return {
+      p: p, v: v, ratio: ratio,
+      kmh: Math.round((baseKmh || 130) * ratio),
+      speedMul: 1 / ratio,
+      breakMul: 0.78 + 0.28 * v
+    };
+  }
+  /* 두 게이지 결과를 합쳐 최종 투구 모델에 반영하고 상대 AI 타자 승부까지 미리 판정 */
+  function ptFinalizePitch(m, g, count, batter, rnd) {
+    rnd = rnd || Math.random;
+    var ctrl = g.ctrlResult, spd = g.speedResult;
+    var wild = ctrl.wild || null, grade = g.ctrlGrade;
+    var breakMul = ctrl.breakMul * spd.breakMul;
+    var fx = m.aim0.x + ctrl.dx, fy = m.aim0.y + ctrl.dy;
+    if (wild) { var w = ctrl.absFinal || ptWildSpot(wild, rnd); fx = w.x; fy = w.y; }
+    m.aim = { x: clamp(fx, ZONE.x0 - 34, ZONE.x1 + 34), y: clamp(fy, ZONE.y0 - 24, ZONE.y1 + 38) };
+    m.kmh = Math.max(80, spd.kmh);
+    m.T = m.baseT * spd.speedMul;
+    m.bx = m.baseBx * breakMul; m.by = m.baseBy * breakMul;
+    m.jbx = m.jbxBase * breakMul; m.jby = m.jbyBase * breakMul;
+    m.breakMul = breakMul; m.speedRatio = spd.ratio; m.wild = wild;
+    m.gaugeErr = g.pCtrl; m.gaugeGrade = grade; m.speedP = g.pSpeed;
+    m.res = ptJudgePitch(m, m.aim, count, batter, rnd);
+    return { grade: grade, wild: wild, breakMul: breakMul, fx: fx, fy: fy };
+  }
+  function ptStageSkill(stage) {
+    var s = Math.max(0, stage - 1);
+    return {
+      eye: clamp(0.28 + 0.070 * s, 0.28, 0.93),
+      contact: clamp(0.30 + 0.065 * s, 0.30, 0.90),
+      power: clamp(0.22 + 0.060 * s, 0.22, 0.88)
+    };
+  }
+  function ptMakeBatter(stage, num, r) {
+    r = r || Math.random;
+    var sk = ptStageSkill(stage), idx;
+    if (stage <= 1) idx = r() < 0.5 ? 0 : (r() < 0.5 ? 1 : 2);
+    else idx = Math.floor(r() * PT_ARCH.length);
+    if (idx < 0 || idx >= PT_ARCH.length) idx = 0;
+    var a = PT_ARCH[idx];
+    return {
+      num: num, id: a.id, arch: a.name, desc: a.desc,
+      eye: clamp(sk.eye + a.eye, 0.05, 0.95),
+      contact: clamp(sk.contact + a.contact, 0.05, 0.95),
+      power: clamp(sk.power + a.power, 0.05, 0.95),
+      firstSwing: a.firstSwing
+    };
+  }
+  /* ── 승부 판정 엔진 (순수 함수) — 결과: called · ball · swingmiss · foul · out · hit · homerun ── */
+  function ptJudgePitch(m, aim, count, batter, rng) {
+    rng = rng || Math.random;
+    var fx = aim.x, fy = aim.y;
+    var dxOut = Math.max(0, ZONE.x0 - fx, fx - ZONE.x1);
+    var dyOut = Math.max(0, ZONE.y0 - fy, fy - ZONE.y1);
+    var outDist = Math.sqrt(dxOut * dxOut + dyOut * dyOut);
+    var inZone = outDist <= 0.5;
+    var edge = inZone ? Math.min(fx - ZONE.x0, ZONE.x1 - fx, fy - ZONE.y0, ZONE.y1 - fy) : 0;
+    var corner = inZone && edge <= PT_CORNER;
+    var centerFrac = clamp((edge - PT_CORNER) / 26, 0, 1);
+    var D = 0;
+    D += ({ fastball: 0, slider: 0.20, curve: 0.32, fork: 0.36, changeup: 0.42 })[m.type] || 0;
+    D += Math.min(0.22, (Math.abs(m.jbx) + Math.max(0, m.jby)) / 400);
+    D += (inZone ? (1 - centerFrac) : 1) * 0.14;
+    if (m.type === 'fastball') D -= centerFrac * 0.22;
+    if (m.speedRatio) {
+      D += clamp((0.86 - m.speedRatio) * 1.1, 0, 0.22);
+      D += clamp((m.speedRatio - 0.95) * 1.2, 0, 0.12);
+    }
+    D = clamp(D, 0, 1);
+    var pSwing, distNorm;
+    if (inZone) {
+      pSwing = 0.94 - 0.30 * D - 0.10 * (batter.eye - 0.5);
+      if (count.strikes === 0) pSwing += batter.firstSwing;
+      if (count.strikes === 2) pSwing += 0.08;
+      pSwing = clamp(pSwing, 0.30, 0.98);
+    } else {
+      distNorm = Math.min(1.6, outDist / 24);
+      pSwing = (1 - batter.eye) * (count.strikes === 2 ? 0.62 : 0.20) * Math.exp(-1.6 * distNorm);
+      if (count.strikes === 0) pSwing += batter.firstSwing * 0.3 * Math.exp(-1.4 * distNorm);
+      pSwing = clamp(pSwing, 0, 0.55);
+    }
+    var base = {
+      final: { x: fx, y: fy }, inZone: inZone, outDist: outDist, edge: edge, corner: corner,
+      centerFrac: centerFrac, deception: D, pSwing: pSwing, wild: m.wild || null, gaugeErr: m.gaugeErr, gaugeGrade: m.gaugeGrade || null
+    };
+    if (rng() >= pSwing) {
+      base.swing = false;
+      base.outcome = inZone ? 'called' : 'ball';
+      return base;
+    }
+    base.swing = true;
+    var pContact;
+    if (inZone) {
+      pContact = clamp(0.90 - 0.62 * D - 0.22 * batter.contact, 0.10, 0.93);
+    } else {
+      distNorm = Math.min(1.5, outDist / 24);
+      pContact = clamp(0.42 - 0.24 * D - 0.16 * distNorm - 0.10 * batter.contact, 0.04, 0.42);
+    }
+    base.pContact = pContact;
+    if (rng() >= pContact) { base.outcome = 'swingmiss'; base.contact = false; return base; }
+    base.contact = true;
+    var solid;
+    if (inZone) {
+      solid = 0.02 + 0.30 * centerFrac * (0.6 + batter.power) + 0.20 * batter.power - 0.55 * D +
+        (m.type === 'fastball' ? 0.10 : 0) + (m.kmh >= 140 ? 0.05 : 0);
+      if (m.wild === 'middle') solid += 0.14;
+    } else {
+      solid = 0.10 * batter.power - 0.20 * D;
+    }
+    solid = clamp(solid, 0, 0.90);
+    base.solid = solid;
+    if (rng() < solid) {
+      var hrP = clamp(0.10 + 0.45 * batter.power + 0.15 * centerFrac - 0.25 * D +
+        (m.kmh >= 140 ? 0.05 : 0) - (inZone ? 0 : 0.25) + (m.wild === 'middle' ? 0.16 : 0), 0.02, 0.90);
+      base.hrP = hrP;
+      base.outcome = rng() < hrP ? 'homerun' : 'hit';
+      base.hard = true;
+      return base;
+    }
+    var foulP = inZone ? clamp(0.48 + 0.30 * D - 0.15 * batter.contact + (count.strikes === 2 ? 0.08 : 0), 0.2, 0.85) : 0.74;
+    base.foulP = foulP;
+    if (rng() < foulP) { base.outcome = 'foul'; return base; }
+    var bloopP = clamp(0.05 + 0.10 * batter.contact, 0.03, 0.18);
+    base.outcome = rng() < bloopP ? 'hit' : 'out';
+    base.hard = false;
+    return base;
+  }
+
+  /* ════════════════════════════════════════════════════════════
+     관중 환호성 (Web Audio 합성 · 외부 오디오 파일 없음)
+     - DGSound 설정(음소거·볼륨)을 그대로 따름: 음소거/볼륨 0이면 소리를 만들지 않는다
+     - AudioContext는 DGSound가 감싼 생성자를 쓰므로 Esc 공통 일시정지(suspend)에도 자동으로 함께 멈춘다
+     - hit(안타 환호) · homerun(홈런 열광) · strikeout(투수 삼진 환호) · gloom(상대 안타·홈런 아쉬움) */
+  var CrowdFX = (function () {
+    var actx = null, master = null, noiseBuf = null, last = '', plays = 0, attempts = 0;
+    function gainMul() {
+      var ds = window.DGSound;
+      if (ds && typeof ds.getSettings === 'function') {
+        var s = ds.getSettings();
+        if (!s || s.mute || !(s.vol > 0)) return 0;
+        return Math.pow(s.vol, 1.5) * 0.9;
+      }
+      return 0.6;
+    }
+    function ensure() {
+      if (actx) return actx;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try {
+        actx = new AC();
+        master = actx.createGain();
+        master.gain.value = gainMul();
+        master.connect(actx.destination);
+      } catch (e) { actx = null; master = null; }
+      return actx;
+    }
+    function getNoise(c) {
+      if (noiseBuf) return noiseBuf;
+      var len = Math.floor(c.sampleRate * 2.5);
+      var buf = c.createBuffer(1, len, c.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      noiseBuf = buf;
+      return buf;
+    }
+    function noiseSweep(c, t0, dur, f0, f1, q, peak, type, holdFrac) {
+      var src = c.createBufferSource(); src.buffer = getNoise(c); src.loop = true;
+      var flt = c.createBiquadFilter(); flt.type = type || 'bandpass'; flt.Q.value = q || 0.8;
+      flt.frequency.setValueAtTime(Math.max(40, f0), t0);
+      flt.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t0 + dur * (holdFrac || 0.55));
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + Math.min(0.12, dur * 0.2));
+      g.gain.setValueAtTime(Math.max(0.0002, peak), t0 + dur * (holdFrac || 0.55));
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      src.connect(flt); flt.connect(g); g.connect(master);
+      src.start(t0); src.stop(t0 + dur + 0.05);
+    }
+    function voice(c, t0, dur, f0, f1, type, peak, lowpass) {
+      var o = c.createOscillator(); o.type = type || 'sawtooth';
+      o.frequency.setValueAtTime(Math.max(30, f0), t0);
+      o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t0 + dur * 0.5);
+      o.frequency.exponentialRampToValueAtTime(Math.max(30, f0 * 0.94), t0 + dur);
+      var lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = lowpass || 1500; lp.Q.value = 0.7;
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + 0.09);
+      g.gain.setValueAtTime(Math.max(0.0002, peak), t0 + dur * 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(lp); lp.connect(g); g.connect(master);
+      o.start(t0); o.stop(t0 + dur + 0.05);
+    }
+    function boom(c, t0, peak) {
+      var o = c.createOscillator(); o.type = 'sine';
+      o.frequency.setValueAtTime(95, t0); o.frequency.exponentialRampToValueAtTime(42, t0 + 0.42);
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak || 0.4), t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.55);
+      o.connect(g); g.connect(master); o.start(t0); o.stop(t0 + 0.6);
+    }
+    function play(kind) {
+      last = kind; attempts++;
+      var gm = gainMul();
+      if (gm <= 0) return false;                 // 음소거·볼륨 0 → 아무 소리도 만들지 않는다
+      var c = ensure(); if (!c) return false;
+      try { if (c.state === 'suspended') c.resume(); } catch (e) {}
+      try { master.gain.setValueAtTime(gm, c.currentTime); } catch (e) {}
+      plays++;
+      var t = c.currentTime + 0.01;
+      try {
+        if (kind === 'hit') {                    // 안타·2루타·3루타: 가볍고 밝은 관중 환호
+          noiseSweep(c, t, 0.95, 520, 1250, 0.7, 0.34, 'bandpass', 0.45);
+          noiseSweep(c, t + 0.03, 0.8, 1900, 2600, 1.4, 0.08, 'bandpass', 0.4);
+          voice(c, t + 0.02, 0.8, 310, 440, 'sawtooth', 0.06, 1500);
+          voice(c, t + 0.08, 0.75, 392, 523, 'sawtooth', 0.05, 1700);
+        } else if (kind === 'homerun') {         // 홈런: 길고 풍성한 관중 열광 함성
+          noiseSweep(c, t, 2.5, 420, 1500, 0.6, 0.5, 'bandpass', 0.4);
+          noiseSweep(c, t + 0.05, 2.2, 2100, 3200, 1.0, 0.16, 'bandpass', 0.4);
+          voice(c, t, 2.1, 262, 392, 'sawtooth', 0.07, 1600);
+          voice(c, t + 0.06, 2.0, 330, 494, 'sawtooth', 0.06, 1800);
+          voice(c, t + 0.12, 1.9, 392, 587, 'sawtooth', 0.055, 2000);
+          voice(c, t + 0.18, 1.8, 523, 784, 'triangle', 0.05, 2400);
+          boom(c, t, 0.5);
+        } else if (kind === 'strikeout') {       // 투수 삼진: 짧고 신나는 환호 + 'K' 타격음
+          noiseSweep(c, t, 1.25, 650, 1400, 0.75, 0.36, 'bandpass', 0.4);
+          voice(c, t + 0.02, 1.0, 392, 587, 'sawtooth', 0.06, 1700);
+          voice(c, t + 0.07, 0.95, 494, 740, 'triangle', 0.05, 2200);
+          voice(c, t, 0.16, 1400, 700, 'triangle', 0.1, 3000);
+        } else if (kind === 'gloom') {           // 상대 AI 안타·홈런: 아쉬움 탄식
+          noiseSweep(c, t, 1.5, 380, 140, 0.7, 0.22, 'lowpass', 0.3);
+          voice(c, t, 1.3, 190, 128, 'sawtooth', 0.08, 600);
+          voice(c, t + 0.08, 1.2, 160, 110, 'triangle', 0.06, 500);
+        }
+      } catch (e) { return false; }
+      return true;
+    }
+    function close() {
+      try { if (actx && actx.close) actx.close(); } catch (e) {}
+      actx = null; master = null; noiseBuf = null;
+    }
+    return { play: play, close: close, last: function () { return last; }, plays: function () { return plays; }, attempts: function () { return attempts; } };
+  })();
+
   /* ── 공 스프라이트 (실밥 회전 포함) ─────────────────────── */
   function ballSprite(c, x, y, r, def, phase) {
     c.save();
@@ -241,6 +621,26 @@
     '.hr-swing{min-height:54px;font-size:17px;font-weight:900;border-radius:999px;letter-spacing:.01em}',
     '.hr-swing .kbd{background:rgba(20,20,40,.22);border-color:rgba(30,20,0,.35);color:#2a1c00;font-size:11px}',
     '.hr-swing.ready{box-shadow:0 0 0 3px rgba(255,226,122,.75),0 4px 0 #9a5600,inset 0 1px 0 rgba(255,255,255,.6)}',
+    '.hr-batpanel{display:flex;flex-direction:column;gap:7px}',
+    '.hr-pitchpanel{display:flex;flex-direction:column;gap:6px}',
+    '.hr-spinhead{display:flex;flex-direction:column;gap:1px;align-items:center;text-align:center}',
+    '.hr-plbl2{font-size:10.5px;font-weight:900;color:#c8d4ff;letter-spacing:.03em;font-family:var(--mono)}',
+    '.hr-plbl2 small{font-weight:700;color:#8fa2da;font-size:9.5px}',
+    '.hr-spininfo{font-size:11.5px;font-weight:800;color:#ffe27a;min-height:16px;line-height:1.4;word-break:keep-all;text-align:center}',
+    '.hr-spinrow{display:flex;justify-content:center}',
+    '.hr-spin{width:132px;height:132px;display:block;touch-action:none;cursor:pointer;border-radius:50%}',
+    '.hr-spinlegend{font-size:9.5px;font-weight:700;color:#a9b8ec;text-align:center;line-height:1.35}',
+    '.hr-pchip{padding:5px 8px;border-radius:10px;background:rgba(24,34,90,.85);border:1.5px solid rgba(255,226,122,.42);font-size:12px;font-weight:900;color:#fff;text-align:center;line-height:1.4;word-break:keep-all}',
+    '.hr-powwrap{display:flex;flex-direction:column;gap:3px}',
+    '.hr-pow{width:100%;height:28px;accent-color:#ffc83d;cursor:pointer}',
+    '.hr-pbtns{display:flex;gap:6px}',
+    '.hr-shoot{flex:2 1 0;min-height:46px;border-radius:12px;font-size:13.5px;white-space:nowrap}',
+    '.hr-shoot.gauge-on{background:linear-gradient(180deg,#ffe27a,#ff9f1c)!important;color:#3a1c00!important;box-shadow:0 0 0 3px rgba(255,226,122,.6),0 4px 0 #9a5600!important;animation:hrGaugePulse .42s ease-in-out infinite alternate}',
+    '@keyframes hrGaugePulse{from{transform:scale(1)}to{transform:scale(1.04)}}',
+    '.hr-resetspin{flex:1 1 0;min-height:46px;border-radius:12px;font-size:11px;padding:6px 4px;white-space:nowrap}',
+    '.hr-scout{padding:6px 8px;border-radius:10px;background:rgba(24,34,90,.85);border:1.5px solid rgba(125,243,255,.3);font-size:11px;font-weight:800;color:#cfe0ff;text-align:left;line-height:1.45;word-break:keep-all}',
+    '.hr-scout b{color:#ffb15a}',
+    '.hr-count{padding:5px 8px;border-radius:10px;background:rgba(24,34,90,.85);border:1.5px solid rgba(125,243,255,.3);font-size:11.5px;font-weight:900;color:#fff;text-align:center;font-family:var(--mono)}',
     '.hr-newbtn{min-height:44px;font-size:13px;border-radius:999px}',
     '.hr-legend{width:100%;max-width:900px;display:flex;flex-direction:column;gap:4px;background:rgba(9,15,45,.55);border:2px solid rgba(140,170,255,.3);border-radius:14px;padding:8px 10px;box-shadow:inset 0 1px 0 rgba(160,200,255,.16)}',
     '.hr-legend h4{margin:0 0 2px;font-size:12px;font-weight:900;color:#ffe27a;display:flex;align-items:center;justify-content:space-between;gap:6px}',
@@ -256,6 +656,8 @@
     '.hr-root{gap:8px}',
     '.hr-pname{font-size:17px}',
     '.hr-swing{min-height:52px;font-size:16px}',
+    '.hr-spin{width:116px;height:116px}',
+    '.hr-shoot{min-height:48px;font-size:15px}',
     '.hr-legend{padding:7px 8px}',
     '.hr-legrow span{font-size:10px}',
     '.hr-banner{top:11%}',
@@ -292,10 +694,10 @@
     emoji: '⚾',
     theme: 'homerun',
     tags: ['스포츠', '타격', '타이밍'],
-    desc: '안타로 주자를 내보내고 홈런으로 한 번에 쓸어 담아라! 3아웃 전까지 계속 공격, 5점을 먼저 채우면 다음 라운드 — 64강→32강→16강→8강→4강→결승 우승까지!',
+    desc: '안타로 주자를 내보내고 홈런으로 쓸어 담아라! 3아웃이면 게임오버가 아니라 공수교대 — 투수(수비) 모드에서는 당점·파워·2단계 게이지로 삼진을 잡는다. 나와 상대 AI 중 5점을 먼저 채우는 쪽이 승리, 64강→32강→16강→8강→4강→결승 우승까지!',
     bestKey: BEST_KEY,
     formatBest: function (v) { return v === null || v === undefined ? '-' : Arcade.fmtNumber(v) + '점'; },
-    controls: '마우스·터치·←→↑↓로 스윗스팟 조준 · 클릭·Space·풀스윙 버튼으로 타격',
+    controls: '공격: 마우스·터치·←→↑↓로 스윗스팟 조준 · 클릭·Space로 풀스윙 / 수비: 존 클릭·←→↑↓ 조준 · 당점 패드·파워 설정 · Space로 ① 제구력 → ② 스피드 게이지',
 
     mount: function (root) {
       root.innerHTML =
@@ -303,10 +705,12 @@
           '<div class="game-head">' +
             '<div>' +
               '<h1>⚾ 동구 홈런 더비</h1>' +
-              '<p class="sub">마구를 읽고 스윗스팟에 맞춰 풀스윙! 안타로 주자를 진루시켜 홈을 밟으면 1점, 홈런은 주자까지 모두 홈인! 5점을 먼저 채워 64강부터 결승 우승까지!</p>' +
+              '<p class="sub">마구를 읽고 스윗스팟에 맞춰 풀스윙! 3아웃이면 투수로 교체돼 직접 투구로 상대 타자를 잡아요 — 나와 상대 5점 선취 대결, 64강부터 결승 우승 도전!</p>' +
             '</div>' +
             '<div class="hud">' +
-              '<div class="pill hot"><span class="lbl">라운드 점수</span><span class="val" id="hr-score">0/5</span></div>' +
+              '<div class="pill hot"><span class="lbl">나</span><span class="val" id="hr-score">0/5</span></div>' +
+              '<div class="pill"><span class="lbl">상대</span><span class="val" id="hr-oppscore">0/5</span></div>' +
+              '<div class="pill"><span class="lbl">공수</span><span class="val" id="hr-mode">공격</span></div>' +
               '<div class="pill"><span class="lbl">최고</span><span class="val" id="hr-best">-</span></div>' +
               '<div class="pill"><span class="lbl">라운드</span><span class="val" id="hr-stage">🏆 64강</span></div>' +
               '<div class="pill"><span class="lbl">주자</span><span class="val" id="hr-runners">없음</span></div>' +
@@ -329,27 +733,52 @@
               '</div>' +
             '</div>' +
             '<div class="hr-controls">' +
-              '<div class="hr-pitchbox">' +
-                '<div class="hr-pitchhead">' +
-                  '<canvas class="hr-hintball" id="hr-hintball" width="104" height="104" aria-hidden="true"></canvas>' +
-                  '<div class="hr-pmeta">' +
-                    '<span class="hr-plbl">이번 공 · 구종</span>' +
-                    '<b class="hr-pname" id="hr-pname">준비 중…</b>' +
-                    '<small class="hr-pdesc" id="hr-pdesc">투수가 와인드업을 시작합니다</small>' +
+              '<div class="hr-batpanel" id="hr-batpanel">' +
+                '<div class="hr-pitchbox">' +
+                  '<div class="hr-pitchhead">' +
+                    '<canvas class="hr-hintball" id="hr-hintball" width="104" height="104" aria-hidden="true"></canvas>' +
+                    '<div class="hr-pmeta">' +
+                      '<span class="hr-plbl">이번 공 · 구종</span>' +
+                      '<b class="hr-pname" id="hr-pname">준비 중…</b>' +
+                      '<small class="hr-pdesc" id="hr-pdesc">투수가 와인드업을 시작합니다</small>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="hr-goalrow"><span>🎯 5점 선취</span><b id="hr-goal">0 / 5점</b></div>' +
+                  '<div class="hr-prog"><i id="hr-progbar"></i></div>' +
+                  '<div class="hr-goalrow"><span>🆚 상대</span><b id="hr-opp" class="hr-wrap">상록 유니콘스</b></div>' +
+                  '<div class="hr-goalrow"><span>💰 누적 점수</span><b id="hr-total">0점</b></div>' +
+                '</div>' +
+                '<button class="btn primary hr-swing" type="button" id="hr-swing">⚾ 풀스윙! <span class="kbd">Space</span></button>' +
+              '</div>' +
+              '<div class="hr-pitchpanel" id="hr-pitchpanel" style="display:none">' +
+                '<div class="hr-spinhead">' +
+                  '<span class="hr-plbl2">🎯 당점 패드 <small>공을 쥐는 지점(회전)</small></span>' +
+                  '<span class="hr-spininfo" id="hr-spininfo">중앙 · 포심 직구</span>' +
+                '</div>' +
+                '<div class="hr-spinrow">' +
+                  '<div style="display:flex;flex-direction:column;align-items:center;gap:3px">' +
+                    '<canvas class="hr-spin" id="hr-spin" width="264" height="264" role="img" aria-label="야구공 당점(그립 회전) 조절 패드"></canvas>' +
+                    '<span class="hr-spinlegend">위 체인지업 · 아래 포크볼 · 좌 커브 · 우 슬라이더 · 대각선 끝 ⚡번개 마무</span>' +
                   '</div>' +
                 '</div>' +
-                '<div class="hr-goalrow"><span>🎯 5점 선취</span><b id="hr-goal">0 / 5점</b></div>' +
-                '<div class="hr-prog"><i id="hr-progbar"></i></div>' +
-                '<div class="hr-goalrow"><span>🆚 상대</span><b id="hr-opp" class="hr-wrap">상록 유니콘스</b></div>' +
-                '<div class="hr-goalrow"><span>💰 누적 점수</span><b id="hr-total">0점</b></div>' +
+                '<div class="hr-pchip" id="hr-pchip">● 포심 직구 · 142km/h · 직진</div>' +
+                '<div class="hr-powwrap">' +
+                  '<label class="hr-plbl2" for="hr-power">파워 <span id="hr-powval">60%</span></label>' +
+                  '<input class="hr-pow" id="hr-power" type="range" min="20" max="100" step="5" value="60" />' +
+                '</div>' +
+                '<div class="hr-pbtns">' +
+                  '<button class="btn primary hr-shoot" type="button" id="hr-shoot">⚾ 투구! <span class="kbd">Space</span></button>' +
+                  '<button class="btn hr-resetspin" type="button" id="hr-reset-spin">당점 초기화</button>' +
+                '</div>' +
+                '<div class="hr-scout" id="hr-scout">🕵️ 상대 타자</div>' +
+                '<div class="hr-count" id="hr-count">B 0 · S 0 · 아웃 0/3</div>' +
               '</div>' +
-              '<button class="btn primary hr-swing" type="button" id="hr-swing">⚾ 풀스윙! <span class="kbd">Space</span></button>' +
               '<button class="btn hr-newbtn" type="button" id="hr-new">🔄 처음부터 다시</button>' +
             '</div>' +
             '<div class="hr-legend" id="hr-legend" aria-label="구종 안내">' +
               '<h4>구종 읽기 <small>실밥 회전 방향으로 구질을 읽어요</small></h4>' +
             '</div>' +
-            '<p class="hr-hint">🖱️ 마우스·터치·<span class="kbd">←→↑↓</span>로 <b>스윗스팟 원</b>을 움직여 코스를 겨냥하고, 공이 원에 들어오는 순간 <b>클릭·<span class="kbd">Space</span></b>로 풀스윙! · <b>1루타·2루타·3루타·홈런</b>으로 주자가 진루하고 <b>홈을 밟을 때마다 1점</b>(만루홈런 4점!) · <b>3아웃 전까지 계속 공격</b>, <b>5점</b>을 먼저 채우면 라운드 승리! 🏆 64강 → 32강 → 16강 → 8강 → 4강 → 결승</p>' +
+            '<p class="hr-hint">🖱️ <b>공격(타자)</b>: 마우스·터치·<span class="kbd">←→↑↓</span>로 <b>스윗스팟 원</b>을 움직여 코스를 겨냥하고, 공이 원에 들어오는 순간 <b>클릭·<span class="kbd">Space</span></b>로 풀스윙! · <b>수비(투수)</b>: 존을 클릭·<span class="kbd">←→↑↓</span>로 조준하고 <b>당점 패드·파워</b>를 정한 뒤 <b>Space</b>로 <b>① 제구력 → ② 스피드 게이지</b>를 차례로 맞춰 투구! · <b>3아웃이면 공수교대</b>, <b>나·상대 5점 선취</b> 대결! 🏆 64강 → 32강 → 16강 → 8강 → 4강 → 결승</p>' +
           '</div>' +
         '</div>';
 
@@ -380,6 +809,21 @@
       var legendEl = $('hr-legend');
       var hintCv = $('hr-hintball');
       var hintCtx = hintCv.getContext('2d');
+      var oppScoreEl = $('hr-oppscore');
+      var modeEl = $('hr-mode');
+      var batPanel = $('hr-batpanel');
+      var pitchPanel = $('hr-pitchpanel');
+      var spinCv = $('hr-spin');
+      var spinCtx = spinCv.getContext('2d');
+      var spinInfoEl = $('hr-spininfo');
+      var pChipEl = $('hr-pchip');
+      var powEl = $('hr-power');
+      var powValEl = $('hr-powval');
+      var shootBtn = $('hr-shoot');
+      var resetSpinBtn = $('hr-reset-spin');
+      var scoutEl = $('hr-scout');
+      var countEl = $('hr-count');
+      var hintEl = root.querySelector('.hr-hint');
 
       var dpr = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = Math.round(W * dpr);
@@ -389,6 +833,8 @@
       var HD = 2;
       hintCv.width = 52 * HD; hintCv.height = 52 * HD;
       hintCtx.setTransform(HD, 0, 0, HD, 0, 0);
+      spinCv.width = 132 * HD; spinCv.height = 132 * HD;
+      spinCtx.setTransform(HD, 0, 0, HD, 0, 0);
 
       /* ── 구종 도감 (오른쪽 패널) ── */
       var legendRows = {};
@@ -417,12 +863,14 @@
       var best = (storedBest === null || storedBest === undefined) ? null : Number(storedBest) || 0;
       var bestBefore = best || 0;
 
-      var phase = 'ready';         // ready | windup | flight | result | ceremony | roundbreak | lose | over | win
+      var phase = 'ready';         // 공격: ready | windup | flight | result | ceremony | roundbreak | lose | over | win
+                                   // 수비: pswap | paim | pgauge | pwindup | pflight | presult
       var phaseT = 0;
       var time = 0;
-      var round = 0, roundScore = 0, totalScore = 0, totalHr = 0, totalHits = 0;
+      var round = 0, roundScore = 0, oppScore = 0, totalScore = 0, totalHr = 0, totalHits = 0;
+      var mode = 'bat';            // 'bat' = 공격(타자) · 'pitch' = 수비(투수)
       var outs = 0, pitchesRound = 0;
-      var bases = [false, false, false];   // 1루·2루·3루 주자 점유
+      var bases = [false, false, false];   // 1루·2루·3루 주자 점유 (공수 공통)
       var runnerAnims = [];                // 주자 진루 애니메이션
       var windupDur = 0.8;
       var pitch = null;
@@ -438,6 +886,7 @@
       var celebT = 0, sadT = 0, celebFwN = 0, fwTimer = 0;
       var overlayAction = 'retry';
       var crowdJumpT = 0;
+      var crowd = { mood: 'idle', t: 0, dur: 0 };   // 관중 반응: idle | cheer(안타·삼진) | wild(홈런 열광) | gloom(상대 안타·홈런 아쉬움)
       var shake = 0;
       var flash = 0;
       var slowT = 0;             // 홈런 타구 순간의 짧은 슬로모션(손맛)
@@ -448,6 +897,14 @@
       var raf = 0;
       var destroyed = false;
       var ac = new AbortController();
+
+      /* ── 수비(투수) 모드 상태 ───────────────────────────── */
+      var PS = {
+        aim: { x: ZCX, y: ZCY }, power: 60, spin: { x: 0, y: 0 },
+        pitch: null, gauge: null, t: 0, balls: 0, strikes: 0,
+        batter: null, batterNum: 0,
+        result: null, ball: null, trail: [], timer: 0, swingDone: false, newBatter: false, lastOutcome: ''
+      };
 
       /* ── HUD · 패널 ───────────────────────────────────── */
       function baseLabel() {
@@ -461,6 +918,14 @@
       function updateHud() {
         var cfg = roundCfg(round);
         scoreEl.textContent = roundScore + '/' + TARGET_SCORE;
+        if (oppScoreEl) {
+          oppScoreEl.textContent = oppScore + '/' + TARGET_SCORE;
+          oppScoreEl.style.color = oppScore >= TARGET_SCORE ? '#ff8a9a' : '';
+        }
+        if (modeEl) {
+          modeEl.textContent = mode === 'pitch' ? '수비' : '공격';
+          modeEl.style.color = mode === 'pitch' ? '#9fe8ff' : '#ffe27a';
+        }
         bestEl.textContent = (best === null || best === undefined) ? '-' : Arcade.fmtNumber(best);
         stageEl.textContent = '🏆 ' + cfg.name;
         if (runnersEl) {
@@ -469,12 +934,15 @@
         }
         outsEl.textContent = outs + '/' + MAX_OUTS;
         outsEl.classList.toggle('low', outs >= MAX_OUTS - 1);
-        goalEl.textContent = roundScore + ' / ' + TARGET_SCORE + '점';
+        goalEl.textContent = '나 ' + roundScore + ' · 상대 ' + oppScore;
         goalEl.style.color = roundScore >= TARGET_SCORE ? '#7dffb0' : '';
         progBar.style.width = Math.min(100, roundScore / TARGET_SCORE * 100) + '%';
         oppEl.textContent = cfg.opp + ' · ' + cfg.pitcher;
         totalEl.textContent = Arcade.fmtNumber(totalScore) + '점';
-        swingBtn.classList.toggle('ready', phase === 'flight' && !!pitch && !pitch.swung);
+        if (countEl) {
+          countEl.textContent = 'B ' + PS.balls + ' · S ' + PS.strikes + ' · 아웃 ' + outs + '/' + MAX_OUTS;
+        }
+        swingBtn.classList.toggle('ready', mode === 'bat' && phase === 'flight' && !!pitch && !pitch.swung);
       }
 
       function setPitchPanel(p) {
@@ -490,6 +958,135 @@
         for (var id in legendRows) {
           legendRows[id].row.classList.toggle('on', !!(p && p.def.id === id));
         }
+      }
+
+      /* ── 공수 모드 UI 전환 · 투수 패널 · 관중 반응 도우미 ── */
+      function applyModeUI() {
+        var pm = mode === 'pitch';
+        batPanel.style.display = pm ? 'none' : '';
+        pitchPanel.style.display = pm ? '' : 'none';
+        if (legendEl) legendEl.style.display = pm ? 'none' : '';
+        if (hintEl) hintEl.style.display = pm ? 'none' : '';
+        var rootEl = root.querySelector('.hr-root');
+        if (rootEl) rootEl.classList.toggle('mode-pitch', pm);
+      }
+      function updateSpinUi() {
+        var type = ptClassifyPitch(PS.spin);
+        var def = PT_PITCHES[type];
+        var mag = Math.sqrt(PS.spin.x * PS.spin.x + PS.spin.y * PS.spin.y);
+        var where;
+        if (mag < 0.25) where = '중앙';
+        else if (Math.abs(PS.spin.x) >= Math.abs(PS.spin.y)) where = PS.spin.x > 0 ? '오른쪽' : '왼쪽';
+        else where = PS.spin.y > 0 ? '아래' : '위';
+        spinInfoEl.textContent = where + ' · ' + def.name + (ptPitchModel(PS.spin, PS.power).bolt ? ' · ⚡번개 마구' : '');
+        spinInfoEl.style.color = def.color;
+        updatePitchChip();
+      }
+      function updatePitchChip(mOverride) {
+        var m = mOverride || ptPitchModel(PS.spin, PS.power);
+        var trace = m.type === 'fastball' ? '직진' : (m.type === 'slider' ? '오른쪽으로 휘어짐' : (m.type === 'curve' ? '왼쪽으로 크게 휘어짐' : (m.type === 'fork' ? '홈 앞 급강하' : '느린 완급구')));
+        pChipEl.textContent = (m.bolt ? '⚡번개 마구 ' : '● ') + m.name + ' · ' + m.kmh + 'km/h · ' + trace + ' · 파워 ' + PS.power + '%';
+        pChipEl.style.color = m.color;
+      }
+      function updateScoutUi() {
+        if (!scoutEl) return;
+        var b = PS.batter;
+        if (!b) { scoutEl.textContent = '🕵️ 상대 타자'; return; }
+        scoutEl.innerHTML = '';
+        var t = document.createElement('span');
+        t.textContent = '🕵️ 상대 타자 #' + b.num + ' · ';
+        var bt = document.createElement('b'); bt.textContent = b.arch;
+        var d = document.createElement('span'); d.textContent = ' — ' + b.desc;
+        scoutEl.appendChild(t); scoutEl.appendChild(bt); scoutEl.appendChild(d);
+      }
+      function updateShootBtn() {
+        if (phase === 'pgauge' && PS.gauge) {
+          shootBtn.innerHTML = (PS.gauge.step === 1 ? '① 제구력! ' : '② 스피드! ') + '<span class="kbd">Space</span>';
+          shootBtn.classList.add('gauge-on');
+        } else {
+          shootBtn.innerHTML = '⚾ 투구! <span class="kbd">Space</span>';
+          shootBtn.classList.remove('gauge-on');
+        }
+      }
+      function drawSpinPad() {
+        var c = spinCtx;
+        c.clearRect(0, 0, 132, 132);
+        var cx = 66, cy = 66, R = 60;
+        var bg = c.createRadialGradient(cx, cy - 4, 8, cx, cy, R + 4);
+        bg.addColorStop(0, 'rgba(30,44,110,.95)'); bg.addColorStop(1, 'rgba(10,16,48,.97)');
+        c.beginPath(); c.arc(cx, cy, R, 0, TAU); c.fillStyle = bg; c.fill();
+        c.strokeStyle = 'rgba(140,170,255,.55)'; c.lineWidth = 2; c.stroke();
+        c.save(); c.beginPath(); c.arc(cx, cy, R - 3, 0, TAU); c.clip();
+        c.fillStyle = 'rgba(255,154,213,.26)'; c.beginPath(); c.arc(cx, cy - R, R * 0.62, 0, TAU); c.fill();
+        c.fillStyle = 'rgba(125,255,168,.24)'; c.beginPath(); c.arc(cx, cy + R, R * 0.62, 0, TAU); c.fill();
+        c.fillStyle = 'rgba(90,168,255,.26)'; c.beginPath(); c.arc(cx - R, cy, R * 0.62, 0, TAU); c.fill();
+        c.fillStyle = 'rgba(255,225,77,.26)'; c.beginPath(); c.arc(cx + R, cy, R * 0.62, 0, TAU); c.fill();
+        c.restore();
+        c.strokeStyle = 'rgba(190,214,255,.28)'; c.lineWidth = 1.2;
+        c.beginPath(); c.moveTo(cx - R + 6, cy); c.lineTo(cx + R - 6, cy); c.stroke();
+        c.beginPath(); c.moveTo(cx, cy - R + 6); c.lineTo(cx, cy + R - 6); c.stroke();
+        c.setLineDash([3, 4]);
+        c.beginPath(); c.arc(cx, cy, R * 0.25, 0, TAU); c.strokeStyle = 'rgba(255,255,255,.5)'; c.stroke();
+        c.setLineDash([]);
+        c.font = '900 8.5px ' + SANS; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.fillStyle = 'rgba(255,220,240,.85)'; c.fillText('체인지업', cx, cy - R + 13);
+        c.fillStyle = 'rgba(190,255,210,.9)'; c.fillText('포크볼', cx, cy + R - 13);
+        c.fillStyle = 'rgba(190,225,255,.9)'; c.fillText('커브', cx - R + 16, cy);
+        c.fillStyle = 'rgba(255,245,180,.9)'; c.fillText('슬라이더', cx + R - 20, cy);
+        c.fillStyle = 'rgba(255,255,255,.7)'; c.fillText('⚡', cx - R * 0.74, cy - R * 0.74);
+        c.fillText('⚡', cx + R * 0.74, cy - R * 0.74);
+        c.fillText('⚡', cx - R * 0.74, cy + R * 0.74);
+        c.fillText('⚡', cx + R * 0.74, cy + R * 0.74);
+        var hx = cx + clamp(PS.spin.x, -1, 1) * (R - 14), hy = cy + clamp(PS.spin.y, -1, 1) * (R - 14);
+        c.save();
+        c.shadowColor = 'rgba(255,235,150,.9)'; c.shadowBlur = 8;
+        ballSprite(c, hx, hy, 12, PITCHES.fastball, time * 2.2);
+        c.restore();
+        c.strokeStyle = '#ffe27a'; c.lineWidth = 2;
+        c.beginPath(); c.arc(hx, hy, 13.5, 0, TAU); c.stroke();
+      }
+      function setSpinFromPoint(x, y) {
+        var cx = 66, cy = 66, R = 46;
+        var dx = (x - cx) / R, dy = (y - cy) / R;
+        var mag = Math.sqrt(dx * dx + dy * dy);
+        if (mag > 1) { dx /= mag; dy /= mag; }
+        if (mag < 0.22) { dx = 0; dy = 0; }
+        PS.spin.x = dx; PS.spin.y = dy;
+        updateSpinUi(); drawSpinPad();
+      }
+      function spinFromEvent(e) {
+        var rect = spinCv.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        setSpinFromPoint((e.clientX - rect.left) * (132 / rect.width), (e.clientY - rect.top) * (132 / rect.height));
+      }
+      function setPower(v) {
+        PS.power = clamp(Math.round(v / 5) * 5, 20, 100);
+        if (powEl) powEl.value = String(PS.power);
+        if (powValEl) powValEl.textContent = PS.power + '%';
+        updateSpinUi();
+      }
+      function crowdReact(mood, dur) {
+        crowd.mood = mood;
+        crowd.t = 0;
+        crowd.dur = dur || (mood === 'wild' ? 3.0 : mood === 'cheer' ? 1.6 : 2.0);
+        if (mood === 'cheer') crowdJumpT = Math.max(crowdJumpT, (dur || 1.6) * 0.9);
+        if (mood === 'wild') crowdJumpT = Math.max(crowdJumpT, (dur || 3.0) * 0.85);
+      }
+      function confettiShower(n) {
+        for (var i = 0; i < n; i++) confetti.push(makeConfetti(rand(0, W), rand(-H * 0.35, 60), rand(-90, 90), rand(30, 120)));
+      }
+      function pGaugeSweep() {
+        var stage = Math.max(1, round + 1);
+        var sweep = Math.max(PT_GAUGE.SWEEP_MIN, PT_GAUGE.SWEEP_T - PT_GAUGE.SWEEP_STEP * (stage - 1));
+        if (PS.gauge && PS.gauge.step === 2) sweep *= PT_GAUGE.SPEED_STEP_MUL;
+        if (PS.pitch && PS.pitch.bolt) sweep *= PT_GAUGE.BOLT_MUL;
+        return sweep;
+      }
+      function pGaugePos() {
+        var sweep = pGaugeSweep();
+        var t = Math.max(0, PS.t || 0);
+        var k = (t / sweep) % 2;
+        return k < 1 ? -1 + 2 * k : 1 - 2 * (k - 1);
       }
 
       /* ── 배너 ─────────────────────────────────────────── */
@@ -562,28 +1159,42 @@
         overlay.classList.remove('show');
         overlay.classList.remove('hr-cele');
         hideBanner();
-        round = 0; roundScore = 0; totalScore = 0; totalHr = 0; totalHits = 0;
+        round = 0; roundScore = 0; oppScore = 0; totalScore = 0; totalHr = 0; totalHits = 0;
         bestBefore = (best === null || best === undefined) ? 0 : best;
         result = null; hitBall = null; pitch = null; swing.active = false; swing.t = 0; batFlip = null;
         popups.length = 0; parts.length = 0; fireworks.length = 0; confetti.length = 0;
-        crowdJumpT = 0; shake = 0; flash = 0; slowT = 0; punch = 0; shock = null; celebT = 0; sadT = 0;
+        crowdJumpT = 0; crowd.mood = 'idle'; crowd.t = 0; crowd.dur = 0; shake = 0; flash = 0; slowT = 0; punch = 0; shock = null; celebT = 0; sadT = 0;
         bases = [false, false, false]; runnerAnims.length = 0;
         reticle.x = ZCX; reticle.y = ZCY;
+        mode = 'bat';
+        PS.aim.x = ZCX; PS.aim.y = ZCY; PS.power = 60; PS.spin.x = 0; PS.spin.y = 0;
+        PS.pitch = null; PS.gauge = null; PS.t = 0; PS.balls = 0; PS.strikes = 0; PS.batter = null; PS.batterNum = 0;
+        PS.result = null; PS.ball = null; PS.trail.length = 0; PS.timer = 0; PS.newBatter = false;
+        if (powEl) powEl.value = '60';
+        if (powValEl) powValEl.textContent = '60%';
+        applyModeUI();
+        updateSpinUi();
         startRound(0);
       }
 
       function startRound(n) {
-        round = n; roundScore = 0; outs = 0; bases = [false, false, false]; runnerAnims.length = 0; pitchesRound = 0;
+        round = n; roundScore = 0; oppScore = 0; outs = 0; bases = [false, false, false]; runnerAnims.length = 0; pitchesRound = 0;
         phase = 'ready'; phaseT = 0; celebT = 0; sadT = 0; celebFwN = 0;
+        mode = 'bat';
         result = null; hitBall = null; pitch = null; batFlip = null;
+        PS.pitch = null; PS.gauge = null; PS.t = 0; PS.balls = 0; PS.strikes = 0; PS.result = null; PS.ball = null; PS.trail.length = 0; PS.timer = 0; PS.newBatter = false;
+        PS.batter = ptMakeBatter(n + 1, 1, Math.random); PS.batterNum = 1;
         popups.length = 0; parts.length = 0; fireworks.length = 0; confetti.length = 0;
+        crowd.mood = 'idle'; crowd.t = 0; crowd.dur = 0; crowdJumpT = 0;
         overlay.classList.remove('show');
         overlay.classList.remove('hr-cele');
         hideBanner();
+        applyModeUI();
         updateHud();
         setPitchPanel(null);
+        updateShootBtn(); updateScoutUi();
         var cfg = roundCfg(n);
-        showBanner('<span class="b1">🏆 ' + cfg.name + ' 시작!</span><span class="b2">상대 ' + cfg.opp + ' · ' + cfg.pitcher + ' — 5점을 먼저 채워라!</span>', '');
+        showBanner('<span class="b1">🏆 ' + cfg.name + ' 시작!</span><span class="b2">상대 ' + cfg.opp + ' · 3아웃이면 공수교대 — 5점 선취 승리!</span>', '');
         SND.play('start');
       }
 
@@ -699,6 +1310,16 @@
           result.shown = true;
           applyBanner();
           playResultSound(out);
+          /* ── 관중 반응: 안타·2·3루타 = 환호 / 홈런 = 열광 (상대 AI 타격·실점은 수비 모드에서 따로 처리) ── */
+          if (out.kind === 'hr') {
+            crowdReact('wild', 3.0);
+            CrowdFX.play('homerun');
+            confettiShower(54);
+          } else if (HIT_ADV[out.kind]) {
+            crowdReact('cheer', out.kind === 'triple' ? 1.9 : 1.5);
+            CrowdFX.play('hit');
+            confettiShower(out.kind === 'triple' ? 24 : 14);
+          }
         } else if (out.kind === 'miss') {
           outs++;
           out.showAt = 0.16; out.dur = 1.05;
@@ -776,7 +1397,7 @@
       function afterResult() {
         hideBanner();
         if (roundScore >= TARGET_SCORE) { roundClear(); return; }
-        if (outs >= MAX_OUTS) { roundLose(); return; }
+        if (outs >= MAX_OUTS) { switchSides('pitch'); return; }
         startWindup();
       }
 
@@ -786,14 +1407,16 @@
         result = null; hitBall = null; pitch = null; swing.active = false; swing.t = 0;
         bases = [false, false, false]; runnerAnims.length = 0;
         setPitchPanel(null);
-        pNameEl.textContent = '🏆 라운드 승리!'; pNameEl.style.color = '#ffe27a';
+        pNameEl.textContent = '🏆 승리!'; pNameEl.style.color = '#ffe27a';
         pDescEl.textContent = '세리머니 타임! 배트 플립과 함께 양팔을 번쩍!';
+        crowdReact('wild', 4.2);
+        CrowdFX.play('homerun');
         celebrateStart();
         var cfg = roundCfg(round);
         if (cfg.final) {
-          showBanner('<span class="b1">🏆 결승 승리!!</span><span class="b2">' + roundScore + ' / ' + TARGET_SCORE + '점 선착 — 우승이다!</span>', 'win');
+          showBanner('<span class="b1">🏆 결승 승리!!</span><span class="b2">나 ' + roundScore + ' : ' + oppScore + ' 상대 — 우승이다!</span>', 'win');
         } else {
-          showBanner('<span class="b1">🏆 ' + cfg.name + ' 승리!</span><span class="b2">' + roundScore + ' / ' + TARGET_SCORE + '점 선착! 승리 세리머니!</span>', 'win');
+          showBanner('<span class="b1">🏆 ' + cfg.name + ' 승리!</span><span class="b2">나 ' + roundScore + ' : ' + oppScore + ' 상대 — 5점 선취! 승리 세리머니!</span>', 'win');
         }
         SND.play('fanfare');
         SND.play('evolve');
@@ -839,7 +1462,7 @@
           phase = 'roundbreak'; phaseT = 0; fwTimer = 1.2;
           var next = roundCfg(round + 1);
           ovTitle.textContent = '🏆 ' + cfg.name + ' 승리!';
-          ovSub.textContent = roundScore + ' / ' + TARGET_SCORE + '점 선착! 다음 상대는 ' + next.name + ' · ' + next.opp + '(' + next.pitcher + ' — ' + next.style + ')';
+          ovSub.textContent = '나 ' + roundScore + '점 : 상대 ' + oppScore + '점 선취! 다음 상대는 ' + next.name + ' · ' + next.opp + '(' + next.pitcher + ' — ' + next.style + ')';
           ovScore.textContent = (round + 1) + ' / ' + ROUND_NAMES.length + ' 라운드 돌파';
           newRecEl.hidden = true;
           retryBtn.textContent = '▶ 다음 라운드 · ' + next.name;
@@ -854,6 +1477,8 @@
         bases = [false, false, false]; runnerAnims.length = 0;
         hideBanner();
         swingBtn.classList.remove('ready');
+        crowdReact('gloom', 2.6);
+        CrowdFX.play('gloom');
         SND.play('gameover');
         updateHud();
       }
@@ -864,14 +1489,310 @@
         overlay.classList.add('show');
         overlay.classList.remove('hr-cele');
         ovTitle.textContent = '😢 ' + cfg.name + ' 탈락…';
-        ovSub.textContent = '아깝다! ' + roundScore + ' / ' + TARGET_SCORE + '점 · 아웃 ' + outs + '/' + MAX_OUTS + ' · ' + cfg.opp + ' ' + cfg.pitcher + '에게 막혔다';
-        ovScore.textContent = Arcade.fmtNumber(roundScore) + ' / ' + TARGET_SCORE + '점';
+        ovSub.textContent = '아깝다! 상대가 먼저 5점 선착 — 나 ' + roundScore + '점 : 상대 ' + oppScore + '점 · ' + cfg.opp + ' ' + cfg.pitcher + '에게 막혔다';
+        ovScore.textContent = '나 ' + Arcade.fmtNumber(roundScore) + ' : ' + Arcade.fmtNumber(oppScore) + ' 상대';
         newRecEl.hidden = true;
         retryBtn.textContent = '🔄 ' + cfg.name + ' 재도전';
         over2Btn.hidden = false;
         over2Btn.textContent = '⏮ 64강부터 다시';
         overlayAction = 'retry';
         setPitchPanel(null);
+      }
+
+      /* ════════════════════════════════════════════════════════
+         공수교대 — 수비(투수) 모드 진행 (구 마구 스트라이크 병합)
+         상대 AI 타자를 상대해 3아웃을 잡으면 다시 타자(공격) 모드로 교체
+         ════════════════════════════════════════════════════════ */
+      function newPitchBatter() {
+        PS.batterNum++;
+        PS.batter = ptMakeBatter(round + 1, PS.batterNum, Math.random);
+        PS.balls = 0; PS.strikes = 0;
+        updateScoutUi();
+      }
+      function addOppRuns(n) {
+        if (!n) return;
+        oppScore += n;
+        updateHud();
+      }
+      /* 볼넷: 타자 1루 출루 + 밀려나는 주자 연쇄 진루 */
+      function advanceWalk() {
+        var moves = [], runs = 0, nb = bases.slice();
+        if (bases[0]) {
+          if (bases[1]) {
+            if (bases[2]) { runs++; moves.push({ fromNode: 3, toNode: 4, batter: false }); }
+            nb[2] = true; moves.push({ fromNode: 2, toNode: 3, batter: false });
+          } else { nb[1] = true; moves.push({ fromNode: 1, toNode: 2, batter: false }); }
+        }
+        nb[0] = true; moves.push({ fromNode: 0, toNode: 1, batter: true });
+        bases = nb;
+        return { runs: runs, moves: moves };
+      }
+
+      /* 공수교대: 베이스(주자)·아웃(0/3)을 초기화하고 모드를 바꾼다 */
+      function switchSides(next) {
+        mode = next;
+        outs = 0; bases = [false, false, false]; runnerAnims.length = 0;
+        pitch = null; hitBall = null; result = null; swing.active = false; swing.t = 0;
+        PS.pitch = null; PS.gauge = null; PS.t = 0; PS.balls = 0; PS.strikes = 0; PS.result = null; PS.ball = null; PS.trail.length = 0; PS.timer = 0; PS.newBatter = false; PS.lastOutcome = '';
+        popups.length = 0; parts.length = 0;
+        hideBanner();
+        applyModeUI();
+        updateHud();
+        setPitchPanel(null);
+        updateShootBtn();
+        if (next === 'pitch') {
+          phase = 'pswap'; phaseT = 0;
+          if (!PS.batter) { PS.batter = ptMakeBatter(round + 1, 1, Math.random); PS.batterNum = 1; }
+          updateScoutUi(); updateSpinUi();
+          showBanner('<span class="b1">🔄 공수교대!</span><span class="b2">이제 우리가 수비(투수)! 3아웃을 잡으면 다시 공격 — 나 ' + roundScore + ' : ' + oppScore + ' 상대</span>', '');
+          SND.play('ui');
+        } else {
+          phase = 'ready'; phaseT = 0;
+          showBanner('<span class="b1">🔄 공수교대!</span><span class="b2">다시 공격(타자)! 나 ' + roundScore + ' : ' + oppScore + ' 상대 — 5점 선착!</span>', '');
+          SND.play('ui');
+        }
+      }
+
+      function startPitchAtBat() {
+        hideBanner();
+        PS.pitch = null; PS.gauge = null; PS.t = 0; PS.ball = null; PS.trail.length = 0; PS.result = null;
+        phase = 'paim'; phaseT = 0;
+        swing.active = false; swing.t = 0; hitBall = null; result = null;
+        updateShootBtn();
+        updatePitchChip(); updateScoutUi(); updateHud();
+      }
+
+      /* 투구 시작: 조준 완료 → ① 제구력 게이지 등장(바늘 왕복 시작) */
+      function pShoot() {
+        if (phase !== 'paim') return;
+        var m = ptPitchModel(PS.spin, PS.power);
+        m.aim0 = { x: PS.aim.x, y: PS.aim.y };
+        m.baseKmh = m.kmh; m.baseT = m.T; m.baseBx = m.bx; m.baseBy = m.by; m.jbxBase = m.jbx; m.jbyBase = m.jby;
+        PS.pitch = m;
+        PS.gauge = { step: 1, pCtrl: null, ctrlGrade: null, ctrlWild: null, ctrlResult: null, pSpeed: null, speedResult: null };
+        phase = 'pgauge'; phaseT = 0; PS.t = 0;
+        PS.trail.length = 0; PS.ball = null;
+        hideBanner();
+        updateShootBtn(); updateHud();
+        SND.play('ui');
+      }
+
+      /* 게이지 멈춤(2단계): ① 제구력 확정 → ② 스피드로 이어가고, ② 확정 즉시 투구 */
+      function pAdvanceGauge() {
+        if (phase !== 'pgauge' || !PS.pitch || !PS.gauge) return;
+        var m = PS.pitch, g = PS.gauge;
+        var p = pGaugePos();
+        if (g.step === 1) {
+          var c = ptApplyControlGauge(p, Math.random);
+          g.pCtrl = p; g.ctrlGrade = c.grade; g.ctrlWild = c.wild; g.ctrlResult = c;
+          g.step = 2; PS.t = 0;
+          updateShootBtn();
+          addPopup(450, 296, '① 제구력 ' + ptGradeText(c.grade, false), ptGradeColor(c.grade), 18, false);
+          SND.play(c.grade === 'perfect' ? 'correct' : (c.wild ? 'wrong' : 'select'));
+          updateHud();
+          return;
+        }
+        var sres = ptApplySpeedGauge(p, m.baseKmh);
+        g.pSpeed = p; g.speedResult = sres;
+        var fin = ptFinalizePitch(m, g, { balls: PS.balls, strikes: PS.strikes }, PS.batter, Math.random);
+        g.grade = fin.grade; g.wild = fin.wild;
+        var fx = fin.fx, fy = fin.fy;
+        phase = 'pwindup'; phaseT = 0; windupDur = 0.62;
+        PS.trail.length = 0; PS.ball = null; PS.swingDone = false;
+        updateShootBtn();
+        updatePitchChip(m);
+        var grade = fin.grade, wild = fin.wild;
+        if (wild === 'middle') {
+          addPopup(ZCX, ZONE.y0 - 14, '⚠️ 실투! 가운데 몰림!', '#ff6b7a', 18, true);
+          SND.play('wrong');
+        } else if (wild === 'outside') {
+          addPopup(clamp(fx, 80, W - 80), clamp(fy, 70, 470), '⚠️ 실투! 존 밖!', '#ff8a5a', 17, false);
+          SND.play('wrong');
+        } else if (grade === 'perfect') {
+          addPopup(clamp(fx, 70, W - 70), Math.max(80, fy - 30), '🎯 완벽 제구! ' + m.kmh + 'km/h', '#7dffa8', 18, true);
+          SND.play('correct');
+        } else if (grade === 'good') {
+          addPopup(clamp(fx, 70, W - 70), Math.max(80, fy - 30), '제구 성공', '#cde7ff', 15, false);
+        } else if (grade === 'shake') {
+          addPopup(clamp(fx, 70, W - 70), Math.max(80, fy - 30), '⚠️ 흔들림!', '#ffb15a', 17, false);
+          SND.play('bounce');
+        }
+        updateHud();
+        SND.play('whoosh');
+      }
+
+      function pOnPlate() {
+        var m = PS.pitch, res = m.res;
+        var fx = res.final.x, fy = res.final.y;
+        PS.ball = { x: fx, y: fy, r: 9.6 };
+        PS.t = m.T;
+        phase = 'presult'; phaseT = 0;
+        pApplyOutcome(res);
+      }
+
+      /* 상대 AI 타자 승부 결과 적용 — 상대 안타·홈런이면 관중 숙연 + 아쉬움 탄식, 삼진이면 관중 환호 + 삼진 환호성 */
+      function pApplyOutcome(res) {
+        var out = res.outcome;
+        var fx = res.final.x, fy = res.final.y;
+        var px = clamp(fx, 90, W - 90), py = Math.max(80, fy - 34);
+        reticle.x = clamp(fx, ZONE.x0, ZONE.x1); reticle.y = clamp(fy, ZONE.y0, ZONE.y1);
+        PS.lastOutcome = out;
+        PS.result = null;
+        PS.timer = 1.2;
+        var bannerCls = '', b1 = '', b2 = '';
+        if (out === 'called' || out === 'swingmiss') {
+          PS.strikes++;
+          if (PS.strikes >= 3) {
+            outs++;
+            var label = out === 'called' ? '루킹 삼진!' : '헛스윙 삼진!';
+            b1 = 'STRIKE OUT! ' + label; b2 = '삼진! 아웃 +1 · 관중 환호!'; bannerCls = 'clear';
+            addPopup(px, py, 'K!', '#ffd24d', 36, true);
+            addPopup(px, py - 42, label, '#ffe27a', 18, false);
+            addBurst(fx, fy, 24, ['#ffffff', '#ffe27a', '#9fe8ff', '#ffd24d'], 80, 300, 0.55, 200);
+            confettiShower(24);
+            crowdReact('cheer', 1.8);
+            CrowdFX.play('strikeout');
+            SND.play('combo');
+            PS.balls = 0; PS.strikes = 0; PS.newBatter = true; PS.timer = 1.8;
+            PS.result = { kind: 'strikeout', contact: false, points: 0, dur: 1.8, shown: true };
+          } else {
+            b1 = out === 'called' ? '스트라이크!' : '헛스윙!';
+            b2 = (out === 'called' ? '루킹 스트라이크' : '방망이가 헛돌았다') + ' · B ' + PS.balls + ' · S ' + PS.strikes;
+            addPopup(px, py, out === 'called' ? 'STRIKE' : 'SWING!', out === 'called' ? '#ffd24d' : '#ff8a9a', 20, false);
+            SND.play(out === 'called' ? 'correct' : 'slash');
+            PS.timer = 1.05;
+            PS.result = { kind: out, contact: false, points: 0, dur: 1.05, shown: true };
+          }
+        } else if (out === 'ball') {
+          PS.balls++;
+          if (PS.balls >= 4) {
+            var w = advanceWalk();
+            PS.result = { kind: 'walk', contact: false, points: w.runs, dur: 1.65, shown: true };
+            if (w.moves.length) startRunnerAnims(w.moves, 'walk');
+            addOppRuns(w.runs);
+            b1 = '볼넷!';
+            b2 = w.runs > 0 ? ('밀어내기 실점 +' + w.runs + ' · 상대 ' + oppScore + ' / 5') : ('타자 1루 출루 · 상대 ' + oppScore + ' / 5');
+            bannerCls = 'miss';
+            addPopup(px, py, 'BALL 4', '#bfe0ff', 20, false);
+            SND.play('bounce');
+            PS.balls = 0; PS.strikes = 0; PS.newBatter = true; PS.timer = 1.7;
+          } else {
+            b1 = '볼!'; b2 = '카운트 B ' + PS.balls + ' · S ' + PS.strikes + ' · 상대 ' + oppScore + ' / 5';
+            addPopup(px, py, 'BALL', '#bfe0ff', 19, false);
+            SND.play('bounce');
+            PS.timer = 1.0;
+            PS.result = { kind: 'ball', contact: false, points: 0, dur: 1.0, shown: true };
+          }
+        } else if (out === 'foul') {
+          if (PS.strikes < 2) PS.strikes++;
+          b1 = '파울!'; b2 = '스트라이크 +1 · B ' + PS.balls + ' · S ' + PS.strikes;
+          addPopup(px, py, 'FOUL', '#ffd7de', 18, false);
+          SND.play('clack');
+          PS.timer = 1.2;
+          PS.result = { kind: 'foul', contact: true, points: 0, dur: 1.2, shown: true };
+          startHitBall({ kind: 'foul' });
+        } else if (out === 'out') {
+          outs++;
+          b1 = '범타 아웃!'; b2 = '아웃 +1 · 나 ' + roundScore + ' : ' + oppScore + ' 상대';
+          addPopup(px, py, 'OUT!', '#7dffa8', 22, true);
+          SND.play('pocket');
+          PS.balls = 0; PS.strikes = 0; PS.newBatter = true; PS.timer = 1.5;
+          PS.result = { kind: 'out', contact: true, points: 0, dur: 1.5, shown: true };
+          startHitBall({ kind: 'ground' });
+        } else if (out === 'hit') {
+          var kind = (res.hard && Math.random() < 0.3) ? 'double' : 'single';
+          var adv = advanceRunners(kind);
+          PS.result = { kind: kind, contact: true, points: adv.runs, moves: adv.moves, dur: 1.85, shown: true };
+          startRunnerAnims(adv.moves, kind);
+          startHitBall({ kind: kind });
+          addOppRuns(adv.runs);
+          b1 = HIT_LABEL[kind] + ' 허용!';
+          b2 = adv.runs > 0 ? ('실점 +' + adv.runs + ' · 상대 ' + oppScore + ' / 5') : ('주자 진루 · 상대 ' + oppScore + ' / 5');
+          bannerCls = 'miss';
+          addPopup(px, py, '상대 ' + HIT_LABEL[kind], '#ffb15a', 24, true);
+          crowdReact('gloom', 2.0);
+          CrowdFX.play('gloom');
+          SND.play('clack'); SND.play('wrong');
+          PS.balls = 0; PS.strikes = 0; PS.newBatter = true; PS.timer = 1.9;
+        } else if (out === 'homerun') {
+          var advh = advanceRunners('hr');
+          PS.result = { kind: 'hr', contact: true, points: advh.runs, moves: advh.moves, dur: 2.3, shown: true };
+          startRunnerAnims(advh.moves, 'hr');
+          startHitBall({ kind: 'hr' });
+          addOppRuns(advh.runs);
+          b1 = '😱 상대 홈런! 실점 +' + advh.runs;
+          b2 = '상대 ' + oppScore + ' / 5' + (oppScore >= TARGET_SCORE ? ' — 탈락 위기!' : '');
+          bannerCls = 'miss';
+          addPopup(px, py, '상대 홈런!', '#ff8a9a', 28, true);
+          crowdReact('gloom', 2.4);
+          CrowdFX.play('gloom');
+          SND.play('clack'); SND.play('wrong');
+          PS.balls = 0; PS.strikes = 0; PS.newBatter = true; PS.timer = 2.35;
+        }
+        showBanner('<span class="b1">' + b1 + '</span><span class="b2">' + b2 + '</span>', bannerCls);
+        updateHud();
+      }
+
+      function pAfterResult() {
+        hideBanner();
+        if (oppScore >= TARGET_SCORE) { roundLose(); return; }
+        if (outs >= MAX_OUTS) { switchSides('bat'); return; }
+        if (PS.newBatter) { PS.newBatter = false; newPitchBatter(); }
+        startPitchAtBat();
+      }
+
+      /* 수비 모드 시간 진행 */
+      function stepPitch(dt) {
+        var i;
+        for (i = PS.trail.length - 1; i >= 0; i--) {
+          PS.trail[i].life -= dt * 1.6;
+          if (PS.trail[i].life <= 0) PS.trail.splice(i, 1);
+        }
+        if (phase === 'lose') {
+          phaseT += dt; sadT += dt;
+          if (phaseT >= 1.1) showLoseOverlay();
+          return;
+        }
+        if (phase === 'over') return;
+        if (phase === 'pswap') {
+          phaseT += dt;
+          if (phaseT >= 1.25) startPitchAtBat();
+        } else if (phase === 'paim') {
+          phaseT += dt;
+        } else if (phase === 'pgauge') {
+          phaseT += dt; PS.t += dt;
+        } else if (phase === 'pwindup') {
+          phaseT += dt;
+          if (phaseT >= windupDur) {
+            phase = 'pflight'; phaseT = 0; PS.t = 0; PS.trail.length = 0; PS.swingDone = false;
+            swing.active = false; swing.t = 0;
+            SND.play('whoosh');
+          }
+        } else if (phase === 'pflight') {
+          phaseT += dt; PS.t += dt;
+          var m = PS.pitch;
+          if (!m) { startPitchAtBat(); return; }
+          /* 상대 AI 타자 스윙 타이밍 — 변화구는 꺾이기 전에 방망이가 먼저 지나가도록 살짝 이르게 (헛스윙) */
+          var swingLead = 0.19 + (m.type === 'fastball' ? 0 : (m.type === 'slider' ? 0.025 : 0.045));
+          if (m.speedRatio) swingLead = clamp(swingLead + (m.speedRatio < 0.85 ? (0.85 - m.speedRatio) * 0.42 : -(m.speedRatio - 0.85) * 0.16), 0.05, 0.34);
+          if (m.res.swing && !PS.swingDone && PS.t >= Math.max(0, m.T - swingLead)) {
+            PS.swingDone = true; swing.active = true; swing.t = 0;
+            SND.play('slash');
+          }
+          var u = clamp(PS.t / m.T, 0, 1);
+          var bp = ptBallPosAt(m, m.aim, u);
+          PS.ball = bp;
+          var tl = PS.trail.length ? PS.trail[PS.trail.length - 1] : null;
+          if (!tl || Math.abs(tl.x - bp.x) + Math.abs(tl.y - bp.y) >= 2.5) {
+            PS.trail.push({ x: bp.x, y: bp.y, r: bp.r, life: 1 });
+            if (PS.trail.length > 40) PS.trail.shift();
+          }
+          if (u >= 1) pOnPlate();
+        } else if (phase === 'presult') {
+          phaseT += dt;
+          if (hitBall) hitBall.t += dt;
+          if (phaseT >= PS.timer) pAfterResult();
+        }
       }
 
       /* ── 입자 · 팝업 · 불꽃놀이 ───────────────────────── */
@@ -919,14 +1840,17 @@
         ctx.strokeStyle = '#2b3670'; ctx.lineWidth = 4;
         ctx.beginPath(); ctx.moveTo(x, 60); ctx.lineTo(x, y + 16); ctx.stroke();
         ctx.fillStyle = '#1a2352'; rr(ctx, x - 24, y - 4, 48, 22, 5); ctx.fill();
+        var wildK = (crowd.mood === 'wild' && crowdEnv() > 0) ? crowdEnv() : 0;
         for (var c = 0; c < 3; c++) {
           for (var r = 0; r < 2; r++) {
             var lx = x - 15 + c * 15, ly = y + 2 + r * 9;
-            var glow = 0.75 + 0.25 * Math.sin(time * 3 + c + r);
-            var gg = ctx.createRadialGradient(lx, ly, 1, lx, ly, 12);
-            gg.addColorStop(0, 'rgba(255,250,210,' + (0.85 * glow) + ')');
+            var strob = wildK > 0 ? (0.55 + 0.75 * Math.abs(Math.sin(time * 21 + c * 1.9 + r * 2.3))) : 1;   // 홈런 열광: 조명탑 스트로브
+            var glow = (0.75 + 0.25 * Math.sin(time * 3 + c + r)) * strob;
+            var gr = 12 + 4 * wildK;
+            var gg = ctx.createRadialGradient(lx, ly, 1, lx, ly, gr);
+            gg.addColorStop(0, 'rgba(255,250,210,' + clamp(0.85 * glow, 0, 1) + ')');
             gg.addColorStop(1, 'rgba(255,240,180,0)');
-            ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(lx, ly, 12, 0, TAU); ctx.fill();
+            ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(lx, ly, gr, 0, TAU); ctx.fill();
             ctx.fillStyle = '#fffbe0'; ctx.beginPath(); ctx.arc(lx, ly, 2.8, 0, TAU); ctx.fill();
           }
         }
@@ -942,7 +1866,97 @@
         ctx.fillStyle = '#8fc7ff'; ctx.font = '800 8px ' + MONO;
         ctx.fillText('HOME RUN DERBY', x + w / 2, y + 25);
         ctx.fillStyle = '#fff'; ctx.font = '900 11px ' + MONO;
-        ctx.fillText(roundCfg(round).tag + '  ·  ' + roundScore + '/' + TARGET_SCORE + ' PTS', x + w / 2, y + 38);
+        ctx.fillText(roundCfg(round).tag + '  ·  나 ' + roundScore + ' : ' + oppScore + ' 상대', x + w / 2, y + 38);
+      }
+
+      /* ── 관중 반응 연출 ────────────────────────────────────
+         idle: 잔잔히 / cheer(안타·삼진): 가볍게 뛰며 양팔 들어 환호 /
+         wild(홈런): 크게 점프·파도타기·양손 흔들기·조명 스트로브·카메라 플래시 /
+         gloom(상대 AI 안타·홈런): 숙연히 내려앉아 시무룩 */
+      function crowdEnv() {
+        if (!crowd.dur || crowd.mood === 'idle') return 0;
+        return clamp(Math.min(crowd.t / 0.12, (crowd.dur - crowd.t) / 0.4), 0, 1);
+      }
+      function drawCrowd() {
+        var mood = crowd.mood, env = crowdEnv();
+        var i;
+        for (i = 0; i < CROWD.length; i++) {
+          var c = CROWD[i];
+          var jy = 0, armK = 0, sway = 0, bodyK = 0;
+          if (mood === 'wild' && env > 0) {
+            var wave = 0.5 + 0.5 * Math.sin(time * 7.5 - c.x * 0.026);          // 왼쪽→오른쪽 파도타기
+            jy = (3 + wave * 7) * Math.abs(Math.sin(time * 12.5 + c.ph)) * env;
+            armK = (0.85 + 0.25 * Math.sin(time * 15 + c.ph * 2)) * env;
+            sway = Math.sin(time * 9 + c.ph) * 1.2;
+            bodyK = env;
+          } else if (mood === 'cheer' && env > 0) {
+            jy = Math.abs(Math.sin(time * 10 + c.ph)) * 3.4 * env;
+            armK = (0.7 + 0.2 * Math.sin(time * 13 + c.ph)) * env;
+            sway = Math.sin(time * 11 + c.ph) * 0.6;
+            bodyK = env;
+          } else if (mood === 'gloom' && env > 0) {
+            sway = Math.sin(time * 1.8 + c.ph) * 0.9;
+            var sink = 2.2 * env;
+            ctx.globalAlpha = 0.80;
+            ctx.fillStyle = '#1b2456';
+            ctx.beginPath(); ctx.arc(c.x + sway, c.y + sink, c.r, 0, TAU); ctx.fill();
+            ctx.globalAlpha = 0.55;
+            ctx.fillStyle = c.c;
+            ctx.beginPath(); ctx.arc(c.x + sway, c.y + sink, c.r * 0.55, 0, TAU); ctx.fill();
+            ctx.globalAlpha = 1;
+            continue;
+          } else if (crowdJumpT > 0) {
+            jy = Math.abs(Math.sin(time * 11 + c.ph)) * 5.0;
+          }
+          var hx = c.x + sway, hy = c.y - jy;
+          if (armK > 0.05 && (i % 3) !== 0) {
+            /* 양팔 짧게 들어 흔들기 (V자) — 줄무늬 없이 잔잔하게 */
+            var al = c.r + 1.0 + (mood === 'wild' ? 3.4 : 2.0) * armK;
+            var aw = Math.sin(time * (mood === 'wild' ? 13 : 11) + c.ph * 3) * (mood === 'wild' ? 1.6 : 1.0) * armK;
+            var axL = hx - c.r - 1.2 - 1.2 * armK + aw * 0.5;
+            var axR = hx + c.r + 1.2 + 1.2 * armK - aw * 0.5;
+            var ay = hy - al;
+            ctx.globalAlpha = 0.9;
+            ctx.lineCap = 'round';
+            ctx.strokeStyle = c.c; ctx.lineWidth = 1.7;
+            ctx.beginPath(); ctx.moveTo(hx - c.r * 0.72, hy - c.r * 0.15); ctx.lineTo(axL, ay); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(hx + c.r * 0.72, hy - c.r * 0.15); ctx.lineTo(axR, ay); ctx.stroke();
+            ctx.fillStyle = '#fff6d8';
+            ctx.beginPath(); ctx.arc(axL, ay, 1.3, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(axR, ay, 1.3, 0, TAU); ctx.fill();
+          }
+          /* 머리 */
+          ctx.globalAlpha = 0.9;
+          ctx.fillStyle = c.c;
+          ctx.beginPath(); ctx.arc(hx, hy, c.r, 0, TAU); ctx.fill();
+          ctx.fillStyle = 'rgba(36,30,60,.35)';
+          ctx.beginPath(); ctx.arc(hx, hy - c.r * 0.25, c.r * 0.62, Math.PI * 1.05, Math.PI * 1.95); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        /* 열광·환호 때 스탠드를 쓸고 가는 조명 스위프 */
+        if ((mood === 'wild' || mood === 'cheer') && env > 0) {
+          var sx = ((time * (mood === 'wild' ? 520 : 340)) % (W + 320)) - 160;
+          var lg = ctx.createLinearGradient(sx - 150, 0, sx + 150, 0);
+          var la = (mood === 'wild' ? 0.34 : 0.20) * env;
+          lg.addColorStop(0, 'rgba(255,244,200,0)');
+          lg.addColorStop(0.5, 'rgba(255,244,200,' + la.toFixed(3) + ')');
+          lg.addColorStop(1, 'rgba(255,244,200,0)');
+          ctx.save();
+          ctx.beginPath(); ctx.rect(0, 56, W, WALL_Y - 56); ctx.clip();
+          ctx.fillStyle = lg; ctx.fillRect(0, 56, W, WALL_Y - 56);
+          ctx.restore();
+        }
+        /* 열광 홈런: 관중석 위로 반짝이는 카메라 플래시 */
+        if (mood === 'wild' && env > 0) {
+          for (var k = 0; k < 14; k++) {
+            var tw = Math.sin(time * 23 + k * 2.7);
+            if (tw > 0.86) {
+              var fx2 = ((k * 137.5 + 53) % (W - 20)) + 10, fy2 = 62 + ((k * 53) % 78);
+              ctx.fillStyle = 'rgba(255,255,240,' + ((tw - 0.86) / 0.14).toFixed(3) + ')';
+              ctx.beginPath(); ctx.arc(fx2, fy2, 3.4, 0, TAU); ctx.fill();
+            }
+          }
+        }
       }
 
       function drawStadium() {
@@ -951,15 +1965,8 @@
         var sg = ctx.createLinearGradient(0, 56, 0, WALL_Y);
         sg.addColorStop(0, 'rgba(70,92,200,.55)'); sg.addColorStop(1, 'rgba(18,24,78,.08)');
         ctx.fillStyle = sg; ctx.fillRect(0, 56, W, WALL_Y - 56);
-        /* 관중 */
-        for (var i = 0; i < CROWD.length; i++) {
-          var c = CROWD[i];
-          var jy = crowdJumpT > 0 ? Math.abs(Math.sin(time * 11 + c.ph)) * 5.0 : 0;
-          ctx.fillStyle = c.c;
-          ctx.globalAlpha = 0.88;
-          ctx.beginPath(); ctx.arc(c.x, c.y - jy, c.r, 0, TAU); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
+        /* 관중 (안타·홈런·삼진 반응 포함) */
+        drawCrowd();
         /* 난간 */
         ctx.fillStyle = '#3f56b8'; ctx.fillRect(0, 52, W, 4);
         /* 스코어보드 · 조명탑 */
@@ -1361,23 +2368,30 @@
       function drawPitcher() {
         var cx = MOUND.x, feet = MOUND.y + 1, s = PITCHER_S;
         var w = 1, follow = false;
-        if (phase === 'windup') { w = clamp(phaseT / windupDur, 0, 1); }
-        else if (phase === 'flight' || phase === 'result' || phase === 'ceremony' || phase === 'roundbreak' || phase === 'win' || phase === 'lose') { follow = true; }
-        else { w = 0; }
-        if (phase === 'over') { w = 0; }
+        if (mode === 'pitch') {
+          /* 수비(투수) 모드: 우리 투수가 와인드업 → 릴리스 → 팔로우 스루 */
+          if (phase === 'pwindup') { w = clamp(phaseT / windupDur, 0, 1); }
+          else if (phase === 'pflight' || phase === 'presult') { follow = true; }
+          else { w = 0; }
+        } else {
+          if (phase === 'windup') { w = clamp(phaseT / windupDur, 0, 1); }
+          else if (phase === 'flight' || phase === 'result' || phase === 'ceremony' || phase === 'roundbreak' || phase === 'win' || phase === 'lose') { follow = true; }
+          else { w = 0; }
+          if (phase === 'over' || phase === 'lose') { w = 0; }
+        }
 
         function X(lx) { return cx + lx * s; }
         function Y(ly) { return feet + ly * s; }
 
         var SKIN = '#f0c193', SKIN_D = 'rgba(150,84,40,.30)', SKIN_H = 'rgba(255,234,204,.55)';
-        var JER = '#3154cc', JER_D = 'rgba(8,14,60,.45)';
+        var JER = '#3154cc'; var JER_D = 'rgba(8,14,60,.45)';
         var PANTS = '#eef1f8', PANTS_D = 'rgba(40,52,110,.30)';
 
         /* 그림자 */
         ctx.fillStyle = 'rgba(0,0,0,.28)';
         ctx.beginPath(); ctx.ellipse(cx + 1, feet + 1, 29 * s, 7 * s, 0, 0, TAU); ctx.fill();
 
-        var kicking = (!follow && phase === 'windup');
+        var kicking = (!follow && (phase === 'windup' || phase === 'pwindup'));
         var lift = kicking ? Math.sin(clamp(w / 0.58, 0, 1) * Math.PI) : 0;         // 레그킥(다리 들어올림)
         var strideK = kicking ? clamp((w - 0.5) / 0.42, 0, 1) : (follow ? 1 : 0);   // 스트라이드(앞다리 착지)
         var lean = follow ? clamp(phaseT / 0.3, 0, 1) * 5 : (kicking ? (w < 0.45 ? -w * 5 : (w - 0.45) * 10) : 0);
@@ -1592,6 +2606,9 @@
         /* 와인드업 중 손에 든 공 (실밥 회전 힌트) */
         if (phase === 'windup' && w > 0.12 && pitch) {
           ballSprite(ctx, hand.x - 2 * s, hand.y - 4 * s, 4.2 * s, pitch.def, time * pitch.def.spinSpd);
+        } else if (mode === 'pitch' && phase === 'pwindup' && w > 0.12 && PS.pitch) {
+          var pdef = PITCHES[PS.pitch.type] || PITCHES.fastball;
+          ballSprite(ctx, hand.x - 2 * s, hand.y - 4 * s, 4.2 * s, pdef, time * (pdef.spinSpd || 2.6));
         }
         ctx.restore();
       }
@@ -2056,6 +3073,7 @@
       }
 
       function drawReticle() {
+        if (mode !== 'bat') return;
         if (phase === 'over' || phase === 'lose' || phase === 'ceremony' || phase === 'roundbreak' || phase === 'win') return;
         var x = reticle.x, y = reticle.y;
         var pulse = 0.5 + 0.5 * Math.sin(time * 6);
@@ -2219,37 +3237,60 @@
       }
 
       function drawCanvasInfo() {
-        /* 왼쪽 위: 현재 라운드 배지 + 5점 진행 바 + 아웃 표시 / 오른쪽 위: 주자 미니 다이아몬드 */
+        /* 왼쪽 위: 라운드·공수 배지 + 나/상대 5점 진행 바 + 아웃(수비 중엔 B·S 카운트) / 오른쪽 위: 주자 미니 다이아몬드 */
         ctx.save();
         var cfg = roundCfg(round);
         ctx.fillStyle = 'rgba(8,12,40,.80)';
-        rr(ctx, 12, 10, 250, 38, 11); ctx.fill();
+        rr(ctx, 12, 10, 266, 52, 11); ctx.fill();
         ctx.strokeStyle = 'rgba(255,226,122,.65)'; ctx.lineWidth = 1.6; ctx.stroke();
         ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#ffe27a'; ctx.font = '900 16px ' + SANS;
-        ctx.fillText('🏆 ' + cfg.name, 22, 26);
-        ctx.fillStyle = roundScore >= TARGET_SCORE ? '#7dffb0' : '#ffffff'; ctx.font = '900 15px ' + MONO;
+        ctx.fillStyle = mode === 'pitch' ? '#9fe8ff' : '#ffe27a'; ctx.font = '900 14px ' + SANS;
+        ctx.fillText('🏆 ' + cfg.name + (mode === 'pitch' ? ' · 수비' : ' · 공격'), 22, 23);
         ctx.textAlign = 'right';
-        ctx.fillText(roundScore + ' / ' + TARGET_SCORE + '점', 254, 26);
-        /* 5점 진행 바 */
-        ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(ctx, 22, 38, 230, 5, 2.5); ctx.fill();
+        ctx.fillStyle = roundScore >= TARGET_SCORE ? '#7dffb0' : '#ffffff'; ctx.font = '900 13px ' + MONO;
+        ctx.fillText('나 ' + roundScore, 190, 23);
+        ctx.fillStyle = oppScore >= TARGET_SCORE ? '#ff8a9a' : '#ffc9d2'; ctx.font = '900 13px ' + MONO;
+        ctx.fillText('상대 ' + oppScore, 266, 23);
+        var barX = 22, barW = 246;
+        ctx.fillStyle = 'rgba(255,255,255,.18)'; rr(ctx, barX, 35, barW, 5, 2.5); ctx.fill();
+        rr(ctx, barX, 44, barW, 5, 2.5); ctx.fill();
         var pk = clamp(roundScore / TARGET_SCORE, 0, 1);
         if (pk > 0) {
-          var pg = ctx.createLinearGradient(22, 0, 22 + 230 * pk, 0);
+          var pg = ctx.createLinearGradient(barX, 0, barX + barW * pk, 0);
           pg.addColorStop(0, '#ffe27a'); pg.addColorStop(1, pk >= 1 ? '#7dffb0' : '#ff9f1c');
-          ctx.fillStyle = pg; rr(ctx, 22, 38, Math.max(4, 230 * pk), 5, 2.5); ctx.fill();
+          ctx.fillStyle = pg; rr(ctx, barX, 35, Math.max(4, barW * pk), 5, 2.5); ctx.fill();
         }
-        /* 아웃(기회) 표시: 3개 중 몇 아웃인지 */
-        if (phase !== 'win' && phase !== 'roundbreak' && phase !== 'ceremony') {
+        var ok2 = clamp(oppScore / TARGET_SCORE, 0, 1);
+        if (ok2 > 0) {
+          var og = ctx.createLinearGradient(barX, 0, barX + barW * ok2, 0);
+          og.addColorStop(0, '#ff9a8a'); og.addColorStop(1, ok2 >= 1 ? '#ff5c7a' : '#ff5c6d');
+          ctx.fillStyle = og; rr(ctx, barX, 44, Math.max(4, barW * ok2), 5, 2.5); ctx.fill();
+        }
+        /* 아웃(기회) 표시: 3개 중 몇 아웃인지 — 수비 모드에서는 B·S 카운트까지 */
+        if (phase !== 'win' && phase !== 'roundbreak' && phase !== 'ceremony' && phase !== 'lose' && phase !== 'over') {
+          var bw2 = mode === 'pitch' ? 244 : 128;
           ctx.fillStyle = 'rgba(8,12,40,.80)';
-          rr(ctx, 12, 56, 128, 28, 9); ctx.fill();
+          rr(ctx, 12, 68, bw2, 28, 9); ctx.fill();
           ctx.strokeStyle = outs >= MAX_OUTS - 1 ? 'rgba(255,90,110,.8)' : 'rgba(160,190,255,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
           for (var o = 0; o < MAX_OUTS; o++) {
             ctx.fillStyle = o < outs ? '#ff5c6d' : 'rgba(255,255,255,.22)';
-            ctx.beginPath(); ctx.arc(28 + o * 19, 70, 6.5, 0, TAU); ctx.fill();
+            ctx.beginPath(); ctx.arc(28 + o * 19, 82, 6.5, 0, TAU); ctx.fill();
           }
           ctx.fillStyle = '#dbe4ff'; ctx.font = '900 12px ' + SANS; ctx.textAlign = 'left';
-          ctx.fillText('아웃', 86, 70);
+          ctx.fillText('아웃', 86, 82);
+          if (mode === 'pitch') {
+            ctx.strokeStyle = 'rgba(160,190,255,.35)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(124, 73); ctx.lineTo(124, 91); ctx.stroke();
+            ctx.fillStyle = '#ffd24d'; ctx.font = '900 12px ' + SANS; ctx.fillText('B', 133, 82);
+            for (var bb = 0; bb < 3; bb++) {
+              ctx.beginPath(); ctx.arc(151 + bb * 15, 82, 5.2, 0, TAU);
+              if (bb < PS.balls) { ctx.fillStyle = '#ffd24d'; ctx.fill(); } else { ctx.strokeStyle = 'rgba(255,226,122,.7)'; ctx.lineWidth = 1.6; ctx.stroke(); }
+            }
+            ctx.fillStyle = '#ff8a9a'; ctx.font = '900 12px ' + SANS; ctx.fillText('S', 198, 82);
+            for (var ss = 0; ss < 2; ss++) {
+              ctx.beginPath(); ctx.arc(215 + ss * 15, 82, 5.2, 0, TAU);
+              if (ss < PS.strikes) { ctx.fillStyle = '#ff5c7a'; ctx.fill(); } else { ctx.strokeStyle = 'rgba(255,140,160,.7)'; ctx.lineWidth = 1.6; ctx.stroke(); }
+            }
+          }
         }
         /* 오른쪽 위: 주자 미니 베이스 다이아몬드 (1루·2루·3루 점유가 한눈에) */
         var hx0 = W - 154, hy0 = 10, hw = 142, hh = 92;
@@ -2397,6 +3438,218 @@
         ctx.restore();
       }
 
+      /* ── 수비(투수) 모드 그리기: 조준·예상 궤적·2단계 게이지·비행 공 ── */
+      function drawPitchAim() {
+        if (mode !== 'pitch' || (phase !== 'paim' && phase !== 'pgauge')) return;
+        var m = (phase === 'pgauge' && PS.pitch) ? PS.pitch : ptPitchModel(PS.spin, PS.power);
+        var ax = PS.aim.x, ay = PS.aim.y;
+        var dxOut = Math.max(0, ZONE.x0 - ax, ax - ZONE.x1);
+        var dyOut = Math.max(0, ZONE.y0 - ay, ay - ZONE.y1);
+        var outDist = Math.sqrt(dxOut * dxOut + dyOut * dyOut);
+        var inZone = outDist <= 0.5;
+        var edgeIn = inZone ? Math.min(ax - ZONE.x0, ZONE.x1 - ax, ay - ZONE.y0, ZONE.y1 - ay) : 0;
+        var corner = inZone && edgeIn <= PT_CORNER;
+        ctx.save();
+        /* 타자가 처음 읽는 직선 연장선 — 변화구가 그 선에서 얼마나 꺾여 꽂히는지 */
+        if (Math.sqrt(m.bx * m.bx + m.by * m.by) >= 8) {
+          var gex = ax - m.bx, gey = ay - m.by;
+          ctx.save();
+          ctx.globalAlpha = phase === 'pgauge' ? 0.22 : 0.34;
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.setLineDash([3, 6]);
+          ctx.lineDashOffset = -((time * 40) % 9);
+          ctx.beginPath(); ctx.moveTo(RELEASE.x, RELEASE.y); ctx.lineTo(gex, gey); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.globalAlpha = phase === 'pgauge' ? 0.34 : 0.55;
+          ctx.beginPath(); ctx.arc(gex, gey, 3.4, 0, TAU); ctx.stroke();
+          ctx.restore();
+        }
+        /* 예상 궤적 곡선 (구종 색) */
+        if (phase === 'paim') {
+          ctx.save();
+          ctx.globalAlpha = 0.9;
+          ctx.strokeStyle = m.color; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          if (m.bolt) { ctx.shadowColor = m.color; ctx.shadowBlur = 10; }
+          ctx.beginPath();
+          for (var q = 0; q <= 26; q++) {
+            var pp = ptBallPosAt(m, { x: ax, y: ay }, q / 26);
+            if (q === 0) ctx.moveTo(pp.x, pp.y); else ctx.lineTo(pp.x, pp.y);
+          }
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+          ctx.restore();
+        }
+        /* 예상 도착점 마커 + 판정 태그 */
+        var okCol = inZone ? '#7dffa8' : '#ff8a5a';
+        if (corner) okCol = '#ffd24d';
+        var pr = 4.4 + Math.sin(time * 5) * 0.6;
+        ctx.strokeStyle = okCol; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(ax, ay, pr, 0, TAU); ctx.stroke();
+        ctx.fillStyle = okCol;
+        ctx.beginPath(); ctx.arc(ax, ay, 1.8, 0, TAU); ctx.fill();
+        ctx.font = '900 8.5px ' + SANS; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        var tag = !inZone ? '볼!' : (corner ? '코너!' : '스트라이크');
+        var tw = ctx.measureText(tag).width + 10;
+        var tyy = ay - 15; if (tyy < ZONE.y0 - 12) tyy = ay + 17;
+        ctx.fillStyle = 'rgba(8,14,44,.82)';
+        rr(ctx, ax - tw / 2, tyy - 8, tw, 16, 8); ctx.fill();
+        ctx.strokeStyle = okCol; ctx.lineWidth = 1.2; ctx.stroke();
+        ctx.fillStyle = okCol; ctx.fillText(tag, ax, tyy + 0.5);
+        /* 조준 십자선 */
+        ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1.7;
+        ctx.beginPath(); ctx.arc(ax, ay, 6.4, 0, TAU); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(ax - 11, ay); ctx.lineTo(ax - 4, ay); ctx.moveTo(ax + 4, ay); ctx.lineTo(ax + 11, ay);
+        ctx.moveTo(ax, ay - 11); ctx.lineTo(ax, ay - 4); ctx.moveTo(ax, ay + 4); ctx.lineTo(ax, ay + 11);
+        ctx.stroke();
+        /* 조준 중 하단 안내 칩 */
+        if (phase === 'paim') {
+          var hint = (m.bolt ? '⚡번개 마구 ' : '') + m.name + ' · ' + m.kmh + 'km/h · 파워 ' + PS.power + '% — 존을 클릭해 조준, Space·투구 버튼으로 게이지 시작!';
+          ctx.font = '900 11px ' + SANS;
+          var hw = ctx.measureText(hint).width + 24;
+          ctx.fillStyle = 'rgba(8,14,44,.86)';
+          rr(ctx, W / 2 - hw / 2, H - 36, hw, 24, 12); ctx.fill();
+          ctx.strokeStyle = 'rgba(255,226,122,.6)'; ctx.lineWidth = 1.3; ctx.stroke();
+          ctx.fillStyle = '#ffe27a'; ctx.fillText(hint, W / 2, H - 23.5);
+        }
+        ctx.restore();
+      }
+
+      /* 2단계 왕복 게이지 (① 제구력 → ② 스피드) — 컴팩트 패널 */
+      function drawPitchGauge() {
+        if (mode !== 'pitch' || phase !== 'pgauge' || !PS.gauge) return;
+        var g = PS.gauge, step = g.step;
+        var gx0 = 226, gw = 448, gh = 20, cx = gx0 + gw / 2;
+        var py = 390, ph = 162;
+        function xFor(q) { return cx + q * (gw / 2 - 10); }
+        function track(kind, gy, p, modeK, grade) {
+          var active = modeK === 'active', locked = modeK === 'locked';
+          var dim = active ? 1 : (locked ? 0.72 : 0.32);
+          ctx.save();
+          ctx.fillStyle = 'rgba(255,255,255,' + (active ? 0.15 : 0.08) + ')';
+          rr(ctx, gx0, gy, gw, gh, gh / 2); ctx.fill();
+          ctx.save(); rr(ctx, gx0, gy, gw, gh, gh / 2); ctx.clip();
+          if (kind === 'ctrl') {
+            ctx.globalAlpha = dim;
+            ctx.fillStyle = 'rgba(255,80,96,.60)';
+            ctx.fillRect(gx0, gy, xFor(-PT_GAUGE.WILD) - gx0, gh);
+            ctx.fillRect(xFor(PT_GAUGE.WILD), gy, gx0 + gw - xFor(PT_GAUGE.WILD), gh);
+            ctx.fillStyle = 'rgba(255,206,80,.50)';
+            ctx.fillRect(xFor(-PT_GAUGE.GOOD), gy, xFor(PT_GAUGE.GOOD) - xFor(-PT_GAUGE.GOOD), gh);
+            var sg = ctx.createLinearGradient(0, gy, 0, gy + gh);
+            sg.addColorStop(0, 'rgba(170,255,205,.98)'); sg.addColorStop(1, 'rgba(60,235,150,.98)');
+            ctx.fillStyle = sg;
+            ctx.fillRect(xFor(-PT_GAUGE.PERFECT), gy, xFor(PT_GAUGE.PERFECT) - xFor(-PT_GAUGE.PERFECT), gh);
+            ctx.globalAlpha = 1;
+          } else {
+            ctx.globalAlpha = active ? 1 : (locked ? 0.85 : 0.30);
+            var pgd = ctx.createLinearGradient(gx0, 0, gx0 + gw, 0);
+            pgd.addColorStop(0, '#2f7cf6'); pgd.addColorStop(0.34, '#36d3ff');
+            pgd.addColorStop(0.56, '#ffe14d'); pgd.addColorStop(0.80, '#ff9f1c'); pgd.addColorStop(1, '#ff3d54');
+            ctx.fillStyle = pgd; ctx.fillRect(gx0, gy, gw, gh);
+            ctx.globalAlpha = 1;
+          }
+          ctx.restore();
+          if (active || locked) {
+            var pulse = active ? 0.5 + 0.5 * Math.sin(time * 10) : 0;
+            ctx.save();
+            ctx.shadowColor = kind === 'ctrl' ? 'rgba(160,255,190,.95)' : 'rgba(255,255,255,.9)';
+            ctx.shadowBlur = active ? 7 + pulse * 6 : 0;
+            ctx.strokeStyle = kind === 'ctrl' ? '#f2ffb8' : 'rgba(255,255,255,.85)';
+            ctx.lineWidth = active ? 3.2 : 2.2; ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(cx, gy - (active ? 5 : 3)); ctx.lineTo(cx, gy + gh + (active ? 5 : 3)); ctx.stroke();
+            ctx.restore();
+          }
+          if (modeK === 'wait') return;
+          var nx = xFor(clamp(p, -1, 1));
+          var nCol = locked ? ptGradeColor(grade) : '#fff7c9';
+          ctx.save();
+          ctx.shadowColor = locked ? ptGradeColor(grade) : 'rgba(255,238,150,.95)';
+          ctx.shadowBlur = active ? 9 : 5;
+          ctx.fillStyle = nCol;
+          rr(ctx, nx - 2.6, gy - 5, 5.2, gh + 10, 2.6); ctx.fill();
+          ctx.restore();
+          ctx.fillStyle = locked ? ptGradeColor(grade) : '#ffe27a';
+          ctx.strokeStyle = 'rgba(8,14,44,.8)'; ctx.lineWidth = 1.2;
+          var triY = gy - (locked ? 5 : 9);
+          ctx.beginPath(); ctx.moveTo(nx, gy - 3); ctx.lineTo(nx - 5.5, triY); ctx.lineTo(nx + 5.5, triY); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        var p1 = (step === 1) ? pGaugePos() : (g.pCtrl != null ? g.pCtrl : 0);
+        var p2 = (step === 2) ? pGaugePos() : 0;
+        var liveCtrl = ptGrade(p1);
+        var ctrlLocked = g.ctrlGrade || liveCtrl;
+        var m = PS.pitch;
+        var liveRatio = PT_GAUGE.SPEED_W_MIN + (PT_GAUGE.SPEED_W_MAX - PT_GAUGE.SPEED_W_MIN) * clamp((p2 + 1) / 2, 0, 1);
+        var liveKmh = m ? Math.round(m.baseKmh * liveRatio) : 0;
+        var pctOf = function (r) { return Math.round(r * 100) + '%'; };
+        ctx.save();
+        ctx.fillStyle = 'rgba(8,14,44,.94)';
+        rr(ctx, gx0 - 18, py, gw + 36, ph, 14); ctx.fill();
+        ctx.strokeStyle = step === 1 ? 'rgba(125,243,255,.95)' : 'rgba(255,200,90,.95)';
+        ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.font = '900 14px ' + SANS;
+        ctx.fillStyle = step === 1 ? '#9fe8ff' : '#ffe27a';
+        ctx.fillText(step === 1 ? '① 제구력 — 중앙 기준선에 맞춰 Space / 클릭!' : '② 스피드 — 원하는 구속에서 Space / 클릭!', cx, py + 15);
+        ctx.font = '900 11.5px ' + SANS;
+        if (step === 1) {
+          ctx.fillStyle = ptGradeColor(liveCtrl);
+          ctx.fillText(ptGradeText(liveCtrl, true), cx, py + 33);
+        } else {
+          ctx.fillStyle = '#cfe0ff';
+          ctx.fillText('✓ 제구력 ' + ptGradeText(ctrlLocked, false) + '  ·  지금 구속 ' + liveKmh + 'km/h (' + pctOf(liveRatio) + ')', cx, py + 33);
+        }
+        ctx.font = '900 12.5px ' + SANS; ctx.textAlign = 'left';
+        ctx.fillStyle = step === 1 ? '#9fe8ff' : 'rgba(160,200,235,.75)';
+        ctx.fillText('① 제구력', gx0, py + 52);
+        ctx.textAlign = 'right';
+        if (step === 1) { ctx.fillStyle = '#ffe27a'; ctx.font = '800 11px ' + SANS; ctx.fillText('중앙 = 완벽 제구', gx0 + gw, py + 52); }
+        else { ctx.fillStyle = ptGradeColor(ctrlLocked); ctx.font = '900 12px ' + SANS; ctx.fillText('✓ ' + ptGradeText(ctrlLocked, false), gx0 + gw, py + 52); }
+        track('ctrl', py + 60, p1, step === 1 ? 'active' : 'locked', ctrlLocked);
+        ctx.font = '900 9.5px ' + SANS; ctx.textAlign = 'left';
+        ctx.fillStyle = step === 1 ? '#ff9aa6' : 'rgba(255,154,166,.6)';
+        ctx.fillText('실투', gx0 + 4, py + 90);
+        ctx.textAlign = 'right'; ctx.fillText('실투', gx0 + gw - 4, py + 90);
+        ctx.textAlign = 'center'; ctx.fillStyle = step === 1 ? '#9fffc4' : 'rgba(159,255,196,.6)';
+        ctx.fillText('완벽 제구', cx, py + 90);
+        ctx.font = '900 12.5px ' + SANS; ctx.textAlign = 'left';
+        ctx.fillStyle = step === 2 ? '#ffe27a' : 'rgba(255,226,122,.55)';
+        ctx.fillText('② 스피드', gx0, py + 108);
+        ctx.textAlign = 'right';
+        if (step === 1) { ctx.fillStyle = 'rgba(200,212,255,.6)'; ctx.font = '800 11px ' + SANS; ctx.fillText('제구력 확정 후 시작', gx0 + gw, py + 108); }
+        else { ctx.fillStyle = '#ffe27a'; ctx.font = '900 12px ' + SANS; ctx.fillText(liveKmh + ' km/h (' + pctOf(liveRatio) + ')', gx0 + gw, py + 108); }
+        track('speed', py + 116, p2, step === 2 ? 'active' : 'wait', 'good');
+        ctx.font = '900 9.5px ' + SANS; ctx.textAlign = 'left';
+        ctx.fillStyle = step === 2 ? '#7cc4ff' : 'rgba(124,196,255,.55)';
+        ctx.fillText('🐢 느리게', gx0 + 4, py + 146);
+        ctx.textAlign = 'right'; ctx.fillStyle = step === 2 ? '#ff9a8a' : 'rgba(255,154,138,.55)';
+        ctx.fillText('빠르게 🐇', gx0 + gw - 4, py + 146);
+        ctx.textAlign = 'center'; ctx.fillStyle = step === 2 ? '#fff2b8' : 'rgba(255,242,184,.55)';
+        ctx.fillText('완급 조절', cx, py + 146);
+        ctx.restore();
+      }
+
+      function drawPitchBallHR() {
+        if (mode !== 'pitch') return;
+        if (phase !== 'pflight' && phase !== 'presult') return;
+        var m = PS.pitch; if (!m) return;
+        /* 궤적 잔상 */
+        if (PS.trail.length > 1) {
+          ctx.save();
+          ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          for (var i = 1; i < PS.trail.length; i++) {
+            var a = PS.trail[i - 1], b = PS.trail[i];
+            ctx.globalAlpha = clamp(b.life, 0, 1) * 0.55;
+            ctx.strokeStyle = m.color; ctx.lineWidth = Math.max(1.5, b.r * 1.3);
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+          ctx.restore();
+        }
+        if (!PS.ball) return;
+        if (PS.result && PS.result.contact) return;   // 타자가 맞히면 drawHitBall이 그린다
+        var hdef = PITCHES[m.type] || PITCHES.fastball;
+        ballSprite(ctx, PS.ball.x, PS.ball.y, PS.ball.r, hdef, time * ((hdef.spinSpd || 2.5) * 3.2));
+      }
+
       function draw() {
         ctx.save();
         if (punch > 0) {
@@ -2418,12 +3671,21 @@
         drawBatter();
         drawBatFlip();
         drawTrophy();
-        drawPitchBall();
-        drawHitBall();
-        drawShock();
-        drawCatcherMitt();
-        drawReticle();
-        drawHintChip();
+        if (mode === 'pitch') {
+          drawPitchAim();
+          drawPitchBallHR();
+          drawHitBall();
+          drawShock();
+          drawCatcherMitt();
+          drawPitchGauge();
+        } else {
+          drawPitchBall();
+          drawHitBall();
+          drawShock();
+          drawCatcherMitt();
+          drawReticle();
+          drawHintChip();
+        }
         drawConfetti();
         drawParts();
         drawPopups();
@@ -2439,7 +3701,7 @@
       /* ── 미니 공 캔버스 (구종 힌트 · 도감 실밥 애니메이션) ── */
       function drawMiniBalls() {
         hintCtx.clearRect(0, 0, 52, 52);
-        var def = (pitch && phase !== 'over' && phase !== 'lose' && phase !== 'ceremony' && phase !== 'roundbreak' && phase !== 'win') ? (phase === 'ready' ? null : pitch.def) : null;
+        var def = (mode === 'bat' && pitch && phase !== 'over' && phase !== 'lose' && phase !== 'ceremony' && phase !== 'roundbreak' && phase !== 'win') ? (phase === 'ready' ? null : pitch.def) : null;
         if (def) ballSprite(hintCtx, 26, 26, 21, def, time * def.spinSpd);
         else { hintCtx.globalAlpha = 0.5; ballSprite(hintCtx, 26, 26, 21, PITCHES.fastball, time * 0.7); hintCtx.globalAlpha = 1; }
         for (var id in legendRows) {
@@ -2453,6 +3715,10 @@
       function step(dt) {
         time += dt;
         if (crowdJumpT > 0) crowdJumpT = Math.max(0, crowdJumpT - dt);
+        if (crowd.dur > 0) {
+          crowd.t += dt;
+          if (crowd.t >= crowd.dur) { crowd.mood = 'idle'; crowd.t = 0; crowd.dur = 0; }
+        }
         if (shake > 0) shake = Math.max(0, shake - dt);
         if (flash > 0) flash = Math.max(0, flash - dt);
         if (punch > 0) punch = Math.max(0, punch - dt / 0.22);
@@ -2499,6 +3765,8 @@
           }
           if (animDone) runnerAnims.length = 0;
         }
+
+        if (mode === 'pitch') { stepPitch(dt); return; }
 
         if (phase === 'ready') {
           phaseT += dt;
@@ -2582,6 +3850,7 @@
         step(dt);
         draw();
         drawMiniBalls();
+        if (mode === 'pitch') drawSpinPad();
         raf = window.requestAnimationFrame(frame);
       }
 
@@ -2594,8 +3863,29 @@
         reticle.x = clamp(x, ZONE.x0, ZONE.x1);
         reticle.y = clamp(y, ZONE.y0, ZONE.y1);
       }
+      function movePitchAimTo(x, y) {
+        PS.aim.x = clamp(x, ZONE.x0 - 12, ZONE.x1 + 12);
+        PS.aim.y = clamp(y, ZONE.y0 - 8, ZONE.y1 + 14);
+      }
+      var pitchDrag = null;
+      var spinDragId = null;
+
+      /* Space·Enter 공통 동작: 공격이면 스윙, 수비면 게이지 시작/멈춤 */
+      function primaryAction() {
+        if (mode === 'bat') { doSwing(); return; }
+        if (phase === 'paim') { pShoot(); return; }
+        if (phase === 'pgauge') { pAdvanceGauge(); return; }
+      }
 
       canvas.addEventListener('pointermove', function (e) {
+        if (mode === 'pitch') {
+          if (phase !== 'paim') return;
+          if (e.pointerType !== 'mouse' && !(e.buttons & 1)) return;
+          var pp = canvasPoint(e);
+          if (pitchDrag && pitchDrag.id === e.pointerId) { movePitchAimTo(pp.x, pp.y); }
+          else if (e.pointerType === 'mouse' && pp.x >= ZONE.x0 - 26 && pp.x <= ZONE.x1 + 26 && pp.y >= ZONE.y0 - 26 && pp.y <= ZONE.y1 + 26) movePitchAimTo(pp.x, pp.y);
+          return;
+        }
         if (e.pointerType !== 'mouse' && !(e.buttons & 1)) return;
         var p = canvasPoint(e);
         moveReticleTo(p.x, p.y);
@@ -2603,6 +3893,17 @@
 
       canvas.addEventListener('pointerdown', function (e) {
         var p = canvasPoint(e);
+        if (mode === 'pitch') {
+          e.preventDefault();
+          if (phase === 'pgauge') { pAdvanceGauge(); return; }
+          if (phase === 'paim') {
+            movePitchAimTo(p.x, p.y);
+            pitchDrag = { id: e.pointerId };
+            try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+            SND.play('select');
+          }
+          return;
+        }
         if (e.pointerType === 'mouse') {
           if (e.button === 0) { e.preventDefault(); doSwing(); }
         } else {
@@ -2613,17 +3914,62 @@
       }, { signal: ac.signal });
 
       canvas.addEventListener('pointerup', function (e) {
+        if (pitchDrag && pitchDrag.id === e.pointerId) pitchDrag = null;
         if (e.pointerType !== 'mouse') {
           try { canvas.releasePointerCapture(e.pointerId); } catch (err) {}
         }
       }, { signal: ac.signal });
+      canvas.addEventListener('pointercancel', function (e) {
+        if (pitchDrag && pitchDrag.id === e.pointerId) pitchDrag = null;
+      }, { signal: ac.signal });
+      canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); }, { signal: ac.signal });
 
       canvas.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false, signal: ac.signal });
 
       swingBtn.addEventListener('click', function () {
-        doSwing();
+        if (mode === 'bat') doSwing();
         if (swingBtn.blur) swingBtn.blur();
       }, { signal: ac.signal });
+
+      shootBtn.addEventListener('click', function () {
+        if (mode === 'pitch') {
+          if (phase === 'paim') pShoot();
+          else if (phase === 'pgauge') pAdvanceGauge();
+        }
+        if (shootBtn.blur) shootBtn.blur();
+      }, { signal: ac.signal });
+
+      resetSpinBtn.addEventListener('click', function () {
+        PS.spin.x = 0; PS.spin.y = 0;
+        updateSpinUi(); drawSpinPad();
+        SND.play('select');
+        if (resetSpinBtn.blur) resetSpinBtn.blur();
+      }, { signal: ac.signal });
+
+      powEl.addEventListener('input', function () {
+        setPower(Number(powEl.value));
+      }, { signal: ac.signal });
+
+      spinCv.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        spinDragId = e.pointerId;
+        try { spinCv.setPointerCapture(e.pointerId); } catch (err) {}
+        spinFromEvent(e);
+        SND.play('select');
+      }, { signal: ac.signal });
+      spinCv.addEventListener('pointermove', function (e) {
+        if (spinDragId !== e.pointerId) return;
+        e.preventDefault();
+        spinFromEvent(e);
+      }, { signal: ac.signal });
+      spinCv.addEventListener('pointerup', function (e) {
+        if (spinDragId === e.pointerId) spinDragId = null;
+        try { spinCv.releasePointerCapture(e.pointerId); } catch (err) {}
+      }, { signal: ac.signal });
+      spinCv.addEventListener('pointercancel', function () {
+        spinDragId = null;
+      }, { signal: ac.signal });
+      spinCv.addEventListener('contextmenu', function (e) { e.preventDefault(); }, { signal: ac.signal });
 
       newBtn.addEventListener('click', function () {
         startGame();
@@ -2653,6 +3999,15 @@
       window.addEventListener('keydown', function (e) {
         if (!document.body.contains(canvas)) return;
         var k = e.key;
+        if (mode === 'pitch') {
+          var stp = 6;
+          if (k === 'ArrowLeft' || k === 'a' || k === 'A') { movePitchAimTo(PS.aim.x - stp, PS.aim.y); e.preventDefault(); }
+          else if (k === 'ArrowRight' || k === 'd' || k === 'D') { movePitchAimTo(PS.aim.x + stp, PS.aim.y); e.preventDefault(); }
+          else if (k === 'ArrowUp' || k === 'w' || k === 'W') { movePitchAimTo(PS.aim.x, PS.aim.y - stp); e.preventDefault(); }
+          else if (k === 'ArrowDown' || k === 's' || k === 'S') { movePitchAimTo(PS.aim.x, PS.aim.y + stp); e.preventDefault(); }
+          else if (k === ' ' || k === 'Enter') { primaryAction(); e.preventDefault(); }
+          return;
+        }
         if (k === 'ArrowLeft' || k === 'a' || k === 'A') { reticle.x = clamp(reticle.x - 8, ZONE.x0, ZONE.x1); e.preventDefault(); }
         else if (k === 'ArrowRight' || k === 'd' || k === 'D') { reticle.x = clamp(reticle.x + 8, ZONE.x0, ZONE.x1); e.preventDefault(); }
         else if (k === 'ArrowUp' || k === 'w' || k === 'W') { reticle.y = clamp(reticle.y - 8, ZONE.y0, ZONE.y1); e.preventDefault(); }
@@ -2671,6 +4026,7 @@
           destroyed = true;
           if (raf) window.cancelAnimationFrame(raf);
           try { ac.abort(); } catch (e) {}
+          try { CrowdFX.close(); } catch (e) {}
         }
       };
     }
