@@ -48,10 +48,11 @@
   /* ═══════════════════════════════════════════════════════════════
      난이도 3단계
      ═══════════════════════════════════════════════════════════════ */
+  /* sr12: 초급·중급·고급 난이도 계단을 완만하게 균등화 (구 sr11: 0.70/0.65/1.35/0.84 · 1.00/1.00/1.00/1.00 · 1.45/1.35/0.74/1.18) */
   var DIFFS = {
-    easy:   { key: 'easy',   name: '초급', icon: '🌱', col: '#43d67a', hpMul: 0.70, dmgMul: 0.65, fireInt: 1.35, bSpd: 0.84, dropMul: 1.55, scoreMul: 1.00, desc: '적 HP 70% · 탄속 느림 · 보급 넉넉 · 점수 ×1.0' },
-    normal: { key: 'normal', name: '중급', icon: '⚔️', col: '#ffc83d', hpMul: 1.00, dmgMul: 1.00, fireInt: 1.00, bSpd: 1.00, dropMul: 1.00, scoreMul: 1.25, desc: '적 HP 100% · 기본 밸런스 · 점수 ×1.25' },
-    hard:   { key: 'hard',   name: '고급', icon: '🔥', col: '#ff5a5a', hpMul: 1.45, dmgMul: 1.35, fireInt: 0.74, bSpd: 1.18, dropMul: 0.64, scoreMul: 1.60, desc: '적 HP 145% · 탄속 빠름 · 보급 적음 · 점수 ×1.6' }
+    easy:   { key: 'easy',   name: '초급', icon: '🌱', col: '#43d67a', hpMul: 0.78, dmgMul: 0.75, fireInt: 1.25, bSpd: 0.88, dropMul: 1.55, scoreMul: 1.00, desc: '적 HP 78% · 탄속 느림 · 보급 넉넉 · 점수 ×1.0' },
+    normal: { key: 'normal', name: '중급', icon: '⚔️', col: '#ffc83d', hpMul: 0.92, dmgMul: 0.95, fireInt: 1.05, bSpd: 0.97, dropMul: 1.00, scoreMul: 1.25, desc: '적 HP 92% · 기본 밸런스 · 점수 ×1.25' },
+    hard:   { key: 'hard',   name: '고급', icon: '🔥', col: '#ff5a5a', hpMul: 1.25, dmgMul: 1.20, fireInt: 0.82, bSpd: 1.12, dropMul: 0.64, scoreMul: 1.60, desc: '적 HP 125% · 탄속 빠름 · 보급 적음 · 점수 ×1.6' }
   };
   var DIFF_ORDER = ['easy', 'normal', 'hard'];
 
@@ -4674,9 +4675,9 @@
                 '<div class="sr-sec">' +
                   '<span class="sr-seclbl">난이도 <small id="sr-diffdesc"></small></span>' +
                   '<div class="sr-diffs" id="sr-diffs">' +
-                    '<button type="button" class="sr-diff" data-diff="easy"><span class="ic">🌱</span><b>초급</b><small>HP 70% · ×1.0</small></button>' +
-                    '<button type="button" class="sr-diff" data-diff="normal"><span class="ic">⚔️</span><b>중급</b><small>HP 100% · ×1.25</small></button>' +
-                    '<button type="button" class="sr-diff" data-diff="hard"><span class="ic">🔥</span><b>고급</b><small>HP 145% · ×1.6</small></button>' +
+                    '<button type="button" class="sr-diff" data-diff="easy"><span class="ic">🌱</span><b>초급</b><small>HP 78% · ×1.0</small></button>' +
+                    '<button type="button" class="sr-diff" data-diff="normal"><span class="ic">⚔️</span><b>중급</b><small>HP 92% · ×1.25</small></button>' +
+                    '<button type="button" class="sr-diff" data-diff="hard"><span class="ic">🔥</span><b>고급</b><small>HP 125% · ×1.6</small></button>' +
                   '</div>' +
                 '</div>' +
                 '<div class="sr-sec">' +
