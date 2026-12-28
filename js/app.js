@@ -1837,11 +1837,11 @@
 
   /* ── 홈 장르별 분류 (33종 · 5개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
-    { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['shooter', 'hydrostrike', 'canyonhawk', 'steelranger', 'action', 'blade', 'desertprince', 'maze', 'crowd', 'defender'] },
-    { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['freekick', 'homerun', 'pitching', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
+    { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['shooter', 'hydrostrike', 'canyonhawk', 'steelranger', 'action', 'blade', 'desertprince', 'maze', 'crowd', 'defender', 'zombieroad', 'racing'] },
+    { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['sled', 'fishing', 'freekick', 'homerun', 'pitching', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
     { id: 'board', label: '♟️ 보드 · 카드', tab: '♟️ 보드·카드', ids: ['janggi', 'omok', 'matgo', 'onecard'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'puzzlebubble', 'tetris' ] },
-    { id: 'strategy', label: '🏰 전략 · 아케이드', tab: '🏰 전략·아케이드', ids: ['tower', 'ageofwar', 'zombieroad', 'racing', 'sled', 'brick', 'bubblepop', 'fishing', 'fortress'] }
+    { id: 'strategy', label: '🏰 전략 · 아케이드', tab: '🏰 전략·아케이드', ids: ['tower', 'ageofwar', 'brick', 'bubblepop', 'fortress'] }
   ];
   var activeGenre = 'all';
 
