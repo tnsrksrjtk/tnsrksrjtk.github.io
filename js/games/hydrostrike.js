@@ -862,6 +862,14 @@
       '.hs-lobby .hs-wbtns .hs-pill{font-size:clamp(8.5px,1vw,10px);padding:2px 5px;flex:none}',
       '.hs-lobby .hs-ovfoot{font-size:clamp(9px,1.05vw,10.5px);line-height:1.3}',
       '@media (min-width:861px){.hs-controls{display:none}}',
+      /* ── 🖥️ PC 와이드 일반 화면: 로비·FINISH 화면도 인게임 캔버스와 같은 960×600 상자를 채운다 (hs4) ── */
+      '@media (min-width:860px){',
+      '  .hs-root.hs-wide > .hs-stage-wrap.hs-overlay-mode{aspect-ratio:960/600}',
+      '  .hs-root.hs-wide > .hs-stage-wrap.hs-overlay-mode .hs-overlay{height:100%;min-height:0}',
+      '  .hs-root.hs-wide > .hs-stage-wrap.hs-overlay-mode #hs-menu{justify-content:center}',
+      '  .hs-root.hs-wide > .hs-stage-wrap.hs-overlay-mode.hs-ov-tall{aspect-ratio:auto}',
+      '  .hs-root.hs-wide > .hs-stage-wrap.hs-overlay-mode.hs-ov-tall .hs-overlay{height:auto}',
+      '}',
       'body.in-game .hs-stage-wrap{max-width:min(100%, calc((100dvh - 300px) * 1.6))}',
       '#game-view:fullscreen .hs-stage-wrap,body.game-zoomed .hs-stage-wrap{max-width:min(100%, max(380px, calc((100dvh - 210px) * 1.6)))}',
       '#game-view:fullscreen .hs-hint,body.game-zoomed .hs-hint{display:none}',
@@ -4010,6 +4018,7 @@
           '<div class="hs-tabbody">' + (G.menuTab === 'garage' ? renderGarageTab() : G.menuTab === 'weapon' ? renderWeaponTab() : renderRaceTab()) + '</div>' +
         '</div>';
       syncCoinHud();
+      fitOverlayZoom(isWideNormal());
     }
 
     function showMenu() {
@@ -4234,7 +4243,7 @@
     function fitStage() {
       var wide = isWideNormal();
       if (hsRoot) hsRoot.classList.toggle('hs-wide', wide);
-      if (!wide) { wrap.style.maxWidth = ''; return; }
+      if (!wide) { wrap.style.maxWidth = ''; wrap.classList.remove('hs-ov-tall'); fitOverlayZoom(false); return; }
       var bottomChrome = 36;
       var ms = root.closest ? root.closest('.mame-screen') : null;
       if (ms) {
@@ -4255,6 +4264,53 @@
       if (!(w > 0)) return;
       w = Math.floor(clamp(w, 280, 1400));
       wrap.style.maxWidth = w + 'px';
+      fitOverlayZoom(true);
+    }
+    /* ── 🖥️ PC 와이드 일반 화면: 로비·FINISH 오버레이 내용을 캔버스(960×600) 높이에 맞춰 균등 확대 ──
+       캔버스 상자는 인게임과 같은 960×600 비율을 유지해 아래 빈 바닥을 없애고, 안쪽 내용만 zoom으로 키운다.
+       zoom은 레이아웃 폭도 함께 줄어들므로, 로비는 로컬 폭 488px 이상을 유지해 960×540 임베드와 같은 배치를 보장한다. */
+    function fitOverlayZoom(wide) {
+      var mInner = menuEl.firstElementChild;
+      var overlayEl = null, inner = null, isMenu = false;
+      if (wide && wrap.classList.contains('hs-overlay-mode')) {
+        if (menuEl.classList.contains('show') && mInner) { overlayEl = menuEl; inner = mInner; isMenu = true; }
+        else if (resultEl.classList.contains('show') && rbody) { overlayEl = resultEl; inner = rbody; }
+      }
+      if (mInner && mInner !== inner && mInner.style.zoom) mInner.style.zoom = '';
+      if (rbody !== inner && rbody.style.zoom) rbody.style.zoom = '';
+      if (!inner) { wrap.classList.remove('hs-ov-tall'); return; }
+      var scs = getComputedStyle(overlayEl);
+      var padX = (parseFloat(scs.paddingLeft) || 0) + (parseFloat(scs.paddingRight) || 0);
+      var padY = (parseFloat(scs.paddingTop) || 0) + (parseFloat(scs.paddingBottom) || 0);
+      /* 기준 상자: 인게임과 같은 960×600 비율의 캔버스 안쪽 크기 (현재 높이와 무관하게 계산해야 tall 전환 시 진동이 없다) */
+      var boxH = wrap.offsetWidth * 600 / 960 - 8;
+      var availW = wrap.clientWidth - padX;
+      var availH = boxH - padY - 8;
+      if (!(availW > 140) || !(availH > 60)) { inner.style.zoom = ''; wrap.classList.remove('hs-ov-tall'); return; }
+      inner.style.zoom = '';
+      var base = inner.getBoundingClientRect();
+      if (!(base.height > 0) || !(base.width > 0)) return;
+      /* zoom으로도 기준 상자에 안 들어가는 긴 결과(토너먼트 라운드·최종)는 예전처럼 상자가 내용만큼 늘어나게 둔다 */
+      if (base.height > boxH - padY + 1.5 || base.width > availW + 1.5) { wrap.classList.add('hs-ov-tall'); return; }
+      wrap.classList.remove('hs-ov-tall');
+      var ZMAX = 2.8;
+      /* 내용이 캔버스 안에 꽉 차는 가장 큰 zoom을 이분탐색으로 찾는다 (로비는 로컬 폭 488px 이상 유지) */
+      function fitsAt(z) {
+        inner.style.zoom = z <= 1.001 ? '' : String(Math.round(z * 1000) / 1000);
+        var r = inner.getBoundingClientRect();
+        return r.height > 0 && r.height <= availH + 0.5 && r.width <= availW + 0.5;
+      }
+      var lo = 1, hi = ZMAX, i;
+      if (isMenu) hi = Math.min(hi, availW / (G.menuTab === 'weapon' ? 560 : 488)); /* 무기고는 카드 안 버튼 글자가 잘리지 않게 로컬 폭 560px 이상 */
+      if (!(hi > 1.001)) hi = 1;
+      if (fitsAt(hi)) { lo = hi; }
+      else {
+        for (i = 0; i < 8; i++) {
+          var mid = (lo + hi) / 2;
+          if (fitsAt(mid)) lo = mid; else hi = mid;
+        }
+      }
+      inner.style.zoom = lo <= 1.001 ? '' : String(Math.round(lo * 1000) / 1000);
     }
     var ro = new ResizeObserver(resize);
     ro.observe(wrap);
