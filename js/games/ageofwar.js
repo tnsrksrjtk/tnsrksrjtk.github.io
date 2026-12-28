@@ -128,11 +128,13 @@
      turChance=위협 없을 때 포탑 건설 확률 · turMax=초반 동시 적 포탑 수 상한 · turMaxLate=진화 후 상한 · turGrowEra=상한이 늘어나는 적 시대
      turMaxLv=적 포탑 최대 레벨(초반) · turMaxLvLate=상한이 늘어난 뒤 최대 레벨 · turDmg=적 포탑 피해 배율 · turCd=적 포탑 발사 간격 배율(클수록 느림)
      spCd=적 필살기 쿨타임 배율(초기 대기 22초×배율, 사용 후 시대 쿨타임×배율) · spMin=필살기 사용 최소 아군 수 · spDmg=적 필살기 피해 배율
-     wave=몰아치기 주기(초) · burst=몰아치기 병력 수 */
+     wave=몰아치기 주기(초) · burst=몰아치기 병력 수
+     2026-12-28 동규 님 요청: "중급은 적능력치를 아주 약간만 올리고 고급은 약간 내려줘 — 편차가 심한거 같은데"
+     → 중급은 소폭 상향·고급은 소폭 하향해 초급~중급~고급 사이를 부드러운 계단 곡선으로 완화했다(초급은 그대로 유지). */
   var DIFFS = {
     easy: { label: '초급', gold: 0.86, spawn: 2.35, evoMul: 1.32, evoWait: 5.0, stat: 0.92, baseMul: 0.94, turMul: 5.4, spCd: 4.4, wave: 46, burst: 2, turChance: 0.32, spMin: 5, turMax: 1, turMaxLate: 2, turGrowEra: 2, turMaxLv: 1, turMaxLvLate: 2, turDmg: 0.55, turCd: 1.1, spDmg: 0.45 },
-    mid: { label: '중급', gold: 1.22, spawn: 1.55, evoMul: 0.9, evoWait: 1.6, stat: 1.08, baseMul: 1.02, turMul: 1.9, spCd: 1.9, wave: 31, burst: 3, turChance: 0.62, spMin: 3, turMax: 2, turMaxLate: 3, turGrowEra: 1, turMaxLv: 3, turMaxLvLate: 3, turDmg: 0.8, turCd: 1.1, spDmg: 0.72 },
-    hard: { label: '고급', gold: 1.9, spawn: 0.95, evoMul: 0.58, evoWait: 0.2, stat: 1.26, baseMul: 1.16, turMul: 0.3, spCd: 0.8, wave: 20, burst: 5, turChance: 0.9, spMin: 2, turMax: 4, turMaxLate: 4, turGrowEra: 0, turMaxLv: 3, turMaxLvLate: 3, turDmg: 1.0, turCd: 1.0, spDmg: 1.0 }
+    mid: { label: '중급', gold: 1.28, spawn: 1.48, evoMul: 0.86, evoWait: 1.4, stat: 1.11, baseMul: 1.05, turMul: 1.5, spCd: 1.65, wave: 29, burst: 3, turChance: 0.68, spMin: 3, turMax: 2, turMaxLate: 3, turGrowEra: 1, turMaxLv: 3, turMaxLvLate: 3, turDmg: 0.84, turCd: 1.1, spDmg: 0.76 },
+    hard: { label: '고급', gold: 1.6, spawn: 1.12, evoMul: 0.68, evoWait: 0.6, stat: 1.19, baseMul: 1.11, turMul: 0.75, spCd: 1.1, wave: 24, burst: 4, turChance: 0.82, spMin: 2, turMax: 4, turMaxLate: 4, turGrowEra: 0, turMaxLv: 3, turMaxLvLate: 3, turDmg: 0.94, turCd: 1.0, spDmg: 0.9 }
   };
 
   var SLOT_COST = [150, 210, 280, 360];        // 층별 포탑 설치 비용 (1층→4층)
