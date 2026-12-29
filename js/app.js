@@ -1092,42 +1092,6 @@
         '</g>' +
         '<path d="M208 108 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
       '</svg>',
-    pitching:
-      '<svg viewBox="0 0 240 140" aria-hidden="true">' +
-        '<defs>' +
-          '<linearGradient id="ptSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#081030"/><stop offset="1" stop-color="#1c3a9c"/></linearGradient>' +
-        '</defs>' +
-        '<rect width="240" height="140" rx="10" fill="url(#ptSky)"/>' +
-        '<g fill="#fff" opacity=".78"><circle cx="26" cy="16" r="2.2" class="a-bob"/><circle cx="58" cy="10" r="1.8" class="a-bob d2"/><circle cx="198" cy="14" r="2" class="a-bob d3"/><circle cx="220" cy="30" r="1.6" class="a-bob d2"/></g>' +
-        '<rect x="0" y="70" width="240" height="70" fill="#2f9b61"/>' +
-        '<ellipse cx="120" cy="124" rx="100" ry="34" fill="#b9773f"/>' +
-        '<rect x="84" y="34" width="72" height="62" rx="3" fill="rgba(255,255,255,.10)" stroke="#fff" stroke-width="2.4"/>' +
-        '<path d="M108 34v62M132 34v62M84 55h72M84 75h72" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/>' +
-        '<path d="M84 34h14M84 34v14M156 34h-14M156 34v14M84 96h14M84 96v-14M156 96h-14M156 96v-14" stroke="#ffd65a" stroke-width="2.4" fill="none" stroke-linecap="round"/>' +
-        '<path d="M120 128 C118 96 132 62 152 40" fill="none" stroke="#fff5b8" stroke-width="2.6" stroke-dasharray="6 5" stroke-linecap="round" class="a-dash"/>' +
-        '<g class="a-bob">' +
-          '<circle cx="120" cy="108" r="15" fill="#fff" stroke="#1c2258" stroke-width="2"/>' +
-          '<path d="M110 100 q9 8 0 16 M130 100 q-9 8 0 16" fill="none" stroke="#e2233a" stroke-width="2" stroke-linecap="round"/>' +
-          '<path d="M107 103 l-4 2 M107 108 l-4 0 M108 113 l-4 -2 M133 103 l4 2 M133 108 l4 0 M132 113 l4 -2" stroke="#e2233a" stroke-width="1.4" stroke-linecap="round"/>' +
-        '</g>' +
-        '<g transform="translate(206 100)">' +
-          '<circle r="17" fill="#f7f9ff" stroke="#1c2258" stroke-width="2"/>' +
-          '<path d="M-12 -9 q10 9 0 18 M12 -9 q-10 9 0 18" fill="none" stroke="#e2233a" stroke-width="2"/>' +
-          '<circle cx="0" cy="0" r="3.2" fill="#ff3d63" stroke="#fff" stroke-width="1.2"/>' +
-          '<path d="M-21 -4 A22 22 0 0 1 -10 -17" fill="none" stroke="#7df3ff" stroke-width="2" stroke-linecap="round" class="a-spin"/>' +
-        '</g>' +
-        '<g class="a-bob d2">' +
-          '<circle cx="52" cy="60" r="7.5" fill="#f4c9a0" stroke="#1c2258" stroke-width="1.2"/>' +
-          '<path d="M44.5 57 a7.5 7.5 0 0 1 15 0 z" fill="#1f3fa8" stroke="#1c2258" stroke-width="1"/>' +
-          '<rect x="43" y="67" width="18" height="21" rx="5" fill="#e8ecf9" stroke="#1c2258" stroke-width="1.2"/>' +
-          '<rect x="43" y="88" width="7" height="16" rx="3" fill="#1f3fa8"/><rect x="54" y="88" width="7" height="16" rx="3" fill="#1f3fa8"/>' +
-          '<path d="M60 70 L74 52" stroke="#e7c183" stroke-width="5" stroke-linecap="round"/>' +
-          '<path d="M72 54 l6 -8" stroke="#c98a3a" stroke-width="7" stroke-linecap="round"/>' +
-        '</g>' +
-        '<g class="a-pulse"><rect x="162" y="10" width="70" height="22" rx="9" fill="#ffc83d" stroke="#fff" stroke-width="2"/>' +
-        '<text x="197" y="26" text-anchor="middle" font-size="13" font-weight="900" fill="#1c1226" font-family="sans-serif">STRIKE!</text></g>' +
-        '<path d="M30 104 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#ffe27a" class="a-spin"/>' +
-      '</svg>',
     matgo:
       '<svg viewBox="0 0 240 140" aria-hidden="true">' +
         '<defs>' +
@@ -1838,7 +1802,7 @@
   /* ── 홈 장르별 분류 (33종 · 5개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
     { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['shooter', 'hydrostrike', 'canyonhawk', 'steelranger', 'action', 'blade', 'desertprince', 'maze', 'crowd', 'defender', 'zombieroad', 'racing'] },
-    { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['sled', 'fishing', 'freekick', 'homerun', 'pitching', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
+    { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['sled', 'fishing', 'freekick', 'homerun', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
     { id: 'board', label: '♟️ 보드 · 카드', tab: '♟️ 보드·카드', ids: ['janggi', 'omok', 'matgo', 'onecard'] },
     { id: 'puzzle', label: '🧩 퍼즐 · 두뇌', tab: '🧩 퍼즐·두뇌', ids: ['word', 'spot', 'mines', 'rescue', 'puzzlebubble', 'tetris' ] },
     { id: 'strategy', label: '🏰 전략 · 아케이드', tab: '🏰 전략·아케이드', ids: ['tower', 'ageofwar', 'brick', 'bubblepop', 'fortress'] }
@@ -2461,7 +2425,7 @@
     document.body.classList.remove('in-game');
     if (home) home.hidden = false;
     if (game) game.hidden = true;
-    document.title = '동구 아케이드 — 무료 미니게임 33종';
+    document.title = '동구 아케이드 — 무료 미니게임 35종';
     renderHome();
     if (scrollTo) {
       var target = $(scrollTo);
