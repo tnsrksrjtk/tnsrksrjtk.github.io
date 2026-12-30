@@ -244,7 +244,7 @@
       var now = ctx.currentTime;
       try {
         var vf = Math.pow(cfg.vol, 1.5);
-        bus.gain.setTargetAtTime(muted ? 0 : vf * 0.52 * (1 + energy * 0.16), now, 0.025);
+        bus.gain.setTargetAtTime(muted ? 0 : vf * 1.10 * (1 + energy * 0.16), now, 0.025);
         energyBus.gain.setTargetAtTime(muted ? 0 : Math.max(0, energy) * 0.85 * vf * 0.7, now, 0.05);
       } catch (e) {}
       var paused = (window.Arcade && Arcade.isPaused && Arcade.isPaused()) || (typeof document !== 'undefined' && document.hidden);
