@@ -1799,7 +1799,7 @@
 
   function $(id) { return document.getElementById(id); }
 
-  /* ── 홈 장르별 분류 (33종 · 5개 장르 + 상단 필터 탭) ───── */
+  /* ── 홈 장르별 분류 (35종 · 5개 장르 + 상단 필터 탭) ───── */
   var GENRES = [
     { id: 'action', label: '🎯 액션 · 슈팅', tab: '🎯 액션·슈팅', ids: ['shooter', 'hydrostrike', 'canyonhawk', 'steelranger', 'action', 'blade', 'desertprince', 'maze', 'crowd', 'defender', 'zombieroad', 'racing'] },
     { id: 'sports', label: '🏅 스포츠 · 당구', tab: '🏅 스포츠', ids: ['sled', 'fishing', 'freekick', 'homerun', 'pingpong', 'slamdunk', 'billiards3', 'billiards4'] },
