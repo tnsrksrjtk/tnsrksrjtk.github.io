@@ -10288,7 +10288,7 @@
         master.gain.value = volFactor() * 0.62;
         master.connect(ctx.destination);
         bgmGain = ctx.createGain();
-        bgmGain.gain.value = 0.30;
+        bgmGain.gain.value = 0.68;
         bgmGain.connect(master);
       } catch (e) { failed = true; ctx = null; master = null; }
       return ctx;
