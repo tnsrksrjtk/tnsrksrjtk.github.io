@@ -1,0 +1,126 @@
+# 동구 아케이드 · 동구 생활 계산기 (Donggu Arcade · Donggu Life Calculators)
+
+> 동구 아케이드(Donggu Arcade)는 설치·회원가입·로그인 없이 브라우저에서 바로 즐기는 무료 HTML5 미니게임 35종입니다. 액션·슈팅, 스포츠·당구, 보드·카드, 퍼즐·두뇌, 전략·아케이드 5개 장르를 PC와 모바일에서 무료로 플레이할 수 있습니다. 같은 사이트의 `/donggu-tools/`는 1인 사업자·직장인을 위한 무료 생활 계산기 11종을 제공하고, `/shop/`은 미니멀 보헤미안 일러스트 굿즈 브랜드 "동구마을"의 공식 매장 안내 페이지입니다. 모든 게임 기록은 서버가 아닌 사용자 브라우저(localStorage)에만 저장됩니다.
+
+## 사이트 한눈에 보기 (Key Facts)
+
+- **동구 아케이드 (아케이드 홈)**: https://tnsrksrjtk.github.io/ — 무료 미니게임 35종
+- **동구 생활 계산기**: https://tnsrksrjtk.github.io/donggu-tools/ — 무료 계산기 11종 (2027년 기준)
+- **동구마을 굿즈 샵 안내**: https://tnsrksrjtk.github.io/shop/ — 마플샵·Zazzle 공식 매장 링크
+- **사이트맵**: https://tnsrksrjtk.github.io/sitemap.xml
+- **언어**: 한국어 (ko) · 아래 English Summary 참고
+- **이용 조건**: 100% 무료. 결제·계정·앱 설치 없음. 제3자 광고로 운영
+- **플랫폼**: PC·태블릿·스마트폰 웹 브라우저 (키보드·마우스·터치 지원)
+- **기술**: 정적 HTML/CSS/JavaScript. 일부 게임은 Three.js 3D 그래픽 사용. 서버 없음
+- **기록 저장**: 최고 점수·최근 사용한 계산기는 사용자 브라우저 localStorage에만 저장
+- **게임 구성**: 35종 = 액션·슈팅 12 / 스포츠·당구 8 / 보드·카드 4 / 퍼즐·두뇌 6 / 전략·아케이드 5
+- **계산기 구성**: 11종 = 사업·판매 2 / 급여·세금 4 / 금융·일정 2 / 생활·변환 3
+- **최종 업데이트**: 2026-12-30
+
+## 동구 아케이드 — 무료 미니게임 35종 (Free Browser Mini Games, 35)
+
+모든 게임은 https://tnsrksrjtk.github.io/#/<게임 id> 주소로 바로 열 수 있으며, 설치·로그인·결제가 필요 없습니다.
+
+### 🎯 액션·슈팅 (12종)
+
+- [✈️ 동구 스카이 윙](https://tnsrksrjtk.github.io/#/shooter): 1945풍 전투기 슈팅. 바다·산맥·중세 성채·미래 도시·우주를 넘나들며 무기가 바뀌고 기체가 5단계로 진화합니다. 거대 폭탄 미사일 필살기로 적진을 쓸어버리세요.
+- [🚤 하이드로 스트라이크](https://tnsrksrjtk.github.io/#/hydrostrike): 3D 수상 제트스키 전투 레이싱. 기종 3종·트랙 6종, 스키 강화와 무기 10종으로 급류와 토너먼트에 도전합니다.
+- [🚁 캐년 호크](https://tnsrksrjtk.github.io/#/canyonhawk): 코만치 감성의 스텔스 헬기 횡스크롤 슈팅. 15개 협곡과 15척의 보스를 락온 미사일로 돌파합니다.
+- [🪖 스틸 레인저](https://tnsrksrjtk.github.io/#/steelranger): 코만도·메탈슬러그 감성의 횡스크롤 런앤건. 4종 무기·수류탄·2단 점프로 15개 전선과 15명의 보스를 돌파합니다.
+- [⚔️ 동구 닌자 액션](https://tnsrksrjtk.github.io/#/action): 밤하늘 성곽과 대나무숲을 달리는 횡스크롤 런앤건. 궁병·창병·매복 닌자와 스테이지마다 다른 보스를 상대합니다.
+- [🌀 동구 블레이드 서바이벌](https://tnsrksrjtk.github.io/#/blade): 넓은 아레나에서 회전 칼날로 몬스터를 베는 서바이벌. 불검·전기검·암흑검을 해금하며 대검 보스와 싸웁니다.
+- [🗡️ 동구 사막의 왕자](https://tnsrksrjtk.github.io/#/desertprince): 터번과 망토의 왕자가 5층 수직 미로 성채를 탈출하는 플랫포머. 15개 스테이지와 보스 3종이 기다립니다.
+- [🔫 총과 폭탄 미로탈출](https://tnsrksrjtk.github.io/#/maze): 입체 미로에서 총과 폭탄으로 적을 물리치고 열쇠를 찾아 출구로 탈출하는 액션 게임.
+- [👑 왕좌 러너](https://tnsrksrjtk.github.io/#/crowd): S자 커브와 갈림길을 군단과 함께 질주하는 러너. 함정을 피해 병력을 불리고 최종 보스를 꺾습니다.
+- [👾 동구 갤럭시 디펜더](https://tnsrksrjtk.github.io/#/defender): 사방에서 몰려드는 외계 함대를 360° 자동 조준 사격으로 격추하는 갤러그풍 슈팅. 보너스 스테이지가 있습니다.
+- [🧟 동구 좀비 로드](https://tnsrksrjtk.github.io/#/zombieroad): 경차부터 슈퍼 탱크까지 18종 차량을 업그레이드해 좀비 군단을 돌파하는 차량 액션. 부스터 점프와 사격으로 안전지대까지 질주합니다.
+- [🏎️ 동구 스피드](https://tnsrksrjtk.github.io/#/racing): 5차선 5종 트랙을 달리는 입체 레이싱. 초급·중급·고급 난이도와 드리프트 미니 터보로 트래픽을 뚫습니다.
+
+### 🏅 스포츠·당구 (8종)
+
+- [🛷 강아지 썰매](https://tnsrksrjtk.github.io/#/sled): 입체 눈밭을 달리는 강아지 썰매 러너. 장애물을 피해 뼈다귀와 선물을 모읍니다.
+- [🎣 동구 월척 낚시](https://tnsrksrjtk.github.io/#/fishing): 갯바위에서 군함까지 배를 키우며 물고기를 낚는 타이밍 낚시. 대왕 고래 전설 어종에 도전합니다.
+- [⚽ 동구 프리킥 커브슛](https://tnsrksrjtk.github.io/#/freekick): 당점 패드로 커브를 걸어 골을 노리는 프리킥 축구. 공격과 골키퍼 수비를 번갈아 하며 64강 토너먼트에 도전합니다.
+- [⚾ 동구 홈런 더비](https://tnsrksrjtk.github.io/#/homerun): 마구를 읽고 스윗스팟에 맞춰 스윙하는 야구 타격 게임. 투수 수비까지 하며 64강 토너먼트 우승에 도전합니다.
+- [🏓 동구 스매시 탁구](https://tnsrksrjtk.github.io/#/pingpong): 마우스와 터치로 라켓을 휘둘러 스핀을 거는 3D 탁구. 8강→결승 토너먼트와 AI 자유 대전이 있습니다.
+- [🏀 동구 슬램 덩크](https://tnsrksrjtk.github.io/#/slamdunk): 2.5D 2on2 코트 농구 토너먼트. 점프슛·슬램 덩크·블록·스틸로 먼저 20점을 채워 우승을 노립니다.
+- [🎱 3구 당구](https://tnsrksrjtk.github.io/#/billiards3): 쓰리쿠션 정통 규칙의 3구 당구. 당점과 파워를 조절해 목표 10·20·30점에 도전하고 AI와도 대전합니다.
+- [🔴 4구 당구](https://tnsrksrjtk.github.io/#/billiards4): 빨간 공 2개를 맞히면 +1점, 노란 공을 맞히면 -1점인 4구 당구. 쓰리쿠션 마무리로 승리합니다.
+
+### ♟️ 보드·카드 (4종)
+
+- [🀄 장기](https://tnsrksrjtk.github.io/#/janggi): 한국 장기 정통 규칙으로 AI와 대국하는 보드 게임. 난이도 초급·중급·고급과 차림 선택, 외통수 승부를 지원합니다.
+- [⚫ 오목](https://tnsrksrjtk.github.io/#/omok): 15×15 오목판에서 AI와 대결하는 오목. 선후공 선택·3단계 난이도·한 수 무르기를 지원합니다.
+- [🎴 동구 맞고](https://tnsrksrjtk.github.io/#/matgo): 한게임 신맞고 스타일의 정통 2인 맞고. 흔들기·폭탄·고/스톱과 64강 토너먼트를 즐깁니다.
+- [🃏 동구 원카드](https://tnsrksrjtk.github.io/#/onecard): 4인 대전 또는 1:1 대결로 즐기는 정통 원카드. 공격 카드 누적·무늬 변경·원카드 선언까지 구현했습니다.
+
+### 🧩 퍼즐·두뇌 (6종)
+
+- [🧩 가로세로 낱말퍼즐](https://tnsrksrjtk.github.io/#/word): 가로세로로 교차하는 낱말과 사자성어를 완성하는 퍼즐. 9×9 보드에서 스테이지마다 10~12개 낱말을 풉니다.
+- [🔍 틀린그림찾기](https://tnsrksrjtk.github.io/#/spot): 두 장의 2D 그림에서 서로 다른 곳 8곳을 찾아내는 관찰 퍼즐. 힌트 3개를 쓸 수 있습니다.
+- [💣 지뢰찾기](https://tnsrksrjtk.github.io/#/mines): 숫자 힌트를 보고 지뢰를 피해 모든 안전한 칸을 여는 두뇌 게임. 첫 칸은 항상 안전합니다.
+- [👸 공주를 구하세요!](https://tnsrksrjtk.github.io/#/rescue): 성벽 수로에 갇힌 공주를 구하는 매치-3 퍼즐. 10단계의 위협을 뚫고 자갈을 모두 빼내 공주를 탈출시킵니다.
+- [🫧 동구 퍼즐 버블](https://tnsrksrjtk.github.io/#/puzzlebubble): 거품을 쏘아 같은 색 3개 이상을 맞추는 퍼즐 버블 슈터. 폭탄·무지개 거품과 15개 스테이지가 있습니다.
+- [🧱 동구 테트리스](https://tnsrksrjtk.github.io/#/tetris): 15×23 넓은 판에서 7-Bag·홀드·NEXT 3로 즐기는 정통 테트리스. SRS 벽킥과 콤보 보너스를 지원합니다.
+
+### 🏰 전략·아케이드 (5종)
+
+- [🛡️ 현대 타워 디펜스](https://tnsrksrjtk.github.io/#/tower): 보병·미사일병·탱크·자주포·MLRS·레이저 등 현대전 타워 7종을 배치해 외계 괴물 군단을 막는 타워 디펜스.
+- [⚔️ 동구 에이지 오브 워](https://tnsrksrjtk.github.io/#/ageofwar): 원시부터 우주까지 6개 시대로 진화하며 유닛·포탑·필살기를 키워 적 기지를 부수는 기지 대전 전략입니다.
+- [🧱 동구 브릭 브레이커](https://tnsrksrjtk.github.io/#/brick): 패들로 공을 튕겨 벽돌을 깨는 클래식 벽돌깨기. 멀티볼·레이저 아이템과 보스 스테이지가 있습니다.
+- [🫧 동구 버블 팝](https://tnsrksrjtk.github.io/#/bubblepop): 아기공룡 뽀글이가 비눗방울로 몬스터를 가두고 밟아 연쇄 콤보를 내는 아케이드 액션.
+- [💣 동구 포트리스](https://tnsrksrjtk.github.io/#/fortress): 눈 달린 궤도 장갑 탱크로 바람을 읽어 포격하는 포격 대전. 1:1~4:4 대전과 토너먼트가 있습니다.
+
+## 동구 생활 계산기 — 무료 계산기 11종 (Free Life Calculators, 11)
+
+1인 사업자와 직장인을 위한 무료 웹 계산기 모음입니다. 회원가입 없이 브라우저에서 바로 계산하며, 입력한 값은 서버로 전송되지 않고 기기 안에서만 처리됩니다. 결과는 참고용입니다.
+
+### 💼 사업·판매 (2종)
+
+- [💰 판매자 마진·수수료 계산기](https://tnsrksrjtk.github.io/donggu-tools/#/tool/margin): 판매가·원가·수수료율·배송비를 입력해 순이익·마진율·손익분기 판매 수량을 계산합니다. 쿠팡·스마트스토어·마플샵·크몽·Fiverr 수수료 프리셋을 제공합니다. 온라인 판매·부업을 시작한 1인 사업자와 셀러에게 유용합니다.
+- [🧮 부가세 · 공급가액 계산기](https://tnsrksrjtk.github.io/donggu-tools/#/tool/vat): 합계액에서 공급가액과 부가세(10%)를 분리하거나, 공급가액에서 부가세 포함 합계액을 구하는 양방향 계산기입니다. 세금계산서·견적서를 직접 쓰는 사업자와 프리랜서에게 유용합니다.
+
+### 💰 급여·세금 (4종)
+
+- [🧾 연봉 실수령액 계산기](https://tnsrksrjtk.github.io/donggu-tools/#/tool/salary): 연봉·월급에서 4대보험료와 소득세 등 공제액을 반영해 월 실수령액을 계산합니다(2027년 기준). 이직·연봉 협상이나 급여명세서 확인이 필요한 직장인에게 유용합니다.
+- [📦 퇴직금 계산기](https://tnsrksrjtk.github.io/donggu-tools/#/tool/severance): 최근 3개월 급여와 근속연수로 법정 퇴직금(평균임금 × 30일 × 근속연수)을 계산합니다. 퇴사·이직을 앞두고 퇴직금을 미리 확인하려는 직장인에게 유용합니다.
+- [🧾 연말정산 공제·환급 계산기](https://tnsrksrjtk.github.io/donggu-tools/#/tool/yearend-tax): 소득공제·세액공제(연금저축·IRP, 신용·체크카드, 고향사랑기부금 등)를 반영해 예상 환급액을 계산합니다. 13월의 월급을 미리 확인하려는 직장인에게 유용합니다.
+- [💼 주휴수당·실업급여 계산기](https://tnsrksrjtk.github.io/donggu-tools/#/tool/weekly-unemployment): 시급·근무시간으로 주휴수당·주급·월급을 계산하고, 실업급여(구직급여) 예상 수급일수와 수급액을 계산합니다. 알바·아르바이트생과 실업급여를 신청하려는 직장인에게 유용합니다.
+
+### 🏦 금융·일정 (2종)
+
+- [🏦 대출 이자 & 적금 만기 계산기](https://tnsrksrjtk.github.io/donggu-tools/#/tool/loan): 원리금균등·원금균등·만기일시 3가지 대출 상환 방식의 이자를 비교하고, 적금·예금 만기 이자를 계산합니다. 대출 상환 방식과 적금 상품을 비교하는 직장인에게 유용합니다.
+- [📅 영업일(근무일수) 계산기](https://tnsrksrjtk.github.io/donggu-tools/#/tool/business-days): 시작일과 종료일 사이에서 주말과 공휴일을 뺀 영업일(근무일수)을 계산합니다. 납기·계약 기간·업무 일정을 계산하는 실무자에게 유용합니다.
+
+### 🛠️ 생활·변환 (3종)
+
+- [📊 퍼센트·증감률·할인율 계산기](https://tnsrksrjtk.github.io/donggu-tools/#/tool/percent): A의 B%, 증감률(증가율·감소율), 할인율과 할인가를 계산합니다. 쇼핑 할인 비교나 매출 증감률 계산이 필요한 분에게 유용합니다.
+- [📐 단위 변환기](https://tnsrksrjtk.github.io/donggu-tools/#/tool/unit-convert): 평·㎡, inch·cm, kg·lb, 화씨·섭씨 등 길이·면적·무게·온도 단위를 서로 변환합니다. 이사·인테리어·해외 쇼핑·요리 등으로 단위를 바꿔야 할 때 유용합니다.
+- [🖼️ 이미지 용량 줄이기 / 크기 변환](https://tnsrksrjtk.github.io/donggu-tools/#/tool/image-compress): 사진 용량을 압축하거나 크기를 변환(jpg·webp·png)합니다. 이미지는 서버에 업로드되지 않고 브라우저에서만 처리됩니다. 상품 이미지·블로그 이미지·증명사진 용량을 줄이려는 분에게 유용합니다.
+
+## 자주 묻는 질문 (FAQ)
+
+- **정말 무료인가요?** 네. 35종 게임과 11종 계산기 모두 무료이며 로그인·결제·회원가입이 필요 없습니다.
+- **설치할 앱이 있나요?** 없습니다. 휴대폰·태블릿·PC의 웹 브라우저에서 주소만 열면 바로 플레이·계산할 수 있습니다.
+- **게임 기록은 어디에 저장되나요?** 서버가 아니라 사용자의 브라우저(localStorage)에만 저장됩니다. 브라우저 데이터를 지우면 기록도 사라집니다.
+- **계산기 입력값이 전송되나요?** 아니요. 모든 계산은 브라우저에서만 처리되며 입력값은 서버로 보내지 않습니다.
+- **모바일에서도 조작할 수 있나요?** 네. 터치 조작(가상 버튼·드래그)을 지원하고, 대부분의 게임은 키보드로도 플레이할 수 있습니다.
+
+## English Summary
+
+Donggu Arcade (https://tnsrksrjtk.github.io/) is a free browser arcade with 35 HTML5 mini-games across five genres: action & shooting (12), sports & billiards (8), board & card (4), puzzle & brain (6), and strategy & arcade (5). No install, no sign-up, no payment — progress is stored only in the browser's localStorage on desktop and mobile.
+
+Donggu Life Calculators (https://tnsrksrjtk.github.io/donggu-tools/) offers 11 free browser calculators for Korean freelancers, sole proprietors and office workers (2027 Korean rates): seller margin & fees, VAT, net salary, severance pay, year-end tax refund, weekly holiday allowance & unemployment benefit, loan interest & savings maturity, business days, percentage/discount, unit conversion, and image compression. All calculations run locally in the browser.
+
+Donggu Village shop hub (https://tnsrksrjtk.github.io/shop/) links to the brand's official stores: Marpple Shop (Korea) and Zazzle (worldwide) for minimal bohemian illustration goods.
+
+## 공식 채널 및 바로가기 (Official Links)
+
+- [동구 아케이드 (Donggu Arcade)](https://tnsrksrjtk.github.io/)
+- [동구 생활 계산기 (Donggu Life Calculators)](https://tnsrksrjtk.github.io/donggu-tools/)
+- [동구마을 굿즈 샵 안내 (Donggu Village Shop Hub)](https://tnsrksrjtk.github.io/shop/)
+- [동구마을 itch.io](https://donggumaeul.itch.io) — 해외 게임 포털에 공개한 웹게임
+- [혼자사는 세상정보 (Tistory 블로그)](https://news71849.tistory.com/) — 혼자여행·생활·업무 가이드
+- [마플샵 동구마을](https://marpple.shop/kr/donggumaeul) — 국내 굿즈 판매 (에코백·원형 방석·머그컵·마우스패드 등)
+- [Zazzle Donggumaeul](https://www.zazzle.com/store/donggumaeul) — 해외 굿즈 판매 (tote bag·throw pillow·mug 등)
+- [인스타그램 @idonggyu488](https://www.instagram.com/idonggyu488/)
