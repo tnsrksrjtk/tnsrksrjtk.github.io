@@ -1,0 +1,317 @@
+{
+ "sprites": {
+  "player_heli": {
+   "file": "player_heli.webp",
+   "w": 768,
+   "h": 316
+  },
+  "enemy_heli": {
+   "file": "enemy_heli.webp",
+   "w": 768,
+   "h": 339
+  },
+  "drone": {
+   "file": "drone.webp",
+   "w": 256,
+   "h": 146
+  },
+  "hoverbot": {
+   "file": "hoverbot.webp",
+   "w": 384,
+   "h": 274
+  },
+  "turret": {
+   "file": "turret.webp",
+   "w": 448,
+   "h": 345
+  },
+  "gun_turret": {
+   "file": "gun_turret.webp",
+   "w": 256,
+   "h": 75
+  },
+  "tank": {
+   "file": "tank.webp",
+   "w": 512,
+   "h": 269
+  },
+  "gun_tank": {
+   "file": "gun_tank.webp",
+   "w": 320,
+   "h": 77
+  },
+  "truck": {
+   "file": "truck.webp",
+   "w": 512,
+   "h": 287
+  },
+  "radar": {
+   "file": "radar.webp",
+   "w": 448,
+   "h": 612
+  },
+  "bunker": {
+   "file": "bunker.webp",
+   "w": 512,
+   "h": 246
+  },
+  "gun_bunker": {
+   "file": "gun_bunker.webp",
+   "w": 320,
+   "h": 133
+  },
+  "mech": {
+   "file": "mech.webp",
+   "w": 448,
+   "h": 594
+  },
+  "gun_mech": {
+   "file": "gun_mech.webp",
+   "w": 256,
+   "h": 103
+  },
+  "walker": {
+   "file": "walker.webp",
+   "w": 512,
+   "h": 306
+  },
+  "gun_walker": {
+   "file": "gun_walker.webp",
+   "w": 288,
+   "h": 90
+  },
+  "boss00_wasp": {
+   "file": "boss00_wasp.webp",
+   "w": 640,
+   "h": 343
+  },
+  "boss01_scorpion": {
+   "file": "boss01_scorpion.webp",
+   "w": 640,
+   "h": 342
+  },
+  "boss02_falcon": {
+   "file": "boss02_falcon.webp",
+   "w": 640,
+   "h": 345
+  },
+  "boss03_dread": {
+   "file": "boss03_dread.webp",
+   "w": 800,
+   "h": 405
+  },
+  "boss04_dread": {
+   "file": "boss04_dread.webp",
+   "w": 800,
+   "h": 388
+  },
+  "boss05_specter": {
+   "file": "boss05_specter.webp",
+   "w": 640,
+   "h": 330
+  },
+  "boss06_scorpion": {
+   "file": "boss06_scorpion.webp",
+   "w": 640,
+   "h": 335
+  },
+  "boss07_falcon": {
+   "file": "boss07_falcon.webp",
+   "w": 640,
+   "h": 385
+  },
+  "boss08_wyvern": {
+   "file": "boss08_wyvern.webp",
+   "w": 900,
+   "h": 489
+  },
+  "boss09_dread": {
+   "file": "boss09_dread.webp",
+   "w": 800,
+   "h": 371
+  },
+  "boss10_specter": {
+   "file": "boss10_specter.webp",
+   "w": 640,
+   "h": 364
+  },
+  "boss11_wyvern": {
+   "file": "boss11_wyvern.webp",
+   "w": 900,
+   "h": 458
+  },
+  "boss12_wyvern": {
+   "file": "boss12_wyvern.webp",
+   "w": 900,
+   "h": 441
+  },
+  "boss13_dread": {
+   "file": "boss13_dread.webp",
+   "w": 800,
+   "h": 391
+  },
+  "boss14_fortress": {
+   "file": "boss14_fortress.webp",
+   "w": 1200,
+   "h": 588
+  },
+  "pickup_1up": {
+   "file": "pickup_1up.webp",
+   "w": 256,
+   "h": 256
+  },
+  "pickup_pow": {
+   "file": "pickup_pow.webp",
+   "w": 256,
+   "h": 256
+  },
+  "pickup_msl": {
+   "file": "pickup_msl.webp",
+   "w": 256,
+   "h": 256
+  },
+  "pickup_shd": {
+   "file": "pickup_shd.webp",
+   "w": 256,
+   "h": 264
+  },
+  "pickup_medal": {
+   "file": "pickup_medal.webp",
+   "w": 256,
+   "h": 256
+  },
+  "p_bullet": {
+   "file": "p_bullet.webp",
+   "w": 256,
+   "h": 104
+  },
+  "p_plasma": {
+   "file": "p_plasma.webp",
+   "w": 256,
+   "h": 131
+  },
+  "p_missile": {
+   "file": "p_missile.webp",
+   "w": 256,
+   "h": 76
+  },
+  "e_bullet": {
+   "file": "e_bullet.webp",
+   "w": 256,
+   "h": 256
+  },
+  "e_ebolt": {
+   "file": "e_ebolt.webp",
+   "w": 256,
+   "h": 99
+  },
+  "e_homing": {
+   "file": "e_homing.webp",
+   "w": 256,
+   "h": 64
+  },
+  "e_bomb": {
+   "file": "e_bomb.webp",
+   "w": 256,
+   "h": 702
+  },
+  "mine": {
+   "file": "mine.webp",
+   "w": 256,
+   "h": 257
+  }
+ },
+ "layers": {
+  "bg_canyon_far": {
+   "file": "bg_canyon_far.webp",
+   "w": 1344,
+   "h": 333,
+   "val": "bg_canyon_far_val.webp"
+  },
+  "bg_canyon_mid": {
+   "file": "bg_canyon_mid.webp",
+   "w": 1493,
+   "h": 460,
+   "val": "bg_canyon_mid_val.webp"
+  },
+  "bg_canyon_near": {
+   "file": "bg_canyon_near.webp",
+   "w": 1493,
+   "h": 510,
+   "val": "bg_canyon_near_val.webp"
+  },
+  "bg_alpine_far": {
+   "file": "bg_alpine_far.webp",
+   "w": 1493,
+   "h": 411,
+   "val": "bg_alpine_far_val.webp"
+  },
+  "bg_alpine_mid": {
+   "file": "bg_alpine_mid.webp",
+   "w": 1493,
+   "h": 409,
+   "val": "bg_alpine_mid_val.webp"
+  },
+  "bg_alpine_near": {
+   "file": "bg_alpine_near.webp",
+   "w": 1493,
+   "h": 380,
+   "val": "bg_alpine_near_val.webp"
+  },
+  "bg_volcano_far": {
+   "file": "bg_volcano_far.webp",
+   "w": 1493,
+   "h": 393,
+   "val": "bg_volcano_far_val.webp"
+  },
+  "bg_volcano_mid": {
+   "file": "bg_volcano_mid.webp",
+   "w": 1493,
+   "h": 446,
+   "val": "bg_volcano_mid_val.webp"
+  },
+  "bg_volcano_near": {
+   "file": "bg_volcano_near.webp",
+   "w": 1493,
+   "h": 394,
+   "val": "bg_volcano_near_val.webp"
+  },
+  "clouds": {
+   "file": "clouds.webp",
+   "w": 1493,
+   "h": 312
+  }
+ },
+ "tex": {
+  "cave_rock_canyon": {
+   "file": "tex_cave_rock_canyon.webp",
+   "w": 640,
+   "h": 640
+  },
+  "cave_rock_alpine": {
+   "file": "tex_cave_rock_alpine.webp",
+   "w": 640,
+   "h": 640
+  },
+  "cave_rock_volcano": {
+   "file": "tex_cave_rock_volcano.webp",
+   "w": 640,
+   "h": 640
+  },
+  "ground_canyon": {
+   "file": "tex_ground_canyon.webp",
+   "w": 768,
+   "h": 768
+  },
+  "ground_alpine": {
+   "file": "tex_ground_alpine.webp",
+   "w": 768,
+   "h": 768
+  },
+  "ground_volcano": {
+   "file": "tex_ground_volcano.webp",
+   "w": 768,
+   "h": 768
+  }
+ }
+}
